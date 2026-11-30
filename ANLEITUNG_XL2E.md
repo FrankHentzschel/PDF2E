@@ -14,6 +14,10 @@ Die Excel-Rechnung hat keinen Briefkopf, weil sie für vorgedrucktes Papier geda
 | übrige Dateien in `vba/` | gemeinsame Module, identisch mit PDF2E (Einlesen, Prüfen, Smart Tools, E-Mail, Info-Fenster `frmInfo.frm`/`.frx`, `DieseArbeitsmappe.doccls`) |
 | `logo/` | Logo der Brauerei für den Briefkopf, Entwicklerlogo für das Info-Fenster |
 
+## Anwenderhilfe (ab 1.8.1)
+
+Im ZIP liegt `Anwenderhilfe_XL2E_<Version>.pdf` für die Sachbearbeiter: welche Blätter und Spalten wofür auszufüllen sind und welche Angaben REWE, EDEKA, G5-Händler, Getränke Hoffmann und Getränke Ziegler verlangen. Update auf 1.8.1: nur VbaSync „Alle importieren“ (neue Versionsnummer), sonst nichts.
+
 ## Update auf 1.6.x (PDF/A-Korrektur, Registerangaben)
 
 1. VbaSync „Alle importieren“ aus `vba`. **Neu ist das Modul `modPdfA.bas`.** Kompilieren.

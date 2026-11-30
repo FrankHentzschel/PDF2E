@@ -26,6 +26,9 @@ Aktueller Stand: **PDF2E 1.9.1** und **XL2E 1.1.7**, beide mit Smart-Tools-Anbin
 | `tests/pdftotext/`, `tests/parser_test.py` | Muster und Regressionstest der PDF-Einleselogik |
 | `tests/xl_parser_test.py` | Regressionstest der Excel-Einleselogik; die Muster in `tests/xlsx/` liegen nicht im Repository |
 | `ANLEITUNG.md`, `ANLEITUNG_XL2E.md` | Einrichtung, Test und bekannte Grenzen |
+| `doku/anwenderhilfe.md` | Quelle der Anwenderhilfe für Sachbearbeiter (was in welches Blatt, Vorgaben je Empfänger). **Bei jeder Änderung, die Anwender betrifft, mitpflegen** |
+| `doku/anwenderhilfe_pdf.py`, `doku/briefkopf.pdf` | Erzeugt daraus `Anwenderhilfe_<Produkt>_<Version>.pdf` mit dem Kopf des Office-Dev-Briefpapiers (neuer Briefkopf: `python doku/anwenderhilfe_pdf.py --briefkopf <Briefbogen.pdf>`) |
+| `tests/anwenderhilfe_test.py` | Prüft, ob die Anwenderhilfe alle Blätter, Spalten, Vorgaben und Einstellungen aus dem Code nennt; läuft vor jedem Paketbau |
 
 **Gemeinsamer Code als Kopien:** Jede Mappe hat ihren vollständigen Satz Module, damit sie für sich allein läuft und VbaSync wie gewohnt einen Ordner exportiert. Die Module aus `src/gemeinsam.txt` sind in allen Produktordnern identisch. Sie rufen nur, was `modProdukt` festlegt: die Konstanten `TOOL_NAME`, `TOOL_VERSION`, `TOOL_STAND`, `TOOL_UNTERTITEL`, `QUELLE_SCHALTFLAECHE` und die Prozeduren `QuelleAuswaehlen`, `QuelleEinlesen`, `QuellPdfErstellen`. Nach jeder Änderung an einem gemeinsamen Modul `python tools/abgleich.py --von <produkt>` ausführen und die geänderten Module in die anderen Mappen importieren.
 
@@ -35,7 +38,7 @@ Aktueller Stand: **PDF2E 1.9.1** und **XL2E 1.1.7**, beide mit Smart-Tools-Anbin
 - **Änderungen in Excel:** Mit [VbaSync](https://github.com/FrankHentzschel/VbaSync) „Alle exportieren“ in einen lokalen Ordner je Mappe (z. B. `C:\Work\PDF2E\src` und `C:\Work\XL2E\src`); im Repository landet der Inhalt in `src/pdf2e` bzw. `src/xl2e`. Danach `python tools/abgleich.py --von <produkt>` und committen. Einmalig dafür im Trust Center den „Zugriff auf das VBA-Projektobjektmodell“ erlauben.
 - **Kodierung:** Im Arbeitsverzeichnis Windows-1252 mit CRLF, wie es der VBA-Editor braucht. Im Repository liegt UTF-8. Das regelt `.gitattributes` automatisch.
 - **Versionen:** `TOOL_VERSION` in `src/<produkt>/modProdukt.bas`, Eintrag in `CHANGELOG.md` und im Blatt „Versionshistorie“ (`vorlage/build_xlsx.py`), dazu ein Git-Tag `vX.Y.Z`.
-- **Vor jedem Release:** `python tests/vba_struktur_test.py` (Deklarationen nur im Kopf der Module), `python tests/parser_test.py` und `python tests/xl_parser_test.py` müssen für alle Muster `OK` melden. Pakete: `python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]`.
+- **Vor jedem Release:** `python tests/vba_struktur_test.py` (Deklarationen nur im Kopf der Module), `python tests/parser_test.py`, `python tests/xl_parser_test.py` und `python tests/anwenderhilfe_test.py` müssen für alle Muster `OK` melden. Pakete: `python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]`.
 
 ## Voraussetzungen
 

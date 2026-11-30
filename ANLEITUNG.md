@@ -98,6 +98,10 @@ Dauerhaft besser wäre, das Briefpapier in BSI als RGB-PDF ohne Überdrucken zu 
 
 Die E-Rechnung enthält die Registerangaben der Brauerei zusätzlich als Freitext mit Code REG (BT-22), z. B. „Konrad Krug Brauerei und Tanzsaal GmbH; Sitz: Waischenfeld; Handelsregister: HRB 1273, Amtsgericht Bayreuth; Geschäftsführer: Konrad Krug“. Die Registernummer allein (BT-30) reicht manchen Validatoren nicht (Hinweis VD-Valitool-71). Fehlen Registernummer und Geschäftsführer, meldet „Prüfen“ eine Warnung.
 
+## Anwenderhilfe (ab 1.16.1)
+
+Im ZIP liegt `Anwenderhilfe_PDF2E_<Version>.pdf` für die Sachbearbeiter: welche Blätter und Spalten wofür auszufüllen sind und welche Angaben REWE, EDEKA, G5-Händler, Getränke Hoffmann und Getränke Ziegler verlangen. Sie entsteht bei jeder Version neu. Update auf 1.16.1: nur VbaSync „Alle importieren“ (neue Versionsnummer), sonst nichts.
+
 ## Update auf 1.16.0 (Käufer-GLN, Firmierung für Getränke Hoffmann)
 
 1. **Vorher an allen Plätzen PDF2E schließen.** Beim ersten Start stellt die neue Version das Backend auf Schema-Version 5 um (neue Spalte **Käufer-GLN** im Blatt Empfaenger), mit Sicherung vorher. Die Spalte legt das Programm selbst an, ebenso das neue Feld **Adresszusatz Empfänger** unten im Blatt „Rechnung“ beim ersten Einlesen.
