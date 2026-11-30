@@ -55,6 +55,7 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
     Wert grp, "BT-48", "UStIdNr", UStIdBereinigt(Feld("f_KUstId").Value)
     Wert grp, "BT-49", "EMail", Feld("f_KEmail").Value
     Wert grp, "BT-50", "Strasse", Feld("f_KStrasse").Value
+    Wert grp, "BT-51", "Zusatz", EmpfaengerZusatz()
     Wert grp, "BT-53", "PLZ", Feld("f_KPLZ").Value
     Wert grp, "BT-52", "Ort", Feld("f_KOrt").Value
     Wert grp, "BT-55", "Land", Feld("f_KLand").Value

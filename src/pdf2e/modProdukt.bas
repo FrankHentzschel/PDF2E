@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.15.3"
+Public Const TOOL_VERSION As String = "1.16.0"
 Public Const TOOL_STAND As String = "27.11.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -67,6 +67,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.16.0", "30.11.2026", "Neue Funktion", "Getränke Hoffmann (RE 2604302): Käufer-GLN (BT-46, Schema 0088) aus neuer Spalte Käufer-GLN im Blatt Empfaenger, wenn sie nicht auf der Rechnung steht; Ortsteil-Zeile (OT ...) im Anschriftenblock wird Adresszusatz (BT-51) statt Teil des Namens; Name des Warenempfängers (BT-70) aus Spalte Name im Blatt Lieferorte; Warnung bei GLN-Kunden ohne Käufer-GLN; Backend Schema-Version 5")
     c.Add Array("1.15.3", "27.11.2026", "Fehlerbehebung", "Rechnungsnummer, Rechnungsdatum und Kundennummer wurden nicht gelesen, wenn das Rechnungsdatum einen einstelligen Tag oder Monat hat (RE 2604142 vom 8.11.2026)")
     c.Add Array("1.15.2", "27.11.2026", "Fehlerbehebung", "Erneutes Erzeugen derselben Rechnung ohne Excel-Neustart: Hält Excel/Smart Tools die alte Datei noch offen, wird sie zuerst umbenannt (…pdf.alt-Zeitstempel) und dann gelöscht, damit der Name sofort frei ist; Fehlerbehandlung räumt ebenso auf; Meldung nennt Excel-Neustart als letzte Abhilfe")
     c.Add Array("1.15.1", "27.11.2026", "Fehlerbehebung", "E-Rechnung verschwand auf dem Netzlaufwerk (Krug, F:): die PDF/A-Korrektur schrieb eine Hilfsdatei, löschte das Original und benannte um; hielt ein anderes Programm (Virenscanner, Explorer-Vorschau) die Datei offen, scheiterte das Umbenennen (Fehler 75) und beide Dateien waren weg. Jetzt wird direkt in die Datei geschrieben, ohne Löschen und Umbenennen, mit Wiederholung bei Sperre. Kontrolle, dass die Datei nach dem Speichern noch da ist; Überschreiben wartet, bis die alte Datei wirklich gelöscht ist; verständliche Meldung statt Laufzeitfehler bei gesperrter Datei")

@@ -628,6 +628,55 @@ def test_kopf():
     return ok
 
 
+RE_PLZ = re.compile(r"^(?:([A-Z]{1,3})\s*-\s*(\d{4,5})|(\d{5}))\s+(.+)$")
+RE_TELEFON = re.compile(r"^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
+RE_REGLN = re.compile(r"^RE-GLN:\s*([\d ]+)$")
+RE_OT = re.compile(r"^(OT|Ortsteil)\s+\S")
+
+
+def empfaenger(text):
+    """Nachbau von Kopf/Anschrift (Layout STANDARD) und EmpfaengerSetzen: Name, Zusatz, Straße."""
+    links = []
+    for l in text.split("\f")[0].split("\n"):
+        if "Wir lieferten an:" in l:
+            break
+        s = l.lstrip()
+        if s and len(l) - len(s) < 30:
+            if "     " in s:
+                s = s[:s.index("     ")]
+            s = s.strip()
+            if RE_REGLN.match(s) or RE_TELEFON.match(s) or s.lower().startswith("per "):
+                continue
+            links.append(s)
+    k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
+    if k is None or k < 2:
+        return None
+    name, zusatz = [], []
+    for j, z in enumerate(links[:k - 1]):
+        (zusatz if j > 0 and RE_OT.match(z) else name).append(z)
+    return " ".join(name), ", ".join(zusatz), links[k - 1]
+
+
+def test_empfaenger():
+    """Ortsteil (OT ...) ist Adresszusatz, nicht Teil des Namens (Getränke Hoffmann, RE 2604302)."""
+    ok = True
+    erwartet = {"Rechnung_2604302.txt": ("Getränke Hoffmann Gruppe KG", "OT Groß Kienitz", "Am Weidendamm 1"),
+                "Rechnung_2604142.txt": ("Getränke Hoffmann Gruppe KG", "OT Groß Kienitz", "Am Weidendamm 1"),
+                "Rechnung_2603894.txt": ("Markgrafen Getränkevertrieb GmbH", "", "Lichtenfelser Str. 6"),
+                "Rechnung_2604304.txt": ("SAGASSER Fachmarkt West GmbH & Co. KG", "", "Gärtnersleite 5")}
+    for pfad in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "pdftotext", "*.txt"))):
+        name = os.path.basename(pfad).replace("_windows", "")
+        r = empfaenger(open(pfad, encoding="utf-8").read())
+        if name in erwartet and r != erwartet[name]:
+            print(f"FEHLER  Empfänger {os.path.basename(pfad)}: {r!r}")
+            ok = False
+        elif r and r[1] and name not in erwartet:
+            print(f"FEHLER  unerwarteter Adresszusatz in {os.path.basename(pfad)}: {r!r}")
+            ok = False
+    print(("OK    " if ok else "FEHLER") + "  Empfänger: Ortsteil als Adresszusatz (2604302, 2604142), übrige Namen unverändert")
+    return ok
+
+
 if __name__ == "__main__":
     dateien = sys.argv[1:] or sorted(glob.glob(os.path.join(os.path.dirname(__file__), "pdftotext", "*.txt")))
     ergebnisse = [pruefe(d) for d in dateien]
@@ -635,4 +684,5 @@ if __name__ == "__main__":
         ergebnisse.append(test_differenz_null())
         ergebnisse.append(test_tabelle_grenzfaelle())
         ergebnisse.append(test_kopf())
+        ergebnisse.append(test_empfaenger())
     sys.exit(0 if all(ergebnisse) else 1)

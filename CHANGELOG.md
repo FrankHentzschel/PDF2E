@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.16.0 und XL2E 1.8.0 – 30.11.2026
+
+Anlass: Getränke Hoffmann kann die E-Rechnung 2604302 nicht verarbeiten: (a) Käufer-GLN 4326325000003 fehlt in `BuyerTradeParty`, Firmierung enthält „OT Groß Kienitz“; (b) Lieferanten-GLN 4399902610858 ist Hoffmann unbekannt; (c) Name des Warenempfängers enthält „Gruppe KG OT Groß Kienitz“.
+
+- **Neue Funktion:** Spalte **Käufer-GLN** im Blatt „Empfaenger“ (Spalte 11, legt das Programm an). Wird als BT-46 mit Schema 0088 übergeben (`GlobalID`), wenn auf der Rechnung keine RE-GLN steht. Backend Schema-Version 5 (Feld Empfaenger.KGLN).
+- **Fehlerbehebung:** Ortsteil-Zeile („OT …“, „Ortsteil …“) im Anschriftenblock war Teil des Namens (BT-44). Jetzt Adresszusatz (BT-51, neues Feld `f_KZusatz` „Adresszusatz Empfänger“, wird unten im Blatt „Rechnung“ angelegt). Übergabe an Smart Tools über `AddressLine2` mit später Bindung; fehlt die Eigenschaft, nur Warnung. Gilt für PDF2E (beide Layouts) und XL2E.
+- **Neue Funktion:** Name des Warenempfängers (BT-70) aus Blatt „Lieferorte“, Spalte Name, wenn gepflegt (auch nachträglich beim „Prüfen“).
+- „Prüfen“ warnt bei GLN-Kunden ohne Käufer-GLN.
+- (b) Lieferanten-GLN: keine Codeänderung, Wert im Blatt „Brauerei“ (Zeile GLN) ist mit Krug/Hoffmann zu klären.
+- Test: `tests/parser_test.py` prüft Name/Adresszusatz aller Muster (neu `test_empfaenger`).
+- In Excel noch nicht getestet.
+
 ## XL2E 1.7.0 – 27.11.2026
 
 Anlass: Briefpapier Fiedler mit drei Bankverbindungen, Steuernummer, USt-IdNr. und ILN passt nicht mehr in die Excel-Kopf-/Fußzeile (Textlänge). Tests mit Kopfzeilen-Grafik (Hintergrundtest 1.0.3–1.0.5): ganzseitiges Bild in der Kopfzeile funktioniert, das Bild der Kopfzeile „Erste Seite“ übernimmt Excel per VBA aber nicht, von Hand eingefügt schon.

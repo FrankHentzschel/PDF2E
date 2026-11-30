@@ -122,7 +122,7 @@ Wie in PDF2E (siehe dort „G5-Empfänger“): `G5` in der Spalte Vorgaben, ZR-N
 
 ## GLN von Brauerei und Lieferort (ab 1.4.0)
 
-Wie in PDF2E: eigene GLN im Blatt „Brauerei“ (Zeile GLN), GLN je Lieferort im Blatt „Lieferorte“, das beim Einlesen automatisch gefüllt wird. Ab 1.5.0 zusätzlich eine Standard-Warenempfänger-GLN je Kunde im Blatt „Empfaenger“ (Spalte Warenempfänger-GLN); die GLN im Blatt „Lieferorte“ hat Vorrang. Backend Schema-Version 4.
+Wie in PDF2E: eigene GLN im Blatt „Brauerei“ (Zeile GLN), GLN je Lieferort im Blatt „Lieferorte“, das beim Einlesen automatisch gefüllt wird. Ab 1.5.0 zusätzlich eine Standard-Warenempfänger-GLN je Kunde im Blatt „Empfaenger“ (Spalte Warenempfänger-GLN); die GLN im Blatt „Lieferorte“ hat Vorrang. Backend Schema-Version 4. Ab 1.8.0 zusätzlich Käufer-GLN je Kunde (Blatt „Empfaenger“, Spalte Käufer-GLN, BT-46), Name des Warenempfängers aus dem Blatt „Lieferorte“ (Spalte Name) und Ortsteil-Zeile („OT …“) als Adresszusatz statt im Namen; Backend Schema-Version 5 (vorher alle Plätze schließen).
 
 ## Bekannte Grenzen
 

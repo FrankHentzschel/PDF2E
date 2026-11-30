@@ -116,7 +116,7 @@ End Sub
 ' Anschrift in Spalte D oberhalb des Rechnungskopfs: Name (eine oder mehrere
 ' Zeilen), Straße, "PLZ Ort"
 Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
-    Dim z As Long, zeilen As New Collection, n As Long, name As String, m As Object
+    Dim z As Long, zeilen As New Collection, n As Long, name As String, m As Object, zusatz As String
     For z = 1 To bisZeile - 1
         If Len(ZellText(ws, z, 4)) > 0 Then zeilen.Add Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
     Next z
@@ -125,9 +125,20 @@ Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
         If Not m Is Nothing Then Exit For
     Next n
     If m Is Nothing Or n < 3 Then Err.Raise vbObjectError + 42, , "Anschrift (Name, Straße, PLZ Ort) in Spalte D nicht erkannt."
+    ' Ortsteil ("OT Groß Kienitz") ist Adresszusatz (BT-51), kein Teil der Firmierung
     For z = 1 To n - 2
-        name = name & IIf(Len(name) > 0, " ", "") & zeilen(z)
+        If z > 1 And Not Treffer(NeuesRegex("^(OT|Ortsteil)\s+\S"), zeilen(z)) Is Nothing Then
+            zusatz = zusatz & IIf(Len(zusatz) > 0, ", ", "") & zeilen(z)
+        Else
+            name = name & IIf(Len(name) > 0, " ", "") & zeilen(z)
+        End If
     Next z
+    If Len(zusatz) > 0 And NameVorhanden("f_KZusatz") Then
+        Feld("f_KZusatz").Value = zusatz
+        Protokoll "Info", "Ortsteil als Adresszusatz übernommen, nicht in den Namen: " & zusatz
+    ElseIf Len(zusatz) > 0 Then
+        name = name & " " & zusatz              ' ältere Mappe ohne Feld f_KZusatz
+    End If
     Feld("f_KName").Value = name
     Feld("f_KStrasse").Value = zeilen(n - 1)
     Feld("f_KPLZ").Value = "'" & m.SubMatches(0)

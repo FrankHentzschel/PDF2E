@@ -629,7 +629,7 @@ End Sub
 
 Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Erwartet: Name (1-n Zeilen), Straße, "PLZ Ort"
-    Dim k As Long, j As Long, name As String, m As Object
+    Dim k As Long, j As Long, name As String, m As Object, reOT As Object, zusatz As String
     For k = 1 To links.Count
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k
@@ -637,9 +637,22 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
         Protokoll "Fehler", "Anschrift des Rechnungsempfängers nicht erkannt."
         Exit Sub
     End If
+    ' Zeilen zwischen Name und Straße: Ortsteil ("OT Groß Kienitz") ist Adresszusatz
+    ' (BT-51), kein Teil der Firmierung; alles andere gehört zum Namen
+    Set reOT = NeuesRegex("^(OT|Ortsteil)\s+\S")
     For j = 1 To k - 2
-        name = name & IIf(j > 1, " ", "") & links(j)
+        If j > 1 And Not Treffer(reOT, links(j)) Is Nothing Then
+            zusatz = zusatz & IIf(Len(zusatz) > 0, ", ", "") & links(j)
+        Else
+            name = name & IIf(Len(name) > 0, " ", "") & links(j)
+        End If
     Next j
+    If Len(zusatz) > 0 And NameVorhanden("f_KZusatz") Then
+        Feld("f_KZusatz").Value = zusatz
+        Protokoll "Info", "Ortsteil als Adresszusatz übernommen, nicht in den Namen: " & zusatz
+    ElseIf Len(zusatz) > 0 Then
+        name = name & " " & zusatz              ' ältere Mappe ohne Feld f_KZusatz
+    End If
     Set m = Treffer(rePLZ, links(k))
     Feld("f_KName").Value = name
     Feld("f_KStrasse").Value = links(k - 1)

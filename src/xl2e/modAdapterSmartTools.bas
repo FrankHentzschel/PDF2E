@@ -165,6 +165,7 @@ Private Sub KaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
     With inv.Buyer
         .name = CStr(Feld("f_KName").Value)                     ' BT-44
         .PostalAddress.AddressLine1 = CStr(Feld("f_KStrasse").Value)   ' BT-50
+        If Len(EmpfaengerZusatz()) > 0 Then AdresszusatzSetzen .PostalAddress, EmpfaengerZusatz()   ' BT-51
         .PostalAddress.PostCode = CStr(Feld("f_KPLZ").Value)    ' BT-53
         .PostalAddress.City = CStr(Feld("f_KOrt").Value)        ' BT-52
         .PostalAddress.CountryCode = LandCode(CStr(Feld("f_KLand").Value))   ' BT-55
@@ -180,6 +181,18 @@ Private Sub KaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
             .ElectronicAddress.SchemeCode = ElectronicAddressCode_EM
         End If
     End With
+End Sub
+
+' Adresszusatz (BT-51, z. B. Ortsteil) über späte Bindung: Fehlt die Eigenschaft
+' AddressLine2 in der installierten Smart-Tools-Version, gibt es nur eine Warnung.
+Private Sub AdresszusatzSetzen(ByVal adresse As Object, ByVal text As String)
+    On Error Resume Next
+    CallByName adresse, "AddressLine2", VbLet, text
+    If Err.Number <> 0 Then
+        Err.Clear
+        On Error GoTo 0
+        Protokoll "Warnung", "Adresszusatz '" & text & "' konnte nicht übergeben werden (Smart Tools: AddressLine2 nicht verfügbar)."
+    End If
 End Sub
 
 Private Sub LieferungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
