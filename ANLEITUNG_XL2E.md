@@ -16,7 +16,7 @@ Die Excel-Rechnung hat keinen Briefkopf, weil sie für vorgedrucktes Papier geda
 
 ## Anwenderhilfe (ab 1.8.1)
 
-Im ZIP liegt `Anwenderhilfe_XL2E_<Version>.pdf` für die Sachbearbeiter: welche Blätter und Spalten wofür auszufüllen sind und welche Angaben REWE, EDEKA, G5-Händler, Getränke Hoffmann und Getränke Ziegler verlangen. Update auf 1.8.1: nur VbaSync „Alle importieren“ (neue Versionsnummer), sonst nichts.
+Im ZIP liegt `Anwenderhilfe_XL2E_<Version>.pdf` für die Sachbearbeiter: welche Blätter und Spalten wofür auszufüllen sind und welche Angaben REWE, EDEKA, G5-Händler, Getränke Hoffmann und Getränke Ziegler verlangen. Update auf 1.8.1 bzw. 1.8.2: nur VbaSync „Alle importieren“ (neue Versionsnummer), sonst nichts.
 
 ## Update auf 1.6.x (PDF/A-Korrektur, Registerangaben)
 

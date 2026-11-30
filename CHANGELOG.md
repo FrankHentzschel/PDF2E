@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.16.2 und XL2E 1.8.2 – 30.11.2026
+
+- **Dokumentation:** Anwenderhilfe mit Briefkopf nur auf Seite 1 (Wunsch Frank), Folgeseiten ohne Kopf. Fußzeile auf jeder Seite mit Dokument, Version, Stand und „Seite x von y“. 6 statt 8 Seiten.
+- Programmcode unverändert, nur Versionsnummer und Versionshistorie.
+
 ## PDF2E 1.16.1 und XL2E 1.8.1 – 30.11.2026
 
 Anlass: Frank möchte für die Sachbearbeiter eine Beschreibung, was in welches Blatt gehört und welche Angaben Getränke Hoffmann, EDEKA, REWE, G5 usw. verlangen, als PDF im Layout seines Briefpapiers, das bei jeder Version automatisch mitwächst.

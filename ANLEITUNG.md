@@ -100,7 +100,7 @@ Die E-Rechnung enthält die Registerangaben der Brauerei zusätzlich als Freitex
 
 ## Anwenderhilfe (ab 1.16.1)
 
-Im ZIP liegt `Anwenderhilfe_PDF2E_<Version>.pdf` für die Sachbearbeiter: welche Blätter und Spalten wofür auszufüllen sind und welche Angaben REWE, EDEKA, G5-Händler, Getränke Hoffmann und Getränke Ziegler verlangen. Sie entsteht bei jeder Version neu. Update auf 1.16.1: nur VbaSync „Alle importieren“ (neue Versionsnummer), sonst nichts.
+Im ZIP liegt `Anwenderhilfe_PDF2E_<Version>.pdf` für die Sachbearbeiter: welche Blätter und Spalten wofür auszufüllen sind und welche Angaben REWE, EDEKA, G5-Händler, Getränke Hoffmann und Getränke Ziegler verlangen. Sie entsteht bei jeder Version neu. Update auf 1.16.1 bzw. 1.16.2: nur VbaSync „Alle importieren“ (neue Versionsnummer), sonst nichts.
 
 ## Update auf 1.16.0 (Käufer-GLN, Firmierung für Getränke Hoffmann)
 

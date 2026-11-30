@@ -3,8 +3,9 @@
 Aufruf:  python doku/anwenderhilfe_pdf.py <pdf2e|xl2e> <Ziel.pdf>
 
 Layout: Liegt doku/briefkopf.pdf vor (Kopfbereich von Franks Briefbogen Office-Dev),
-kommt er auf jede Seite. Ohne die Datei: eigener Kopf mit Produkt- und Firmenlogo.
-Fuß immer mit Version, Stand, Seitenzahl.
+kommt er auf Seite 1. Ohne die Datei: eigener Kopf mit Produkt- und Firmenlogo auf
+Seite 1. Folgeseiten ohne Kopf. Fußzeile auf jeder Seite mit Dokument, Version, Stand
+und "Seite x von y".
 
 Briefkopf aus einem neuen Briefbogen (PDF aus Word) erzeugen:
     python doku/anwenderhilfe_pdf.py --briefkopf <Briefbogen.pdf>
@@ -277,15 +278,18 @@ def bauen(prod, ziel):
     ver = version(prod)
     stand = datetime.date.today().strftime("%d.%m.%Y")
     mit_briefpapier = os.path.exists(BRIEFPAPIER)
+    seiten = {"gesamt": 0}
 
-    def kopf_fuss(c, doc):
+    def kopf(c, doc):
+        """Nur Seite 1: Briefkopf (aus doku/briefkopf.pdf, wird später darunter gelegt)
+        bzw. eigener Kopf mit Logos."""
         c.saveState()
         w, h = A4
         if mit_briefpapier:
             # an der Stelle der Absenderzeile des Briefbogens: Titel der Hilfe
             c.setFont(FETT, 9)
             c.setFillColor(KOPF)
-            c.drawString(RAND, h - 60 * mm + 6 * mm, f"Anwenderhilfe {NAMEN[prod]}")
+            c.drawString(RAND, h - 54 * mm, f"Anwenderhilfe {NAMEN[prod]}")
         else:
             x = RAND
             if prod == "pdf2e" and os.path.exists(LOGO_PRODUKT):      # eigenes XL2E-Logo gibt es noch nicht
@@ -302,36 +306,59 @@ def bauen(prod, ziel):
             c.setStrokeColor(BRAUN)
             c.setLineWidth(0.8)
             c.line(RAND, h - 28 * mm, w - RAND, h - 28 * mm)
+        c.restoreState()
+        fuss(c, doc)
+
+    def fuss(c, doc):
+        """Jede Seite: Dokumentangaben links, Seite x von y rechts."""
+        c.saveState()
+        w = A4[0]
         c.setStrokeColor(LINIE if mit_briefpapier else BRAUN)
         c.setLineWidth(0.4)
         c.line(RAND, 17 * mm, w - RAND, 17 * mm)
         c.setFont(NORMAL, 7.5)
         c.setFillColor(GRAU)
-        c.drawString(RAND, 12.5 * mm, "office & database development · Frank Hentzschel")
-        c.drawRightString(w - RAND, 12.5 * mm, f"Anwenderhilfe {NAMEN[prod]} {ver} · Stand {stand} · Seite {doc.page}")
+        c.drawString(RAND, 12.5 * mm, f"Anwenderhilfe {NAMEN[prod]} {ver} · Stand {stand} · "
+                                      "office & database development, Frank Hentzschel")
+        gesamt = f" von {seiten['gesamt']}" if seiten["gesamt"] else ""
+        c.drawRightString(w - RAND, 12.5 * mm, f"Seite {doc.page}{gesamt}")
         c.restoreState()
 
-    puffer = io.BytesIO()
-    doc = BaseDocTemplate(puffer, pagesize=A4, leftMargin=RAND, rightMargin=RAND,
-                          topMargin=(62 if mit_briefpapier else 34) * mm, bottomMargin=24 * mm,
-                          title=f"Anwenderhilfe {NAMEN[prod]} {ver}", author="Frank Hentzschel",
-                          subject="Was trage ich wo ein? Stammdaten und Vorgaben je Empfänger")
-    rahmen = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="text")
-    doc.addPageTemplates([PageTemplate(id="seite", frames=[rahmen], onPage=kopf_fuss)])
-    doc.build(inhalt(prod))
+    def pdf_bauen():
+        puffer = io.BytesIO()
+        oben_erste = (62 if mit_briefpapier else 34) * mm
+        oben_folge = 18 * mm
+        doc = BaseDocTemplate(puffer, pagesize=A4, leftMargin=RAND, rightMargin=RAND,
+                              topMargin=oben_folge, bottomMargin=24 * mm,
+                              title=f"Anwenderhilfe {NAMEN[prod]} {ver}", author="Frank Hentzschel",
+                              subject="Was trage ich wo ein? Stammdaten und Vorgaben je Empfänger")
+        hoehe_erste = A4[1] - oben_erste - doc.bottomMargin
+        erste = Frame(doc.leftMargin, doc.bottomMargin, doc.width, hoehe_erste, id="erste")
+        folge = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="folge")
+        doc.addPageTemplates([
+            PageTemplate(id="erste", frames=[erste], onPage=kopf, autoNextPageTemplate="folge"),
+            PageTemplate(id="folge", frames=[folge], onPage=fuss)])
+        doc.build(inhalt(prod))
+        return puffer, doc.page
+
+    # Zweimal bauen: im ersten Lauf die Seitenzahl ermitteln ("Seite x von y")
+    _, seiten["gesamt"] = pdf_bauen()
+    puffer, _ = pdf_bauen()
 
     if not mit_briefpapier:
         with open(ziel, "wb") as f:
             f.write(puffer.getvalue())
         return ziel
     from pypdf import PdfReader, PdfWriter
-    kopf = briefkopf()
     text = PdfReader(io.BytesIO(puffer.getvalue()))
     w = PdfWriter()
-    for seite in text.pages:
-        neu = w.add_blank_page(float(seite.mediabox.width), float(seite.mediabox.height))
-        neu.merge_page(kopf)
-        neu.merge_page(seite)
+    for n, seite in enumerate(text.pages):
+        if n == 0:                                    # Briefkopf nur auf Seite 1
+            neu = w.add_blank_page(float(seite.mediabox.width), float(seite.mediabox.height))
+            neu.merge_page(briefkopf())
+            neu.merge_page(seite)
+        else:
+            w.add_page(seite)
     w.add_metadata({"/Title": f"Anwenderhilfe {NAMEN[prod]} {ver}", "/Author": "Frank Hentzschel"})
     with open(ziel, "wb") as f:
         w.write(f)
