@@ -21,9 +21,25 @@ Private Const EFFEKT_KOPIEREN As Long = 1       ' ccOLEDropEffectCopy (Quelldate
 Private WithEvents mListe As MSComctlLib.ListView
 Attribute mListe.VB_VarHelpID = -1
 
-Public Sub Verbinden(ByVal lv As Object)
-    Set mListe = lv
-End Sub
+' Gibt True zurück, wenn das Ereignis verbunden ist. Löst nie einen Fehler aus:
+' Fehler hier landen sonst trotz Fehlerbehandlung im Debugger (Application.Run).
+' Je nach Container liefert Excel das Steuerelement selbst oder seine Hülle
+' (MSForms-Control, OLEObject); probiert werden das Objekt und dessen .Object.
+Public Function Verbinden(ByVal c As Object) As Boolean
+    Dim inner As Object
+    On Error Resume Next
+    Set mListe = Nothing
+    Set inner = c.Object
+    Err.Clear
+    If Not inner Is Nothing Then Set mListe = inner
+    If mListe Is Nothing Then Err.Clear: Set mListe = c
+    Err.Clear
+    Verbinden = Not (mListe Is Nothing)
+End Function
+
+Public Function Verbunden() As Boolean
+    Verbunden = Not (mListe Is Nothing)
+End Function
 
 ' Mauszeiger: nur Dateien annehmen, immer als Kopie (nie verschieben)
 Private Sub mListe_OLEDragOver(Data As MSComctlLib.DataObject, Effect As Long, Button As Integer, _

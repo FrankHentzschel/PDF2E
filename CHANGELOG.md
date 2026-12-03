@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.1 – 03.12.2026
+
+Anlass: Frank: Laufzeitfehler 13 „Typen unverträglich“ beim Wechsel ins Blatt Rechnung, Zeile `mAblage.Verbinden lv` (modAblageKlasse).
+
+- Die Klasse bekommt jetzt die Hülle des Steuerelements und probiert sie und deren `.Object`. Fehler beim Verbinden fängt sie selbst ab (Fehler in Makros, die per `Application.Run` laufen, landen sonst trotz Fehlerbehandlung im Debugger).
+- Gelingt keines von beiden, erscheint das Fenster nicht; im Protokoll steht „Ablagefeld: Ereignis nicht verbunden … (Typ …)“ mit den Objekttypen.
+- `AblageKlasseAktiv` meldet nur noch „aktiv“, wenn das Ereignis wirklich verbunden ist. XL2E unverändert (1.11.0).
+
 ## PDF2E 1.23.0 und XL2E 1.11.0 – 03.12.2026
 
 Anlass: Franks Tests mit 1.20.2 bis 1.22.1: Das Feld im Blatt zeigte immer wieder nur „PDF hier“ (Bild statt aktives Steuerelement), Ablegen landete bei Excel („Dateiformat und Dateierweiterung passen nicht“). Entscheidung Frank: schwebendes Fenster.

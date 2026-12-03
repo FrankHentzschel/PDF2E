@@ -187,11 +187,7 @@ Private Function ListeVerbinden(ByVal f As Object) As Boolean
     lv.ListItems.Add , , "wird eingelesen"
     lv.ListItems.Add , , "und geprüft"
 
-    If KlasseVerbinden(lv) Then
-        ListeVerbinden = True
-    Else
-        Meldung "Ereigniscode nicht lauffähig. Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
-    End If
+    If KlasseVerbinden(c) Then ListeVerbinden = True     ' Hülle übergeben: die Klasse probiert sie und .Object
     Exit Function
 Fehler:
     Meldung "Einrichten fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
@@ -200,28 +196,41 @@ End Function
 ' clsDateiAblage über Application.Run erzeugen (siehe Kopf). Schlägt das fehl,
 ' fehlt meist der Verweis auf MSComctlLib: einmal versuchen, ihn zu setzen
 ' (geht nur mit "Zugriff auf das VBA-Projektobjektmodell vertrauen").
-Private Function KlasseVerbinden(ByVal lv As Object) As Boolean
-    If MakroAusfuehren("AblageKlasseVerbinden", lv) Then KlasseVerbinden = True: Exit Function
+Private Function KlasseVerbinden(ByVal c As Object) As Boolean
+    Dim grund As String
+    If MakroAusfuehren("AblageKlasseVerbinden", c, grund) Then KlasseVerbinden = True: Exit Function
     If Not VerweisVorhanden() Then
         On Error Resume Next
         ThisWorkbook.VBProject.References.AddFromGuid ABLAGE_VERWEIS_GUID, 2, 0
         On Error GoTo 0
-        If MakroAusfuehren("AblageKlasseVerbinden", lv) Then KlasseVerbinden = True
+        If MakroAusfuehren("AblageKlasseVerbinden", c, grund) Then KlasseVerbinden = True: Exit Function
+        grund = grund & " Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
     End If
+    Meldung "Ereignis nicht verbunden, Fenster wird nicht angezeigt. " & grund
 End Function
 
-Private Function MakroAusfuehren(ByVal makro As String, ByVal arg As Object) As Boolean
+' AblageKlasseVerbinden gibt True oder einen Grund (Text) zurück
+Private Function MakroAusfuehren(ByVal makro As String, ByVal arg As Object, ByRef grund As String) As Boolean
+    Dim v As Variant
     On Error GoTo Fehler
-    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro, arg
-    MakroAusfuehren = True
+    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro, arg)
+    If VarType(v) = vbBoolean Then
+        MakroAusfuehren = v
+    ElseIf VarType(v) = vbString Then
+        grund = v
+    Else
+        grund = makro & " nicht ausführbar."
+    End If
     Exit Function
 Fehler:
-    Meldung makro & ": " & Err.Number & " " & Err.Description
+    grund = makro & ": " & Err.Number & " " & Err.Description
 End Function
 
 Private Function MakroErgebnis(ByVal makro As String) As Boolean
+    Dim v As Variant
     On Error Resume Next
-    MakroErgebnis = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro)
+    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro)
+    If VarType(v) = vbBoolean Then MakroErgebnis = v
 End Function
 
 Private Function Fenster() As Object
