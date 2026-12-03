@@ -19,20 +19,25 @@ Public Const BLATT_MAILVORLAGE As String = "Mailvorlage"
 
 ' Makro für die Schaltfläche "E-Mail erstellen"
 Public Sub EMailErstellen()
+    Dim t As String
     If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
-        If MsgBox("Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig." & vbLf & vbLf & _
-                  "E-Mail mit der Original-PDF erstellen?", vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then EMailOriginal
+        ' Eine einzige Rückfrage, auch wenn zusätzlich die E-Mail-Adresse fehlt
+        t = "Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig."
+        If Len(Trim$(CStr(Feld("f_KEmail").Value))) = 0 Then
+            Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & ". Bitte im Blatt 'Empfaenger' eintragen."
+            t = t & vbLf & vbLf & "E-Mail-Adresse fehlt (Kunde " & Feld("f_KundenNr").Value & "), bei Bedarf im Blatt 'Empfaenger' eintragen." & _
+                vbLf & vbLf & "E-Mail-Entwurf mit der Original-PDF trotzdem erstellen?"
+        Else
+            t = t & vbLf & vbLf & "E-Mail mit der Original-PDF erstellen?"
+        End If
+        If MsgBox(t, vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then MailMitAnhang CStr(Feld("f_Quelldatei").Value), True, True
         Exit Sub
     End If
     MailMitAnhang CStr(Feld("f_Ausgabedatei").Value), False
 End Sub
 
-' Kleinbetrag ohne Käufer: Original-PDF statt E-Rechnung anhängen
-Public Sub EMailOriginal()
-    MailMitAnhang CStr(Feld("f_Quelldatei").Value), True
-End Sub
-
-Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean)
+' adresseGefragt: Rückfrage zur fehlenden Adresse kam schon (Kleinbetrag)
+Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Optional ByVal adresseGefragt As Boolean = False)
     Dim an As String, betreff As String, text As String
     Dim ol As Object, mail As Object, konto As String
 
@@ -47,7 +52,7 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean)
     End If
 
     an = Trim$(CStr(Feld("f_KEmail").Value))
-    If Len(an) = 0 Then
+    If Len(an) = 0 And Not adresseGefragt Then
         Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & ". Bitte im Blatt 'Empfaenger' eintragen."
         If MsgBox("E-Mail-Adresse fehlt (Kunde " & Feld("f_KundenNr").Value & ")." & vbLf & _
                   "Bitte im Blatt 'Empfaenger' eintragen." & vbLf & vbLf & _
