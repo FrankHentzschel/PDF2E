@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.20.1"
+Public Const TOOL_VERSION As String = "1.20.2"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -78,6 +78,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.20.2", "03.12.2026", "Fehlerbehebung", "Ablagefeld: wird nach dem Anlegen aktiviert (Excel zeigte es nur als Bild, Ablegen kam nicht an); Diagnose-Einträge im Protokoll bei Klick, Ziehen und Ablegen")
     c.Add Array("1.20.1", "03.12.2026", "Fehlerbehebung", "Ablagefeld: Grund, warum es nicht angelegt wurde, im Blatt Protokoll; neues Makro PDF2E_AblageDiagnose (Einstellung, Registrierung des OCX, Excel-Bitness, Verweis, Feld jetzt anlegen)")
     c.Add Array("1.20.0", "03.12.2026", "Neue Funktion", "Ablagefeld im Blatt Rechnung: PDF aus dem Explorer hineinziehen, dann wie ""PDF einlesen"" (einlesen und prüfen). Wird beim Start angelegt, wenn das ListView-Steuerelement (MSCOMCTL.OCX) registriert ist, sonst bleibt nur die Schaltfläche. Nie mitgespeichert. Abschalten mit Einstellung PDF-Ablagefeld = Nein")
     c.Add Array("1.19.0", "03.12.2026", "Neue Funktion", "Layout Flaschen/Liter: Stückartikel ohne Liter (Leihgeräte mit Mietpreis, CO2-Flaschen), Artikel ohne Betrag nur im Protokoll, gratis als Nachlass, mehrere Folgezeilen (RE 2619917). Ausland: USt-IdNr. aus Namenszeile (P.IVA), Land aus dem Ort (- Italy), ohne MwSt und Hinweis bei EU-Empfänger mit USt-IdNr. innergemeinschaftliche Lieferung mit Warnung (RE 2615039)")

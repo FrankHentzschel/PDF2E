@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.20.2 – 03.12.2026
+
+Anlass: Frank (Excel 32-Bit, ActiveX im Trust Center erlaubt): Feld da, Ereignis verbunden, aber Ablegen ohne Wirkung; von drei Textzeilen war nur die erste zu sehen.
+
+- Feld wird nach dem Anlegen einmal aktiviert. Vermutung (unsicher): Excel zeigte das Steuerelement nur als Bild, das echte Fenster und damit das Ablageziel entstehen erst bei Aktivierung.
+- Diagnose im Protokoll: „Klick ins Feld erkannt“, „Ziehen über dem Feld erkannt“, „Abgelegt: n Datei(en)“.
+
 ## PDF2E 1.20.1 – 03.12.2026
 
 Anlass: Frank sieht das Ablagefeld nach dem Import von 1.20.0 nicht.

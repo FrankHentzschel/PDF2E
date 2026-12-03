@@ -121,6 +121,13 @@ Private Sub AblageVerbinden(ByVal gespeichert As Boolean)
         ' Ereigniscode nicht lauffähig (Verweis fehlt): Feld wäre ohne Funktion
         Meldung "wieder entfernt, Ereigniscode nicht lauffähig. Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
         ole.Delete
+    ElseIf ws Is ActiveSheet Then
+        ' Excel zeigt ActiveX-Felder im Blatt teils nur als Bild, bis sie aktiviert
+        ' werden; erst dann meldet das Feld sich bei Windows als Ablageziel an.
+        On Error Resume Next
+        ole.Activate
+        ActiveWindow.ActiveCell.Activate
+        On Error GoTo Fehler
     End If
 Ende:
     If gespeichert Then ThisWorkbook.Saved = True
@@ -339,6 +346,11 @@ Private Function RegistrierungText() As String
 End Function
 
 ' Grund ins Blatt Protokoll (bleibt nach dem Zurücksetzen des VBA-Projekts erhalten)
+' Für clsDateiAblage (Diagnose-Einträge beim Ziehen und Ablegen)
+Public Sub AblageMeldung(ByVal text As String)
+    Meldung text
+End Sub
+
 Private Sub Meldung(ByVal text As String)
     On Error Resume Next
     Debug.Print TOOL_NAME & " Ablagefeld: " & text
