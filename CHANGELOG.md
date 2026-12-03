@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.20.1 – 03.12.2026
+
+Anlass: Frank sieht das Ablagefeld nach dem Import von 1.20.0 nicht.
+
+- Grund, warum das Feld nicht angelegt wurde (Einstellung, nicht registriert mit Hinweis auf System32/SysWOW64 je Excel-Bitness, Excel lehnt ActiveX ab, Blatt geschützt, Verweis fehlt), steht im Blatt Protokoll als „Ablagefeld: …“.
+- Neues Makro **PDF2E_AblageDiagnose** (Alt+F8): zeigt alles auf einen Blick und bietet an, das Feld sofort anzulegen.
+- XL2E unverändert (1.8.4).
+
 ## PDF2E 1.20.0 und XL2E 1.8.4 – 03.12.2026
 
 Anlass: Franks Wunsch, PDFs per Drag&Drop direkt im Blatt einzulesen.

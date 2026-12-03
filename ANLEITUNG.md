@@ -1,4 +1,4 @@
-# PDF2E 1.20.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.20.1 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -89,6 +89,7 @@ Technik und Grenzen:
 - Es wird nur angelegt, wenn das Steuerelement für die Bitness von Excel registriert ist und Excel ActiveX zulässt (Trust Center). Sonst fehlt das Feld, alles andere läuft wie bisher. Bei 64-Bit-Office ist das OCX nicht überall vorhanden.
 - Das Feld wird bei jedem Start neu angelegt und **nie mitgespeichert**: vor dem Speichern entfernt, danach neu angelegt. Bei der schreibgeschützten Programmmappe (Mehrplatz) entsteht dadurch keine Speicherabfrage.
 - Beim Anlegen setzt Excel den Verweis „Microsoft Windows Common Controls 6.0 (SP6)“. Vor dem Speichern entfernt PDF2E ihn wieder, aber nur, wenn „Zugriff auf das VBA-Projektobjektmodell vertrauen“ an ist. **Vor dem Verteilen einer gespeicherten Mappe in Extras > Verweise prüfen**, dass er nicht gesetzt ist, sonst steht er auf PCs ohne OCX als „NICHT VORHANDEN“.
+- Feld fehlt: Blatt „Protokoll“ (Einträge „Ablagefeld: …“) oder Makro **PDF2E_AblageDiagnose** (Alt+F8, ab 1.20.1).
 - Abschalten: im Blatt „Einstellungen“ eine Zeile **PDF-Ablagefeld** = `Nein` (für alle oder mit Computername für einen Platz). Ohne Zeile ist es an.
 
 ## Update auf 1.20.0 (PDF-Ablagefeld)

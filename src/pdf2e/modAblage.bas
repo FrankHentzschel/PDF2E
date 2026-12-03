@@ -297,7 +297,8 @@ Public Sub AblageDiagnose()
     Else
         t = t & "Verweis MSComctlLib: nicht prüfbar (Zugriff auf das VBA-Projektobjektmodell nicht erlaubt)" & vbLf
     End If
-    t = t & vbLf & "Weitere Hinweise im Blatt Protokoll (Einträge ""Ablagefeld: ..."")."
+    t = t & vbLf & "Weitere Hinweise im Blatt Protokoll (Einträge ""Ablagefeld: ...""). Steht dort nach dem Öffnen " & _
+        "gar nichts dazu, lief der Start nicht (Code von DieseArbeitsmappe importiert? Mappe neu geöffnet?)."
     Protokoll "Info", "Ablagefeld-Diagnose: " & Replace(t, vbLf, " | ")
 
     If ole Is Nothing And AblageGewuenscht() And AblageRegistriert() And Not ws.ProtectContents Then
