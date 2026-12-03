@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.0 und XL2E 1.11.0 – 03.12.2026
+
+Anlass: Franks Tests mit 1.20.2 bis 1.22.1: Das Feld im Blatt zeigte immer wieder nur „PDF hier“ (Bild statt aktives Steuerelement), Ablegen landete bei Excel („Dateiformat und Dateierweiterung passen nicht“). Entscheidung Frank: schwebendes Fenster.
+
+- **Ablagefenster** `frmAblage` (neue UserForm, ohne Steuerelemente; die ListView wird zur Laufzeit hinzugefügt). Erscheint rechts oben über Excel, sobald das Blatt „Rechnung“ angezeigt wird, verschwindet bei anderen Blättern und anderen Mappen. Position merkt es sich bis zum Schließen. X verbirgt es bis zum nächsten Öffnen der Mappe.
+- Das alte Feld im Blatt wird beim Start und vor dem Speichern entfernt.
+- Der Verweis auf MSComctlLib bleibt in der Mappe (wird nicht mehr vor dem Speichern entfernt), weil das Fenster ihn nicht selbst setzt.
+- Gemeinsamer Code (`DieseArbeitsmappe`): Aufruf bei jedem Blattwechsel, beim Wechsel zu einer anderen Mappe und beim Schließen. XL2E 1.11.0 nur deshalb.
+
 ## PDF2E 1.22.1 und XL2E 1.10.1 – 03.12.2026
 
 - Barrechnung ohne Käufer, „E-Rechnung erzeugen“: Die Meldung sagt zuerst (Franks Text): „Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden, kann eine E-Rechnung erzeugt werden.“ Danach die Frage nach der E-Mail mit der Original-PDF. XL2E nur gemeinsamer Code.

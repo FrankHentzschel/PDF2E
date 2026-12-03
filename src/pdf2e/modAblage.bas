@@ -1,137 +1,201 @@
 Attribute VB_Name = "modAblage"
 '==============================================================================
-' PDF2E: Ablagefeld im Blatt "Rechnung" - PDF aus dem Explorer hineinziehen,
-' dann läuft derselbe Ablauf wie mit der Schaltfläche "PDF einlesen"
-' (einlesen, Vorgaben, prüfen).
+' PDF2E: Ablagefenster - PDF aus dem Explorer hineinziehen, dann läuft derselbe
+' Ablauf wie mit der Schaltfläche "PDF einlesen" (einlesen, Vorgaben, prüfen).
 '
 ' Excel liefert beim Ablegen einer Datei auf Zellen keinen Pfad. Deshalb ein
 ' ListView-Steuerelement (MSCOMCTL.OCX, "Microsoft Windows Common Controls 6.0")
 ' mit OLEDropMode = manuell; dessen Ereignis OLEDragDrop liefert die Dateien.
 '
+' Ab 1.23.0 sitzt das Steuerelement in einem kleinen, frei schwebenden Fenster
+' (UserForm frmAblage, ohne Rahmen-Code), nicht mehr im Blatt: Excel schaltete
+' das Feld im Blatt immer wieder auf ein reines Bild zurück, Ablegen landete dann
+' bei Excel selbst. Das Fenster erscheint nur, solange das Blatt "Rechnung" dieser
+' Mappe angezeigt wird.
+'
 ' Robustheit:
-' - Das Feld wird nur angelegt, wenn das Steuerelement auf diesem PC für diese
-'   Excel-Bitness registriert ist und Excel ActiveX zulässt. Sonst bleibt alles
-'   wie bisher (nur Schaltfläche).
-' - Es wird beim Start angelegt und nie mit der Mappe gespeichert (vor dem
-'   Speichern entfernt, danach neu angelegt). So enthält die ausgelieferte
-'   Mappe kein ActiveX-Objekt, das auf einem anderen PC fehlen könnte.
-' - Das Anlegen eines ActiveX-Steuerelements zur Laufzeit setzt den Zustand des
-'   VBA-Projekts zurück (modulweite Variablen). Darum läuft das Verbinden in
-'   einem eigenen, per OnTime geplanten Schritt.
-' - Der Ereigniscode (clsDateiAblage mit WithEvents ... As MSComctlLib.ListView)
-'   braucht den Verweis auf MSComctlLib. Dieses Modul ruft ihn nur über
-'   Application.Run auf (modAblageKlasse); fehlt das Steuerelement, wird er nie
-'   kompiliert und das übrige Programm läuft unverändert.
+' - Nur wenn das Steuerelement für diese Excel-Bitness registriert ist und Excel
+'   es zulässt (Trust Center, ActiveX). Sonst bleibt alles wie bisher (Schaltfläche).
+' - Ereigniscode (clsDateiAblage, WithEvents ... As MSComctlLib.ListView) braucht
+'   den Verweis "Microsoft Windows Common Controls 6.0 (SP6)". Dieses Modul ruft
+'   ihn nur über Application.Run auf (modAblageKlasse); fehlt das Steuerelement,
+'   wird er nie kompiliert. Fehlt nur der Verweis, setzt PDF2E ihn, wenn der Zugriff
+'   auf das VBA-Projektobjektmodell erlaubt ist.
 ' - Abschalten je Platz oder für alle: Einstellung "PDF-Ablagefeld" = Nein.
-' - Warum das Feld fehlt: Blatt "Protokoll" (Einträge "Ablagefeld: ...") oder
+' - Warum das Fenster fehlt: Blatt "Protokoll" (Einträge "Ablagefeld: ...") oder
 '   Makro PDF2E_AblageDiagnose (Alt+F8).
 '==============================================================================
 Option Explicit
 
-Private Const ABLAGE_NAME As String = "PDF2E_Ablage"
+Private Const ABLAGE_NAME As String = "PDF2E_Ablage"           ' altes Feld im Blatt (1.20/1.21), wird entfernt
 Private Const ABLAGE_PROGID As String = "MSComctlLib.ListViewCtrl.2"
 Private Const ABLAGE_VERWEIS As String = "MSComctlLib"
 Private Const ABLAGE_VERWEIS_GUID As String = "{831FDD16-0C5C-11D2-A9FC-0000F8754DA1}"
-Private Const ABLAGE_BREITE As Double = 170
-Private Const ABLAGE_HOEHE As Double = 154      ' fünf Schaltflächen à 32 pt minus Abstand
-Private Const ABLAGE_ABSTAND As Double = 12
-Private Const SCHALTFLAECHE_EINLESEN As String = "PDF2E_RechnungEinlesen"   ' modAnwendung.SchaltflaechenAnlegen
+Private Const FENSTER_NAME As String = "frmAblage"
+Private Const LISTE_NAME As String = "lvAblage"
+Private Const FENSTER_BREITE As Single = 150
+Private Const FENSTER_HOEHE As Single = 130
 
 Private mDateien As Collection      ' abgelegte Dateien bis zur Verarbeitung (OnTime)
 Private mVorgabe As String          ' Datei für den nächsten Aufruf von QuelleAuswaehlen
+Private mLinks As Single, mOben As Single   ' zuletzt benutzte Fensterposition (0 = Standard)
+Private mGeschlossen As Boolean     ' Anwender hat das Fenster mit X geschlossen
 
 '------------------------------------------------------------------------------
-' Start (modAnwendung.ProduktNachStart, nach dem Splash) und nach dem Speichern
+' Start (modAnwendung.ProduktNachStart, nach dem Splash)
 '------------------------------------------------------------------------------
 Public Sub AblageStart()
-    Dim ws As Worksheet, ole As OLEObject, gespeichert As Boolean
     On Error GoTo Ende
-    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    gespeichert = ThisWorkbook.Saved
-
+    AltesFeldEntfernen
     If Not AblageGewuenscht() Then
-        AblageEntfernen
-        Meldung "nicht angelegt, Einstellung PDF-Ablagefeld = " & EinstellungOderLeer("PDF-Ablagefeld") & "."
-        GoTo Fertig
-    End If
-    If Not AblageRegistriert() Then
-        AblageEntfernen
-        Meldung "nicht angelegt. " & RegistrierungText()
-        GoTo Fertig
-    End If
-
-    Set ole = AblageObjekt(ws)
-    If Not ole Is Nothing Then
-        AblageVerbinden gespeichert         ' schon da (z. B. zweiter Aufruf): nur verbinden
+        Meldung "aus, Einstellung PDF-Ablagefeld = " & EinstellungOderLeer("PDF-Ablagefeld") & "."
         Exit Sub
     End If
-    If ws.ProtectContents Then Meldung "nicht angelegt, Blatt Rechnung ist geschützt.": GoTo Fertig
-
-    ' Das Anlegen setzt das VBA-Projekt zurück; das Verbinden läuft deshalb
-    ' getrennt danach, der Speicherstatus wird über den Makronamen mitgegeben.
-    If gespeichert Then
-        Application.OnTime Now, "AblageVerbindenGespeichert"
-    Else
-        Application.OnTime Now, "AblageVerbindenUngespeichert"
+    If Not AblageRegistriert() Then
+        Meldung "nicht verfügbar. " & RegistrierungText()
+        Exit Sub
     End If
-    ws.OLEObjects.Add ClassType:=ABLAGE_PROGID, Link:=False, DisplayAsIcon:=False, _
-        Left:=AblageLinks(ws), Top:=AblageOben(ws), Width:=ABLAGE_BREITE, Height:=ABLAGE_HOEHE
-Fertig:
-    If gespeichert Then ThisWorkbook.Saved = True
+    AblageAuffrischen
     Exit Sub
 Ende:
-    Meldung "nicht angelegt, Excel lehnt das Steuerelement ab (" & Err.Number & ": " & Err.Description & _
-            "). Möglich: ActiveX im Trust Center deaktiviert oder Steuerelement gesperrt."
-    Resume Fertig
+    Meldung "Start fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
 End Sub
 
-Public Sub AblageVerbindenGespeichert()
-    AblageVerbinden True
+' Bei jedem Blattwechsel und beim Aktivieren der Mappe: Fenster zeigen, wenn das
+' Blatt "Rechnung" dieser Mappe angezeigt wird, sonst verbergen
+Public Sub AblageAuffrischen()
+    On Error Resume Next
+    If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
+        If AblageGewuenscht() And Not mGeschlossen Then AblageZeigen
+    Else
+        AblageVerbergen
+    End If
 End Sub
 
-Public Sub AblageVerbindenUngespeichert()
-    AblageVerbinden False
-End Sub
-
-' Feld einrichten und das Ereignis OLEDragDrop an clsDateiAblage binden
-Private Sub AblageVerbinden(ByVal gespeichert As Boolean)
-    Dim ws As Worksheet, ole As OLEObject, lv As Object
+Public Sub AblageZeigen()
+    Dim f As Object
     On Error GoTo Fehler
-    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    Set ole = AblageObjekt(ws)
-    If ole Is Nothing Then GoTo Ende
+    If Not AblageRegistriert() Then Exit Sub
+    Set f = Fenster()
+    If f Is Nothing Then
+        Set f = FensterAnlegen()
+        If f Is Nothing Then Exit Sub
+    ElseIf Not MakroErgebnis("AblageKlasseAktiv") Then
+        ListeVerbinden f                    ' nach einem Programmabbruch (VBA-Projekt zurückgesetzt)
+    End If
+    If Not f.Visible Then
+        On Error Resume Next
+        f.StartUpPosition = 0               ' manuell
+        On Error GoTo Fehler
+        If mLinks = 0 And mOben = 0 Then
+            f.Left = Application.Left + Application.Width - FENSTER_BREITE - 40
+            f.Top = Application.Top + 170
+        Else
+            f.Left = mLinks
+            f.Top = mOben
+        End If
+        f.Show vbModeless
+        On Error Resume Next
+        AppActivate ActiveWindow.Caption    ' Fokus zurück an Excel (Tastatur im Blatt); Titel beginnt mit dem Mappennamen
+    End If
+    Exit Sub
+Fehler:
+    Meldung "Fenster nicht angezeigt (" & Err.Number & ": " & Err.Description & ")."
+End Sub
 
-    If ole.Name <> ABLAGE_NAME Then ole.Name = ABLAGE_NAME
-    ole.Placement = xlFreeFloating
-    ole.PrintObject = False
-    Set lv = ole.Object
+Public Sub AblageVerbergen()
+    Dim f As Object
+    On Error Resume Next
+    Set f = Fenster()
+    If f Is Nothing Then Exit Sub
+    If f.Visible Then
+        mLinks = f.Left
+        mOben = f.Top
+        f.Hide
+    End If
+End Sub
+
+' Aus frmAblage.QueryClose (X): bis zum nächsten Öffnen der Mappe nicht mehr zeigen
+Public Sub AblageGeschlossen()
+    mGeschlossen = True
+    AblageVerbergen
+End Sub
+
+' Beim Schließen der Mappe (Workbook_BeforeClose)
+Public Sub AblageEntladen()
+    Dim f As Object
+    On Error Resume Next
+    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseTrennen"
+    Set f = Fenster()
+    If Not f Is Nothing Then Unload f
+End Sub
+
+' Fenster laden, ListView hinzufügen, einrichten und Ereignis verbinden
+Private Function FensterAnlegen() As Object
+    Dim f As Object, c As Object
+    On Error GoTo Fehler
+    Set f = VBA.UserForms.Add(FENSTER_NAME)
+    f.Caption = TOOL_NAME & " - PDF ablegen"
+    f.BackColor = vbWhite
+    f.Width = FENSTER_BREITE
+    f.Height = FENSTER_HOEHE
+
+    On Error Resume Next
+    Set c = f.Controls.Add(ABLAGE_PROGID, LISTE_NAME, True)
+    If c Is Nothing Then
+        Meldung "Steuerelement im Fenster nicht anlegbar (" & Err.Number & ": " & Err.Description & _
+                "). Möglich: ActiveX im Trust Center deaktiviert."
+        Unload f
+        Exit Function
+    End If
+    On Error GoTo Fehler
+    c.Left = 0
+    c.Top = 0
+    c.Width = f.InsideWidth
+    c.Height = f.InsideHeight
+
+    If Not ListeVerbinden(f) Then
+        Unload f
+        Exit Function
+    End If
+    Set FensterAnlegen = f
+    Exit Function
+Fehler:
+    Meldung "Fenster nicht angelegt (" & Err.Number & ": " & Err.Description & ")."
+    On Error Resume Next
+    If Not f Is Nothing Then Unload f
+End Function
+
+' ListView einrichten (spätgebunden) und an clsDateiAblage binden
+Private Function ListeVerbinden(ByVal f As Object) As Boolean
+    Dim c As Object, lv As Object
+    On Error GoTo Fehler
+    Set c = f.Controls(LISTE_NAME)
+    On Error Resume Next
+    Set lv = c.Object                       ' MSForms liefert das Steuerelement hinter .Object
+    If lv Is Nothing Then Set lv = c
+    On Error GoTo Fehler
     lv.OLEDropMode = 1                      ' ccOLEDropManual: Ereignis OLEDragDrop
     lv.View = 2                             ' lvwList
-    lv.LabelEdit = 1                        ' lvwManual: Text nicht per Klick änderbar
+    lv.LabelEdit = 1                        ' lvwManual
     lv.HideSelection = True
-    lv.Appearance = 1                       ' cc3D
-    lv.BorderStyle = 1                      ' ccFixedSingle
+    lv.BorderStyle = 0                      ' ccNone, Rahmen hat das Fenster
     lv.Font.Size = 10
     lv.ListItems.Clear
-    lv.ListItems.Add , , "PDF hier"                  ' kurze Zeilen: die Listenansicht kürzt längere
+    lv.ListItems.Add , , "PDF hier"         ' kurze Zeilen: die Listenansicht kürzt längere
     lv.ListItems.Add , , "ablegen:"
     lv.ListItems.Add , , "wird eingelesen"
     lv.ListItems.Add , , "und geprüft"
 
-    If Not KlasseVerbinden(lv) Then
-        ' Ereigniscode nicht lauffähig (Verweis fehlt): Feld wäre ohne Funktion
-        Meldung "wieder entfernt, Ereigniscode nicht lauffähig. Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
-        ole.Delete
+    If KlasseVerbinden(lv) Then
+        ListeVerbinden = True
     Else
-        FeldAktivieren ole
+        Meldung "Ereigniscode nicht lauffähig. Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
     End If
-Ende:
-    If gespeichert Then ThisWorkbook.Saved = True
-    Exit Sub
+    Exit Function
 Fehler:
     Meldung "Einrichten fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
-    Resume Ende
-End Sub
+End Function
 
 ' clsDateiAblage über Application.Run erzeugen (siehe Kopf). Schlägt das fehl,
 ' fehlt meist der Verweis auf MSComctlLib: einmal versuchen, ihn zu setzen
@@ -155,81 +219,44 @@ Fehler:
     Meldung makro & ": " & Err.Number & " " & Err.Description
 End Function
 
-' Beim Aktivieren des Blatts "Rechnung" oder der Mappe: Ereignis nach einem
-' Programmabbruch (Zustand des VBA-Projekts zurückgesetzt) neu verbinden
-Public Sub AblageAuffrischen()
-    Dim ole As OLEObject, aktiv As Boolean
+Private Function MakroErgebnis(ByVal makro As String) As Boolean
     On Error Resume Next
-    If Not AblageGewuenscht() Then Exit Sub
-    Set ole = AblageObjekt(ThisWorkbook.Worksheets(BLATT_RECHNUNG))
-    If ole Is Nothing Then Exit Sub         ' nicht neu anlegen: jedes Anlegen setzt das VBA-Projekt zurück
-    aktiv = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseAktiv")
-    If Not aktiv Then AblageVerbinden ThisWorkbook.Saved Else FeldAktivieren ole
-End Sub
+    MakroErgebnis = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro)
+End Function
 
-' Excel zeigt ActiveX-Felder im Blatt teils nur als Bild, bis sie aktiviert werden;
-' erst dann meldet sich das Feld bei Windows als Ablageziel an (Vermutung, 1.20.2).
-' Nur wenn das Blatt "Rechnung" gerade angezeigt wird; danach Fokus zurück auf die Zelle.
-' Innerhalb von Ereignissen (Blattwechsel) aktiviert Excel das Feld nicht zuverlässig,
-' darum per OnTime unmittelbar danach (1.21.2).
-Private Sub FeldAktivieren(ByVal ole As OLEObject)
-    On Error Resume Next
-    Application.OnTime Now, "AblageAktivieren"
-End Sub
-
-Public Sub AblageAktivieren()
-    Dim ws As Worksheet, ole As OLEObject, zelle As Range, gespeichert As Boolean
-    On Error GoTo Fehler
-    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    If Not ws Is ActiveSheet Then Exit Sub
-    Set ole = AblageObjekt(ws)
-    If ole Is Nothing Then Exit Sub
-    gespeichert = ThisWorkbook.Saved
-    Set zelle = ActiveCell
-    ole.Activate
-    If Not zelle Is Nothing Then zelle.Activate
-    If gespeichert Then ThisWorkbook.Saved = True
-    Exit Sub
-Fehler:
-    Meldung "Aktivieren fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
-End Sub
+Private Function Fenster() As Object
+    Dim f As Object
+    For Each f In VBA.UserForms
+        If f.Name = FENSTER_NAME Then Set Fenster = f: Exit Function
+    Next f
+End Function
 
 '------------------------------------------------------------------------------
-' Speichern: Feld nie mitspeichern
+' Speichern: altes Feld im Blatt (1.20/1.21) nie mitspeichern. Der Verweis auf
+' MSComctlLib bleibt ab 1.23.0 in der Mappe (das Fenster setzt ihn nicht selbst).
 '------------------------------------------------------------------------------
 Public Sub AblageVorSpeichern()
-    On Error Resume Next
-    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseTrennen"
-    AblageEntfernen
-    VerweisEntfernen
+    AltesFeldEntfernen
 End Sub
 
 Public Sub AblageNachSpeichern()
-    On Error Resume Next
-    Application.OnTime Now, "AblageStart"
 End Sub
 
-' Feld entfernen (auch ein kaputtes, mit der Mappe gespeichertes)
-Private Sub AblageEntfernen()
-    Dim ws As Worksheet, i As Long, gespeichert As Boolean, entfernt As Boolean
+' Feld im Blatt aus PDF2E 1.20/1.21 entfernen (auch ein kaputtes, mitgespeichertes)
+Private Sub AltesFeldEntfernen()
+    Dim ws As Worksheet, i As Long, gespeichert As Boolean, entfernt As Boolean, pid As String
     On Error Resume Next
     gespeichert = ThisWorkbook.Saved
     Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
     For i = ws.OLEObjects.Count To 1 Step -1
-        If IstAblage(ws.OLEObjects(i)) Then ws.OLEObjects(i).Delete: entfernt = True
+        pid = vbNullString
+        pid = ws.OLEObjects(i).progID
+        If ws.OLEObjects(i).Name = ABLAGE_NAME Or LCase$(Left$(pid, 24)) = LCase$("MSComctlLib.ListViewCtrl") Then
+            ws.OLEObjects(i).Delete
+            entfernt = True
+        End If
     Next i
     If entfernt And gespeichert Then ThisWorkbook.Saved = True
-End Sub
-
-' Den Verweis setzt Excel beim Anlegen des Felds. Fehlt das Steuerelement auf einem
-' anderen PC, wäre er dort "NICHT VORHANDEN". Darum vor dem Speichern entfernen
-' (nur mit Zugriff auf das VBA-Projektobjektmodell möglich, sonst bleibt er).
-Private Sub VerweisEntfernen()
-    Dim r As Object
-    On Error Resume Next
-    For Each r In ThisWorkbook.VBProject.References
-        If r.Name = ABLAGE_VERWEIS Then ThisWorkbook.VBProject.References.Remove r: Exit For
-    Next r
 End Sub
 
 Private Function VerweisVorhanden() As Boolean
@@ -284,7 +311,6 @@ Public Sub AblageVerarbeiten()
     mVorgabe = pdfs(1)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString
-    Application.OnTime Now, "AblageAktivieren"   ' bereit für die nächste PDF
 End Sub
 
 ' Für modProdukt.QuelleAuswaehlen: abgelegte Datei statt Dateiauswahl (einmalig)
@@ -300,41 +326,44 @@ Private Function IstPdfDatei(ByVal pfad As String) As Boolean
 End Function
 
 '------------------------------------------------------------------------------
-' Diagnose (Alt+F8 > PDF2E_AblageDiagnose): warum fehlt das Feld?
+' Diagnose (Alt+F8 > PDF2E_AblageDiagnose): warum fehlt das Fenster?
 '------------------------------------------------------------------------------
 Public Sub AblageDiagnose()
-    Dim t As String, ws As Worksheet, ole As OLEObject, aktiv As Variant, vbaZugriff As String, wert As String
-    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
+    Dim t As String, f As Object, vbaZugriff As String, wert As String, n As Long
     wert = EinstellungOderLeer("PDF-Ablagefeld")
     t = TOOL_NAME & " " & TOOL_VERSION & ", " & SystemText() & vbLf & vbLf
     t = t & "Einstellung PDF-Ablagefeld: " & IIf(Len(wert) = 0, "(keine Zeile = an)", wert) & _
         IIf(AblageGewuenscht(), "  -> an", "  -> AUS") & vbLf
     t = t & "Steuerelement: " & RegistrierungText() & vbLf
-    t = t & "Blatt Rechnung geschützt: " & IIf(ws.ProtectContents, "JA (Feld kann nicht angelegt werden)", "nein") & vbLf
-    Set ole = AblageObjekt(ws)
-    If ole Is Nothing Then t = t & "Feld im Blatt: nein" & vbLf Else t = t & "Feld im Blatt: ja (" & ole.Name & ")" & vbLf
+    Set f = Fenster()
+    If f Is Nothing Then
+        t = t & "Fenster: nicht geladen" & vbLf
+    Else
+        t = t & "Fenster: geladen, " & IIf(f.Visible, "sichtbar", "verborgen") & vbLf
+    End If
+    t = t & "Mit X geschlossen: " & IIf(mGeschlossen, "ja (erscheint erst nach neuem Öffnen)", "nein") & vbLf
+    t = t & "Ereignis verbunden: " & IIf(MakroErgebnis("AblageKlasseAktiv"), "ja", "nein") & vbLf
 
     On Error Resume Next
-    aktiv = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseAktiv")
-    If Err.Number <> 0 Then aktiv = "nein (" & Err.Number & ": " & Err.Description & ")"
-    Err.Clear
     vbaZugriff = "erlaubt"
-    If ThisWorkbook.VBProject.References.Count = 0 Then vbaZugriff = "erlaubt"
+    n = ThisWorkbook.VBProject.References.Count
     If Err.Number <> 0 Then vbaZugriff = "nicht erlaubt"
     On Error GoTo 0
-    t = t & "Ereignis verbunden: " & CStr(aktiv) & vbLf
     If vbaZugriff = "erlaubt" Then
         t = t & "Verweis MSComctlLib: " & IIf(VerweisVorhanden(), "gesetzt", "nicht gesetzt") & vbLf
     Else
         t = t & "Verweis MSComctlLib: nicht prüfbar (Zugriff auf das VBA-Projektobjektmodell nicht erlaubt)" & vbLf
     End If
-    t = t & vbLf & "Weitere Hinweise im Blatt Protokoll (Einträge ""Ablagefeld: ...""). Steht dort nach dem Öffnen " & _
-        "gar nichts dazu, lief der Start nicht (Code von DieseArbeitsmappe importiert? Mappe neu geöffnet?)."
+    t = t & vbLf & "Weitere Hinweise im Blatt Protokoll (Einträge ""Ablagefeld: "")."
     Protokoll "Info", "Ablagefeld-Diagnose: " & Replace(t, vbLf, " | ")
 
-    If ole Is Nothing And AblageGewuenscht() And AblageRegistriert() And Not ws.ProtectContents Then
-        If MsgBox(t & vbLf & vbLf & "Feld jetzt anlegen? Das Ergebnis steht danach im Blatt Protokoll.", _
-                  vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then Application.OnTime Now, "AblageStart"
+    If AblageGewuenscht() And AblageRegistriert() Then
+        If MsgBox(t & vbLf & vbLf & "Fenster jetzt anzeigen? (Blatt Rechnung wird aktiviert.)", _
+                  vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then
+            mGeschlossen = False
+            ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+            AblageZeigen
+        End If
     Else
         MsgBox t, vbInformation, TOOL_NAME
     End If
@@ -369,12 +398,12 @@ Private Function RegistrierungText() As String
     End If
 End Function
 
-' Grund ins Blatt Protokoll (bleibt nach dem Zurücksetzen des VBA-Projekts erhalten)
-' Für clsDateiAblage (Diagnose-Einträge beim Ziehen und Ablegen)
+' Für clsDateiAblage (Eintrag beim Ablegen)
 Public Sub AblageMeldung(ByVal text As String)
     Meldung text
 End Sub
 
+' Grund ins Blatt Protokoll (bleibt nach dem Zurücksetzen des VBA-Projekts erhalten)
 Private Sub Meldung(ByVal text As String)
     On Error Resume Next
     Debug.Print TOOL_NAME & " Ablagefeld: " & text
@@ -404,34 +433,4 @@ Public Function AblageRegistriert() As Boolean
     If Len(datei) = 0 Then GoTo Ende
     AblageRegistriert = (Len(Dir$(datei)) > 0)
 Ende:
-End Function
-
-Private Function AblageObjekt(ByVal ws As Worksheet) As OLEObject
-    Dim i As Long
-    For i = 1 To ws.OLEObjects.Count
-        If IstAblage(ws.OLEObjects(i)) Then Set AblageObjekt = ws.OLEObjects(i): Exit Function
-    Next i
-End Function
-
-Private Function IstAblage(ByVal ole As OLEObject) As Boolean
-    Dim pid As String
-    On Error Resume Next
-    If ole.Name = ABLAGE_NAME Then IstAblage = True: Exit Function
-    pid = ole.progID
-    IstAblage = (LCase$(Left$(pid, 24)) = LCase$("MSComctlLib.ListViewCtrl"))
-End Function
-
-' Rechts neben den Schaltflächen (angelegt mit PDF2E_Einrichten), sonst ab F2
-Private Function AblageLinks(ByVal ws As Worksheet) As Double
-    Dim shp As Shape
-    On Error Resume Next
-    Set shp = ws.Shapes(SCHALTFLAECHE_EINLESEN)
-    If shp Is Nothing Then AblageLinks = ws.Range("F2").Left Else AblageLinks = shp.Left + shp.Width + ABLAGE_ABSTAND
-End Function
-
-Private Function AblageOben(ByVal ws As Worksheet) As Double
-    Dim shp As Shape
-    On Error Resume Next
-    Set shp = ws.Shapes(SCHALTFLAECHE_EINLESEN)
-    If shp Is Nothing Then AblageOben = ws.Range("F2").Top Else AblageOben = shp.Top
 End Function

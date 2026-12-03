@@ -1,4 +1,4 @@
-# PDF2E 1.22.1 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.23.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -80,17 +80,21 @@ Einzelplatz und Mehrplatz unterscheiden sich nur in den Pfaden. Beim Einzelplatz
 
 **Abweichende Einstellung an einem Platz** (z. B. eigener Eingangsordner): im Blatt „Einstellungen“ dieselbe Einstellung in einer weiteren Zeile eintragen und in Spalte **Arbeitsplatz** den Computernamen des Platzes (steht im Info-Fenster). Leer = gilt für alle Plätze. Ein Platz nimmt seine eigene Zeile, sonst die gemeinsame. Das wird zentral im Backend gespeichert, du kannst es also von jedem Platz aus pflegen. Reihenfolge: Blatt „Arbeitsplatz“ (Starter) vor Zeile mit Computername vor gemeinsamer Zeile.
 
-## PDF-Ablagefeld (ab 1.20.0)
+## PDF-Ablagefenster (ab 1.23.0, vorher Feld im Blatt ab 1.20.0)
 
-Im Blatt „Rechnung“ rechts neben den Schaltflächen erscheint beim Start ein Feld „PDF hier ablegen: wird eingelesen und geprüft“. Eine PDF aus dem Explorer dort ablegen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Mehrere PDFs: Eingelesen wird nur die erste, die Meldung nennt die übrigen (Abbrechen möglich). Jedes Einlesen überschreibt die Blätter „Rechnung“ und „Positionen“, und jede Rechnung wird einzeln geprüft und erzeugt; nacheinander einlesen hieße, nur die letzte bliebe sichtbar.
+Solange das Blatt „Rechnung“ angezeigt wird, schwebt rechts oben über Excel ein kleines Fenster „PDF2E - PDF ablegen“. Eine PDF aus dem Explorer dort ablegen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Mehrere PDFs: Eingelesen wird nur die erste, die Meldung nennt die übrigen (Abbrechen möglich). Das Fenster lässt sich verschieben; X verbirgt es bis zum nächsten Öffnen der Mappe.
 
 Technik und Grenzen:
-- Das Feld ist ein ListView-Steuerelement aus `MSCOMCTL.OCX` („Microsoft Windows Common Controls 6.0“). Excel selbst liefert beim Ablegen auf Zellen keinen Dateipfad.
-- Es wird nur angelegt, wenn das Steuerelement für die Bitness von Excel registriert ist und Excel ActiveX zulässt (Trust Center). Sonst fehlt das Feld, alles andere läuft wie bisher. Bei 64-Bit-Office ist das OCX nicht überall vorhanden.
-- Das Feld wird bei jedem Start neu angelegt und **nie mitgespeichert**: vor dem Speichern entfernt, danach neu angelegt. Bei der schreibgeschützten Programmmappe (Mehrplatz) entsteht dadurch keine Speicherabfrage.
-- Beim Anlegen setzt Excel den Verweis „Microsoft Windows Common Controls 6.0 (SP6)“. Vor dem Speichern entfernt PDF2E ihn wieder, aber nur, wenn „Zugriff auf das VBA-Projektobjektmodell vertrauen“ an ist. **Vor dem Verteilen einer gespeicherten Mappe in Extras > Verweise prüfen**, dass er nicht gesetzt ist, sonst steht er auf PCs ohne OCX als „NICHT VORHANDEN“.
-- Feld fehlt: Blatt „Protokoll“ (Einträge „Ablagefeld: …“) oder Makro **PDF2E_AblageDiagnose** (Alt+F8, ab 1.20.1).
+- Im Fenster liegt ein ListView-Steuerelement aus `MSCOMCTL.OCX` („Microsoft Windows Common Controls 6.0“). Excel selbst liefert beim Ablegen auf Zellen keinen Dateipfad. Im Blatt (1.20 bis 1.22) schaltete Excel das Steuerelement immer wieder auf ein Bild zurück, deshalb jetzt das Fenster.
+- Nur wenn das Steuerelement für die Bitness von Excel registriert ist und Excel ActiveX zulässt. Trust Center > ActiveX-Einstellungen „Alle Steuerelemente ohne Benachrichtigung deaktivieren“ blockiert es (bei Frank so voreingestellt). Dann fehlt das Fenster, alles andere läuft wie bisher.
+- Der Ereigniscode braucht den Verweis „Microsoft Windows Common Controls 6.0 (SP6)“. Er bleibt in der Mappe gesetzt. Auf einem PC ganz ohne MSCOMCTL.OCX stünde er als „NICHT VORHANDEN“; Office (32 Bit) bringt das OCX normalerweise mit (unsicher für jede Installation).
+- Fenster fehlt: Blatt „Protokoll“ (Einträge „Ablagefeld: …“) oder Makro **PDF2E_AblageDiagnose** (Alt+F8).
 - Abschalten: im Blatt „Einstellungen“ eine Zeile **PDF-Ablagefeld** = `Nein` (für alle oder mit Computername für einen Platz). Ohne Zeile ist es an.
+
+## Update auf 1.23.0 (Ablagefenster)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. **Neu ist die UserForm `frmAblage` (`frmAblage.frm` + `frmAblage.frx`)**. Geändert: `modAblage`, `modProdukt`, Code von „DieseArbeitsmappe“.
+2. Speichern, schließen, neu öffnen, ins Blatt „Rechnung“ wechseln. Das alte Feld im Blatt verschwindet von selbst.
 
 ## Update auf 1.20.0 (PDF-Ablagefeld)
 
