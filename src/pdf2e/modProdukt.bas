@@ -8,8 +8,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.16.2"
-Public Const TOOL_STAND As String = "30.11.2026"
+Public Const TOOL_VERSION As String = "1.17.0"
+Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
 
@@ -67,6 +67,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.17.0", "03.12.2026", "Neue Funktion", "BSI-Layout mit Zeile ""Liefertag: ... Nr: ..."" (RE 2625576): Lieferschein-Nr. und Liefertag werden übernommen, Trennlinien aus _ und = nicht mehr protokolliert, Warenwert ist der Betrag statt der Litersumme davor. Barverkauf ohne Anschrift: Hinweis, was für eine E-Rechnung nachzutragen ist bzw. dass Kleinbetragsrechnungen bis 250 EUR keine E-Rechnung sein müssen")
     c.Add Array("1.16.2", "30.11.2026", "Dokumentation", "Anwenderhilfe: Briefkopf nur auf Seite 1, Fußzeile mit Dokumentangaben und Seite x von y auf jeder Seite. Programm unverändert.")
     c.Add Array("1.16.1", "30.11.2026", "Dokumentation", "Anwenderhilfe als PDF (Anwenderhilfe_PDF2E_<Version>.pdf im ZIP): was in welches Blatt einzutragen ist und welche Angaben REWE, EDEKA, G5, Getränke Hoffmann und Ziegler verlangen. Programm unverändert.")
     c.Add Array("1.16.0", "30.11.2026", "Neue Funktion", "Getränke Hoffmann (RE 2604302): Käufer-GLN (BT-46, Schema 0088) aus neuer Spalte Käufer-GLN im Blatt Empfaenger, wenn sie nicht auf der Rechnung steht; Ortsteil-Zeile (OT ...) im Anschriftenblock wird Adresszusatz (BT-51) statt Teil des Namens; Name des Warenempfängers (BT-70) aus Spalte Name im Blatt Lieferorte; Warnung bei GLN-Kunden ohne Käufer-GLN; Backend Schema-Version 5")

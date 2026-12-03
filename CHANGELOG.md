@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.17.0 – 03.12.2026
+
+Anlass: erste Testrechnung des neuen Kunden (RE 2625576, Barverkauf). BSI druckt dort ein etwas anderes Layout als bei Krug. Fehler beim Einlesen: Anschrift nicht erkannt, Warenwert „laut Rechnung 1,35“ statt 58,81, Lieferscheinzeile und Trennlinien als „Nicht übernommen“ im Protokoll.
+
+- **Neue Funktion:** Kopfzeile „1034927 Liefertag: 3.12.2026 Nr: 27630 4000“ ergibt Lieferschein-Nr. 27630 und Lieferdatum 3.12.2026 (wie „Lieferschein: … vom …“ bei Krug).
+- **Fehlerbehebung:** In der Zeile WARENWERT steht in diesem Layout zuerst die Litersumme (1,350), dann der Betrag (58,81). Gelesen wird jetzt die letzte Zahl mit zwei Nachkommastellen.
+- Trennlinien aus „_“ und „=“ gelten als Trennlinien (bisher nur Rahmenlinien) und erscheinen nicht mehr im Protokoll.
+- **Barverkauf ohne Anschrift** („-Barverkauf-“ ohne PLZ/Ort): Warnung mit Hinweis statt „Anschrift nicht erkannt“. Die Prüfung meldet fehlenden Namen/PLZ/Ort weiter als Fehler, weil eine E-Rechnung einen Käufer mit Anschrift braucht.
+- Erkennung ohne eigene Layout-Variante: Einstellung „Layout-Variante“ bleibt STANDARD. Alle Krug-Muster unverändert OK.
+- Test: Muster `tests/pdftotext/Rechnung_2625576.txt` und `_windows.txt` (Windows-Ausgabe von Franks PC), neuer `test_liefertag_layout`.
+- XL2E unverändert (1.8.2).
+
 ## PDF2E 1.16.2 und XL2E 1.8.2 – 30.11.2026
 
 - **Dokumentation:** Anwenderhilfe mit Briefkopf nur auf Seite 1 (Wunsch Frank), Folgeseiten ohne Kopf. Fußzeile auf jeder Seite mit Dokument, Version, Stand und „Seite x von y“. 6 statt 8 Seiten.

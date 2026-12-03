@@ -11,6 +11,11 @@ Attribute VB_Name = "modParserBSI"
 ' Mengen der Rückware negativ, Preise und Pfand werden in netto umgerechnet.
 ' Tabellen-Layout (Spalte Pos., MwSt je Zeile, RE 2604269): ParseBSITabelle unten,
 ' Text mit pdftotext -raw; Auswahl in modProdukt.QuelleEinlesen (IstBSITabelle).
+' Abweichungen im Layout RE 2625576 (ab 1.17.0, ohne eigene Variante erkannt):
+' Trennlinien aus "_" und "=", Kopfzeile "1034927 Liefertag: 3.12.2026 Nr: 27630 4000"
+' statt "Lieferschein: ... vom ...", Spalten Flaschen/Liter und in der Zeile
+' WARENWERT zuerst die Litersumme (1,350), dann der Betrag (58,81).
+' Barverkauf ohne Anschrift ("-Barverkauf-"): Hinweis statt "Anschrift nicht erkannt".
 '==============================================================================
 Option Explicit
 
@@ -30,11 +35,12 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
     Dim l As String, s As String, modus As Abschnitt
     Dim m As Object
     Dim anzahlLS As Long, lsListe As String, lgOffen As String, z As String
+    Dim lsNr As String, lsDatum As String
     Dim reArtNr As Object, reLGRest As Object
     Dim steuerSaetze As New Collection, mwstSumme As Currency
 
     ' Muster (VBScript-RegExp)
-    Dim reKopf As Object, reLS As Object, rePos As Object, reAkt As Object, reLG As Object
+    Dim reKopf As Object, reLS As Object, reLT As Object, rePos As Object, reAkt As Object, reLG As Object
     Dim reWW As Object, reZS As Object, reSt As Object, reRB As Object
     Dim reMarkt As Object, reILN As Object, reMail As Object, rePLZ As Object, reREGLN As Object
     Dim reNachlass As Object, reNW As Object, reSepaBetrag As Object, reSepaMandat As Object, reSepaHinweis As Object
@@ -43,13 +49,17 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
     Dim bruttoBetraege As Boolean, lgRueckgabe As Boolean, menge As Double, betrag As Currency
     Set reKopf = NeuesRegex("(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")
     Set reLS = NeuesRegex("^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
+    ' "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Gruppen 0 Datum, 1 Lieferschein-Nr.
+    Set reLT = NeuesRegex("^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+Nr:\s+(\d+)")
     ' Position: ArtNr, Bezeichnung, Ka/Fa, Hl./Fl. (fehlt z. B. bei Paletten), Preis, Betrag,
     ' am Ende optional ein "*" (z. B. "136 EURO-Palette  29  12,000  348,00 *")
     ' Menge auch negativ, z. B. "59 Rabatt   1-   15,000   15,00-*" (RE 2604315)
     Set rePos = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
     Set reAkt = NeuesRegex("^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
     Set reLG = NeuesRegex("^\s*(\d{5})\s+(\S+(?: \S+)*)\s{2,}(?:(.*\S)\s+)?(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
-    Set reWW = NeuesRegex("WARENWERT:\s+([\d.,]+-?)")
+    ' Betrag = letzte Zahl mit 2 Nachkommastellen; davor kann die Litersumme stehen
+    ' ("WARENWERT:   1,350   58,81", RE 2625576)
+    Set reWW = NeuesRegex("WARENWERT:\s+(?:\S+\s+)*([\d.]*\d,\d{2}-?)\s*$")
     Set reZS = NeuesRegex("Zwischensumme\s+\(incl\.\s+([\d.,]+-?)\s+Pfand\)\s+([\d.,]+-?)")
     Set reSt = NeuesRegex("([\d,]+)\s*%\s*MwSt\s+\(auf\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
     Set reRB = NeuesRegex("RECHNUNGSBETRAG\s+EUR\s+([\d.,]+-?)")
@@ -143,7 +153,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
                 l = zeilen(i)
                 s = Trim$(l)
                 If Len(s) = 0 Then GoTo weiter
-                If Left$(s, 1) = ChrW(&H2500) Or Left$(s, 1) = ChrW(&H2550) Then
+                ' Trennlinie: Rahmenlinie (U+2500/U+2550) oder nur "_" bzw. "=" (RE 2625576)
+                If Left$(s, 1) = ChrW(&H2500) Or Left$(s, 1) = ChrW(&H2550) Or _
+                   Len(Replace(Replace(s, "_", ""), "=", "")) = 0 Then
                     LeergutAbschliessen lgOffen, reArtNr
                     lgRueckgabe = False
                     GoTo weiter
@@ -154,11 +166,17 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
 
                 Set m = Treffer(reLS, l)
                 If Not m Is Nothing Then
+                    lsNr = m.SubMatches(0): lsDatum = m.SubMatches(1)
+                Else
+                    Set m = Treffer(reLT, l)
+                    If Not m Is Nothing Then lsNr = m.SubMatches(1): lsDatum = m.SubMatches(0)
+                End If
+                If Not m Is Nothing Then
                     anzahlLS = anzahlLS + 1
-                    lsListe = lsListe & IIf(anzahlLS > 1, ", ", "") & m.SubMatches(0) & " vom " & m.SubMatches(1)
+                    lsListe = lsListe & IIf(anzahlLS > 1, ", ", "") & lsNr & " vom " & lsDatum
                     If anzahlLS = 1 Then
-                        Feld("f_LSNr").Value = m.SubMatches(0)
-                        Feld("f_LSDatum").Value = DatumDE(m.SubMatches(1))
+                        Feld("f_LSNr").Value = lsNr
+                        Feld("f_LSDatum").Value = DatumDE(lsDatum)
                     End If
                     GoTo weiter
                 End If
@@ -634,6 +652,14 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k
     If k > links.Count Or k < 3 Then
+        If links.Count > 0 Then
+            If InStr(1, links(1), "Barverkauf", vbTextCompare) > 0 Then
+                Protokoll "Warnung", "Barverkauf ohne Anschrift des Käufers. Für eine E-Rechnung Name, Straße, PLZ und Ort " & _
+                    "im Blatt 'Rechnung' eintragen. Kleinbetragsrechnungen bis 250 EUR brutto (§ 34a UStDV) und " & _
+                    "Rechnungen an Privatkunden müssen keine E-Rechnung sein."
+                Exit Sub
+            End If
+        End If
         Protokoll "Fehler", "Anschrift des Rechnungsempfängers nicht erkannt."
         Exit Sub
     End If

@@ -15,10 +15,13 @@ import sys
 
 RE_KOPF = re.compile(r"(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")   # Kunde, RE-Nr., Datum (auch "8.11.2026")
 RE_LS = re.compile(r"^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
+# "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Datum, Lieferschein-Nr.
+RE_LT = re.compile(r"^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+Nr:\s+(\d+)")
 RE_POS = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
 RE_AKT = re.compile(r"^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
 RE_LG = re.compile(r"^\s*(\d{5})\s+(\S+(?: \S+)*)\s{2,}(?:(.*\S)\s+)?(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
-RE_WW = re.compile(r"WARENWERT:\s+([\d.,]+-?)")
+# letzte Zahl mit 2 Nachkommastellen, davor ggf. Litersumme ("WARENWERT:  1,350  58,81", RE 2625576)
+RE_WW = re.compile(r"WARENWERT:\s+(?:\S+\s+)*([\d.]*\d,\d{2}-?)\s*$")
 RE_ZS = re.compile(r"Zwischensumme\s+\(incl\.\s+([\d.,]+-?)\s+Pfand\)\s+([\d.,]+-?)")
 RE_ST = re.compile(r"([\d,]+)\s*%\s*MwSt\s+\(auf\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
 RE_RB = re.compile(r"RECHNUNGSBETRAG\s+EUR\s+([\d.,]+-?)")
@@ -138,7 +141,7 @@ def parse(text):
             s = l.strip()
             if not s:
                 continue
-            if s[0] in "─═":
+            if s[0] in "─═" or not s.replace("_", "").replace("=", ""):   # auch "____", "====" (RE 2625576)
                 lg_abschliessen()
                 lg_rueckgabe = False
                 continue
@@ -149,7 +152,13 @@ def parse(text):
                 continue
             if modus == "lg" and s.startswith("SALDO"):
                 continue
-            if RE_LS.match(l):
+            m = RE_LS.match(l)
+            if m:
+                r.setdefault("lieferscheine", []).append((m[1], m[2]))
+                continue
+            m = RE_LT.match(l)
+            if m:
+                r.setdefault("lieferscheine", []).append((m[2], m[1]))
                 continue
             m = RE_AKT.match(l)
             if m:
@@ -256,6 +265,7 @@ def parse(text):
                     lg_abschliessen()
                     lg_offen = l
                     continue
+            r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
     return r
 
 
@@ -677,6 +687,22 @@ def test_empfaenger():
     return ok
 
 
+def test_liefertag_layout():
+    """Layout RE 2625576: Trennlinien "_"/"=", Zeile "Liefertag: ... Nr:", WARENWERT mit Litersumme,
+    Barverkauf ohne Anschrift (keine Empfängeranschrift, kein Name aus dem Kopf)."""
+    ok = True
+    for name in ("Rechnung_2625576.txt", "Rechnung_2625576_windows.txt"):
+        text = open(os.path.join(os.path.dirname(__file__), "pdftotext", name), encoding="utf-8").read()
+        r = parse(text)
+        ist = (r.get("lieferscheine"), len(r["zeilen"]), r.get("pdf_warenwert"), r.get("nicht"), empfaenger(text))
+        soll = ([("27630", "3.12.2026")], 2, 58.81, ["Kunde zahlt sofort"], None)
+        if ist != soll:
+            print(f"FEHLER  {name}: {ist!r}")
+            ok = False
+    print(("OK    " if ok else "FEHLER") + "  Layout mit Liefertag (2625576): Lieferschein, Trennlinien, Warenwert, Barverkauf")
+    return ok
+
+
 if __name__ == "__main__":
     dateien = sys.argv[1:] or sorted(glob.glob(os.path.join(os.path.dirname(__file__), "pdftotext", "*.txt")))
     ergebnisse = [pruefe(d) for d in dateien]
@@ -685,4 +711,5 @@ if __name__ == "__main__":
         ergebnisse.append(test_tabelle_grenzfaelle())
         ergebnisse.append(test_kopf())
         ergebnisse.append(test_empfaenger())
+        ergebnisse.append(test_liefertag_layout())
     sys.exit(0 if all(ergebnisse) else 1)

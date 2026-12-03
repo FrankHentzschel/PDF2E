@@ -280,6 +280,7 @@ Die Auswertungslogik ist an allen vier Mustern gegengeprüft. Warenwert, Pfand, 
 | 2603475 | J & J Festbedarf, Minus-Rechnung | 9 × Rückware | −440,50 (brutto) | −772,50, enthaltene MwSt |
 | 2604142 | Getränke Hoffmann, Lieferfiliale Mainleus, Datum mit einstelligem Tag (8.11.2026) | 5 + Skonto 2 % (−5,95) | 27,70 | 379,91 |
 | 2604269 | REWE Markt GmbH Zweig NL. Süd (GLN 4388096000002), Lieferort Ebermannstadt, **Tabellen-Layout** | 3 | 15,50 (Saldo) | 355,81 |
+| 2625576 | Barverkauf ohne Anschrift, Layout mit „Liefertag: … Nr:“, Spalten Flaschen/Liter, Trennlinien „_“ | 2 | 0,00 | 69,98 |
 
 Seit 1.5.0 steht Pfand getrennt nach Lieferung und Rücknahme in der Rechnung. Das Programm leitet beide Mengen aus dem Leergutkonto ab (Lieferung − Rücknahme = Differenz, alter Saldo + Differenz = neuer Saldo). Gelingt das nicht eindeutig, bleibt es bei der Differenz mit einer Warnung im Protokoll.
 
