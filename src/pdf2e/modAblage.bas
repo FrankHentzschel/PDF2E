@@ -48,6 +48,8 @@ Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr
 Private mDateien As Collection      ' abgelegte Dateien bis zur Verarbeitung (OnTime)
 Private mVorgabe As String          ' Datei für den nächsten Aufruf von QuelleAuswaehlen
 Private mLinks As Single, mOben As Single   ' zuletzt benutzte Fensterposition (0 = Standard)
+Private mPositionGrund As String    ' warum das Fenster nicht neben den Schaltflächen steht (leer = steht dort)
+Private mPositionGemeldet As String
 Private mGeschlossen As Boolean     ' Anwender hat das Fenster mit X geschlossen
 
 '------------------------------------------------------------------------------
@@ -106,12 +108,32 @@ Public Sub AblageZeigen()
             End If
         End If
         f.Show vbModeless
+        ' Nach dem Blattwechsel hat Excel Fenster und Bildlauf evtl. noch nicht fertig
+        ' aufgebaut: Position eine Sekunde später noch einmal setzen
+        On Error Resume Next
+        Application.OnTime Now + TimeSerial(0, 0, 1), "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageAusrichten"
         On Error Resume Next
         AppActivate ActiveWindow.Caption    ' Fokus zurück an Excel (Tastatur im Blatt); Titel beginnt mit dem Mappennamen
     End If
     Exit Sub
 Fehler:
     Meldung "Fenster nicht angezeigt (" & Err.Number & ": " & Err.Description & ")."
+End Sub
+
+' Aus AblageZeigen per OnTime: Position nachziehen, Grund bei Fehlschlag ins Protokoll
+Public Sub AblageAusrichten()
+    Dim f As Object
+    On Error Resume Next
+    Set f = Fenster()
+    If f Is Nothing Then Exit Sub
+    If Not f.Visible Then Exit Sub
+    If ActiveSheet.Name <> BLATT_RECHNUNG Then Exit Sub
+    If Not NebenSchaltflaechen(f) Then
+        If mPositionGrund <> mPositionGemeldet Then
+            Meldung "Fenster nicht neben den Schaltflächen: " & mPositionGrund
+            mPositionGemeldet = mPositionGrund
+        End If
+    End If
 End Sub
 
 ' Fenster rechts neben die Schaltflächen im Blatt Rechnung setzen (gleiche Höhe
@@ -121,7 +143,8 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
     Dim ws As Worksheet, shp As Shape, pn As Pane, gefunden As Boolean
     Dim l As Double, r As Double, t As Double, u As Double
     Dim px As Long, py As Long, pxU As Long, dpiX As Long, dpiY As Long, hdc As LongPtr
-    On Error GoTo Ende
+    On Error GoTo Fehler
+    mPositionGrund = vbNullString
     Set ws = ActiveSheet
     For Each shp In ws.Shapes
         If Left$(shp.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" And shp.Visible Then
@@ -136,19 +159,19 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
             End If
         End If
     Next shp
-    If Not gefunden Then Exit Function
+    If Not gefunden Then mPositionGrund = "keine Schaltflächen " & TOOL_NAME & "_... im Blatt " & ws.Name & ".": Exit Function
 
     ' Bereich, in dem die Schaltflächen stehen (bei fixierten Fenstern)
     For Each pn In ActiveWindow.Panes
         If PunktSichtbar(pn, ws, l, t) Then Exit For
     Next pn
-    If pn Is Nothing Then Exit Function
+    If pn Is Nothing Then mPositionGrund = "Schaltflächen nicht im sichtbaren Bereich (" & ActiveWindow.Panes.Count & " Bereich(e)).": Exit Function
 
     hdc = GetDC(0)
     dpiX = GetDeviceCaps(hdc, LOGPIXELSX)
     dpiY = GetDeviceCaps(hdc, LOGPIXELSY)
     ReleaseDC 0, hdc
-    If dpiX <= 0 Or dpiY <= 0 Then Exit Function
+    If dpiX <= 0 Or dpiY <= 0 Then mPositionGrund = "Bildschirm-DPI unbekannt.": Exit Function
 
     px = pn.PointsToScreenPixelsX(r)
     py = pn.PointsToScreenPixelsY(t)
@@ -158,7 +181,9 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
     If (pxU - py) * 72 / dpiY >= 80 Then f.Height = (pxU - py) * 72 / dpiY
     f.Controls(LISTE_NAME).Height = f.InsideHeight
     NebenSchaltflaechen = True
-Ende:
+    Exit Function
+Fehler:
+    mPositionGrund = "Fehler " & Err.Number & ": " & Err.Description
 End Function
 
 Private Function PunktSichtbar(ByVal pn As Pane, ByVal ws As Worksheet, ByVal l As Double, ByVal t As Double) As Boolean
@@ -415,6 +440,7 @@ Public Sub AblageDiagnose()
         t = t & "Fenster: nicht geladen" & vbLf
     Else
         t = t & "Fenster: geladen, " & IIf(f.Visible, "sichtbar", "verborgen") & vbLf
+        t = t & "Position: " & IIf(Len(mPositionGrund) = 0, "neben den Schaltflächen (oder noch nicht berechnet)", mPositionGrund) & vbLf
     End If
     t = t & "Mit X geschlossen: " & IIf(mGeschlossen, "ja (erscheint erst nach neuem Öffnen)", "nein") & vbLf
     t = t & "Ereignis verbunden: " & IIf(MakroErgebnis("AblageKlasseAktiv"), "ja", "nein") & vbLf

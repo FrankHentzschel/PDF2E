@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.4 – 03.12.2026
+
+Anlass: Frank: Mit 1.23.3 stand das Fenster wieder rechts oben (Ersatzposition), nicht neben den Schaltflächen.
+
+- Position wird eine Sekunde nach dem Anzeigen noch einmal berechnet (`AblageAusrichten` per OnTime), falls Excel Blattwechsel und Bildlauf noch nicht abgeschlossen hatte.
+- Gelingt es nicht, steht der Grund im Protokoll („Ablagefeld: Fenster nicht neben den Schaltflächen: …“) und in PDF2E_AblageDiagnose. XL2E unverändert (1.11.1).
+
 ## PDF2E 1.23.3 und XL2E 1.11.1 – 03.12.2026
 
 Wunsch Frank: Funktionen nicht mischen.
