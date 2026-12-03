@@ -36,6 +36,15 @@ Private Const LISTE_NAME As String = "lvAblage"
 Private Const FENSTER_BREITE As Single = 150
 Private Const FENSTER_HOEHE As Single = 130
 
+Private Const ABSTAND_SCHALTFLAECHEN As Single = 12        ' Punkte rechts neben den Schaltflächen
+Private Const LOGPIXELSX As Long = 88
+Private Const LOGPIXELSY As Long = 90
+
+' Bildschirm-DPI, um Pixel (PointsToScreenPixels) in Punkte (UserForm.Left/Top) umzurechnen
+Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
+Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
+Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+
 Private mDateien As Collection      ' abgelegte Dateien bis zur Verarbeitung (OnTime)
 Private mVorgabe As String          ' Datei für den nächsten Aufruf von QuelleAuswaehlen
 Private mLinks As Single, mOben As Single   ' zuletzt benutzte Fensterposition (0 = Standard)
@@ -87,12 +96,14 @@ Public Sub AblageZeigen()
         On Error Resume Next
         f.StartUpPosition = 0               ' manuell
         On Error GoTo Fehler
-        If mLinks = 0 And mOben = 0 Then
-            f.Left = Application.Left + Application.Width - FENSTER_BREITE - 40
-            f.Top = Application.Top + 170
-        Else
-            f.Left = mLinks
-            f.Top = mOben
+        If Not NebenSchaltflaechen(f) Then
+            If mLinks = 0 And mOben = 0 Then
+                f.Left = Application.Left + Application.Width - FENSTER_BREITE - 40
+                f.Top = Application.Top + 170
+            Else
+                f.Left = mLinks
+                f.Top = mOben
+            End If
         End If
         f.Show vbModeless
         On Error Resume Next
@@ -102,6 +113,61 @@ Public Sub AblageZeigen()
 Fehler:
     Meldung "Fenster nicht angezeigt (" & Err.Number & ": " & Err.Description & ")."
 End Sub
+
+' Fenster rechts neben die Schaltflächen im Blatt Rechnung setzen (gleiche Höhe
+' wie der Block). False, wenn die Schaltflächen fehlen oder nicht sichtbar sind;
+' dann gilt die bisherige Position.
+Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
+    Dim ws As Worksheet, shp As Shape, pn As Pane, gefunden As Boolean
+    Dim l As Double, r As Double, t As Double, u As Double
+    Dim px As Long, py As Long, pxU As Long, dpiX As Long, dpiY As Long, hdc As LongPtr
+    On Error GoTo Ende
+    Set ws = ActiveSheet
+    For Each shp In ws.Shapes
+        If Left$(shp.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" And shp.Visible Then
+            If Not gefunden Then
+                l = shp.Left: r = shp.Left + shp.Width: t = shp.Top: u = shp.Top + shp.Height
+                gefunden = True
+            Else
+                If shp.Left < l Then l = shp.Left
+                If shp.Left + shp.Width > r Then r = shp.Left + shp.Width
+                If shp.Top < t Then t = shp.Top
+                If shp.Top + shp.Height > u Then u = shp.Top + shp.Height
+            End If
+        End If
+    Next shp
+    If Not gefunden Then Exit Function
+
+    ' Bereich, in dem die Schaltflächen stehen (bei fixierten Fenstern)
+    For Each pn In ActiveWindow.Panes
+        If PunktSichtbar(pn, ws, l, t) Then Exit For
+    Next pn
+    If pn Is Nothing Then Exit Function
+
+    hdc = GetDC(0)
+    dpiX = GetDeviceCaps(hdc, LOGPIXELSX)
+    dpiY = GetDeviceCaps(hdc, LOGPIXELSY)
+    ReleaseDC 0, hdc
+    If dpiX <= 0 Or dpiY <= 0 Then Exit Function
+
+    px = pn.PointsToScreenPixelsX(r)
+    py = pn.PointsToScreenPixelsY(t)
+    pxU = pn.PointsToScreenPixelsY(u)
+    f.Left = px * 72 / dpiX + ABSTAND_SCHALTFLAECHEN
+    f.Top = py * 72 / dpiY
+    If (pxU - py) * 72 / dpiY >= 80 Then f.Height = (pxU - py) * 72 / dpiY
+    f.Controls(LISTE_NAME).Height = f.InsideHeight
+    NebenSchaltflaechen = True
+Ende:
+End Function
+
+Private Function PunktSichtbar(ByVal pn As Pane, ByVal ws As Worksheet, ByVal l As Double, ByVal t As Double) As Boolean
+    Dim vr As Range
+    On Error Resume Next
+    Set vr = pn.VisibleRange
+    If vr Is Nothing Then Exit Function
+    PunktSichtbar = (l >= vr.Left And l < vr.Left + vr.Width And t >= vr.Top And t < vr.Top + vr.Height)
+End Function
 
 Public Sub AblageVerbergen()
     Dim f As Object

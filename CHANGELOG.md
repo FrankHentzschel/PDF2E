@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.2 – 03.12.2026
+
+Wunsch Frank: Fenster neben den Schaltflächen statt rechts oben.
+
+- Das Ablagefenster steht beim Anzeigen rechts neben den Schaltflächen im Blatt „Rechnung“ und ist so hoch wie der Schaltflächenblock. Sind die Schaltflächen nicht sichtbar (weggescrollt), gilt die bisherige Position. Umrechnung Bildschirmpixel → Punkte über die Bildschirm-DPI (Windows-API `GetDeviceCaps`).
+- XL2E unverändert (1.11.0).
+
 ## PDF2E 1.23.1 – 03.12.2026
 
 Anlass: Frank: Laufzeitfehler 13 „Typen unverträglich“ beim Wechsel ins Blatt Rechnung, Zeile `mAblage.Verbinden lv` (modAblageKlasse).
