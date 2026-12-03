@@ -113,9 +113,10 @@ Private Sub AblageVerbinden(ByVal gespeichert As Boolean)
     lv.BorderStyle = 1                      ' ccFixedSingle
     lv.Font.Size = 10
     lv.ListItems.Clear
-    lv.ListItems.Add , , "PDF-Rechnung hierher ziehen"
-    lv.ListItems.Add , , "(wie ""PDF einlesen"":"
-    lv.ListItems.Add , , " einlesen und prüfen)"
+    lv.ListItems.Add , , "PDF hier"                  ' kurze Zeilen: die Listenansicht kürzt längere
+    lv.ListItems.Add , , "ablegen:"
+    lv.ListItems.Add , , "wird eingelesen"
+    lv.ListItems.Add , , "und geprüft"
 
     If Not KlasseVerbinden(lv) Then
         ' Ereigniscode nicht lauffähig (Verweis fehlt): Feld wäre ohne Funktion

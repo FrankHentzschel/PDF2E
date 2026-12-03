@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.21.0 und XL2E 1.9.0 – 03.12.2026
+
+Anlass: Frank: Ablegen funktioniert mit 1.20.2; Wunsch, Quell- und Ausgabedatei per Doppelklick zu öffnen.
+
+- **Doppelklick** auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei mit dem zugehörigen Programm. Fehlt die Datei, kommt eine Meldung. Beide Produkte (gemeinsamer Code).
+- Ablagefeld: kurze Textzeilen „PDF hier / ablegen: / wird eingelesen / und geprüft“ (längere schnitt die Listenansicht ab). Die Diagnose-Einträge bei Klick und Ziehen sind wieder raus; „Abgelegt: n Datei(en)“ bleibt.
+
 ## PDF2E 1.20.2 – 03.12.2026
 
 Anlass: Frank (Excel 32-Bit, ActiveX im Trust Center erlaubt): Feld da, Ereignis verbunden, aber Ablegen ohne Wirkung; von drei Textzeilen war nur die erste zu sehen.

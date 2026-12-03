@@ -20,12 +20,12 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 ## Ablauf einer Rechnung
 
 <!-- nur pdf2e -->
-1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das weiße Feld **„PDF-Rechnung hierher ziehen“** rechts neben den Schaltflächen ziehen. Dann liest PDF2E sie genauso ein und prüft sie. Bitte immer nur eine PDF ablegen; bei mehreren liest PDF2E die erste ein und nennt die übrigen. Fehlt das Feld, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
+1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das weiße Feld **„PDF hier ablegen“** rechts neben den Schaltflächen ziehen. Dann liest PDF2E sie genauso ein und prüft sie. Bitte immer nur eine PDF ablegen; bei mehreren liest PDF2E die erste ein und nennt die übrigen. Fehlt das Feld, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 <!-- nur xl2e -->
 1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen.
 <!-- ende -->
-2. Blätter Rechnung und Positionen ansehen. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
+2. Blätter Rechnung und Positionen ansehen. Ein Doppelklick auf **Quelldatei** oder **Ausgabedatei** öffnet die Datei. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
 3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
 4. **E-Rechnung erzeugen.** Die E-Rechnung (PDF mit eingebettetem XML) liegt danach im Ausgabeordner.
 5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.

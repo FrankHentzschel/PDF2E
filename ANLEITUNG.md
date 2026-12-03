@@ -1,4 +1,4 @@
-# PDF2E 1.20.2 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.21.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -82,7 +82,7 @@ Einzelplatz und Mehrplatz unterscheiden sich nur in den Pfaden. Beim Einzelplatz
 
 ## PDF-Ablagefeld (ab 1.20.0)
 
-Im Blatt „Rechnung“ rechts neben den Schaltflächen erscheint beim Start ein Feld „PDF-Rechnung hierher ziehen“. Eine PDF aus dem Explorer dort ablegen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Mehrere PDFs: Eingelesen wird nur die erste, die Meldung nennt die übrigen (Abbrechen möglich). Jedes Einlesen überschreibt die Blätter „Rechnung“ und „Positionen“, und jede Rechnung wird einzeln geprüft und erzeugt; nacheinander einlesen hieße, nur die letzte bliebe sichtbar.
+Im Blatt „Rechnung“ rechts neben den Schaltflächen erscheint beim Start ein Feld „PDF hier ablegen: wird eingelesen und geprüft“. Eine PDF aus dem Explorer dort ablegen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Mehrere PDFs: Eingelesen wird nur die erste, die Meldung nennt die übrigen (Abbrechen möglich). Jedes Einlesen überschreibt die Blätter „Rechnung“ und „Positionen“, und jede Rechnung wird einzeln geprüft und erzeugt; nacheinander einlesen hieße, nur die letzte bliebe sichtbar.
 
 Technik und Grenzen:
 - Das Feld ist ein ListView-Steuerelement aus `MSCOMCTL.OCX` („Microsoft Windows Common Controls 6.0“). Excel selbst liefert beim Ablegen auf Zellen keinen Dateipfad.

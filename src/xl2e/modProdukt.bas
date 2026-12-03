@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.8.4"
+Public Const TOOL_VERSION As String = "1.9.0"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -219,6 +219,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.9.0", "03.12.2026", "Neue Funktion", "Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei")
     c.Add Array("1.8.4", "03.12.2026", "Fehlerbehebung", "Gemeinsamer Rahmen wie PDF2E 1.20.0 (Aufruf des PDF2E-Ablagefelds; in XL2E ohne Wirkung). Sonst unverändert.")
     c.Add Array("1.8.3", "03.12.2026", "Fehlerbehebung", "Gemeinsamer Adapter wie PDF2E 1.18.0: Einheit DAY (Tag) bekannt. Sonst unverändert.")
     c.Add Array("1.8.2", "30.11.2026", "Dokumentation", "Anwenderhilfe wie PDF2E 1.16.2. Programm unverändert.")

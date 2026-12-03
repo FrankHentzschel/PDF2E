@@ -20,6 +20,11 @@ Private Sub Workbook_SheetChange(ByVal Sh As Object, ByVal Target As Range)
     DatenBlattGeaendert Sh, Target
 End Sub
 
+' Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei
+Private Sub Workbook_SheetBeforeDoubleClick(ByVal Sh As Object, ByVal Target As Range, Cancel As Boolean)
+    If DateifeldOeffnen(Sh, Target) Then Cancel = True
+End Sub
+
 Private Sub Workbook_Activate()
     DatenMappeAktiviert
     ProduktAufruf "AblageAuffrischen"
