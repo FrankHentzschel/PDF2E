@@ -21,10 +21,10 @@ Public Sub ZugferdErzeugen()
         Exit Sub
     End If
     If KleinbetragOhneKaeufer() Then
-        If MsgBox("Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): Eine E-Rechnung ist nicht nötig " & _
-                  "und ohne Name und Anschrift des Käufers auch nicht möglich." & vbLf & vbLf & _
-                  "Stattdessen eine E-Mail mit der Original-PDF erstellen?" & vbLf & vbLf & _
-                  "(Für eine E-Rechnung: Nein, dann Name, PLZ und Ort im Blatt Rechnung eintragen.)", _
+        If MsgBox("Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
+                  "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
+                  "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR." & vbLf & vbLf & _
+                  "Stattdessen eine E-Mail mit der Original-PDF erstellen?", _
                   vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then EMailOriginal
         Exit Sub
     End If

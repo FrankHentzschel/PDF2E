@@ -3,6 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.22.1 und XL2E 1.10.1 – 03.12.2026
+
+- Barrechnung ohne Käufer, „E-Rechnung erzeugen“: Die Meldung sagt zuerst (Franks Text): „Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden, kann eine E-Rechnung erzeugt werden.“ Danach die Frage nach der E-Mail mit der Original-PDF. XL2E nur gemeinsamer Code.
+
 ## PDF2E 1.22.0 und XL2E 1.10.0 – 03.12.2026
 
 Anlass: Barverkauf RE 2625576 (69,98 EUR, kein Käufer) meldete 3 Fehler, obwohl keine E-Rechnung nötig ist.

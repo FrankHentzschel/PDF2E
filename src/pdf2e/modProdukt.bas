@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.22.0"
+Public Const TOOL_VERSION As String = "1.22.1"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -78,6 +78,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.22.1", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: Meldung bei E-Rechnung erzeugen nennt, dass mit Käuferangaben eine E-Rechnung möglich ist")
     c.Add Array("1.22.0", "03.12.2026", "Neue Funktion", "Kleinbetragsrechnung bis 250 EUR ohne Käufer (Barverkauf): Prüfung ohne Fehler, Status ""OK - keine E-Rechnung nötig""; E-Rechnung erzeugen und E-Mail erstellen fragen nach und hängen die Original-PDF an")
     c.Add Array("1.21.2", "03.12.2026", "Fehlerbehebung", "Ablagefeld wird nach dem Blattwechsel und nach jedem Einlesen per OnTime aktiviert (im Ereignis selbst blieb es teils nur ein Bild, Ablegen kam bei Excel an); Fehler beim Aktivieren im Protokoll")
     c.Add Array("1.21.1", "03.12.2026", "Fehlerbehebung", "USt-IdNr. des Empfängers von der Rechnung ins Blatt Empfaenger übernommen, wenn sie dort fehlt (Warnung bei Abweichung). Warnung bei innergemeinschaftlicher Lieferung ohne Hinweis: Fundstellen korrigiert (Hinweis § 14 Abs. 4 Nr. 8, USt-IdNrn. § 14a Abs. 3 UStG)")
