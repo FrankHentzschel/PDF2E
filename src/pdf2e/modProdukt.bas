@@ -78,7 +78,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.21.1", "03.12.2026", "Fehlerbehebung", "Warnung bei innergemeinschaftlicher Lieferung ohne Hinweis: Fundstellen korrigiert (Hinweis § 14 Abs. 4 Nr. 8, USt-IdNrn. § 14a Abs. 3 UStG)")
+    c.Add Array("1.21.1", "03.12.2026", "Fehlerbehebung", "USt-IdNr. des Empfängers von der Rechnung ins Blatt Empfaenger übernommen, wenn sie dort fehlt (Warnung bei Abweichung). Warnung bei innergemeinschaftlicher Lieferung ohne Hinweis: Fundstellen korrigiert (Hinweis § 14 Abs. 4 Nr. 8, USt-IdNrn. § 14a Abs. 3 UStG)")
     c.Add Array("1.21.0", "03.12.2026", "Neue Funktion", "Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei. Ablagefeld: kürzere Texte (wurden abgeschnitten), keine Protokolleinträge mehr bei Klick und Ziehen")
     c.Add Array("1.20.2", "03.12.2026", "Fehlerbehebung", "Ablagefeld: wird nach dem Anlegen aktiviert (Excel zeigte es nur als Bild, Ablegen kam nicht an); Diagnose-Einträge im Protokoll bei Klick, Ziehen und Ablegen")
     c.Add Array("1.20.1", "03.12.2026", "Fehlerbehebung", "Ablagefeld: Grund, warum es nicht angelegt wurde, im Blatt Protokoll; neues Makro PDF2E_AblageDiagnose (Einstellung, Registrierung des OCX, Excel-Bitness, Verweis, Feld jetzt anlegen)")

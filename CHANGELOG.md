@@ -3,9 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
-## PDF2E 1.21.1 – 03.12.2026
+## PDF2E 1.21.1 und XL2E 1.9.1 – 03.12.2026
 
-- Warnung bei steuerfreier innergemeinschaftlicher Lieferung ohne Hinweis auf der BSI-Rechnung: Fundstellen korrigiert (Hinweis: § 14 Abs. 4 Nr. 8 UStG, beide USt-IdNrn.: § 14a Abs. 3 UStG) und Zusatz, dass die E-Rechnung den Befreiungsgrund enthält. XL2E unverändert (1.9.0).
+- **USt-IdNr. des Empfängers:** Steht sie auf der Rechnung, fehlt aber im Blatt „Empfaenger“ (z. B. Empfänger, die vor 1.19.0 mit der P.IVA im Namen angelegt wurden), wird sie dort eingetragen. Steht im Blatt eine andere, gilt weiterhin die aus dem Blatt, mit Warnung im Protokoll. Gemeinsamer Code, daher auch XL2E 1.9.1.
+- Warnung bei steuerfreier innergemeinschaftlicher Lieferung ohne Hinweis auf der BSI-Rechnung: Fundstellen korrigiert (Hinweis: § 14 Abs. 4 Nr. 8 UStG, beide USt-IdNrn.: § 14a Abs. 3 UStG) und Zusatz, dass die E-Rechnung den Befreiungsgrund enthält.
 
 ## PDF2E 1.21.0 und XL2E 1.9.0 – 03.12.2026
 
