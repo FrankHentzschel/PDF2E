@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.24.0 und XL2E 1.12.0 – 03.12.2026
+
+Wunsch Frank.
+
+- **E-Mail erstellen** prüft zuerst die E-Mail-Adresse. Fehlt sie: Meldung „E-Mail-Adresse fehlt … Bitte im Blatt 'Empfaenger' eintragen.“ mit Rückfrage „E-Mail-Entwurf trotzdem erstellen?“ (Ja/Nein). Warnung im Protokoll wie bisher; die Meldung nach dem Entwurf entfällt.
+- Mail mit der **Original-PDF** (Barrechnung): Absätze der Mailvorlage, die „E-Rechnung“ oder „ZUGFeRD“ enthalten, entfallen.
+- Zeilen wie „Lieferung an:“ ohne Wert (leerer Platzhalter) entfallen im Mailtext (gilt für alle Mails).
+- Gemeinsamer Code (modMail), daher auch XL2E 1.12.0.
+
 ## PDF2E 1.23.6 und XL2E 1.11.2 – 03.12.2026
 
 Anlass: Frank: „Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.“ ist bei einer Barrechnung ohne Käufer falsch.

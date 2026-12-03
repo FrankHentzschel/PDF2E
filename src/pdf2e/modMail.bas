@@ -46,8 +46,15 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean)
         Exit Sub
     End If
 
-    MailvorlageSicherstellen
     an = Trim$(CStr(Feld("f_KEmail").Value))
+    If Len(an) = 0 Then
+        Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & ". Bitte im Blatt 'Empfaenger' eintragen."
+        If MsgBox("E-Mail-Adresse fehlt (Kunde " & Feld("f_KundenNr").Value & ")." & vbLf & _
+                  "Bitte im Blatt 'Empfaenger' eintragen." & vbLf & vbLf & _
+                  "E-Mail-Entwurf trotzdem erstellen?", vbYesNo + vbQuestion, TOOL_NAME) <> vbYes Then Exit Sub
+    End If
+
+    MailvorlageSicherstellen
     betreff = VorlageWert("Betreff")
     text = VorlageWert("Text")
     ' REWE: keine buchungsrelevanten Inhalte im Mailtext. Statt der normalen
@@ -61,8 +68,9 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean)
         betreff = OhneBuchungsangaben(betreff)
         If Len(betreff) = 0 Then betreff = "Rechnung {Rechnungsnummer}"
     End If
+    If original Then text = OhneEAbsatz(text)  ' Original-PDF ist keine E-Rechnung
     betreff = PlatzhalterErsetzen(betreff)
-    text = PlatzhalterErsetzen(text)
+    text = OhneLeereAngaben(PlatzhalterErsetzen(text))
     If UCase$(EinstellungOderLeer("E-Rechnung-Adapter")) = "STUB" And Not original Then
         betreff = "TEST - keine gültige E-Rechnung - " & betreff
     End If
@@ -97,12 +105,6 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean)
     Protokoll "Info", "E-Mail-Entwurf erstellt" & IIf(original, " (Original-PDF, keine E-Rechnung)", "") & _
                       IIf(Len(an) > 0, " an " & an, "") & ": " & betreff
     VerarbeitungMail CStr(Feld("f_RechNr").Value)
-    If Len(an) = 0 Then
-        Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & _
-                             ". Bitte im Entwurf ergänzen und im Blatt 'Empfaenger' eintragen."
-        MsgBox "Für diesen Kunden ist keine E-Mail-Adresse hinterlegt." & vbLf & _
-               "Bitte im Entwurf ergänzen und im Blatt 'Empfaenger' eintragen.", vbInformation, TOOL_NAME
-    End If
     Exit Sub
 
 Fehler:
@@ -235,6 +237,38 @@ Private Function DatumText(ByVal v As Variant) As String
 End Function
 
 ' Klartext in HTML umwandeln (Sonderzeichen maskieren, Zeilenumbrüche erhalten)
+' Absätze (durch Leerzeile getrennt), die die E-Rechnung/ZUGFeRD beschreiben,
+' entfernen: bei der Mail mit der Original-PDF stimmen sie nicht
+Private Function OhneEAbsatz(ByVal s As String) As String
+    Dim teile As Variant, i As Long, erg As String
+    s = Replace(Replace(s, vbCrLf, vbLf), vbCr, vbLf)
+    teile = Split(s, vbLf & vbLf)
+    For i = 0 To UBound(teile)
+        If InStr(1, teile(i), "ZUGFeRD", vbTextCompare) = 0 And InStr(1, teile(i), "E-Rechnung", vbTextCompare) = 0 Then
+            If Len(erg) > 0 Then erg = erg & vbLf & vbLf
+            erg = erg & teile(i)
+        End If
+    Next i
+    OhneEAbsatz = erg
+End Function
+
+' Zeilen der Form "Bezeichnung:" ohne Wert entfernen (Platzhalter war leer,
+' z. B. "Lieferung an:" bei einer Barrechnung)
+Private Function OhneLeereAngaben(ByVal s As String) As String
+    Dim z As Variant, i As Long, erg As String, t As String, weiter As Boolean
+    s = Replace(Replace(s, vbCrLf, vbLf), vbCr, vbLf)
+    z = Split(s, vbLf)
+    For i = 0 To UBound(z)
+        t = Trim$(z(i))
+        If Not (Len(t) > 1 And Len(t) <= 40 And Right$(t, 1) = ":" And InStr(t, ":") = Len(t)) Then
+            If weiter Then erg = erg & vbLf
+            erg = erg & z(i)
+            weiter = True
+        End If
+    Next i
+    OhneLeereAngaben = erg
+End Function
+
 Private Function TextAlsHtml(ByVal s As String) As String
     s = Replace(s, "&", "&amp;")
     s = Replace(s, "<", "&lt;")

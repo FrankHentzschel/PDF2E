@@ -1,4 +1,4 @@
-# PDF2E 1.23.6 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.24.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -90,6 +90,10 @@ Technik und Grenzen:
 - Der Ereigniscode braucht den Verweis „Microsoft Windows Common Controls 6.0 (SP6)“. Er bleibt in der Mappe gesetzt. Auf einem PC ganz ohne MSCOMCTL.OCX stünde er als „NICHT VORHANDEN“; Office (32 Bit) bringt das OCX normalerweise mit (unsicher für jede Installation).
 - Fenster fehlt: Blatt „Protokoll“ (Einträge „Ablagefeld: …“) oder Makro **PDF2E_AblageDiagnose** (Alt+F8).
 - Abschalten: im Blatt „Einstellungen“ eine Zeile **PDF-Ablagefeld** = `Nein` (für alle oder mit Computername für einen Platz). Ohne Zeile ist es an.
+
+## Update auf 1.24.0 (E-Mail-Adresse prüfen)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modMail`, `modProdukt` (und aus 1.23.6 `modAnwendung`). Mappe: keine Änderungen.
 
 ## Update auf 1.23.6 (Meldung bei Prüfen, Barrechnung)
 

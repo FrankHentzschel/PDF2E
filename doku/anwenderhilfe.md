@@ -28,7 +28,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 2. Blätter Rechnung und Positionen ansehen. Ein Doppelklick auf **Quelldatei** oder **Ausgabedatei** öffnet die Datei. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
 3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
 4. **E-Rechnung erzeugen.** Die E-Rechnung (PDF mit eingebettetem XML) liegt danach im Ausgabeordner.
-5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
+5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Fehlt beim Kunden die E-Mail-Adresse, kommt vorher ein Hinweis (im Blatt Empfaenger eintragen) mit der Frage, ob der Entwurf trotzdem erstellt werden soll. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
 <!-- nur pdf2e -->
 
 **Barverkauf / Kleinbetrag ohne Käufer:** Steht auf der Rechnung kein Käufer und beträgt sie höchstens 250 EUR brutto, ist keine E-Rechnung nötig. Der Status zeigt dann „OK - keine E-Rechnung nötig“. „E-Rechnung erzeugen“ weist nur darauf hin. „E-Mail erstellen“ fragt, ob eine E-Mail mit der Original-PDF erstellt werden soll. Will der Kunde doch eine E-Rechnung, Name, Straße, PLZ und Ort im Blatt Rechnung eintragen und erneut prüfen.
