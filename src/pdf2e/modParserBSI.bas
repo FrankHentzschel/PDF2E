@@ -136,8 +136,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
         Set reLG = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
         ' ohne Pfandbetrag (Differenz 0): Gruppen 0 ArtNr, 1 Bez., 2 Mengen, 3 Satz
         Set reLG0 = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
-        ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-": 0 Text, 1 hl, 2 Satz, 3 Betrag
-        Set reVerg = NeuesRegex("^\s*(\D.*?)\s+([\d.]*\d,\d+)\s+hl\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
+        ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-" oder je Kasten
+        ' "Vergütung Flaschenbier 15 Ka 0,35 5,25-" (RE 2623955): 0 Text, 1 Menge, 2 Einheit, 3 Satz, 4 Betrag
+        Set reVerg = NeuesRegex("^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?)\s+(hl|Ka)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
         ' CO2-Miete "9731877 17.03.2025 1.10.2026-30.11.2026 61 0,10 6,10":
         ' 0 Flaschen-Nr., 1 geliefert, 2 von, 3 bis, 4 Tage, 5 Satz, 6 Betrag
         Set reCO2 = NeuesRegex("^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
@@ -287,7 +288,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                     End If
                     If flLayout Then
                         Set m = Treffer(reVerg, l)
-                        If Not m Is Nothing Then VerguetungAnhaengen m: letzte = "Nachlass": GoTo weiter
+                        If Not m Is Nothing Then VerguetungAnhaengen m, True: letzte = "Nachlass": GoTo weiter
                         Set m = Treffer(reCO2, l)
                         If Not m Is Nothing Then CO2Anhaengen m: GoTo weiter
                         If Left$(s, 19) = "CO2-Mietabrechnung:" Then Protokoll "Info", s: GoTo weiter
@@ -335,6 +336,11 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 End If
 
                 If modus = abPositionen Then
+                    ' Vergütung unter einer Position: im WARENWERT schon abgezogen (RE 2623955)
+                    If flLayout Then
+                        Set m = Treffer(reVerg, l)
+                        If Not m Is Nothing Then VerguetungAnhaengen m, False: letzte = "Nachlass": GoTo weiter
+                    End If
                     Set m = Treffer(rePos, l)
                     If Not m Is Nothing Then
                         menge = CDbl(ZahlDE(m.SubMatches(2)))    ' "1-" = -1 (Rabatt)
@@ -814,19 +820,21 @@ Private Sub WarenwertAendern(ByVal delta As Currency)
     Feld("f_PDF_Warenwert").Value = CCur(Feld("f_PDF_Warenwert").Value) + delta
 End Sub
 
-' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-" als Nachlass auf Belegebene
-Private Sub VerguetungAnhaengen(ByVal m As Object)
-    Dim hl As Double, satz As Currency, betrag As Currency, bez As String
-    hl = CDbl(ZahlDE(m.SubMatches(1)))
-    satz = ZahlDE(m.SubMatches(2))
-    betrag = ZahlDE(m.SubMatches(3))
-    bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(1) & " hl x " & m.SubMatches(2) & " EUR"
+' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-" bzw. "... 15 Ka 0,35 5,25-" als
+' Nachlass auf Belegebene. nachWarenwert: steht unter WARENWERT, mindert ihn also noch;
+' unter einer Position ist sie im WARENWERT schon abgezogen.
+Private Sub VerguetungAnhaengen(ByVal m As Object, ByVal nachWarenwert As Boolean)
+    Dim menge As Double, satz As Currency, betrag As Currency, bez As String
+    menge = CDbl(ZahlDE(m.SubMatches(1)))
+    satz = ZahlDE(m.SubMatches(3))
+    betrag = ZahlDE(m.SubMatches(4))
+    bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(1) & " " & m.SubMatches(2) & " x " & m.SubMatches(3) & " EUR"
     PositionAnhaengen "Nachlass", "", bez, 1, "", betrag, -betrag, ""
-    WarenwertAendern -betrag
-    Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & m.SubMatches(3) & "-"
-    If RundenKfm(CCur(hl * satz)) <> betrag Then
-        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(CCur(hl * satz)), "#,##0.00") & _
-                             ", laut Rechnung " & m.SubMatches(3) & "."
+    If nachWarenwert Then WarenwertAendern -betrag
+    Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & m.SubMatches(4) & "-"
+    If RundenKfm(CCur(menge * satz)) <> betrag Then
+        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(CCur(menge * satz)), "#,##0.00") & _
+                             ", laut Rechnung " & m.SubMatches(4) & "."
     End If
 End Sub
 

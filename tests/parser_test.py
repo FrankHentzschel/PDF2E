@@ -21,7 +21,7 @@ RE_LT = re.compile(r"^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?
 RE_POS_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_LG_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_LG0_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
-RE_VERG = re.compile(r"^\s*(\D.*?)\s+([\d.]*\d,\d+)\s+hl\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
+RE_VERG = re.compile(r"^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?)\s+(hl|Ka)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
 RE_CO2 = re.compile(r"^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_POS = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
 RE_AKT = re.compile(r"^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
@@ -235,7 +235,7 @@ def parse(text, fl=False):
                 if fl:
                     m = RE_VERG.match(l)
                     if m:
-                        hl, satz, betrag = zahl(m[2]), zahl(m[3]), zahl(m[4])
+                        hl, satz, betrag = zahl(m[2]), zahl(m[4]), zahl(m[5])
                         r["ware"] -= betrag
                         r["nachlaesse"].append((m[1], hl, satz, betrag))
                         r["pdf_warenwert"] = round(r["pdf_warenwert"] - betrag, 2)
@@ -270,6 +270,15 @@ def parse(text, fl=False):
                 continue
             if modus == "pos" and s == "Leergutrückgabe:":
                 lg_rueckgabe = True
+                continue
+            if modus == "pos" and fl and (m := RE_VERG.match(l)):
+                # Vergütung unter einer Position, im WARENWERT schon abgezogen (RE 2623955)
+                menge, satz, betrag = zahl(m[2]), zahl(m[4]), zahl(m[5])
+                r["ware"] -= betrag
+                r["nachlaesse"].append((m[1], menge, satz, betrag))
+                if abs(kfm(menge * satz) - betrag) > 0.005:
+                    r["warnungen"].append("Vergütung Menge x Satz: " + s)
+                letzte = "Nachlass"
                 continue
             if modus == "pos":
                 m = re_pos.match(l)
@@ -814,6 +823,11 @@ def test_flaschen_liter():
                     ("EHG Nordbayern- Sachsen/Thüringen mbH Abt. Warenrechnungen", "", "Streckenfaktura"),
                     dict(leer, kgln="4314318000000", lname="EDEKA Marcel Schuldes e.K.", lstrasse="Poststraße 1",
                          lort="Bad Lobenstein", lgln="4314318076814")),
+        "2623955": ([("25716", "10.11.2026")], 6, 329.85, ["Aktion BV KW46"],
+                    ["Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("RHEIKA DELTA Warenhandelsgesellsch.mbH Ind.gebiet Pfieffeweise", "", "Postfach 1335"),
+                    dict(leer, kgln="4313852000002", lname="Herkules E-Center", lstrasse="Stadtilmer Str. 101",
+                         lort="Arnstadt", lgln="4313852052421")),
         "2624958": ([("26896", "24.11.2026")], 14, 1783.05, ["6 auf einen Streich", "Preisausgleich"],
                     ["Es gelten die Konditionen aus der Konditionsvereinbarung.",
                      "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"], markgrafen,
@@ -835,7 +849,7 @@ def test_flaschen_liter():
                 if a != b:
                     print(f"FEHLER  {nr}{variante} {name}: erwartet {b!r}, gelesen {a!r}")
                     ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (6 Rechnungen): Kopf, Lieferort, Positionen, Folgezeilen")
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (7 Rechnungen): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
 

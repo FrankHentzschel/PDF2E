@@ -286,6 +286,7 @@ Die Auswertungslogik ist an allen vier Mustern gegengeprüft. Warenwert, Pfand, 
 | 2625340 | EDEKA Hessenring, Korrektur mit Rücknahmen, ILN im Kopf | 8 | 0,00 | −24,99 |
 | 2625058 | EHG Nordbayern, Vergütung und Skonto 3 %, Holzkiste | 8 | −210,28 | 145,44 |
 | 2624958 | Markgrafen, Probierbox mit Folgezeile, Tausenderpunkt | 14 + 2 Vergütungen | −25,22 | 2.091,82 |
+| 2623955 | RHEIKA DELTA, Vergütung je Kasten unter Position und nach Warenwert | 6 + 2 Vergütungen | 5,70 | 399,30 |
 
 Seit 1.5.0 steht Pfand getrennt nach Lieferung und Rücknahme in der Rechnung. Das Programm leitet beide Mengen aus dem Leergutkonto ab (Lieferung − Rücknahme = Differenz, alter Saldo + Differenz = neuer Saldo). Gelingt das nicht eindeutig, bleibt es bei der Differenz mit einer Warnung im Protokoll.
 

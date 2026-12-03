@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.18.1 – 03.12.2026
+
+Anlass: Test von 1.18.0 in Excel mit RE 2623955 (4 Fehler).
+
+- **Fehlerbehebung:** „Vergütung Flaschenbier 15 Ka 0,35 5,25-“ (je Kasten statt je hl) wurde nicht erkannt. Steht sie direkt unter einer Position, ist sie im WARENWERT schon abgezogen und wird nur als Nachlass übernommen; unter WARENWERT mindert sie ihn wie bisher. Die Folgezeile „Aktion BV KW46“ wird an die Vergütung angehängt.
+- Die Windows-Ausgabe von `pdftotext -raw` (Xpdf) ist für diese Rechnung bis auf die Kopfzeilen identisch mit Poppler; sie liegt als Testmuster im Repo.
+- XL2E unverändert (1.8.3).
+
 ## PDF2E 1.18.0 und XL2E 1.8.3 – 03.12.2026
 
 Anlass: weitere Testrechnungen desselben Kunden (2625469, 2625393, 2625340, 2625058, 2624958) mit Kundenanschrift, Leergut, Vergütungen, CO2-Miete und Gutschriftzeilen. Mit 1.16/1.17 bis zu 16 Fehler je Rechnung.
