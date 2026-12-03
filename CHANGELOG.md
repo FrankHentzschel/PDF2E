@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.18.2 – 03.12.2026
+
+Anlass: Tests von 1.18.0 in Excel mit RE 2623455 (Minus-Rechnung mit Rückware) und RE 2623257 (Frachtkostenaufschlag).
+
+- **Rückware:** „010 ** Rückware **“ unter jeder Position wird übersprungen (bisher nur „** Rückware **“). Fassbier-Rückware je hl hat jetzt eine negative Menge (Zeile 8: Menge x Preis).
+- **Vergütung, Aufschlag und Skonto mit Vorzeichen:** Auf Minus-Rechnungen stehen sie umgekehrt („Vergütung Fassbier 0,90000-hl 13,00 11,70“, „Aufschlag Rückw. je hl Zustell 13,94000-hl 10,00- 139,40“, „Skonto 1.248,29-EU 2,00 24,97“). Negativ = Nachlass auf Belegebene (BG-20). Positiv erhöht den Betrag und wird eine Position mit Menge 1, Einheit pauschal, weil ein Abschlag nur mit positivem Betrag zulässig ist. Das gilt auch für „Frachtkostenaufschlag 20,15600 hl 7,00 141,09“ (RE 2623257). Danach passt die Skonto-Basis zum Warenwert.
+- CO2-Mietabrechnung mit Rückgabedatum („2534991 5.06.2024 4.11.2026 22.10.2026- 4.11.2026 14 0,10 1,40“).
+- Trennlinie aus „-“ und „Nr.: …“ unter „Rückgabe CO2-Flasche“ werden nicht mehr protokolliert.
+- **Anschrift aus dem `-raw`-Text:** Xpdf `-layout` setzte „GmbH“ in die Zeile „Herr“, der Name wurde so „Falko Tiesel Fahrgastschifffahrt“ ohne GmbH.
+- Windows-`-raw`-Ausgaben von Franks PC für alle Saalfeld-Muster: im Rumpf identisch mit Poppler, nur Kopfzeilen sind anders zusammengefasst. Neues Muster 2624214 (Netto, nur Windows-Ausgaben).
+- XL2E unverändert (1.8.3).
+
 ## PDF2E 1.18.1 – 03.12.2026
 
 Anlass: Test von 1.18.0 in Excel mit RE 2623955 (4 Fehler).

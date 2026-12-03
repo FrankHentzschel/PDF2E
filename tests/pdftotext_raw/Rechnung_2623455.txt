@@ -1,0 +1,119 @@
+Herr
+Falko Tiesel
+Fahrgastschifffahrt GmbH
+R E C H N U N G
+An der Sperrmauer 1
+07338 Hohenwarte
+(Bei Zahlung und Schriftverkehr bitte angeben)
+Kun-Nr. Rech-Nr. Datum
+13030 2623455 4.11.2026
+ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR
+_________________________________________________________________________________________
+1031679 Liefertag: 4.11.2026 Nr: 25255 3300
+6106 Kapuziner alkoholfre 20/0,5 BV 11 220 110,000 13,75 151,25-
+010 ** Rückware **
+6103 Kulmbacher alkoholfrei 20/0,5 10 200 100,000 12,50 125,00-
+010 ** Rückware **
+114 Saalfelder Hell 20/0,5 BV 5 100 50,000 11,70 58,50-
+010 ** Rückware **
+203 Saale-Radler Zitrone 0,5l BV 15 300 150,000 11,65 174,75-
+010 ** Rückware **
+181 Saalfelder Weizen 20/0,5 BV 6 120 60,000 11,85 71,10-
+010 ** Rückware **
+108 Saalfelder Premium 20/0,5 BV 1 20 10,000 11,65 11,65-
+010 ** Rückware **
+30 Saalfelder Hell 30l 3 90,000 161,50 145,35-
+010 ** Rückware **
+342 Tafelwasser mild+sanft 20/0,5 2 40 20,000 5,02 10,04-
+010 ** Rückware **
+348 Gralsburg Zitrone trüb 20/0,5 14 280 140,000 8,20 114,80-
+010 ** Rückware **
+310 Gralsburg Himbeere 20/0,5 9 180 90,000 6,24 56,16-
+010 ** Rückware **
+351 Gralsburg Cola-Mix 20/0,5 4 80 40,000 7,30 29,20-
+010 ** Rückware **
+346 Gralsburg Orange 20/0,5 12 240 120,000 7,30 87,60-
+010 ** Rückware **
+311 Gralsburg Waldmeister 20/0,5 12 240 120,000 6,24 74,88-
+010 ** Rückware **
+347 Gralsburg Cola 20/0,5 13 260 130,000 6,55 85,15-
+010 ** Rückware **
+341 Tafelwasser spritzig 20/0,5 8 160 80,000 5,02 40,16-
+010 ** Rückware **
+630 Apfelsaft klar 6/1,0 8 48 48,000 9,30 74,40-
+010 ** Rückware **
+_________________________________________________________________________________________
+ÜBERTRAG: 133- 2.488- 1.358,000- 1.309,99-
+Herr
+Falko Tiesel
+Fahrgastschifffahrt GmbH
+R E C H N U N G
+An der Sperrmauer 1
+07338 Hohenwarte Blatt: 2
+(Bei Zahlung und Schriftverkehr bitte angeben)
+Kun-Nr. Rech-Nr. Datum
+13030 2623455 4.11.2026
+ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR
+_________________________________________________________________________________________
+ÜBERTRAG: 133- 2.488- 1.358,000- 1.309,99-
+631 Orangensaft 100% 6/1,0 6 36 36,000 14,90 89,40-
+010 ** Rückware **
+------------------------------
+Leergutrückgabe:
+99001 Ka. ohne Flaschen 23
+99005 Ka. 6x1l Bauer 1 6
+99006 Ka. 20x0,5l Gralsburg 9 180
+99010 Ka. 20x0,5l 1 20
+99015 Ka. 20x0,5l BV Saalfeld 9 180
+99016 Ka. 20x0,5l BV Kulmbach 1 20
+99126 Fass Saalfeld 30l/50l 1
+99731 Rückgabe CO2-Flasche 1
+Nr: 2534991
+99731 Rückgabe CO2-Flasche 1
+Nr.: 2806589
+------------------------------
+_________________________________________________________________________________________
+WARENWERT: 1.394,000- 1.399,39-
+Vergütung Fassbier 0,90000-hl 13,00 11,70
+Aufschlag Rückw. je hl Zustell 13,94000-hl 10,00- 139,40
+Skonto 1.248,29-EU 2,00 24,97
+CO2-Mietabrechnung: 120 Tage frei
+FlascheNr geliefert Rückgabe Berechnungszeitraum Tage
+____________________________________________________________
+2534991 5.06.2024 4.11.2026 22.10.2026- 4.11.2026 14 0,10 1,40
+2791708 11.06.2025 22.10.2026- 4.11.2026 14 0,10 1,40
+_________________________________________________________________________________________
+LEERGUT-KONTO: ALTER MENGE MENGE NEUER MENGE PFAND PFAND
+SALDO LIEFERUNG ZURUECK SALDO DIFF. SATZ BETRAG
+1 Ka. ohne Flaschen 441- 23 464- 23- 1,50 34,50-
+5 Ka. 6x1l Bauer 36 14- 1 21 15- 1,50 22,50-
+_________________________________________________________________________________________
+ÜBERTRAG: 1.277,52-
+Herr
+Falko Tiesel
+Fahrgastschifffahrt GmbH
+R E C H N U N G
+An der Sperrmauer 1
+07338 Hohenwarte Blatt: 3
+(Bei Zahlung und Schriftverkehr bitte angeben)
+Kun-Nr. Rech-Nr. Datum
+13030 2623455 4.11.2026
+ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR
+_________________________________________________________________________________________
+ÜBERTRAG: 1.277,52-
+LEERGUT-KONTO: ALTER MENGE MENGE NEUER MENGE PFAND PFAND
+SALDO LIEFERUNG ZURUECK SALDO DIFF. SATZ BETRAG
+6 Ka. 20x0,5l Grals 770 74- 9 687 83- 1,50 124,50-
+10 Ka. 20x0,5l 111- 10- 1 122- 11- 1,50 16,50-
+15 Ka. 20x0,5l BV Sa 213 27- 9 177 36- 1,50 54,00-
+16 Ka. 20x0,5l BV Ku 36 11- 1 24 12- 1,50 18,00-
+20 NRW-Flasche 13200 1680- 200 11320 1880- 0,08 150,40-
+21 Bügelflasche 5040 844- 206 3990 1050- 0,15 157,50-
+126 Fass Saalfeld 30l 7 3- 1 3 4- 30,00 120,00-
+______________________________________________________
+Zwischensumme (incl. 697,90- Pfand) 1.918,42-
++ 19,00 % MwSt (auf 1.918,42-) 364,50-
+______________________________________________________
+MINUS-RECHNUNGSBETRAG EUR 2.282,92-
+======================================================
+

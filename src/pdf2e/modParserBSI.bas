@@ -58,7 +58,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Dim lsNr As String, lsDatum As String
     Dim flLayout As Boolean, letzte As String, vorher As String
     Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
-    Dim einheit As String, liter As Currency
+    Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
     Dim steuerSaetze As New Collection, mwstSumme As Currency
 
@@ -93,7 +93,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     ' auch ohne MINUS mit Klammer: "RECHNUNGSBETRAG (incl.   43,40 Pfand) EUR   244,40" (RE 2603531)
     Set reMinusRB = NeuesRegex("RECHNUNGSBETRAG\s+\(?incl\.\s+([\d.,]+-?)\s+Pfand\)\s+EUR\s+([\d.,]+-?)")
     Set reEnthalten = NeuesRegex("ENTHALTENE\s+MWSt\.?\s+([\d,]+)\s*%\s*\(aus\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
-    Set reRueckware = NeuesRegex("^\*+\s*R" & ChrW(252) & "ckware\s*\*+$")
+    ' auch mit Grund davor: "010 ** Rückware **" (RE 2623455)
+    Set reRueckware = NeuesRegex("^(?:\d+\s+)?\*+\s*R" & ChrW(252) & "ckware\s*\*+$")
     ' Nachlass auf den Warenwert, z. B.
     ' "Skonto     Gesamtes Vergütung     299,75 EU     3,00     8,99-"
     ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
@@ -136,12 +137,17 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
         Set reLG = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
         ' ohne Pfandbetrag (Differenz 0): Gruppen 0 ArtNr, 1 Bez., 2 Mengen, 3 Satz
         Set reLG0 = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
-        ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-" oder je Kasten
-        ' "Vergütung Flaschenbier 15 Ka 0,35 5,25-" (RE 2623955): 0 Text, 1 Menge, 2 Einheit, 3 Satz, 4 Betrag
-        Set reVerg = NeuesRegex("^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?)\s+(hl|Ka)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
-        ' CO2-Miete "9731877 17.03.2025 1.10.2026-30.11.2026 61 0,10 6,10":
-        ' 0 Flaschen-Nr., 1 geliefert, 2 von, 3 bis, 4 Tage, 5 Satz, 6 Betrag
-        Set reCO2 = NeuesRegex("^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-", je Kasten "... 15 Ka 0,35 5,25-" (RE 2623955),
+        ' auf Minus-Rechnungen mit Vorzeichen "Vergütung Fassbier 0,90000-hl 13,00 11,70" (RE 2623455)
+        ' Gruppen: 0 Text, 1 Menge, 2 Einheit, 3 Satz, 4 Betrag (mit Vorzeichen)
+        Set reVerg = NeuesRegex("^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?-?)\s*(hl|Ka)\s+([\d.]*\d,\d{2}-?)\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' Skonto mit Vorzeichen: "Skonto 342,78 EU 3,00 10,28-", "Skonto 1.248,29-EU 2,00 24,97"
+        ' Gruppen wie reNachlass: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag (mit Vorzeichen)
+        Set reSkonto = NeuesRegex("^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2}-?)\s*EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' CO2-Miete "9731877 17.03.2025 1.10.2026-30.11.2026 61 0,10 6,10", mit Rückgabedatum
+        ' "2534991 5.06.2024 4.11.2026 22.10.2026- 4.11.2026 14 0,10 1,40" (RE 2623455):
+        ' 0 Flaschen-Nr., 1 geliefert, 2 Rückgabe (optional), 3 von, 4 bis, 5 Tage, 6 Satz, 7 Betrag
+        Set reCO2 = NeuesRegex("^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:(\d{1,2}\.\d{1,2}\.\d{4})\s+)?(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
     End If
 
     Select Case UCase$(variante)
@@ -195,6 +201,19 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
             End If
         End If
     Next i
+    If flLayout Then
+        ' Anschrift aus dem -raw-Text: Xpdf -layout schiebt Teile des Namens in die
+        ' Zeile der Anrede ("Herr   GmbH", RE 2623455); -raw hat die Zeilen vollständig
+        Set links = New Collection
+        For Each zv In Split(Split(rumpf, Chr$(12))(0), vbLf)
+            s = Trim$(zv)
+            If InStr(s, "(Bei Zahlung") > 0 Or InStr(s, "ARTNR") > 0 Then Exit For
+            s = Trim$(Replace(Replace(s, "R E C H N U N G", ""), "LIEFERSCHEIN/RECHNUNG", ""))
+            If Len(s) > 0 Then
+                If Not (links.Count = 0 And AnredeZeile(s)) Then links.Add s
+            End If
+        Next zv
+    End If
     EmpfaengerSetzen links, rePLZ
     If flLayout Then seiten = Split(rumpf, Chr$(12))
 
@@ -214,7 +233,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 vorher = letzte: letzte = ""        ' Art der vorigen Zeile für Folgezeilen
                 ' Trennlinie: Rahmenlinie (U+2500/U+2550) oder nur "_" bzw. "=" (RE 2625576)
                 If Left$(s, 1) = ChrW(&H2500) Or Left$(s, 1) = ChrW(&H2550) Or _
-                   Len(Replace(Replace(s, "_", ""), "=", "")) = 0 Then
+                   Len(Replace(Replace(Replace(s, "_", ""), "=", ""), "-", "")) = 0 Then
                     LeergutAbschliessen lgOffen, reArtNr
                     lgRueckgabe = False
                     GoTo weiter
@@ -279,12 +298,13 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 If Not m Is Nothing Then Feld("f_PDF_Brutto").Value = ZahlDE(m.SubMatches(0)): GoTo weiter
 
                 If modus = abSummen Then
-                    Set m = Treffer(reNachlass, l)
-                    If Not m Is Nothing Then
-                        NachlassAnhaengen m
-                        ' ohne NETTOWERT-Zeile: Warenwert laut Rechnung nach Nachlass (RE 2625058)
-                        If flLayout Then WarenwertAendern -ZahlDE(m.SubMatches(4))
-                        GoTo weiter
+                    If flLayout Then
+                        ' Skonto mit Vorzeichen; ohne NETTOWERT-Zeile mindert er den Warenwert laut Rechnung (RE 2625058)
+                        Set m = Treffer(reSkonto, l)
+                        If Not m Is Nothing Then SkontoAnhaengen m: GoTo weiter
+                    Else
+                        Set m = Treffer(reNachlass, l)
+                        If Not m Is Nothing Then NachlassAnhaengen m: GoTo weiter
                     End If
                     If flLayout Then
                         Set m = Treffer(reVerg, l)
@@ -349,7 +369,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                         einheit = Einstellung("Einheit Ware")
                         ' Fassbier: Preis je hl, Menge = Liter / 100 ("30 Saalfelder Hell 30l 4 120,000 161,50 193,80", RE 2625393)
                         If flLayout And RundenKfm(CCur(menge) * ZahlDE(m.SubMatches(4))) <> betrag Then
-                            liter = ZahlDE(Mid$(Trim$(m.SubMatches(3)), InStrRev(" " & Trim$(m.SubMatches(3)), " "))) / 100
+                            liter = Abs(ZahlDE(Mid$(Trim$(m.SubMatches(3)), InStrRev(" " & Trim$(m.SubMatches(3)), " ")))) / 100 * Sgn(menge)
                             If RundenKfm(liter * ZahlDE(m.SubMatches(4))) = betrag Then
                                 menge = CDbl(liter)
                                 einheit = "HLT"
@@ -363,7 +383,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                     End If
                     If lgRueckgabe And Not Treffer(reArtNr, s) Is Nothing Then GoTo weiter
                     ' CO2-Flaschennummer unter "Rückgabe CO2-Flasche" (RE 2625393)
-                    If lgRueckgabe And Left$(s, 3) = "Nr:" Then GoTo weiter
+                    If lgRueckgabe And (Left$(s, 3) = "Nr:" Or Left$(s, 4) = "Nr.:") Then GoTo weiter
                 ElseIf modus = abLeergut Then
                     Set m = Treffer(reLG, l)
                     If Not m Is Nothing Then LeergutAbschliessen lgOffen, reArtNr: PfandAnhaengen m: GoTo weiter
@@ -820,32 +840,67 @@ Private Sub WarenwertAendern(ByVal delta As Currency)
     Feld("f_PDF_Warenwert").Value = CCur(Feld("f_PDF_Warenwert").Value) + delta
 End Sub
 
+' Betrag eines Nachlasses oder Zuschlags auf Belegebene mit Vorzeichen (negativ = Nachlass).
+' Nachlass: Typ "Nachlass" (BG-20). Positiv (z. B. zurückgerechnete Vergütung auf einer
+' Minus-Rechnung, RE 2623455): als Position (Einheit pauschal), da die E-Rechnung einen
+' Abschlag nur mit positivem Betrag kennt.
+Private Sub BelegAbschlag(ByVal bez As String, ByVal wert As Currency)
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    Else
+        PositionAnhaengen "Ware", "", bez, 1, "LS", wert, wert, ""
+        Protokoll "Info", bez & " als Position übernommen (erhöht den Betrag): " & Format$(wert, "#,##0.00")
+    End If
+End Sub
+
 ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-" bzw. "... 15 Ka 0,35 5,25-" als
 ' Nachlass auf Belegebene. nachWarenwert: steht unter WARENWERT, mindert ihn also noch;
 ' unter einer Position ist sie im WARENWERT schon abgezogen.
 Private Sub VerguetungAnhaengen(ByVal m As Object, ByVal nachWarenwert As Boolean)
-    Dim menge As Double, satz As Currency, betrag As Currency, bez As String
-    menge = CDbl(ZahlDE(m.SubMatches(1)))
+    Dim menge As Currency, satz As Currency, wert As Currency, bez As String
+    menge = ZahlDE(m.SubMatches(1))
     satz = ZahlDE(m.SubMatches(3))
-    betrag = ZahlDE(m.SubMatches(4))
+    wert = ZahlDE(m.SubMatches(4))
     bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(1) & " " & m.SubMatches(2) & " x " & m.SubMatches(3) & " EUR"
-    PositionAnhaengen "Nachlass", "", bez, 1, "", betrag, -betrag, ""
-    If nachWarenwert Then WarenwertAendern -betrag
-    Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & m.SubMatches(4) & "-"
-    If RundenKfm(CCur(menge * satz)) <> betrag Then
-        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(CCur(menge * satz)), "#,##0.00") & _
+    BelegAbschlag bez, wert
+    If nachWarenwert Then WarenwertAendern wert
+    If Abs(RundenKfm(menge * satz)) <> Abs(wert) Then
+        Protokoll "Warnung", bez & ": berechnet " & Format$(Abs(RundenKfm(menge * satz)), "#,##0.00") & _
                              ", laut Rechnung " & m.SubMatches(4) & "."
     End If
+End Sub
+
+' "Skonto 342,78 EU 3,00 10,28-" (auch mit Vorzeichen an der Basis): Nachlass, mindert den Warenwert
+Private Sub SkontoAnhaengen(ByVal m As Object)
+    Dim basis As Currency, prozent As Currency, wert As Currency, bez As String
+    basis = ZahlDE(m.SubMatches(2))
+    prozent = ZahlDE(m.SubMatches(3))
+    wert = ZahlDE(m.SubMatches(4))
+    bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(3) & " % auf " & m.SubMatches(2) & " EUR"
+    If Len(Trim$(m.SubMatches(1) & "")) > 0 Then bez = bez & " (" & Trim$(m.SubMatches(1)) & ")"
+    If Len(Feld("f_PDF_Warenwert").Value) > 0 Then
+        If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
+            Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
+        End If
+    End If
+    If RundenKfm(Abs(basis) * prozent / 100) <> Abs(wert) Then
+        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(Abs(basis) * prozent / 100), "#,##0.00") & _
+                             ", laut Rechnung " & m.SubMatches(4) & "."
+    End If
+    BelegAbschlag bez, wert
+    WarenwertAendern wert
 End Sub
 
 ' CO2-Mietabrechnung: je Flasche eine Position (Tage x Satz), zählt zum Warenwert
 Private Sub CO2Anhaengen(ByVal m As Object)
     Dim bez As String
-    bez = "CO2-Miete Flasche " & m.SubMatches(0) & ", " & m.SubMatches(2) & "-" & m.SubMatches(3)
-    PositionAnhaengen "Ware", "", bez, CDbl(m.SubMatches(4)), "DAY", ZahlDE(m.SubMatches(5)), _
-                      ZahlDE(m.SubMatches(6)), "geliefert " & m.SubMatches(1)
-    WarenwertAendern ZahlDE(m.SubMatches(6))
-    Protokoll "Info", bez & " als Position übernommen: " & m.SubMatches(4) & " Tage x " & m.SubMatches(5) & " = " & m.SubMatches(6)
+    bez = "CO2-Miete Flasche " & m.SubMatches(0) & ", " & m.SubMatches(3) & "-" & m.SubMatches(4)
+    PositionAnhaengen "Ware", "", bez, CDbl(m.SubMatches(5)), "DAY", ZahlDE(m.SubMatches(6)), _
+                      ZahlDE(m.SubMatches(7)), "geliefert " & m.SubMatches(1) & _
+                      IIf(Len(m.SubMatches(2) & "") > 0, ", zurück " & m.SubMatches(2), "")
+    WarenwertAendern ZahlDE(m.SubMatches(7))
+    Protokoll "Info", bez & " als Position übernommen: " & m.SubMatches(5) & " Tage x " & m.SubMatches(6) & " = " & m.SubMatches(7)
 End Sub
 
 Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
