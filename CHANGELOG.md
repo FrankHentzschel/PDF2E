@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.5 – 03.12.2026
+
+Anlass: Protokoll bei Frank: „Fenster nicht neben den Schaltflächen: Fehler 438“.
+
+- Fensterbereiche (`ActiveWindow.Panes`) werden über den Index statt mit `For Each` durchlaufen (vermutete Ursache, unsicher). Die Meldung nennt jetzt zusätzlich den Schritt (Schaltflächen, Fensterbereich, DPI, Umrechnung, Fenster setzen).
+
 ## PDF2E 1.23.4 – 03.12.2026
 
 Anlass: Frank: Mit 1.23.3 stand das Fenster wieder rechts oben (Ersatzposition), nicht neben den Schaltflächen.

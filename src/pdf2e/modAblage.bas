@@ -140,11 +140,12 @@ End Sub
 ' wie der Block). False, wenn die Schaltflächen fehlen oder nicht sichtbar sind;
 ' dann gilt die bisherige Position.
 Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
-    Dim ws As Worksheet, shp As Shape, pn As Pane, gefunden As Boolean
+    Dim ws As Worksheet, shp As Shape, pn As Object, gefunden As Boolean, i As Long, schritt As String
     Dim l As Double, r As Double, t As Double, u As Double
     Dim px As Long, py As Long, pxU As Long, dpiX As Long, dpiY As Long, hdc As LongPtr
     On Error GoTo Fehler
     mPositionGrund = vbNullString
+    schritt = "Schaltflächen"
     Set ws = ActiveSheet
     For Each shp In ws.Shapes
         If Left$(shp.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" And shp.Visible Then
@@ -162,20 +163,25 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
     If Not gefunden Then mPositionGrund = "keine Schaltflächen " & TOOL_NAME & "_... im Blatt " & ws.Name & ".": Exit Function
 
     ' Bereich, in dem die Schaltflächen stehen (bei fixierten Fenstern)
-    For Each pn In ActiveWindow.Panes
-        If PunktSichtbar(pn, ws, l, t) Then Exit For
-    Next pn
+    ' Panes nicht per For Each (Fehler 438 bei Frank), sondern über den Index
+    schritt = "Fensterbereich"
+    For i = 1 To ActiveWindow.Panes.Count
+        If PunktSichtbar(ActiveWindow.Panes(i), l, t) Then Set pn = ActiveWindow.Panes(i): Exit For
+    Next i
     If pn Is Nothing Then mPositionGrund = "Schaltflächen nicht im sichtbaren Bereich (" & ActiveWindow.Panes.Count & " Bereich(e)).": Exit Function
 
+    schritt = "DPI"
     hdc = GetDC(0)
     dpiX = GetDeviceCaps(hdc, LOGPIXELSX)
     dpiY = GetDeviceCaps(hdc, LOGPIXELSY)
     ReleaseDC 0, hdc
     If dpiX <= 0 Or dpiY <= 0 Then mPositionGrund = "Bildschirm-DPI unbekannt.": Exit Function
 
+    schritt = "Umrechnung"
     px = pn.PointsToScreenPixelsX(r)
     py = pn.PointsToScreenPixelsY(t)
     pxU = pn.PointsToScreenPixelsY(u)
+    schritt = "Fenster setzen"
     f.Left = px * 72 / dpiX + ABSTAND_SCHALTFLAECHEN
     f.Top = py * 72 / dpiY
     If (pxU - py) * 72 / dpiY >= 80 Then f.Height = (pxU - py) * 72 / dpiY
@@ -183,10 +189,10 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
     NebenSchaltflaechen = True
     Exit Function
 Fehler:
-    mPositionGrund = "Fehler " & Err.Number & ": " & Err.Description
+    mPositionGrund = "Fehler " & Err.Number & " bei " & schritt & ": " & Err.Description
 End Function
 
-Private Function PunktSichtbar(ByVal pn As Pane, ByVal ws As Worksheet, ByVal l As Double, ByVal t As Double) As Boolean
+Private Function PunktSichtbar(ByVal pn As Object, ByVal l As Double, ByVal t As Double) As Boolean
     Dim vr As Range
     On Error Resume Next
     Set vr = pn.VisibleRange
