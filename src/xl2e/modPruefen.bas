@@ -35,7 +35,7 @@ Public Function RechnungPruefen() As Boolean
     ' GLN (13 Stellen mit Prüfziffer), sofern angegeben
     GlnPruefen "f_KGLN", "GLN Rechnungsempfänger"
     GlnPruefen "f_LGLN", "GLN Lieferort"
-    ' GLN-Hinweise nur bei Kunden, die GLNs verlangen (Vorgaben GLN/REWE/EDEKA oder Warenempfänger-GLN gepflegt)
+    ' GLN-Hinweise nur bei Kunden, die GLNs verlangen (Vorgaben GLN/REWE/EDEKA oder Warenempfänger-/Käufer-GLN gepflegt)
     If GlnKunde() Then
         If Len(Trim$(CStr(Feld("f_LGLN").Value))) = 0 Then
             If Len(Trim$(CStr(Feld("f_LOrt").Value))) > 0 Then
@@ -45,6 +45,10 @@ Public Function RechnungPruefen() As Boolean
                 Protokoll "Warnung", "Keine Warenempfänger-GLN: im Blatt 'Empfaenger' beim Kunden " & EmpfaengerSchluessel() & _
                                      " (Spalte Warenempfänger-GLN) eintragen, dann erneut prüfen."
             End If
+        End If
+        If Len(Trim$(CStr(Feld("f_KGLN").Value))) = 0 Then
+            Protokoll "Warnung", "Keine Käufer-GLN (Rechnungsempfänger): im Blatt 'Empfaenger' beim Kunden " & EmpfaengerSchluessel() & _
+                                 " (Spalte Käufer-GLN) eintragen, dann erneut prüfen."
         End If
         If Len(StammOderLeer("GLN")) = 0 Then
             Protokoll "Warnung", "Keine eigene GLN der Brauerei (Blatt 'Brauerei', Zeile 'GLN'). Dieser Kunde verarbeitet GLNs " & _

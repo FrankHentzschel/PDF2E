@@ -13,6 +13,9 @@ Public Const SP_E_ZRNR As Long = 9
 ' Spalte "Warenempfänger-GLN" im Blatt "Empfaenger": Standard-GLN, wenn im Blatt
 ' "Lieferorte" für den Lieferort keine GLN steht (BT-71)
 Public Const SP_E_WEGLN As Long = 10
+' Spalte "Käufer-GLN" im Blatt "Empfaenger": GLN des Rechnungsempfängers (BT-46,
+' Schema 0088), wenn sie nicht auf der Rechnung steht (z. B. Getränke Hoffmann)
+Public Const SP_E_KGLN As Long = 11
 Private Const G5_EMAIL_STANDARD As String = "g5.e-invoice@documents.sgh-net.de"
 Public Const BLATT_PFANDARTIKEL As String = "Pfandartikel"
 ' GLN je Lieferort (Warenempfänger), Schlüssel = Kunde / PLZ Ort, Straße
@@ -23,7 +26,7 @@ Private Const FELDER_LEEREN As String = _
     "f_Quelldatei,f_RechNr,f_RechDatum,f_LSNr,f_LSDatum,f_KundenNr,f_KGLN,f_KName,f_KStrasse,f_KPLZ,f_KOrt," & _
     "f_KEmail,f_KUstId,f_LName,f_LZeile2,f_LPLZ,f_LOrt,f_LGLN,f_Marktnr,f_Kondition,f_Konto," & _
     "f_PDF_Warenwert,f_PDF_Pfand,f_PDF_Netto,f_PDF_MwSt,f_PDF_Brutto,f_Status,f_Ausgabedatei," & _
-    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung"
+    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz"
 
 Public Sub RechnungEinlesen()
     Dim pfad As String
@@ -37,6 +40,7 @@ Public Sub RechnungEinlesen()
 
     LastschriftFelderSicherstellen
     RundungFeldSicherstellen
+    KZusatzFeldSicherstellen
     FeldnamenPruefen
     ArbeitsblaetterLeeren
     Feld("f_Quelldatei").Value = pfad
@@ -140,6 +144,23 @@ Private Sub RundungFeldSicherstellen()
     ThisWorkbook.Names.Add name:="f_Rundung", RefersTo:="='" & ws.name & "'!$B$" & z
 End Sub
 
+' Feld für den Adresszusatz des Rechnungsempfängers (BT-51, ab PDF2E 1.16.0), z. B.
+' "OT Groß Kienitz". Fehlt es in einer älteren Mappe, wird es unten im Blatt
+' "Rechnung" angehängt.
+Private Sub KZusatzFeldSicherstellen()
+    Dim ws As Worksheet, z As Long
+    If NameVorhanden("f_KZusatz") Then Exit Sub
+    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
+    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 2
+    ws.Cells(z, 1).Value = "Adresszusatz Empfänger"
+    ws.Cells(z, 2).Interior.Color = RGB(238, 238, 238)
+    ws.Cells(z, 2).NumberFormat = "@"
+    ws.Cells(z, 3).Value = "BT-51, z. B. Ortsteil (OT ...), nicht Teil des Namens"
+    ws.Cells(z, 3).Font.Italic = True
+    ws.Cells(z, 3).Font.Color = RGB(119, 119, 119)
+    ThisWorkbook.Names.Add name:="f_KZusatz", RefersTo:="='" & ws.name & "'!$B$" & z
+End Sub
+
 ' Jeder Feldname (f_...) muss auf eine eigene Zelle zeigen. Zeigen zwei Namen auf
 ' dieselbe Zelle (z. B. nach Umbau der Mappe), landen Werte im falschen Feld,
 ' etwa der Kundenname in der USt-IdNr. Dann lieber mit klarer Meldung abbrechen.
@@ -226,6 +247,7 @@ Private Sub VorgabenSetzen()
     EdekaErkennen
     G5VorgabenSetzen
     PfandartikelAnlegen
+    KaeuferGlnSetzen
     LieferortGlnSetzen
 End Sub
 
@@ -245,18 +267,65 @@ Public Sub EmpfaengerNachtragen()
     If Len(Trim$(CStr(Feld("f_KEmail").Value))) = 0 And Len(Trim$(CStr(wsE.Cells(z, 3).Value))) > 0 Then Feld("f_KEmail").Value = wsE.Cells(z, 3).Value
     If Len(Trim$(CStr(wsE.Cells(z, 5).Value))) > 0 And Len(Trim$(CStr(Feld("f_Konto").Value))) = 0 Then Feld("f_Konto").Value = wsE.Cells(z, 5).Value
     If Len(Trim$(CStr(wsE.Cells(z, 6).Value))) > 0 And Len(Trim$(CStr(Feld("f_Kondition").Value))) = 0 Then Feld("f_Kondition").Value = wsE.Cells(z, 6).Value
+    KaeuferGlnSetzen
     LieferortGlnNachtragen
 End Sub
 
+' Käufer-GLN (BT-46) aus dem Blatt "Empfaenger" (Spalte "Käufer-GLN"), wenn die
+' Rechnung selbst keine RE-GLN enthält. Eine GLN auf der Rechnung hat Vorrang.
+Private Sub KaeuferGlnSetzen()
+    Dim gln As String
+    gln = EmpfaengerKGLN()
+    If Len(gln) = 0 Then Exit Sub
+    If Len(Trim$(CStr(Feld("f_KGLN").Value))) = 0 Then
+        Feld("f_KGLN").Value = "'" & gln
+        Protokoll "Info", "Käufer-GLN aus dem Blatt 'Empfaenger' übernommen: " & gln
+    ElseIf Replace(Trim$(CStr(Feld("f_KGLN").Value)), " ", "") <> gln Then
+        Protokoll "Warnung", "Käufer-GLN im Blatt 'Empfaenger' (" & gln & ") weicht von der GLN auf der Rechnung (" & _
+                             Feld("f_KGLN").Value & ") ab. Verwendet wird die GLN der Rechnung."
+    End If
+End Sub
+
+' Adresszusatz des Rechnungsempfängers (BT-51), leer = keiner oder ältere Mappe
+Public Function EmpfaengerZusatz() As String
+    If NameVorhanden("f_KZusatz") Then EmpfaengerZusatz = Trim$(CStr(Feld("f_KZusatz").Value))
+End Function
+
+' Käufer-GLN des aktuellen Empfängers (Blatt "Empfaenger"), leer = keine
+Public Function EmpfaengerKGLN() As String
+    Dim z As Long
+    On Error Resume Next
+    z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    Select Case CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(1, SP_E_KGLN).Value)
+        Case "Käufer-GLN", "KGLN"
+        Case Else: Exit Function                ' ältere Mappe ohne die Spalte
+    End Select
+    If z > 0 Then EmpfaengerKGLN = Replace(Trim$(CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(z, SP_E_KGLN).Value)), " ", "")
+End Function
+
+' Name des Warenempfängers (BT-70) aus dem Blatt "Lieferorte", Spalte "Name",
+' sofern dort gepflegt (z. B. "Getränke Hoffmann" statt der Firmierung des
+' Rechnungsempfängers).
+Private Sub LieferortNameSetzen(ByVal z As Long)
+    Dim name As String
+    If z <= 0 Then Exit Sub
+    name = Trim$(CStr(ThisWorkbook.Worksheets(BLATT_LIEFERORTE).Cells(z, 2).Value))
+    If Len(name) = 0 Or name = Trim$(CStr(Feld("f_LName").Value)) Then Exit Sub
+    Feld("f_LName").Value = name
+    Protokoll "Info", "Name des Lieferorts aus dem Blatt '" & BLATT_LIEFERORTE & "': " & name
+End Sub
+
 ' GLN, die erst nach dem Einlesen im Blatt "Lieferorte" eingetragen wurde
+' und Name des Lieferorts, falls dort gepflegt
 Private Sub LieferortGlnNachtragen()
     Dim z As Long, gln As String
-    If Len(Trim$(CStr(Feld("f_LGLN").Value))) > 0 Then Exit Sub
     If Len(Trim$(CStr(Feld("f_LOrt").Value))) > 0 Then
         On Error Resume Next
         z = TabellenZeile(BLATT_LIEFERORTE, LieferortSchluessel())
         If z > 0 Then gln = Replace(Trim$(CStr(ThisWorkbook.Worksheets(BLATT_LIEFERORTE).Cells(z, 3).Value)), " ", "")
         On Error GoTo 0
+        LieferortNameSetzen z
+        If Len(Trim$(CStr(Feld("f_LGLN").Value))) > 0 Then Exit Sub
         If Len(gln) > 0 Then
             Feld("f_LGLN").Value = "'" & gln
             Protokoll "Info", "GLN des Lieferorts aus dem Blatt '" & BLATT_LIEFERORTE & "' übernommen: " & gln
@@ -373,7 +442,7 @@ Private Sub WEGLNSpalteSicherstellen()
     Dim wsE As Worksheet
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
     Select Case CStr(wsE.Cells(1, SP_E_WEGLN).Value)
-        Case "Warenempfänger-GLN": Exit Sub
+        Case "Warenempfänger-GLN": KGLNSpalteSicherstellen: Exit Sub
         Case "Geändert am": wsE.Columns(SP_E_WEGLN).Insert        ' ältere Mappe mit Verwaltungsspalten
         Case "", "WEGLN"                                          ' leer oder Feldname aus BlattLaden
         Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
@@ -390,15 +459,41 @@ Private Sub WEGLNSpalteSicherstellen()
                         "Eine GLN im Blatt 'Lieferorte' für den einzelnen Lieferort hat Vorrang."
         End If
     End With
+    KGLNSpalteSicherstellen
+End Sub
+
+' Ältere Arbeitsmappen: Spalte "Käufer-GLN" ergänzen (vor den Verwaltungsspalten)
+Private Sub KGLNSpalteSicherstellen()
+    Dim wsE As Worksheet
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    Select Case CStr(wsE.Cells(1, SP_E_KGLN).Value)
+        Case "Käufer-GLN": Exit Sub
+        Case "Geändert am": wsE.Columns(SP_E_KGLN).Insert         ' ältere Mappe mit Verwaltungsspalten
+        Case "", "KGLN"                                           ' leer oder Feldname aus BlattLaden
+        Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
+    End Select
+    wsE.Columns(SP_E_KGLN).NumberFormat = "@"
+    wsE.Columns(SP_E_KGLN).ColumnWidth = 16
+    With wsE.Cells(1, SP_E_KGLN)
+        .Value = "Käufer-GLN"
+        .Font.Bold = True
+        .Interior.Color = wsE.Cells(1, 1).Interior.Color
+        .Font.Color = wsE.Cells(1, 1).Font.Color
+        If .Comment Is Nothing Then
+            .AddComment "Optional: GLN des Rechnungsempfängers (Käufer, BT-46, Schema 0088), wenn sie nicht auf der " & _
+                        "Rechnung steht, z. B. Getränke Hoffmann. Eine RE-GLN auf der Rechnung hat Vorrang."
+        End If
+    End With
 End Sub
 
 ' Verlangt der aktuelle Empfänger GLNs? Ja bei Vorgaben GLN, REWE oder EDEKA
-' (Blatt "Empfaenger", Spalte "Vorgaben") oder wenn eine Warenempfänger-GLN gepflegt ist.
+' (Blatt "Empfaenger", Spalte "Vorgaben") oder wenn eine Warenempfänger- oder
+' Käufer-GLN gepflegt ist.
 ' Nur dann werden Lieferorte angelegt und GLN-Hinweise gemeldet.
 Public Function GlnKunde() As Boolean
     Select Case EmpfaengerVorgabe()
         Case "GLN", "REWE", "EDEKA": GlnKunde = True
-        Case Else: GlnKunde = Len(EmpfaengerWEGLN()) > 0
+        Case Else: GlnKunde = Len(EmpfaengerWEGLN()) > 0 Or Len(EmpfaengerKGLN()) > 0
     End Select
 End Function
 
@@ -478,6 +573,7 @@ Private Sub LieferortGlnSetzen()
     schluessel = LieferortSchluessel()
     z = TabellenZeile(BLATT_LIEFERORTE, schluessel)
     If z > 0 Then
+        LieferortNameSetzen z
         gln = Replace(Trim$(CStr(wsL.Cells(z, 3).Value)), " ", "")
         If Len(gln) > 0 Then
             Feld("f_LGLN").Value = "'" & gln

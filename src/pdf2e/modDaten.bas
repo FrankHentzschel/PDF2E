@@ -28,8 +28,8 @@ Attribute VB_Name = "modDaten"
 '==============================================================================
 Option Explicit
 
-Public Const SCHEMA_VERSION As Long = 4                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
-                                                       ' 4 = Empfaenger.WEGLN (1.13.0)
+Public Const SCHEMA_VERSION As Long = 5                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
+                                                       ' 4 = Empfaenger.WEGLN (1.13.0), 5 = Empfaenger.KGLN (1.16.0)
 Private Const DB_SPRACHE As String = ";LANGID=0x0409;CP=1252;COUNTRY=0"   ' dbLangGeneral
 Private Const DB_VERSION120 As Long = 128                                ' dbVersion120 (.accdb)
 Private Const DB_OPEN_DYNASET As Long = 2
@@ -57,7 +57,7 @@ Private Function Felder(ByVal tabelle As String) As Variant
         Case "Bankkonten":          Felder = Array("Bezeichnung:T", "Kontoinhaber:T", "IBAN:T", "BIC:T", "Standard:T")
         Case "Zahlungskonditionen": Felder = Array("Bezeichnung:T", "Zahlungstext:M", "ZielTage:N", "Standard:T")
         Case "Empfaenger":          Felder = Array("Schluessel:T", "Kundenname:T", "EMail:T", "UStId:T", "Konto:T", _
-                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T")
+                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T")
         Case "Pfandartikel":        Felder = Array("LeergutNr:T", "Bezeichnung:T", "GTIN:T", "Bemerkung:M")
         Case BLATT_LIEFERORTE:      Felder = Array("Lieferort:T", "Name:T", "GLN:T", "Bemerkung:M")
         Case Else:                  Felder = Empty
@@ -299,7 +299,9 @@ Private Sub SchemaSchritt(ByVal db As Object, ByVal v As Long)
             TabelleSicherstellen db, BLATT_LIEFERORTE
         Case 4                                  ' Standard-Warenempfänger-GLN je Empfänger (BT-71)
             FeldSicherstellen db, "Empfaenger", "WEGLN:T"
-        ' Case 5: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
+        Case 5                                  ' Käufer-GLN je Empfänger (BT-46, z. B. Getränke Hoffmann)
+            FeldSicherstellen db, "Empfaenger", "KGLN:T"
+        ' Case 6: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
     End Select
 End Sub
 
@@ -609,7 +611,7 @@ Public Sub BlattLaden(ByVal blatt As String)
     mIntern = True
     On Error GoTo Ende
     ' Ältere Mappen: neue Datenspalten vor den Verwaltungsspalten einfügen (z. B. ZR-Nummer ab Schema 2,
-    ' Warenempfänger-GLN ab Schema 4); auch mehrere auf einmal, wenn Versionen übersprungen wurden
+    ' Warenempfänger-GLN ab Schema 4, Käufer-GLN ab Schema 5); auch mehrere auf einmal, wenn Versionen übersprungen wurden
     For s = 2 To n
         If CStr(ws.Cells(1, s).Value) = "Geändert am" Then
             ws.Range(ws.Cells(1, s), ws.Cells(1, n)).EntireColumn.Insert

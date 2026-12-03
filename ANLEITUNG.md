@@ -98,6 +98,14 @@ Dauerhaft besser wäre, das Briefpapier in BSI als RGB-PDF ohne Überdrucken zu 
 
 Die E-Rechnung enthält die Registerangaben der Brauerei zusätzlich als Freitext mit Code REG (BT-22), z. B. „Konrad Krug Brauerei und Tanzsaal GmbH; Sitz: Waischenfeld; Handelsregister: HRB 1273, Amtsgericht Bayreuth; Geschäftsführer: Konrad Krug“. Die Registernummer allein (BT-30) reicht manchen Validatoren nicht (Hinweis VD-Valitool-71). Fehlen Registernummer und Geschäftsführer, meldet „Prüfen“ eine Warnung.
 
+## Update auf 1.16.0 (Käufer-GLN, Firmierung für Getränke Hoffmann)
+
+1. **Vorher an allen Plätzen PDF2E schließen.** Beim ersten Start stellt die neue Version das Backend auf Schema-Version 5 um (neue Spalte **Käufer-GLN** im Blatt Empfaenger), mit Sicherung vorher. Die Spalte legt das Programm selbst an, ebenso das neue Feld **Adresszusatz Empfänger** unten im Blatt „Rechnung“ beim ersten Einlesen.
+2. VbaSync „Alle importieren“ aus `vba`. Kompilieren.
+3. Blatt „Empfaenger“, bei jeder Kundennummer von Getränke Hoffmann (z. B. 11392, 10336): Spalte **Käufer-GLN** = `4326325000003`, Spalte **Vorgaben** = `GLN`.
+4. Blatt „Lieferorte“, Zeile `11392 / 95233 Helmbrechts, Frankenstr. 13`: Spalte **Name** auf den Filialnamen setzen, den Hoffmann erwartet (z. B. `Getränke Hoffmann`). Neue Lieferorte legt das Programm mit dem Namen des Rechnungsempfängers an; den Namen dort einmal anpassen.
+5. Blatt „Brauerei“, Zeile **GLN**: die Lieferanten-GLN eintragen, unter der Krug bei Hoffmann geführt wird (mit Hoffmann/Krug klären).
+
 ## Update auf 1.12.0 und 1.13.0 (GLN je Lieferort und je Kunde)
 
 1. **Vorher an allen Plätzen PDF2E schließen.** Beim ersten Start stellt die neue Version das Backend auf Schema-Version 3 bzw. 4 um (neue Tabelle Lieferorte, neue Spalte Warenempfänger-GLN im Blatt Empfaenger), mit Sicherung vorher. Die Spalte und das Blatt legt das Programm selbst an.
@@ -210,8 +218,11 @@ Händler mit automatischer Verarbeitung (z. B. Getränke Hoffmann, REWE) ordnen 
 - **Lieferanten-GLN** (eigene GLN der Brauerei): Blatt „Brauerei“, Zeile **GLN**. Geht als BT-29 mit Schema 0088 in die E-Rechnung. Einmal eintragen, gilt für alle Rechnungen.
 - **Warenempfänger-GLN** (GLN des Lieferorts, z. B. der Filiale): steht nicht auf der BSI-Rechnung. Beim Einlesen legt PDF2E bei GLN-Kunden (siehe unten) jeden Lieferort ohne GLN im Blatt **Lieferorte** an, Schlüssel `Kundennr. / PLZ Ort, Straße`. Dort einmal die GLN eintragen, dann „Prüfen“ (oder neu einlesen); sie geht als BT-71 mit Schema 0088 in die E-Rechnung. Steht eine GLN schon im Rechnungstext („GLN:“, „Wir lieferten an:“), gilt diese.
 - **Warenempfänger-GLN für alle Lieferungen an einen Kunden** (ab 1.13.0): Blatt „Empfaenger“, Spalte **Warenempfänger-GLN**. Sie gilt, wenn für den Lieferort im Blatt „Lieferorte“ keine GLN steht, und auch bei Rechnungen ohne eigenen Lieferort. Reihenfolge: GLN im Rechnungstext, dann Blatt „Lieferorte“, dann diese Spalte.
+- **Käufer-GLN** (GLN des Rechnungsempfängers, ab 1.16.0): Blatt „Empfaenger“, Spalte **Käufer-GLN**. Geht als BT-46 mit Schema 0088 in die E-Rechnung (`GlobalID` im Block `BuyerTradeParty`, statt der Kundennummer). Eine RE-GLN auf der Rechnung (REWE) hat Vorrang; weicht sie ab, meldet „Prüfen“ eine Warnung.
+- **Name des Warenempfängers** (ab 1.16.0): Blatt „Lieferorte“, Spalte **Name**. Steht dort ein Name, geht er als BT-70 in die E-Rechnung statt der Firmierung des Rechnungsempfängers.
+- **Ortsteil im Anschriftenblock** (ab 1.16.0): Eine Zeile „OT …“ bzw. „Ortsteil …“ zwischen Name und Straße gehört nicht mehr zum Namen, sondern wird Adresszusatz (BT-51, Feld „Adresszusatz Empfänger“).
 - Als Lieferort gelten „Wir lieferten an:“ und, seit 1.12.0, die Zeile „+ Lieferfiliale: PLZ Ort, Straße“ unter dem Nettowert.
-- **Nur für Kunden, die GLNs verlangen** (ab 1.13.0): im Blatt „Empfaenger“ in der Spalte **Vorgaben** `GLN` eintragen (z. B. Getränke Hoffmann). REWE und EDEKA zählen automatisch dazu, ebenso jeder Kunde mit gepflegter Warenempfänger-GLN. Nur für diese Kunden legt das Programm Lieferorte an und warnt, wenn die Warenempfänger-GLN oder die Brauerei-GLN fehlt. Bei allen anderen Kunden ist nichts zu pflegen. Die Brauerei-GLN geht immer mit, wenn sie eingetragen ist; das stört andere Empfänger nicht.
+- **Nur für Kunden, die GLNs verlangen** (ab 1.13.0): im Blatt „Empfaenger“ in der Spalte **Vorgaben** `GLN` eintragen (z. B. Getränke Hoffmann). REWE und EDEKA zählen automatisch dazu, ebenso jeder Kunde mit gepflegter Warenempfänger- oder Käufer-GLN. Nur für diese Kunden legt das Programm Lieferorte an und warnt, wenn die Warenempfänger-GLN, die Käufer-GLN (ab 1.16.0) oder die Brauerei-GLN fehlt. Bei allen anderen Kunden ist nichts zu pflegen. Die Brauerei-GLN geht immer mit, wenn sie eingetragen ist; das stört andere Empfänger nicht.
 
 ## Versionsnummern
 
