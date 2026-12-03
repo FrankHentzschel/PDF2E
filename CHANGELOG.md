@@ -3,6 +3,20 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.16.2 und XL2E 1.8.2 – 30.11.2026
+
+- **Dokumentation:** Anwenderhilfe mit Briefkopf nur auf Seite 1 (Wunsch Frank), Folgeseiten ohne Kopf. Fußzeile auf jeder Seite mit Dokument, Version, Stand und „Seite x von y“. 6 statt 8 Seiten.
+- Programmcode unverändert, nur Versionsnummer und Versionshistorie.
+
+## PDF2E 1.16.1 und XL2E 1.8.1 – 30.11.2026
+
+Anlass: Frank möchte für die Sachbearbeiter eine Beschreibung, was in welches Blatt gehört und welche Angaben Getränke Hoffmann, EDEKA, REWE, G5 usw. verlangen, als PDF im Layout seines Briefpapiers, das bei jeder Version automatisch mitwächst.
+
+- **Dokumentation:** Anwenderhilfe als PDF. Quelle `doku/anwenderhilfe.md` (ein Text für beide Produkte, Abschnitte nur für PDF2E oder XL2E), Erzeugung `doku/anwenderhilfe_pdf.py` (reportlab, pypdf). Kopfbereich aus `doku/briefkopf.pdf` (aus dem Office-Dev-Briefbogen mit `--briefkopf` erzeugt: ohne Absenderzeile, Datum und Fußzeile mit Bank und Steuernummer; der vollständige Briefbogen liegt nur im Projektordner).
+- `vorlage/pakete.py` legt `Anwenderhilfe_<Produkt>_<Version>.pdf` in jedes ZIP und daneben in den Zielordner.
+- Neuer Test `tests/anwenderhilfe_test.py` (läuft vor jedem Paketbau): Jede Spalte der Blätter Empfaenger, Lieferorte, Pfandartikel, jede Zeile im Blatt Brauerei, jedes Feld der Mailvorlage, jeder Vorgaben-Wert aus dem Code und jede nicht technische Einstellung muss in der Hilfe stehen. Sonst entsteht kein Paket.
+- Programmcode unverändert, nur Versionsnummer und Versionshistorie.
+
 ## PDF2E 1.16.0 und XL2E 1.8.0 – 30.11.2026
 
 Anlass: Getränke Hoffmann kann die E-Rechnung 2604302 nicht verarbeiten: (a) Käufer-GLN 4326325000003 fehlt in `BuyerTradeParty`, Firmierung enthält „OT Groß Kienitz“; (b) Lieferanten-GLN 4399902610858 ist Hoffmann unbekannt; (c) Name des Warenempfängers enthält „Gruppe KG OT Groß Kienitz“.

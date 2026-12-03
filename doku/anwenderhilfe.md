@@ -1,0 +1,215 @@
+<!--
+Quelle der Anwenderhilfe (PDF) für PDF2E und XL2E.
+Daraus erzeugt doku/anwenderhilfe_pdf.py je Produkt Anwenderhilfe_<PRODUKT>_<VERSION>.pdf;
+vorlage/pakete.py legt sie in jedes ZIP. tests/anwenderhilfe_test.py prüft, dass alle
+Blätter, Spalten, Vorgaben und Felder aus dem Code hier vorkommen.
+
+Erlaubt: # / ## / ### Überschriften, Absätze, "- " Aufzählungen, "1. " Nummern,
+Pipe-Tabellen, **fett**, `Code`. {PRODUKT}, {VERSION}, {STAND} werden ersetzt.
+Abschnitte nur für ein Produkt: Zeile "<!-- nur pdf2e -->" bzw. "<!-- nur xl2e -->" bis "<!-- ende -->".
+Bei jeder neuen Funktion, die Anwender betrifft, hier mitpflegen.
+-->
+# Anwenderhilfe {PRODUKT}
+
+## Was trage ich wo ein?
+
+Die meisten Angaben kommen aus der Rechnung selbst. Von Hand gepflegt werden nur Stammdaten, die nicht auf der BSI-Rechnung stehen: einmal für die Brauerei und einmal je Kunde mit besonderen Vorgaben (Getränke Hoffmann, REWE, EDEKA, G5-Händler).
+
+Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
+
+## Ablauf einer Rechnung
+
+<!-- nur pdf2e -->
+1. **PDF einlesen** und die BSI-PDF auswählen.
+<!-- ende -->
+<!-- nur xl2e -->
+1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen.
+<!-- ende -->
+2. Blätter Rechnung und Positionen ansehen. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
+3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
+4. **E-Rechnung erzeugen.** Die E-Rechnung (PDF mit eingebettetem XML) liegt danach im Ausgabeordner.
+5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
+
+## Grundregeln für alle Blätter
+
+- Neue Kunden, Lieferorte und Pfandartikel legt das Programm beim Einlesen selbst an. Man ergänzt dort nur, was fehlt.
+- Leer heißt: es gilt der Standard. Nur Abweichungen eintragen.
+- Bei Mehrplatzbetrieb wird jede Änderung sofort zentral gespeichert und gilt an allen Plätzen. Zeilen nur über **Rechtsklick > „Datensatz löschen (Datenbank)“** löschen. Rückgängig (Strg+Z) gibt es in diesen Blättern nicht.
+- Nach einer Änderung **Prüfen** drücken. Das Programm übernimmt nachgetragene Werte in die geöffnete Rechnung.
+
+## Die Blätter im Überblick
+
+| Blatt | Was steht dort | Wann pflegen |
+| --- | --- | --- |
+| Brauerei | Eigene Firmendaten: Name, Anschrift, USt-IdNr., Steuernummer, Registernummer, Geschäftsführer, Kontakt, eigene GLN | Einmal bei der Einrichtung |
+| Bankkonten | Konten der Brauerei. Standardkonto mit `x` | Einmal; bei neuem Konto |
+| Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung, Zahlungsziel in Tagen. Standard mit `x` | Einmal; bei neuer Kondition |
+| Empfaenger | Ein Eintrag je Kunde, legt das Programm selbst an | Nur bei Kunden mit Abweichungen oder Sondervorgaben |
+| Lieferorte | Lieferorte (Filialen) von GLN-Kunden mit ihrer GLN, legt das Programm selbst an | Wenn eine Warenempfänger-GLN fehlt |
+| Pfandartikel | Alle Leergut-Nummern aus den Rechnungen, legt das Programm selbst an | GTIN eintragen, sobald ein EDEKA-Kunde beliefert wird |
+| Mailvorlage | Betreff, Mailtext, Text für REWE, CC, BCC, Signatur, Absenderkonto | Einmal; bei Änderungswunsch |
+| Einstellungen | Ordner, Adapter, Pfand aufteilen, G5-Lieferantennummer, REWE-Hinweistext u. a. | Einmal; meist durch den Betreuer |
+
+### Brauerei
+
+| Zeile | Inhalt | Pflicht? |
+| --- | --- | --- |
+| Name, Straße, PLZ, Ort, Land | Anschrift wie im Briefkopf | Ja, sonst Fehler beim Prüfen |
+| USt-IdNr | z. B. DE132316559 | Ja |
+| Steuernummer | Steuernummer der Brauerei | Empfohlen |
+| Registernummer | z. B. „HRB 1273, Amtsgericht Bayreuth“ | Ja für Registerangaben (Getränke Ziegler), sonst Warnung |
+| Geschäftsführer | Name der Geschäftsführung | Ja für Registerangaben, sonst Warnung |
+| Sitz | Nur wenn der Sitz nicht der Ort der Anschrift ist | Nein |
+| Registerangaben | Ersetzt den ganzen Registertext. Leer: Text aus Name, Sitz, Registernummer und Geschäftsführer | Nein |
+| GLN | Eigene GLN der Brauerei (Lieferanten-GLN) | Für Hoffmann und REWE nötig, geht immer mit |
+| Kontakt Name, Telefon, E-Mail | Ansprechpartner für Rückfragen | Empfohlen; ohne Kontakt Name melden manche Prüfprogramme einen Hinweis |
+<!-- nur xl2e -->
+| Internet | Internetadresse für den Briefkopf | Nein |
+<!-- ende -->
+
+### Bankkonten und Zahlungskonditionen
+
+| Blatt | Spalten | Hinweis |
+| --- | --- | --- |
+| Bankkonten | Bezeichnung, Kontoinhaber, IBAN, BIC, Standard (x) | Genau ein Konto mit `x`. Abweichendes Konto je Kunde im Blatt Empfaenger |
+| Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung (BT-20), Zahlungsziel Tage, Standard (x) | Genau eine Kondition mit `x`. Abweichende Kondition je Kunde im Blatt Empfaenger |
+
+Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsreferenz, Gläubiger-ID und Einzugsdatum selbst. Dann entfällt die Bankverbindung in der E-Rechnung.
+
+### Empfaenger
+
+Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Festlichkeiten) legt das Programm je Kunde eine eigene Zeile an, Schlüssel `Kundennr. / Name / PLZ`.
+
+| Spalte | Inhalt | Wann ausfüllen |
+| --- | --- | --- |
+| Kundennr. | Schlüssel | Automatisch |
+| Name | Name laut Rechnung | Automatisch |
+| E-Mail Rechnung | Adresse für den E-Mail-Entwurf | Bei jedem Kunden, der per Mail bekommt |
+| USt-IdNr. | Mit Länderkennzeichen, z. B. DE812706034. Keine Steuernummer, keinen Namen | Pflicht bei REWE und bei Lieferung ins EU-Ausland, sonst wenn bekannt |
+| Vorgabe Bankkonto | Auswahl aus Blatt Bankkonten | Nur wenn abweichend vom Standard |
+| Vorgabe Zahlungskondition | Auswahl aus Blatt Zahlungskonditionen | Nur wenn abweichend vom Standard |
+| Bemerkung | Freitext | Beliebig |
+| Vorgaben | Genau **ein** Wert: `REWE`, `EDEKA`, `G5` oder `GLN` | Siehe „Was braucht welcher Empfänger?“ |
+| ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27) | Nur bei Vorgaben `G5` |
+| Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
+| Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
+
+### Lieferorte
+
+| Spalte | Inhalt |
+| --- | --- |
+| Lieferort | Schlüssel `Kundennr. / PLZ Ort, Straße`, automatisch |
+| Name | Name des Warenempfängers in der E-Rechnung. Das Programm trägt beim Anlegen den Namen des Rechnungsempfängers ein; bei Hoffmann einmal anpassen |
+| GLN | GLN dieses Lieferorts (Filiale), 13 Ziffern |
+| Bemerkung | Freitext |
+
+Zeilen entstehen nur bei GLN-Kunden: Vorgaben `GLN`, `REWE` oder `EDEKA`, oder eine Warenempfänger- bzw. Käufer-GLN ist eingetragen. Welche Warenempfänger-GLN gilt: zuerst eine GLN im Rechnungstext, dann das Blatt Lieferorte, dann die Spalte Warenempfänger-GLN im Blatt Empfaenger.
+
+### Pfandartikel
+
+| Spalte | Inhalt |
+| --- | --- |
+| Leergut-Nr. | Nummer aus dem Leergutkonto, automatisch |
+| Bezeichnung | Bezeichnung laut Rechnung, automatisch |
+| GTIN | **Eigene GTIN des Leerguts** (Kasten, Fass), nicht die des Bierartikels. Steht nicht auf der Rechnung |
+| Bemerkung | Freitext |
+
+Die GTIN ist nur für EDEKA-Kunden Pflicht. Eine eingetragene GTIN prüft das Programm immer auf die Prüfziffer.
+
+### Mailvorlage
+
+| Feld | Inhalt |
+| --- | --- |
+| Betreff | z. B. `Rechnung {Rechnungsnummer} vom {Rechnungsdatum}` |
+| Text | Mailtext, Zeilenumbruch in der Zelle mit Alt+Eingabe |
+| Text REWE | Neutraler Text ohne Rechnungsdaten für REWE |
+| CC | Optional, mehrere Adressen mit `;` trennen |
+| BCC | Optional, z. B. eigene Adresse für die Ablage |
+| Signatur einfügen | Ja / Nein |
+| Absenderkonto | Absenderadresse, z. B. ein Sammelpostfach `rechnung@…`. Leer = eigenes Outlook-Konto |
+
+Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betrag}`, `{Faellig}`, `{Zahlungsbedingung}`, `{Kundennummer}`, `{Kunde}`, `{Lieferort}`, `{Lieferschein}`, `{Absender}`, `{Dateiname}`. Voraussetzung ist das klassische Outlook für Windows.
+
+### Einstellungen, die Sachbearbeiter kennen sollten
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| Pfand aufteilen | `Ja` = Leergut-Lieferung und -Rücknahme getrennt. Muss für REWE und EDEKA `Ja` sein |
+| G5 Lieferantennummer | Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0) |
+| G5 E-Mail | Zentrale G5-Adresse, vorbelegt `g5.e-invoice@documents.sgh-net.de` |
+| REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
+| PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
+| Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
+| E-Rechnung-Adapter | `SMARTTOOLS` = echte E-Rechnung, `STUB` = nur Test ohne gültige E-Rechnung |
+
+## Was braucht welcher Empfänger?
+
+Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` und `GLN` trägt man von Hand ein.
+
+| Empfänger | Vorgaben | Blatt Empfaenger | Andere Blätter | Ohne die Angabe |
+| --- | --- | --- | --- | --- |
+| Normaler Kunde | leer | E-Mail; USt-IdNr. wenn bekannt; Konto und Kondition nur wenn abweichend | – | – |
+| Getränke Hoffmann | `GLN` | Käufer-GLN 4326325000003 bei **jeder** Hoffmann-Kundennummer (11392 und 10336) | Lieferorte: GLN und Name je Filiale. Brauerei: GLN | Warnung beim Prüfen; Hoffmann lehnt die Rechnung ab |
+| REWE | `REWE` (automatisch) | USt-IdNr. von REWE (DE812706034 bei REWE Markt GmbH) | Lieferorte: GLN, falls nicht auf der Rechnung. Brauerei: GLN. Mailvorlage: Text REWE, Absenderkonto | Fehler beim Prüfen |
+| EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
+| G5-Händler | `G5` (von Hand) | ZR-Nummer des Händlers | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
+| Getränke Ziegler | leer | wie normaler Kunde | Brauerei: Registernummer, Geschäftsführer. Einstellung PDF/A-Korrektur = Ja | Warnung; Ziegler meldet Fehler |
+| Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
+
+### Getränke Hoffmann
+
+Hoffmann verarbeitet Rechnungen automatisch und ordnet sie über drei GLNs zu.
+
+| Angabe | Wo | Wert bei Krug |
+| --- | --- | --- |
+| Vorgaben | Empfaenger, Spalte Vorgaben | `GLN` |
+| Käufer-GLN (Rechnungsempfänger) | Empfaenger, Spalte Käufer-GLN | 4326325000003 |
+| Warenempfänger-GLN (Filiale) | Lieferorte, Spalte GLN, je Filiale | Helmbrechts: 4041875081103 |
+| Name des Warenempfängers | Lieferorte, Spalte Name | z. B. „Getränke Hoffmann“, ohne „Gruppe KG OT …“ |
+| Lieferanten-GLN (Brauerei) | Brauerei, Zeile GLN | 4399902610858 (noch mit Hoffmann zu klären) |
+
+Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt das Programm die Filiale im Blatt Lieferorte an und warnt, dass die GLN fehlt. GLN und Namen dort eintragen und **Prüfen** drücken. Eine Ortsteil-Zeile wie „OT Groß Kienitz“ setzt das Programm selbst als Adresszusatz, nicht in den Namen.
+
+### REWE
+
+- Das Programm setzt `REWE`, wenn der Name mit „REWE“ beginnt und auf der Rechnung eine RE-GLN steht. RE-GLN und meist auch die Lieferort-GLN kommen aus der Rechnung.
+- Einmal eintragen: die USt-IdNr. von REWE im Blatt Empfaenger. Sie steht nicht auf der BSI-Rechnung.
+- Einstellung **Pfand aufteilen** = `Ja`. Den Pflichthinweis zu Entgeltminderungen schreibt das Programm aus der Einstellung „REWE Hinweis AAK“.
+- E-Mail: REWE bekommt den neutralen „Text REWE“ ohne Betrag und Fälligkeit. REWE nimmt nur **angemeldete Absenderadressen** an. Deshalb im Blatt Mailvorlage ein festes Absenderkonto (Sammelpostfach) eintragen und diese Adresse bei REWE anmelden.
+- Nicht umgesetzt, weil nicht auf der BSI-Rechnung: REWE-Bestellnummer, Kostenstelle, Konditionsschlüssel.
+
+### EDEKA
+
+- Das Programm setzt `EDEKA`, wenn „EDEKA“ im Namen steht. Händler, die über EDEKA abrechnen, aber anders heißen, von Hand markieren.
+- Blatt **Pfandartikel**: zu jeder Leergut-Nr. die eigene GTIN des Leerguts eintragen. Ohne GTIN bricht die Prüfung mit Fehler ab.
+- Pfand steht immer als zwei Positionen (Lieferung +, Rückgabe −), auch wenn beide gleich groß sind. Einstellung **Pfand aufteilen** = `Ja`.
+- EDEKA zählt als GLN-Kunde: fehlende Lieferort-GLNs werden im Blatt Lieferorte angelegt.
+
+### G5-Zentralregulierung (ab 01.12.2026)
+
+- Bei jedem G5-Anschlusshaus: Vorgaben `G5` und in der Spalte **ZR-Nummer** dessen ZR-Nummer (7 Ziffern, beginnt mit 27). Ein G5-Händler ist auf der Rechnung nicht erkennbar, deshalb von Hand.
+- Einmal im Blatt Einstellungen: **G5 Lieferantennummer** der Brauerei.
+- Der Mail-Entwurf geht bei G5-Kunden immer an `g5.e-invoice@documents.sgh-net.de`, egal welche Adresse beim Empfänger steht. Jede Rechnung nur einmal senden.
+- Nicht umgesetzt: Hinweis Entgeltminderung (EGM), Skonto im G5-Format, Gutschriften. Nötig erst, wenn mit der G5 Rabatte, Skonto oder Gutschriften vereinbart sind.
+
+### Getränke Ziegler
+
+Keine Einträge beim Empfänger nötig. Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
+
+## Checkliste: neuer Kunde mit Vorgaben
+
+1. Rechnung einlesen. Das Programm legt den Kunden im Blatt Empfaenger an, bei GLN-Kunden auch den Lieferort.
+2. Klären, zu welchem Typ der Kunde gehört (Tabelle oben). Im Zweifel beim Kunden nach seinen Vorgaben für E-Rechnungen fragen.
+3. Im Blatt Empfaenger die Spalte **Vorgaben** setzen, falls nicht automatisch geschehen.
+4. Die Pflichtangaben des Typs eintragen: USt-IdNr., Käufer-GLN, ZR-Nummer, GLN im Blatt Lieferorte oder GTIN im Blatt Pfandartikel.
+5. E-Mail-Adresse für Rechnungen eintragen (entfällt bei G5).
+6. **Prüfen** drücken. Der Status muss „OK“ zeigen.
+7. E-Rechnung erzeugen und den E-Mail-Entwurf vor dem Senden kontrollieren.
+
+## Noch offen
+
+- **Lieferanten-GLN Krug:** Hoffmann kennt 4399902610858 nicht (Ablehnung vom 30.11.2026). Welche GLN gilt, wird mit Krug und Hoffmann geklärt.
+- **Hoffmann-Filialen:** Ob die Warenempfänger-GLN 4041875081103 nur für Helmbrechts oder für alle Filialen gilt, ist offen.
+- **REWE:** Empfangsadresse und angemeldete Absenderadressen kommen erst mit dem REWE-Onboarding.
+- **EDEKA:** Die Vorgaben stammen aus einer Auskunft an die Brauerei und dem Leitfaden von EDEKA Nordwest. Ob für andere EDEKA-Regionen weitere Angaben gelten (z. B. Bestellnummer), ist nicht bekannt.
+- **Nur ein Wert in „Vorgaben“:** Ein G5-Händler, der zusätzlich GLNs verlangt, gilt nur dann als GLN-Kunde, wenn bei ihm eine Warenempfänger- oder Käufer-GLN eingetragen ist.

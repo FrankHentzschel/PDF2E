@@ -8,6 +8,10 @@ Je Produkt entsteht <NAME>_<VERSION>.zip mit
   logo/                Logos aus dem Logo-Ordner (optional, siehe LOGOS)
   starter/             Starter-Mappe Start_<NAME>.xlsx und ihre Module (src/starter)
   ANLEITUNG.md         PDF2E: ANLEITUNG.md, XL2E: ANLEITUNG_XL2E.md
+  Anwenderhilfe_<NAME>_<VERSION>.pdf   aus doku/anwenderhilfe.md (doku/anwenderhilfe_pdf.py),
+                       zusätzlich einzeln im Zielordner
+Vorher prüft tests/anwenderhilfe_test.py, ob die Anwenderhilfe zum Code passt;
+schlägt die Prüfung fehl, entsteht kein Paket.
 Die VBA-Dateien werden in Windows-1252 mit CRLF gepackt (wie der VBA-Editor sie braucht).
 """
 import os, re, subprocess, sys, tempfile, zipfile
@@ -49,6 +53,8 @@ def paket(prod, ziel, logo_ordner):
     with tempfile.TemporaryDirectory() as tmp:
         mappe = os.path.join(tmp, f"{name}.xlsx")
         subprocess.run([sys.executable, os.path.join(ROOT, "vorlage", "build_xlsx.py"), mappe, prod], check=True)
+        hilfe = os.path.join(tmp, f"Anwenderhilfe_{name}_{ver}.pdf")
+        subprocess.run([sys.executable, os.path.join(ROOT, "doku", "anwenderhilfe_pdf.py"), prod, hilfe], check=True)
         starter = os.path.join(tmp, f"Start_{name}.xlsx")
         subprocess.run([sys.executable, os.path.join(ROOT, "vorlage", "build_starter.py"), starter, prod], check=True)
         with zipfile.ZipFile(zip_pfad, "w", zipfile.ZIP_DEFLATED) as z:
@@ -68,8 +74,10 @@ def paket(prod, ziel, logo_ordner):
                     if os.path.exists(p):
                         z.write(p, "logo/" + os.path.basename(p))
             z.write(os.path.join(ROOT, info["anleitung"]), "ANLEITUNG.md")
+            z.write(hilfe, os.path.basename(hilfe))
         # Mappe zusätzlich einzeln ablegen
         os.replace(mappe, os.path.join(ziel, f"{name}.xlsx"))
+        os.replace(hilfe, os.path.join(ziel, os.path.basename(hilfe)))
     print(zip_pfad)
 
 
@@ -77,5 +85,7 @@ if __name__ == "__main__":
     ziel = sys.argv[1]
     logos = sys.argv[2] if len(sys.argv) > 2 else None
     os.makedirs(ziel, exist_ok=True)
+    # Anwenderhilfe muss zum Code passen (Blätter, Spalten, Vorgaben, Einstellungen)
+    subprocess.run([sys.executable, os.path.join(ROOT, "tests", "anwenderhilfe_test.py")], check=True)
     for p in PRODUKTE:
         paket(p, ziel, logos)
