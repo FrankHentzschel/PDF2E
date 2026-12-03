@@ -515,7 +515,7 @@ Private Sub SteuernAbschliessen(ByVal igLieferung As Boolean, steuerSaetze As Co
         Protokoll "Warnung", "Keine MwSt und kein Hinweis auf die Steuerbefreiung auf der Rechnung. Empfänger in " & _
             Feld("f_KLand").Value & " mit USt-IdNr. " & Feld("f_KUstId").Value & ": als steuerfreie innergemeinschaftliche " & _
             "Lieferung (USt-Kat. K, VATEX-EU-IC) übernommen. Bitte prüfen. Die Rechnung selbst muss den Hinweis " & _
-            "'Steuerfreie innergemeinschaftliche Lieferung' und beide USt-IdNrn. enthalten (§ 14a Abs. 3 UStG)."
+            "'Steuerfreie innergemeinschaftliche Lieferung' (§ 14 Abs. 4 Nr. 8 UStG) und beide USt-IdNrn. (§ 14a Abs. 3 UStG) enthalten. In der E-Rechnung steht der Befreiungsgrund (VATEX-EU-IC)."
         SteuerfreiSetzen "K"
         LieferortVomEmpfaenger
     ElseIf steuerSaetze.Count = 0 Then
