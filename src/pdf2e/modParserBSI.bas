@@ -11,6 +11,18 @@ Attribute VB_Name = "modParserBSI"
 ' Mengen der Rückware negativ, Preise und Pfand werden in netto umgerechnet.
 ' Tabellen-Layout (Spalte Pos., MwSt je Zeile, RE 2604269): ParseBSITabelle unten,
 ' Text mit pdftotext -raw; Auswahl in modProdukt.QuelleEinlesen (IstBSITabelle).
+' Abweichungen im Layout RE 2625576 (ab 1.17.0, ohne eigene Variante erkannt):
+' Trennlinien aus "_" und "=", Kopfzeile "1034927 Liefertag: 3.12.2026 Nr: 27630 4000"
+' statt "Lieferschein: ... vom ...", Spalten Flaschen/Liter und in der Zeile
+' WARENWERT zuerst die Litersumme (1,350), dann der Betrag (58,81).
+' Barverkauf ohne Anschrift ("-Barverkauf-"): Hinweis statt "Anschrift nicht erkannt".
+' Layout mit Spalten Flaschen/Liter (ab 1.18.0, RE 2625469, 2625393, 2625340, 2625058):
+' pdftotext -layout (Xpdf, Windows) verschiebt dort die Positionsspalten. Kopf,
+' Anschrift und "Lieferung an:" kommen deshalb aus dem -layout-Text, Positionen,
+' Leergut und Summen aus dem -raw-Text (Parameter rumpf, siehe IstBSIFlaschenLiter).
+' Dazu: Leergut-Konto mit kurzen Artikelnummern, Vergütung Flaschenbier (hl) und
+' Skonto als Nachlass ohne NETTOWERT-Zeile, CO2-Mietabrechnung als Position,
+' Folgezeilen ("5 Flaschen mit Glas") an die Bezeichnung angehängt, ILN im Kopf = Käufer-GLN.
 '==============================================================================
 Option Explicit
 
@@ -24,17 +36,35 @@ Private Enum Abschnitt
     abSummen = 3
 End Enum
 
-Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
+' Layout mit Spalten Flaschen und Liter (z. B. RE 2625469): Positionen mit -raw lesen
+Public Function IstBSIFlaschenLiter(ByVal text As String) As Boolean
+    Dim z As Variant
+    For Each z In Split(text, vbLf)
+        If InStr(z, "ARTNR") > 0 And InStr(z, "BEZEICHNUNG") > 0 Then
+            IstBSIFlaschenLiter = (InStr(z, "Flaschen") > 0 And InStr(z, "Liter") > 0)
+            Exit Function
+        End If
+    Next z
+End Function
+
+' text: pdftotext -layout. rumpf (optional): pdftotext -raw derselben PDF; ist er
+' angegeben, werden Positionen, Leergut und Summen daraus gelesen (Layout Flaschen/Liter).
+Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByVal rumpf As String = "")
     Dim seiten() As String, zeilen() As String
     Dim i As Long, p As Long, start As Long
     Dim l As String, s As String, modus As Abschnitt
     Dim m As Object
     Dim anzahlLS As Long, lsListe As String, lgOffen As String, z As String
+    Dim lsNr As String, lsDatum As String
+    Dim flLayout As Boolean, letzte As String, vorher As String
+    Dim reStk As Object, reOhneBetrag As Object, reGratis As Object, reRueckgabe As Object, letzteBez As String
+    Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
+    Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
     Dim steuerSaetze As New Collection, mwstSumme As Currency
 
     ' Muster (VBScript-RegExp)
-    Dim reKopf As Object, reLS As Object, rePos As Object, reAkt As Object, reLG As Object
+    Dim reKopf As Object, reLS As Object, reLT As Object, rePos As Object, reAkt As Object, reLG As Object
     Dim reWW As Object, reZS As Object, reSt As Object, reRB As Object
     Dim reMarkt As Object, reILN As Object, reMail As Object, rePLZ As Object, reREGLN As Object
     Dim reNachlass As Object, reNW As Object, reSepaBetrag As Object, reSepaMandat As Object, reSepaHinweis As Object
@@ -43,13 +73,18 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
     Dim bruttoBetraege As Boolean, lgRueckgabe As Boolean, menge As Double, betrag As Currency
     Set reKopf = NeuesRegex("(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")
     Set reLS = NeuesRegex("^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
+    ' "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Gruppen 0 Datum, 1 Lieferschein-Nr.
+    ' auch "Lf-Nr:" (RE 2625469)
+    Set reLT = NeuesRegex("^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
     ' Position: ArtNr, Bezeichnung, Ka/Fa, Hl./Fl. (fehlt z. B. bei Paletten), Preis, Betrag,
     ' am Ende optional ein "*" (z. B. "136 EURO-Palette  29  12,000  348,00 *")
     ' Menge auch negativ, z. B. "59 Rabatt   1-   15,000   15,00-*" (RE 2604315)
     Set rePos = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
     Set reAkt = NeuesRegex("^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
     Set reLG = NeuesRegex("^\s*(\d{5})\s+(\S+(?: \S+)*)\s{2,}(?:(.*\S)\s+)?(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
-    Set reWW = NeuesRegex("WARENWERT:\s+([\d.,]+-?)")
+    ' Betrag = letzte Zahl mit 2 Nachkommastellen; davor kann die Litersumme stehen
+    ' ("WARENWERT:   1,350   58,81", RE 2625576)
+    Set reWW = NeuesRegex("WARENWERT:\s+(?:\S+\s+)*([\d.]*\d,\d{2}-?)\s*$")
     Set reZS = NeuesRegex("Zwischensumme\s+\(incl\.\s+([\d.,]+-?)\s+Pfand\)\s+([\d.,]+-?)")
     Set reSt = NeuesRegex("([\d,]+)\s*%\s*MwSt\s+\(auf\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
     Set reRB = NeuesRegex("RECHNUNGSBETRAG\s+EUR\s+([\d.,]+-?)")
@@ -59,7 +94,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
     ' auch ohne MINUS mit Klammer: "RECHNUNGSBETRAG (incl.   43,40 Pfand) EUR   244,40" (RE 2603531)
     Set reMinusRB = NeuesRegex("RECHNUNGSBETRAG\s+\(?incl\.\s+([\d.,]+-?)\s+Pfand\)\s+EUR\s+([\d.,]+-?)")
     Set reEnthalten = NeuesRegex("ENTHALTENE\s+MWSt\.?\s+([\d,]+)\s*%\s*\(aus\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
-    Set reRueckware = NeuesRegex("^\*+\s*R" & ChrW(252) & "ckware\s*\*+$")
+    ' auch mit Grund davor: "010 ** Rückware **" (RE 2623455)
+    ' "** Rückware **" und "006 ** leihweise / vermietet **" (Leihgerät, RE 2619917)
+    Set reRueckware = NeuesRegex("^(?:\d+\s+)?\*+\s*(?:R" & ChrW(252) & "ckware|leihweise[^*]*?)\s*\*+$")
     ' Nachlass auf den Warenwert, z. B.
     ' "Skonto     Gesamtes Vergütung     299,75 EU     3,00     8,99-"
     ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
@@ -89,6 +126,38 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
     ' Telefonnummer im Anschriftenblock, z. B. "0170-4383514" (Barverkauf ab Rampe, RE 2603531)
     Set reTelefon = NeuesRegex("^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
     Set reLGRest = NeuesRegex("\d+,\d{2}\s+[\d.]*\d,\d{2}-?\s*$")
+    ' "ILN: 4313865000006" links im Kopf = GLN des Rechnungsempfängers (RE 2625340)
+    Set reKopfILN = NeuesRegex("^ILN:\s*(\d{13})?$")
+
+    flLayout = (Len(rumpf) > 0)
+    If flLayout Then
+        ' Position: ArtNr, Bezeichnung, Ka/Fa, [Flaschen] Liter (3 Nachkommastellen), Preis, Betrag
+        ' "108 Saalfelder Premium 20/0,5 BV 15 300 150,000 10,35 155,25", Rücknahme mit "-"
+        Set rePos = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' Leergut-Konto mit kurzer Artikelnummer und einfachen Leerzeichen (-raw):
+        ' "10 Ka. 20x0,5l 707 5 14 698 9- 1,50 13,50-"  Gruppen wie reLG
+        Set reLG = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' ohne Pfandbetrag (Differenz 0): Gruppen 0 ArtNr, 1 Bez., 2 Mengen, 3 Satz
+        ' Veranstaltung (RE 2619917): Stückartikel ohne Liter "8821 Doppelspüle 2 27,00 54,00",
+        ' Artikel ohne Betrag (Leihgerät, Ausgabe) "8860 Schanktisch 3", "001 ** gratis ** 48,45-",
+        ' "Rückgabe-Datum: 14.08.26" und "Nr: 416215" (Flaschen- bzw. Lieferscheinnummer)
+        Set reStk = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        Set reOhneBetrag = NeuesRegex("^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
+        Set reGratis = NeuesRegex("^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+        Set reRueckgabe = NeuesRegex("^(?:R" & ChrW(252) & "ckgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
+        Set reLG0 = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
+        ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-", je Kasten "... 15 Ka 0,35 5,25-" (RE 2623955),
+        ' auf Minus-Rechnungen mit Vorzeichen "Vergütung Fassbier 0,90000-hl 13,00 11,70" (RE 2623455)
+        ' Gruppen: 0 Text, 1 Menge, 2 Einheit, 3 Satz, 4 Betrag (mit Vorzeichen)
+        Set reVerg = NeuesRegex("^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?-?)\s*(hl|Ka)\s+([\d.]*\d,\d{2}-?)\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' Skonto mit Vorzeichen: "Skonto 342,78 EU 3,00 10,28-", "Skonto 1.248,29-EU 2,00 24,97"
+        ' Gruppen wie reNachlass: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag (mit Vorzeichen)
+        Set reSkonto = NeuesRegex("^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2}-?)\s*EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' CO2-Miete "9731877 17.03.2025 1.10.2026-30.11.2026 61 0,10 6,10", mit Rückgabedatum
+        ' "2534991 5.06.2024 4.11.2026 22.10.2026- 4.11.2026 14 0,10 1,40" (RE 2623455):
+        ' 0 Flaschen-Nr., 1 geliefert, 2 Rückgabe (optional), 3 von, 4 bis, 5 Tage, 6 Satz, 7 Betrag
+        Set reCO2 = NeuesRegex("^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:(\d{1,2}\.\d{1,2}\.\d{4})\s+)?(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+    End If
 
     Select Case UCase$(variante)
         Case "STANDARD"
@@ -113,6 +182,11 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
             LieferortLesen zeilen, i
             Exit For
         End If
+        If InStr(l, "Lieferung an:") > 0 Then
+            LieferungAnLesen zeilen, i, rePLZ
+            Exit For
+        End If
+        If InStr(l, "ARTNR") > 0 And InStr(l, "BEZEICHNUNG") > 0 Then Exit For
         ' Linke Spalte: Text mit geringem Einzug, bis zur ersten großen Lücke
         s = LTrim$(l)
         einzug = Len(l) - Len(s)
@@ -121,6 +195,14 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
             Set m = Treffer(reREGLN, Trim$(s))
             If Not m Is Nothing Then
                 Feld("f_KGLN").Value = "'" & Replace(m.SubMatches(0), " ", "")
+            ElseIf Not Treffer(reKopfILN, Trim$(s)) Is Nothing Then
+                Set m = Treffer(reKopfILN, Trim$(s))
+                If Len(m.SubMatches(0) & "") > 0 Then
+                    Feld("f_KGLN").Value = "'" & m.SubMatches(0)
+                    Protokoll "Info", "GLN des Rechnungsempfängers aus dem Kopf übernommen: " & m.SubMatches(0)
+                End If
+            ElseIf links.Count = 0 And AnredeZeile(Trim$(s)) Then
+                ' "Herr", "Frau", "Firma" über dem Namen gehören nicht zum Namen (RE 2625393)
             ElseIf Not Treffer(reTelefon, Trim$(s)) Is Nothing Then
                 Protokoll "Info", "Telefonnummer im Anschriftenblock nicht als Name übernommen: " & Trim$(s)
             ElseIf LCase$(Left$(s, 4)) <> "per " Then
@@ -128,7 +210,26 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
             End If
         End If
     Next i
+    If flLayout Then
+        ' Anschrift aus dem -raw-Text: Xpdf -layout schiebt Teile des Namens in die
+        ' Zeile der Anrede ("Herr   GmbH", RE 2623455); -raw hat die Zeilen vollständig
+        Set links = New Collection
+        For Each zv In Split(Split(rumpf, Chr$(12))(0), vbLf)
+            s = Trim$(zv)
+            If InStr(s, "(Bei Zahlung") > 0 Or InStr(s, "ARTNR") > 0 Then Exit For
+            s = Trim$(Replace(Replace(s, "R E C H N U N G", ""), "LIEFERSCHEIN/RECHNUNG", ""))
+            If Len(s) > 0 Then
+                If s Like "Lieferanten*Nr*#" Then
+                    ' "Lieferanten Nr 415518" (Kaufland, RE 2622627) steht zwischen Name und Postfach
+                    Protokoll "Info", "Lieferantennummer beim Empfänger (nicht in die E-Rechnung übernommen): " & s
+                ElseIf Not (links.Count = 0 And AnredeZeile(s)) Then
+                    links.Add s
+                End If
+            End If
+        Next zv
+    End If
     EmpfaengerSetzen links, rePLZ
+    If flLayout Then seiten = Split(rumpf, Chr$(12))
 
     ' ---- Positionen, Leergut, Summen (alle Seiten) ----
     modus = abPositionen
@@ -143,7 +244,10 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
                 l = zeilen(i)
                 s = Trim$(l)
                 If Len(s) = 0 Then GoTo weiter
-                If Left$(s, 1) = ChrW(&H2500) Or Left$(s, 1) = ChrW(&H2550) Then
+                vorher = letzte: letzte = ""        ' Art der vorigen Zeile für Folgezeilen
+                ' Trennlinie: Rahmenlinie (U+2500/U+2550) oder nur "_" bzw. "=" (RE 2625576)
+                If Left$(s, 1) = ChrW(&H2500) Or Left$(s, 1) = ChrW(&H2550) Or _
+                   Len(Replace(Replace(Replace(s, "_", ""), "=", ""), "-", "")) = 0 Then
                     LeergutAbschliessen lgOffen, reArtNr
                     lgRueckgabe = False
                     GoTo weiter
@@ -154,11 +258,17 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
 
                 Set m = Treffer(reLS, l)
                 If Not m Is Nothing Then
+                    lsNr = m.SubMatches(0): lsDatum = m.SubMatches(1)
+                Else
+                    Set m = Treffer(reLT, l)
+                    If Not m Is Nothing Then lsNr = m.SubMatches(1): lsDatum = m.SubMatches(0)
+                End If
+                If Not m Is Nothing Then
                     anzahlLS = anzahlLS + 1
-                    lsListe = lsListe & IIf(anzahlLS > 1, ", ", "") & m.SubMatches(0) & " vom " & m.SubMatches(1)
+                    lsListe = lsListe & IIf(anzahlLS > 1, ", ", "") & lsNr & " vom " & lsDatum
                     If anzahlLS = 1 Then
-                        Feld("f_LSNr").Value = m.SubMatches(0)
-                        Feld("f_LSDatum").Value = DatumDE(m.SubMatches(1))
+                        Feld("f_LSNr").Value = lsNr
+                        Feld("f_LSDatum").Value = DatumDE(lsDatum)
                     End If
                     GoTo weiter
                 End If
@@ -202,8 +312,22 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
                 If Not m Is Nothing Then Feld("f_PDF_Brutto").Value = ZahlDE(m.SubMatches(0)): GoTo weiter
 
                 If modus = abSummen Then
-                    Set m = Treffer(reNachlass, l)
-                    If Not m Is Nothing Then NachlassAnhaengen m: GoTo weiter
+                    If flLayout Then
+                        ' Skonto mit Vorzeichen; ohne NETTOWERT-Zeile mindert er den Warenwert laut Rechnung (RE 2625058)
+                        Set m = Treffer(reSkonto, l)
+                        If Not m Is Nothing Then SkontoAnhaengen m: GoTo weiter
+                    Else
+                        Set m = Treffer(reNachlass, l)
+                        If Not m Is Nothing Then NachlassAnhaengen m: GoTo weiter
+                    End If
+                    If flLayout Then
+                        Set m = Treffer(reVerg, l)
+                        If Not m Is Nothing Then VerguetungAnhaengen m, True: letzte = "Nachlass": GoTo weiter
+                        Set m = Treffer(reCO2, l)
+                        If Not m Is Nothing Then CO2Anhaengen m: GoTo weiter
+                        If Left$(s, 19) = "CO2-Mietabrechnung:" Then Protokoll "Info", s: GoTo weiter
+                        If Left$(s, 9) = "FlascheNr" Then GoTo weiter
+                    End If
                     ' Warenwert nach Nachlässen: ersetzt den WARENWERT für den Abgleich
                     Set m = Treffer(reNW, l)
                     If Not m Is Nothing Then Feld("f_PDF_Warenwert").Value = ZahlDE(m.SubMatches(0)): GoTo weiter
@@ -246,19 +370,65 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
                 End If
 
                 If modus = abPositionen Then
+                    ' Vergütung unter einer Position: im WARENWERT schon abgezogen (RE 2623955)
+                    If flLayout Then
+                        Set m = Treffer(reVerg, l)
+                        If Not m Is Nothing Then VerguetungAnhaengen m, False: letzte = "Nachlass": GoTo weiter
+                    End If
                     Set m = Treffer(rePos, l)
                     If Not m Is Nothing Then
                         menge = CDbl(ZahlDE(m.SubMatches(2)))    ' "1-" = -1 (Rabatt)
                         betrag = ZahlDE(m.SubMatches(5))
                         If betrag < 0 And menge > 0 Then menge = -menge   ' Rückware: "4  80  14,000  56,00-"
+                        einheit = Einstellung("Einheit Ware")
+                        ' Fassbier: Preis je hl, Menge = Liter / 100 ("30 Saalfelder Hell 30l 4 120,000 161,50 193,80", RE 2625393)
+                        If flLayout And RundenKfm(CCur(menge) * ZahlDE(m.SubMatches(4))) <> betrag Then
+                            liter = Abs(ZahlDE(Mid$(Trim$(m.SubMatches(3)), InStrRev(" " & Trim$(m.SubMatches(3)), " ")))) / 100 * Sgn(menge)
+                            If RundenKfm(liter * ZahlDE(m.SubMatches(4))) = betrag Then
+                                menge = CDbl(liter)
+                                einheit = "HLT"
+                                Protokoll "Info", "Preis je Hektoliter: Menge " & Format$(liter, "0.0###") & " hl statt Ka/Fa bei " & Trim$(m.SubMatches(1))
+                            End If
+                        End If
                         PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
-                            Einstellung("Einheit Ware"), ZahlDE(m.SubMatches(4)), betrag, m.SubMatches(3) & ""
+                            einheit, ZahlDE(m.SubMatches(4)), betrag, Trim$(m.SubMatches(3) & "")
+                        letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
                         GoTo weiter
                     End If
+                    If flLayout Then
+                        ' Stückartikel ohne Liter (Leihgerät mit Mietpreis, CO2-Flasche, fehlende Gläser)
+                        Set m = Treffer(reStk, l)
+                        If Not m Is Nothing Then
+                            menge = CDbl(ZahlDE(m.SubMatches(2)))
+                            betrag = ZahlDE(m.SubMatches(4))
+                            If betrag < 0 And menge > 0 Then menge = -menge
+                            PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
+                                Einstellung("Einheit Ware"), ZahlDE(m.SubMatches(3)), betrag, ""
+                            letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
+                            GoTo weiter
+                        End If
+                        ' "001 ** gratis ** 48,45-" unter einer Position: Nachlass auf Belegebene
+                        Set m = Treffer(reGratis, s)
+                        If Not m Is Nothing Then BelegAbschlag "gratis (" & letzteBez & ")", ZahlDE(m.SubMatches(0)): GoTo weiter
+                        If Not Treffer(reRueckgabe, s) Is Nothing Then GoTo weiter
+                        ' Leihgerät, Ausgabe oder Rücknahme ohne Betrag: nicht in die E-Rechnung
+                        If Not Treffer(reOhneBetrag, s) Is Nothing Then
+                            Protokoll "Info", "Ohne Betrag, nicht in die E-Rechnung: " & s
+                            letzte = "OhneBetrag"
+                            GoTo weiter
+                        End If
+                    End If
                     If lgRueckgabe And Not Treffer(reArtNr, s) Is Nothing Then GoTo weiter
+                    ' CO2-Flaschennummer unter "Rückgabe CO2-Flasche" (RE 2625393)
+                    If lgRueckgabe And (Left$(s, 3) = "Nr:" Or Left$(s, 4) = "Nr.:") Then GoTo weiter
                 ElseIf modus = abLeergut Then
                     Set m = Treffer(reLG, l)
                     If Not m Is Nothing Then LeergutAbschliessen lgOffen, reArtNr: PfandAnhaengen m: GoTo weiter
+                    If flLayout Then
+                        ' -raw: Zeilen sind vollständig, kein Zusammenfügen nötig
+                        Set m = Treffer(reLG0, l)
+                        If Not m Is Nothing Then PfandOhneDifferenz m: GoTo weiter
+                    End If
                     ' pdftotext (Xpdf, Windows) verteilt eine Leergutzeile teils auf zwei Zeilen,
                     ' der Teil mit dem Pfandbetrag steht dabei VOR der Artikelnummer:
                     '   "                    36    1459-    16-  3,10    49,60-"
@@ -303,6 +473,19 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String)
                 End If
                 Set m = Treffer(reMail, l)
                 If Not m Is Nothing Then Feld("f_KEmail").Value = m.SubMatches(0): GoTo weiter
+                ' Folgezeile einer Position oder Vergütung, z. B. "5 Flaschen mit Glas", "Preisausgleich"
+                ' Hinweise gehören nicht dazu: Sätze mit Punkt am Ende ("Es gelten die Konditionen ...")
+                ' und Zeilen mit Doppelpunkt ("Wochenendbereitschaftstelefon: 0151-...", RE 2621600)
+                If flLayout And Len(vorher) > 0 And Right$(s, 1) <> "." And InStr(s, ":") = 0 Then
+                    If vorher = "OhneBetrag" Then
+                        Protokoll "Info", "Ohne Betrag, nicht in die E-Rechnung: " & s
+                    Else
+                        BezeichnungErgaenzen s
+                        Protokoll "Info", "Folgezeile an die Bezeichnung angehängt: " & s
+                    End If
+                    letzte = vorher                 ' mehrere Folgezeilen ("mit Premix-Anlage", "SLF-BS 131")
+                    GoTo weiter
+                End If
                 Protokoll "Info", "Nicht übernommen: " & s
 weiter:
             Next i
@@ -323,6 +506,16 @@ Private Sub SteuernAbschliessen(ByVal igLieferung As Boolean, steuerSaetze As Co
                          "' ist kein anderes EU-Land. Ausfuhrlieferungen in Drittländer werden noch nicht unterstützt; bitte 'USt-Satz' und 'USt-Kat.' im Blatt Positionen prüfen."
     ElseIf igLieferung Then
         If steuerSaetze.Count > 0 Then Protokoll "Warnung", "Innergemeinschaftliche Lieferung, aber MwSt auf der Rechnung. Bitte prüfen."
+        SteuerfreiSetzen "K"
+        LieferortVomEmpfaenger
+    ElseIf steuerSaetze.Count = 0 And Not bruttoBetraege And _
+           InStr(EU_LAENDER, "|" & UCase$(Trim$(CStr(Feld("f_KLand").Value))) & "|") > 0 And _
+           Len(Trim$(CStr(Feld("f_KUstId").Value))) > 0 Then
+        ' Keine MwSt, Empfänger in einem anderen EU-Land mit USt-IdNr. (RE 2615039, Italien)
+        Protokoll "Warnung", "Keine MwSt und kein Hinweis auf die Steuerbefreiung auf der Rechnung. Empfänger in " & _
+            Feld("f_KLand").Value & " mit USt-IdNr. " & Feld("f_KUstId").Value & ": als steuerfreie innergemeinschaftliche " & _
+            "Lieferung (USt-Kat. K, VATEX-EU-IC) übernommen. Bitte prüfen. Die Rechnung selbst muss den Hinweis " & _
+            "'Steuerfreie innergemeinschaftliche Lieferung' und beide USt-IdNrn. enthalten (§ 14a Abs. 3 UStG)."
         SteuerfreiSetzen "K"
         LieferortVomEmpfaenger
     ElseIf steuerSaetze.Count = 0 Then
@@ -627,21 +820,173 @@ Private Sub LieferortLesen(zeilen() As String, ByVal i As Long)
     End If
 End Sub
 
+' "Herr", "Frau", "Herrn", "Firma" als eigene Zeile über dem Namen
+Private Function AnredeZeile(ByVal s As String) As Boolean
+    Select Case LCase$(s)
+        Case "herr", "herrn", "herren", "frau", "firma", "familie"
+            AnredeZeile = True
+    End Select
+End Function
+
+' Text in Spalten zerlegen (Trenner: mindestens 3 Leerzeichen)
+Private Function Spalten(ByVal s As String) As Collection
+    Dim c As New Collection, teil As Variant
+    s = Trim$(s)
+    Do While InStr(s, "   ") > 0
+        teil = Trim$(Left$(s, InStr(s, "   ") - 1))
+        If Len(teil) > 0 Then c.Add teil
+        s = Trim$(Mid$(s, InStr(s, "   ")))
+    Loop
+    If Len(s) > 0 Then c.Add s
+    Set Spalten = c
+End Function
+
+' Lieferort aus dem -layout-Text (RE 2625469):
+'   "Lieferung an: Markgrafen Getränkemarkt        Könitzerstraße 1b"
+'   "              Markt: 300                      Kaulsdorf"
+'   "         ILN: 4014418073002"
+' Name links, Straße rechts; darunter Marktnummer, Ort (PLZ fehlt meist), GLN.
+Private Sub LieferungAnLesen(zeilen() As String, ByVal i As Long, rePLZ As Object)
+    Dim c As Collection, k As Long, j As Long, s As String, m As Object
+    Dim reMarktNr As Object, reGLN As Object
+    Set reMarktNr = NeuesRegex("^Markt(?:nummer)?:\s*(\d+)$")
+    Set reGLN = NeuesRegex("^(?:ILN|GLN)\.?:\s*(\d{13})$")
+    Set c = Spalten(Mid$(zeilen(i), InStr(zeilen(i), "Lieferung an:") + 13))
+    If c.Count >= 1 Then Feld("f_LName").Value = c(1)
+    If c.Count >= 2 Then Feld("f_LZeile2").Value = c(2)
+    For j = i + 1 To UBound(zeilen)
+        If InStr(zeilen(j), "ARTNR") > 0 And InStr(zeilen(j), "BEZEICHNUNG") > 0 Then Exit For
+        Set c = Spalten(zeilen(j))
+        For k = 1 To c.Count
+            s = c(k)
+            Set m = Treffer(reMarktNr, s)
+            If Not m Is Nothing Then
+                Feld("f_Marktnr").Value = m.SubMatches(0)
+            ElseIf Not Treffer(reGLN, s) Is Nothing Then
+                Feld("f_LGLN").Value = "'" & Treffer(reGLN, s).SubMatches(0)
+            ElseIf Not Treffer(rePLZ, s) Is Nothing Then
+                Set m = Treffer(rePLZ, s)
+                Feld("f_LPLZ").Value = "'" & m.SubMatches(1) & m.SubMatches(2)
+                Feld("f_LOrt").Value = Trim$(m.SubMatches(3))
+            ElseIf Len(Feld("f_LOrt").Value) = 0 Then
+                Feld("f_LOrt").Value = s
+            End If
+        Next k
+    Next j
+    Protokoll "Info", "Lieferort übernommen: " & Feld("f_LName").Value & ", " & Feld("f_LZeile2").Value & ", " & _
+                      Trim$(Feld("f_LPLZ").Value & " " & Feld("f_LOrt").Value) & _
+                      IIf(Len(Feld("f_LPLZ").Value) = 0, " (ohne PLZ, steht nicht auf der Rechnung)", "")
+End Sub
+
+' Folgezeile an die Bezeichnung der zuletzt angehängten Position anhängen
+Private Sub BezeichnungErgaenzen(ByVal zusatz As String)
+    Dim ws As Worksheet, z As Long
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    z = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    If z < 2 Then Exit Sub
+    ws.Cells(z, SP_BEZ).Value = ws.Cells(z, SP_BEZ).Value & ", " & zusatz
+End Sub
+
+' Warenwert laut Rechnung anpassen, wenn die Rechnung Nachlässe oder Zuschläge
+' nach der Zeile WARENWERT ohne eigene Zwischensumme ausweist
+Private Sub WarenwertAendern(ByVal delta As Currency)
+    If Len(CStr(Feld("f_PDF_Warenwert").Value)) = 0 Then Exit Sub
+    Feld("f_PDF_Warenwert").Value = CCur(Feld("f_PDF_Warenwert").Value) + delta
+End Sub
+
+' Betrag eines Nachlasses oder Zuschlags auf Belegebene mit Vorzeichen (negativ = Nachlass).
+' Nachlass: Typ "Nachlass" (BG-20). Positiv (z. B. zurückgerechnete Vergütung auf einer
+' Minus-Rechnung, RE 2623455): als Position (Einheit pauschal), da die E-Rechnung einen
+' Abschlag nur mit positivem Betrag kennt.
+Private Sub BelegAbschlag(ByVal bez As String, ByVal wert As Currency)
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    Else
+        PositionAnhaengen "Ware", "", bez, 1, "LS", wert, wert, ""
+        Protokoll "Info", bez & " als Position übernommen (erhöht den Betrag): " & Format$(wert, "#,##0.00")
+    End If
+End Sub
+
+' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-" bzw. "... 15 Ka 0,35 5,25-" als
+' Nachlass auf Belegebene. nachWarenwert: steht unter WARENWERT, mindert ihn also noch;
+' unter einer Position ist sie im WARENWERT schon abgezogen.
+Private Sub VerguetungAnhaengen(ByVal m As Object, ByVal nachWarenwert As Boolean)
+    Dim menge As Currency, satz As Currency, wert As Currency, bez As String
+    menge = ZahlDE(m.SubMatches(1))
+    satz = ZahlDE(m.SubMatches(3))
+    wert = ZahlDE(m.SubMatches(4))
+    bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(1) & " " & m.SubMatches(2) & " x " & m.SubMatches(3) & " EUR"
+    BelegAbschlag bez, wert
+    If nachWarenwert Then WarenwertAendern wert
+    If Abs(RundenKfm(menge * satz)) <> Abs(wert) Then
+        Protokoll "Warnung", bez & ": berechnet " & Format$(Abs(RundenKfm(menge * satz)), "#,##0.00") & _
+                             ", laut Rechnung " & m.SubMatches(4) & "."
+    End If
+End Sub
+
+' "Skonto 342,78 EU 3,00 10,28-" (auch mit Vorzeichen an der Basis): Nachlass, mindert den Warenwert
+Private Sub SkontoAnhaengen(ByVal m As Object)
+    Dim basis As Currency, prozent As Currency, wert As Currency, bez As String
+    basis = ZahlDE(m.SubMatches(2))
+    prozent = ZahlDE(m.SubMatches(3))
+    wert = ZahlDE(m.SubMatches(4))
+    bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(3) & " % auf " & m.SubMatches(2) & " EUR"
+    If Len(Trim$(m.SubMatches(1) & "")) > 0 Then bez = bez & " (" & Trim$(m.SubMatches(1)) & ")"
+    If Len(Feld("f_PDF_Warenwert").Value) > 0 Then
+        If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
+            Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
+        End If
+    End If
+    If RundenKfm(Abs(basis) * prozent / 100) <> Abs(wert) Then
+        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(Abs(basis) * prozent / 100), "#,##0.00") & _
+                             ", laut Rechnung " & m.SubMatches(4) & "."
+    End If
+    BelegAbschlag bez, wert
+    WarenwertAendern wert
+End Sub
+
+' CO2-Mietabrechnung: je Flasche eine Position (Tage x Satz), zählt zum Warenwert
+Private Sub CO2Anhaengen(ByVal m As Object)
+    Dim bez As String
+    bez = "CO2-Miete Flasche " & m.SubMatches(0) & ", " & m.SubMatches(3) & "-" & m.SubMatches(4)
+    PositionAnhaengen "Ware", "", bez, CDbl(m.SubMatches(5)), "DAY", ZahlDE(m.SubMatches(6)), _
+                      ZahlDE(m.SubMatches(7)), "geliefert " & m.SubMatches(1) & _
+                      IIf(Len(m.SubMatches(2) & "") > 0, ", zurück " & m.SubMatches(2), "")
+    WarenwertAendern ZahlDE(m.SubMatches(7))
+    Protokoll "Info", bez & " als Position übernommen: " & m.SubMatches(5) & " Tage x " & m.SubMatches(6) & " = " & m.SubMatches(7)
+End Sub
+
 Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Erwartet: Name (1-n Zeilen), Straße, "PLZ Ort"
     Dim k As Long, j As Long, name As String, m As Object, reOT As Object, zusatz As String
+    Dim reVatZeile As Object, reLandName As Object, ort As String
     For k = 1 To links.Count
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k
     If k > links.Count Or k < 3 Then
+        If links.Count > 0 Then
+            If InStr(1, links(1), "Barverkauf", vbTextCompare) > 0 Then
+                Protokoll "Warnung", "Barverkauf ohne Anschrift des Käufers. Für eine E-Rechnung Name, Straße, PLZ und Ort " & _
+                    "im Blatt 'Rechnung' eintragen. Kleinbetragsrechnungen bis 250 EUR brutto (§ 34a UStDV) und " & _
+                    "Rechnungen an Privatkunden müssen keine E-Rechnung sein."
+                Exit Sub
+            End If
+        End If
         Protokoll "Fehler", "Anschrift des Rechnungsempfängers nicht erkannt."
         Exit Sub
     End If
     ' Zeilen zwischen Name und Straße: Ortsteil ("OT Groß Kienitz") ist Adresszusatz
     ' (BT-51), kein Teil der Firmierung; alles andere gehört zum Namen
     Set reOT = NeuesRegex("^(OT|Ortsteil)\s+\S")
+    ' USt-IdNr. als eigene Zeile im Namen: "P.IVA IT00404990681" (RE 2615039)
+    Set reVatZeile = NeuesRegex("^(?:P\.?\s*IVA|USt-?\s*Id(?:\.?\s*-?\s*Nr)?\.?|VAT(?:\s*(?:Reg\.?\s*)?No\.?)?|TVA|BTW|NIF|CIF)\s*:?\s*([A-Z]{2}[\w .-]*\w)$")
     For j = 1 To k - 2
-        If j > 1 And Not Treffer(reOT, links(j)) Is Nothing Then
+        Set m = Treffer(reVatZeile, links(j))
+        If j > 1 And Not m Is Nothing Then
+            Feld("f_KUstId").Value = "'" & UStIdBereinigt(m.SubMatches(0))
+            Protokoll "Info", "USt-IdNr. des Empfängers aus der Anschrift übernommen, nicht in den Namen: " & UStIdBereinigt(m.SubMatches(0))
+        ElseIf j > 1 And Not Treffer(reOT, links(j)) Is Nothing Then
             zusatz = zusatz & IIf(Len(zusatz) > 0, ", ", "") & links(j)
         Else
             name = name & IIf(Len(name) > 0, " ", "") & links(j)
@@ -657,11 +1002,44 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     Feld("f_KName").Value = name
     Feld("f_KStrasse").Value = links(k - 1)
     Feld("f_KPLZ").Value = "'" & m.SubMatches(1) & m.SubMatches(2)
-    Feld("f_KOrt").Value = Trim$(Replace(m.SubMatches(3), "(Deutschland)", ""))   ' "22305 Hamburg (Deutschland)"
+    ort = Trim$(Replace(m.SubMatches(3), "(Deutschland)", ""))   ' "22305 Hamburg (Deutschland)"
     If Len(m.SubMatches(0) & "") > 0 Then Feld("f_KLand").Value = LandAusKennzeichen(m.SubMatches(0))
+    ' Land als Name hinter dem Ort: "65026 Popoli (PE) - Italy" (RE 2615039)
+    Set reLandName = NeuesRegex("^(.+?)\s*[-,]\s*([^\s\d,()-]+)$")
+    Set m = Treffer(reLandName, ort)
+    If Not m Is Nothing Then
+        If Len(LandAusName(m.SubMatches(1))) > 0 Then
+            Feld("f_KLand").Value = LandAusName(m.SubMatches(1))
+            Protokoll "Info", "Land des Empfängers aus der Anschrift: " & Feld("f_KLand").Value
+            ort = m.SubMatches(0)
+        End If
+    End If
+    Feld("f_KOrt").Value = ort
 End Sub
 
 ' Altes Länderkennzeichen vor der PLZ ("I-", "A-", "CH-") -> ISO-Code
+Private Function LandAusName(ByVal n As String) As String
+    Select Case LCase$(Trim$(n))
+        Case "italy", "italien", "italia": LandAusName = "IT"
+        Case "austria", "österreich", "oesterreich": LandAusName = "AT"
+        Case "france", "frankreich": LandAusName = "FR"
+        Case "belgium", "belgien", "belgique": LandAusName = "BE"
+        Case "netherlands", "niederlande", "nederland", "holland": LandAusName = "NL"
+        Case "luxembourg", "luxemburg": LandAusName = "LU"
+        Case "poland", "polen", "polska": LandAusName = "PL"
+        Case "tschechien", "czechia": LandAusName = "CZ"
+        Case "denmark", "dänemark", "danmark": LandAusName = "DK"
+        Case "spain", "spanien", "españa", "espana": LandAusName = "ES"
+        Case "sweden", "schweden", "sverige": LandAusName = "SE"
+        Case "hungary", "ungarn": LandAusName = "HU"
+        Case "slovenia", "slowenien": LandAusName = "SI"
+        Case "slovakia", "slowakei": LandAusName = "SK"
+        Case "croatia", "kroatien": LandAusName = "HR"
+        Case "switzerland", "schweiz", "suisse", "svizzera": LandAusName = "CH"
+        Case "germany", "deutschland": LandAusName = "DE"
+    End Select
+End Function
+
 Private Function LandAusKennzeichen(ByVal k As String) As String
     Select Case UCase$(Trim$(k))
         Case "D": LandAusKennzeichen = "DE"

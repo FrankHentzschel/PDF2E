@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.8.2"
-Public Const TOOL_STAND As String = "30.11.2026"
+Public Const TOOL_VERSION As String = "1.8.3"
+Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 
@@ -219,6 +219,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.8.3", "03.12.2026", "Fehlerbehebung", "Gemeinsamer Adapter wie PDF2E 1.18.0: Einheit DAY (Tag) bekannt. Sonst unverändert.")
     c.Add Array("1.8.2", "30.11.2026", "Dokumentation", "Anwenderhilfe wie PDF2E 1.16.2. Programm unverändert.")
     c.Add Array("1.8.1", "30.11.2026", "Dokumentation", "Anwenderhilfe als PDF (Anwenderhilfe_XL2E_<Version>.pdf im ZIP), wie PDF2E 1.16.1. Programm unverändert.")
     c.Add Array("1.8.0", "30.11.2026", "Neue Funktion", "Wie PDF2E 1.16.0 (gemeinsame Module): Käufer-GLN aus Spalte Käufer-GLN im Blatt Empfaenger (BT-46), Adresszusatz BT-51, Name des Warenempfängers aus dem Blatt Lieferorte, Warnung bei GLN-Kunden ohne Käufer-GLN; Backend Schema-Version 5")

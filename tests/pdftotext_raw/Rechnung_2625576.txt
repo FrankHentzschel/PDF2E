@@ -1,0 +1,21 @@
+-Barverkauf-
+LIEFERSCHEIN/RECHNUNG
+Bürgerliches Brauhaus Saalfeld
+(Bei Zahlung und Schriftverkehr bitte angeben)
+Kun-Nr. Rech-Nr. Datum
+10036 2625576 3.12.2026
+ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR
+_________________________________________________________________________________________
+1034927 Liefertag: 3.12.2026 Nr: 27630 4000
+7905 0,35l Whisky mit 43 % Vol. 1 0,350 37,81 37,81
+7903 0,5l Bierlikör mit 20% Vol. 2 1,000 10,50 21,00
+_________________________________________________________________________________________
+WARENWERT: 1,350 58,81
+______________________________________________________
+Zwischensumme (incl. 0,00 Pfand) 58,81
++ 19,00 % MwSt (auf 58,81 ) 11,17
+______________________________________________________
+RECHNUNGSBETRAG EUR 69,98
+======================================================
+Kunde zahlt sofort
+

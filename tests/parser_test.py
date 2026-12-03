@@ -15,17 +15,32 @@ import sys
 
 RE_KOPF = re.compile(r"(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")   # Kunde, RE-Nr., Datum (auch "8.11.2026")
 RE_LS = re.compile(r"^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
+# "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Datum, Lieferschein-Nr.
+RE_LT = re.compile(r"^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
+# Layout mit Spalten Flaschen/Liter (RE 2625469 u. a.), Positionen aus pdftotext -raw
+RE_POS_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_LG_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_LG0_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
+RE_VERG = re.compile(r"^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?-?)\s*(hl|Ka)\s+([\d.]*\d,\d{2}-?)\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_SKONTO_FL = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2}-?)\s*EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_CO2 = re.compile(r"^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:(\d{1,2}\.\d{1,2}\.\d{4})\s+)?(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_POS = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
 RE_AKT = re.compile(r"^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
 RE_LG = re.compile(r"^\s*(\d{5})\s+(\S+(?: \S+)*)\s{2,}(?:(.*\S)\s+)?(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
-RE_WW = re.compile(r"WARENWERT:\s+([\d.,]+-?)")
+# letzte Zahl mit 2 Nachkommastellen, davor ggf. Litersumme ("WARENWERT:  1,350  58,81", RE 2625576)
+RE_WW = re.compile(r"WARENWERT:\s+(?:\S+\s+)*([\d.]*\d,\d{2}-?)\s*$")
 RE_ZS = re.compile(r"Zwischensumme\s+\(incl\.\s+([\d.,]+-?)\s+Pfand\)\s+([\d.,]+-?)")
 RE_ST = re.compile(r"([\d,]+)\s*%\s*MwSt\s+\(auf\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
 RE_RB = re.compile(r"RECHNUNGSBETRAG\s+EUR\s+([\d.,]+-?)")
 # Minus-Rechnung mit Bruttobeträgen (RE 2603475)
 RE_MINUS_RB = re.compile(r"RECHNUNGSBETRAG\s+\(?incl\.\s+([\d.,]+-?)\s+Pfand\)\s+EUR\s+([\d.,]+-?)")
 RE_ENTHALTEN = re.compile(r"ENTHALTENE\s+MWSt\.?\s+([\d,]+)\s*%\s*\(aus\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
-RE_RUECKWARE = re.compile(r"^\*+\s*Rückware\s*\*+$")
+RE_RUECKWARE = re.compile(r"^(?:\d+\s+)?\*+\s*(?:Rückware|leihweise[^*]*?)\s*\*+$")
+# Layout Flaschen/Liter, Veranstaltung (RE 2619917): Stückartikel ohne Liter, Artikel ohne Betrag, gratis
+RE_STK_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_OHNE_BETRAG_FL = re.compile(r"^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
+RE_GRATIS_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_RUECKGABE_FL = re.compile(r"^(?:Rückgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
 # Nachlass auf den Warenwert, z. B. Skonto: Art, Text, Basis, Prozent, Betrag
 RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
 RE_WW_LEER = re.compile(r"WARENWERT:\s*$")
@@ -81,7 +96,16 @@ def leergut_aufteilen(mitte, diff):
     return loesungen.pop() if len(loesungen) == 1 else None
 
 
-def parse(text):
+def ist_flaschen_liter(text):
+    z = next((z for z in text.split("\n") if "ARTNR" in z and "BEZEICHNUNG" in z), "")
+    return "Flaschen" in z and "Liter" in z
+
+
+def parse(text, fl=False):
+    """fl=True: Text ist die -raw-Ausgabe des Layouts Flaschen/Liter (Mustern wie VBA mit rumpf)."""
+    re_pos = RE_POS_FL if fl else RE_POS
+    re_lg = RE_LG_FL if fl else RE_LG
+    letzte = ""
     r = {"ware": 0.0, "pfand": 0.0, "mwst": 0.0, "satz": None, "zeilenfehler": [], "warnungen": [], "pfandzeilen": [],
          "nachlaesse": [], "zeilen": [], "brutto": False}
     modus = "pos"
@@ -138,7 +162,8 @@ def parse(text):
             s = l.strip()
             if not s:
                 continue
-            if s[0] in "─═":
+            vorher, letzte = letzte, ""
+            if s[0] in "─═" or not s.replace("_", "").replace("=", "").replace("-", ""):   # auch "____", "====" (RE 2625576)
                 lg_abschliessen()
                 lg_rueckgabe = False
                 continue
@@ -149,7 +174,13 @@ def parse(text):
                 continue
             if modus == "lg" and s.startswith("SALDO"):
                 continue
-            if RE_LS.match(l):
+            m = RE_LS.match(l)
+            if m:
+                r.setdefault("lieferscheine", []).append((m[1], m[2]))
+                continue
+            m = RE_LT.match(l)
+            if m:
+                r.setdefault("lieferscheine", []).append((m[2], m[1]))
                 continue
             m = RE_AKT.match(l)
             if m:
@@ -194,8 +225,18 @@ def parse(text):
             if m:
                 r["pdf_brutto"] = zahl(m[1])
                 continue
+            if modus == "summen" and fl and (m := RE_SKONTO_FL.match(l)):
+                basis, proz, wert = zahl(m[3]), zahl(m[4]), zahl(m[5])
+                r["ware"] += wert
+                r["nachlaesse"].append((m[1], basis, proz, wert))
+                if abs(kfm(abs(basis) * proz / 100) - abs(wert)) > 0.005:
+                    r["warnungen"].append("Skonto Prozent x Basis: " + s)
+                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005:
+                    r["warnungen"].append("Skonto Basis <> Warenwert: " + s)
+                r["pdf_warenwert"] = round(r["pdf_warenwert"] + wert, 2)
+                continue
             if modus == "summen":
-                m = RE_NACHLASS.match(l)
+                m = RE_NACHLASS.match(l) if not fl else None
                 if m:
                     basis, proz, betrag = zahl(m[3]), zahl(m[4]), zahl(m[5])
                     r["ware"] -= betrag
@@ -204,7 +245,31 @@ def parse(text):
                         r["warnungen"].append("Nachlass Prozent x Basis: " + s)
                     if abs(basis - r.get("pdf_warenwert", 0)) > 0.005:
                         r["warnungen"].append("Nachlass Basis <> Warenwert: " + s)
+                    if fl:
+                        r["pdf_warenwert"] = round(r["pdf_warenwert"] - betrag, 2)
                     continue
+                if fl:
+                    m = RE_VERG.match(l)
+                    if m:
+                        hl, satz, wert = zahl(m[2]), zahl(m[4]), zahl(m[5])
+                        r["ware"] += wert
+                        r["nachlaesse"].append((m[1], hl, satz, wert))
+                        r["pdf_warenwert"] = round(r["pdf_warenwert"] + wert, 2)
+                        if abs(abs(kfm(hl * satz)) - abs(wert)) > 0.005:
+                            r["warnungen"].append("Vergütung hl x Satz: " + s)
+                        letzte = "Nachlass"
+                        continue
+                    m = RE_CO2.match(l)
+                    if m:
+                        tage, satz, betrag = zahl(m[6]), zahl(m[7]), zahl(m[8])
+                        r["ware"] += betrag
+                        r["zeilen"].append(("CO2", tage, satz, betrag))
+                        r["pdf_warenwert"] = round(r["pdf_warenwert"] + betrag, 2)
+                        if abs(round(tage * satz, 2) - betrag) > 0.005:
+                            r["zeilenfehler"].append(s)
+                        continue
+                    if s.startswith("CO2-Mietabrechnung:") or s.startswith("FlascheNr"):
+                        continue
                 m = RE_NW.search(l)
                 if m:
                     r["pdf_warenwert"] = zahl(m[1])
@@ -222,25 +287,70 @@ def parse(text):
             if modus == "pos" and s == "Leergutrückgabe:":
                 lg_rueckgabe = True
                 continue
+            if modus == "pos" and fl and (m := RE_VERG.match(l)):
+                # Vergütung unter einer Position, im WARENWERT schon abgezogen (RE 2623955)
+                menge, satz, wert = zahl(m[2]), zahl(m[4]), zahl(m[5])
+                r["ware"] += wert
+                r["nachlaesse"].append((m[1], menge, satz, wert))
+                if abs(abs(kfm(menge * satz)) - abs(wert)) > 0.005:
+                    r["warnungen"].append("Vergütung Menge x Satz: " + s)
+                letzte = "Nachlass"
+                continue
             if modus == "pos":
-                m = RE_POS.match(l)
+                m = re_pos.match(l)
                 if m:
                     menge, preis, betrag = zahl(m[3]), zahl(m[5]), zahl(m[6])
                     if betrag < 0 and menge > 0:
                         menge = -menge          # Rückware
+                    if fl and abs(round(menge * preis, 2) - betrag) > 0.005:
+                        liter = abs(zahl(m[4].split()[-1])) / 100 * (1 if menge > 0 else -1)   # Fassbier: Preis je hl
+                        if abs(kfm(liter * preis) - betrag) < 0.005:
+                            menge = liter
                     r["ware"] += betrag
                     r["zeilen"].append(("Ware", menge, preis, betrag))
                     if abs(round(menge * preis, 2) - betrag) > 0.005:
                         r["zeilenfehler"].append(s)
+                    letzte = "Ware"
                     continue
                 if lg_rueckgabe and RE_ARTNR.match(s):
                     continue
+                if lg_rueckgabe and (s.startswith("Nr:") or s.startswith("Nr.:")):
+                    continue
+                if fl:
+                    m = RE_STK_FL.match(l)          # "8821 Doppelspüle 2 27,00 54,00", "712 CO2-Flasche 10 kg 1 28,00 28,00"
+                    if m:
+                        menge, preis, betrag = zahl(m[3]), zahl(m[4]), zahl(m[5])
+                        if betrag < 0 and menge > 0:
+                            menge = -menge
+                        r["ware"] += betrag
+                        r["zeilen"].append(("Ware", menge, preis, betrag))
+                        if abs(round(menge * preis, 2) - betrag) > 0.005:
+                            r["zeilenfehler"].append(s)
+                        letzte = "Ware"
+                        continue
+                    m = RE_GRATIS_FL.match(s)       # "001 ** gratis ** 48,45-": Nachlass auf Belegebene
+                    if m:
+                        wert = zahl(m[1])
+                        r["ware"] += wert
+                        r["nachlaesse"].append(("gratis", 1, -wert, wert))
+                        continue
+                    if RE_RUECKGABE_FL.match(s):    # "Rückgabe-Datum: 14.08.26", "Nr: 416215"
+                        continue
+                    if RE_OHNE_BETRAG_FL.match(s):  # Leihgerät, Ausgabe, Rückgabe ohne Betrag: nur Info
+                        r.setdefault("ohne_betrag", []).append(s)
+                        letzte = "OhneBetrag"
+                        continue
             elif modus == "lg":
-                m = RE_LG.match(l)
+                m = re_lg.match(l)
                 if m:
                     lg_abschliessen()
                     pfand(m)
                     continue
+                if fl:
+                    m = RE_LG0_FL.match(l)
+                    if m:
+                        pfand_ohne_differenz(m)
+                        continue
                 # pdftotext (Xpdf, Windows) verteilt eine Leergutzeile teils auf zwei
                 # Zeilen, der Teil mit dem Pfandbetrag steht dabei VOR der Artikelnummer.
                 # Beide Teile spaltengenau übereinanderlegen.
@@ -256,6 +366,14 @@ def parse(text):
                     lg_abschliessen()
                     lg_offen = l
                     continue
+            if fl and vorher and not s.endswith(".") and ":" not in s:
+                if vorher == "OhneBetrag":
+                    r.setdefault("ohne_betrag", []).append(s)   # Zusatzzeile zu einem Artikel ohne Betrag
+                else:
+                    r.setdefault("folgezeilen", []).append(s)   # an die Bezeichnung angehängt
+                letzte = vorher                     # mehrere Folgezeilen ("mit Premix-Anlage", "SLF-BS 131")
+                continue
+            r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
     return r
 
 
@@ -510,9 +628,20 @@ def pruefe(pfad):
     text = open(pfad, encoding="utf-8").read()
     if ist_tabelle(text):
         return pruefe_tabelle(pfad)
-    r = parse(text)
+    if ist_flaschen_liter(text):
+        roh = os.path.join(os.path.dirname(__file__), "pdftotext_raw", os.path.basename(pfad))
+        if not os.path.exists(roh):     # Windows-Layout ohne Windows-raw: Poppler-raw
+            roh = roh.replace("_windows", "")
+        r = parse(open(roh, encoding="utf-8").read(), fl=True)
+    else:
+        r = parse(text)
     if r["brutto"]:
         return pruefe_brutto(pfad, r)
+    if ist_flaschen_liter(text) and r["satz"] is None and not r.get("ig"):
+        # VBA SteuernAbschliessen: keine MwSt, Empfänger in anderem EU-Land mit USt-IdNr. (RE 2615039)
+        ustid, _, land = ausland_raw(open(roh, encoding="utf-8").read())
+        if land not in ("DE", "CH") and ustid:
+            r["ig"], r["ustid"] = True, ustid
     netto = round(r["ware"] + r["pfand"], 2)
     if r.get("ig"):
         mwst = 0.0                       # innergemeinschaftliche Lieferung, Kategorie K
@@ -632,20 +761,100 @@ RE_PLZ = re.compile(r"^(?:([A-Z]{1,3})\s*-\s*(\d{4,5})|(\d{5}))\s+(.+)$")
 RE_TELEFON = re.compile(r"^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
 RE_REGLN = re.compile(r"^RE-GLN:\s*([\d ]+)$")
 RE_OT = re.compile(r"^(OT|Ortsteil)\s+\S")
+RE_KOPF_ILN = re.compile(r"^ILN:\s*(\d{13})?$")
+ANREDEN = {"herr", "herrn", "herren", "frau", "firma", "familie"}
+
+
+def spalten(s):
+    return [x.strip() for x in re.split(r"\s{3,}", s.strip()) if x.strip()]
+
+
+def empfaenger_raw(raw):
+    """Layout Flaschen/Liter: Anschrift aus dem -raw-Text (Nachbau ParseBSI mit rumpf)."""
+    links = []
+    for z in raw.split("\f")[0].split("\n"):
+        s = z.strip()
+        if "(Bei Zahlung" in s or "ARTNR" in s:
+            break
+        s = s.replace("R E C H N U N G", "").replace("LIEFERSCHEIN/RECHNUNG", "").strip()
+        if re.match(r"^Lieferanten.*Nr.*\d$", s):
+            continue                        # VBA: Protokoll Info, nicht in die Anschrift
+        if s and not (not links and s.lower() in ANREDEN):
+            links.append(s)
+    k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
+    if k is None or k < 2:
+        return None
+    # USt-IdNr. als eigene Namenszeile ("P.IVA IT00404990681") gehört nicht in den Namen
+    name = [z for j, z in enumerate(links[:k - 1]) if j == 0 or not RE_VAT_ZEILE.match(z)]
+    return " ".join(name), "", links[k - 1]
+
+
+RE_VAT_ZEILE = re.compile(r"^(?:P\.?\s*IVA|USt-?\s*Id(?:\.?\s*-?\s*Nr)?\.?|VAT(?:\s*(?:Reg\.?\s*)?No\.?)?|TVA|BTW|NIF|CIF)\s*:?\s*([A-Z]{2}[\w .-]*\w)$", re.I)
+RE_LAND_NAME = re.compile(r"^(.+?)\s*[-,]\s*([^\s\d,()-]+)$")
+LAENDER = {"italy": "IT", "italien": "IT", "italia": "IT", "austria": "AT", "österreich": "AT", "france": "FR",
+           "frankreich": "FR", "schweiz": "CH", "switzerland": "CH", "deutschland": "DE"}   # Auszug aus LandAusName
+
+
+def ausland_raw(raw):
+    """Nachbau EmpfaengerSetzen: USt-IdNr. aus der Namenszeile, Land aus dem Ort."""
+    links = [z.strip().replace("R E C H N U N G", "").strip() for z in raw.split("\f")[0].split("\n")]
+    links = [z for z in links[:links.index(next(z for z in links if "(Bei Zahlung" in z))] if z]
+    k = next(i for i, z in enumerate(links) if RE_PLZ.match(z))
+    ustid = next((re.sub(r"[ .\-/]", "", m[1]).upper() for z in links[1:k - 1] if (m := RE_VAT_ZEILE.match(z))), None)
+    ort, land = RE_PLZ.match(links[k])[4], "DE"
+    m = RE_LAND_NAME.match(ort)
+    if m and m[2].lower() in LAENDER:
+        ort, land = m[1], LAENDER[m[2].lower()]
+    return ustid, ort, land
+
+
+def kopf_fl(text):
+    """Nachbau von Kopf-ILN und LieferungAnLesen (Layout Flaschen/Liter, -layout-Text)."""
+    r = {"kgln": None, "lname": None, "lstrasse": None, "marktnr": None, "lplz": None, "lort": None, "lgln": None}
+    zeilen = text.split("\f")[0].split("\n")
+    for i, l in enumerate(zeilen):
+        if "ARTNR" in l and "BEZEICHNUNG" in l:
+            break
+        s = l.lstrip()
+        if "Lieferung an:" in l:
+            c = spalten(l[l.index("Lieferung an:") + 13:])
+            r["lname"], r["lstrasse"] = (c + [None, None])[:2]
+            for z in zeilen[i + 1:]:
+                if "ARTNR" in z and "BEZEICHNUNG" in z:
+                    break
+                for x in spalten(z):
+                    if (m := re.match(r"^Markt(?:nummer)?:\s*(\d+)$", x)):
+                        r["marktnr"] = m[1]
+                    elif (m := re.match(r"^(?:ILN|GLN)\.?:\s*(\d{13})$", x)):
+                        r["lgln"] = m[1]
+                    elif (m := RE_PLZ.match(x)):
+                        r["lplz"], r["lort"] = (m[2] or m[3]), m[4].strip()
+                    elif not r["lort"]:
+                        r["lort"] = x
+            break
+        if s and len(l) - len(s) < 30:
+            if "     " in s:
+                s = s[:s.index("     ")]
+            m = RE_KOPF_ILN.match(s.strip())
+            if m and m[1]:
+                r["kgln"] = m[1]
+    return r
 
 
 def empfaenger(text):
     """Nachbau von Kopf/Anschrift (Layout STANDARD) und EmpfaengerSetzen: Name, Zusatz, Straße."""
     links = []
     for l in text.split("\f")[0].split("\n"):
-        if "Wir lieferten an:" in l:
+        if "Wir lieferten an:" in l or "Lieferung an:" in l or ("ARTNR" in l and "BEZEICHNUNG" in l):
             break
         s = l.lstrip()
         if s and len(l) - len(s) < 30:
             if "     " in s:
                 s = s[:s.index("     ")]
             s = s.strip()
-            if RE_REGLN.match(s) or RE_TELEFON.match(s) or s.lower().startswith("per "):
+            if RE_REGLN.match(s) or RE_KOPF_ILN.match(s) or RE_TELEFON.match(s) or s.lower().startswith("per "):
+                continue
+            if not links and s.lower() in ANREDEN:
                 continue
             links.append(s)
     k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
@@ -677,6 +886,115 @@ def test_empfaenger():
     return ok
 
 
+def test_flaschen_liter():
+    """Layout Flaschen/Liter (Brauerei mit "Liefertag: ... Nr:"): Kopf und Lieferort aus -layout
+    (Windows und Linux), Positionen aus -raw. Erwartet: Lieferschein, Anzahl Positionen,
+    Warenwert nach Vergütung/Skonto/CO2, Folgezeilen, Nicht übernommenes, Empfänger, Kopf."""
+    pfad = os.path.dirname(__file__)
+    markgrafen = ("Markgrafen-Getränke-Vertrieb GmbH", "", "Lichtenfelser Straße 6")
+    leer = {"kgln": None, "lname": None, "lstrasse": None, "marktnr": None, "lplz": None, "lort": None, "lgln": None}
+    soll = {
+        "2625576": ([("27630", "3.12.2026")], 2, 58.81, None, ["Kunde zahlt sofort"], None, leer),
+        "2625469": ([("27394", "1.12.2026")], 11, 718.98, ["5 Flaschen mit Glas", "5 Flaschen mit Glas", "Preisausgleich"],
+                    ["Es gelten die Konditionen aus der Konditionsvereinbarung.",
+                     "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"], markgrafen,
+                    dict(leer, lname="Markgrafen Getränkemarkt", lstrasse="Könitzerstraße 1b", marktnr="300",
+                         lort="Kaulsdorf", lgln="4014418073002")),
+        "2625393": ([("25837", "11.11.2026")], 4, 207.10, None, None,
+                    ("Alexander Fritz Gaststätte Linkenmühle", "", "Linkenmühle 92"), leer),
+        "2625340": ([("27334", "30.11.2026")], 8, -21.00, None, ["Korrektur zum LS 20925", "Gutschrift Aktion KW 38"],
+                    ("EDEKA Handelsgesellschaft Hessenring mbH", "", "Postfach 1165"),
+                    dict(leer, kgln="4313865000006", lname="EDEKA Lienert e.K.", lstrasse="Straße des Friedens 22a",
+                         lort="Neudietendorf", lgln="4313865042754")),
+        "2625058": ([("26962", "25.11.2026")], 8, 332.50, None,
+                    ["Es gelten die Konditionen aus der Konditionsvereinbarung.",
+                     "Rechnung wird nach 28 Tagen auch ohne Mahnung fällig"],
+                    ("EHG Nordbayern- Sachsen/Thüringen mbH Abt. Warenrechnungen", "", "Streckenfaktura"),
+                    dict(leer, kgln="4314318000000", lname="EDEKA Marcel Schuldes e.K.", lstrasse="Poststraße 1",
+                         lort="Bad Lobenstein", lgln="4314318076814")),
+        "2623955": ([("25716", "10.11.2026")], 6, 329.85, ["Aktion BV KW46"],
+                    ["Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("RHEIKA DELTA Warenhandelsgesellsch.mbH Ind.gebiet Pfieffeweise", "", "Postfach 1335"),
+                    dict(leer, kgln="4313852000002", lname="Herkules E-Center", lstrasse="Stadtilmer Str. 101",
+                         lort="Arnstadt", lgln="4313852052421")),
+        "2623455": ([("25255", "4.11.2026")], 19, -1220.52, None, None,
+                    ("Falko Tiesel Fahrgastschifffahrt GmbH", "", "An der Sperrmauer 1"), leer),
+        "2623257": ([("24964", "2.11.2026")], 20, 1957.11, ["Korr.MDE 010"],
+                    ["Lastschrifteinzug", "Fällt der Termin auf ein Wochenende/Feiertag, wird am nächstmöglichen Termin eingezogen."],
+                    ("Sagasser Fachmarkt Ost GmbH & Co. KG", "", "Gärtnersleite 5"),
+                    dict(leer, lname="SAGASSER-Getränkefachmarkt", lstrasse="Anne-Frank-Straße 1", lort="Schwarza",
+                         lgln="4260701360650")),
+        "2624214": ([("26024", "13.11.2026")], 7, 350.15, None, ["Rechnung wird nach 29 Tagen auch ohne Mahnung fällig"],
+                    ("Netto Marken-Discount Stiftung & Co.KG", "", "Industriepark Ponholz 1"),
+                    dict(leer, lname="Netto-Markendiscount", lstrasse="Finkenweg 1", marktnr="5611", lort="Gorndorf",
+                         lgln="4331328056117")),
+        "2624958": ([("26896", "24.11.2026")], 14, 1783.05, ["6 auf einen Streich", "Preisausgleich"],
+                    ["Es gelten die Konditionen aus der Konditionsvereinbarung.",
+                     "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"], markgrafen,
+                    dict(leer, lname="Markgrafen Getränkemarkt", lstrasse="Kulmbacherstraße 20", marktnr="738",
+                         lort="Saalfeld", lgln="4014418077383")),
+        "2622627": ([("24362", "27.10.2026")], 4, 450.68, None,
+                    ["Es gelten die Konditionen aus der Konditionsvereinbarung.", "Liefertag entspricht Leistungsdatum.",
+                     "Rechnung wird nach 38 Tagen auch ohne Mahnung fällig"],
+                    ("Kaufland Dienstleistung GmbH & Co.KG", "", "Postfach 1155"),
+                    dict(leer, kgln="4300175000000", lname="Kaufland Erfurt", lstrasse="Nordhäuser Straße 73t",
+                         lort="Erfurt-Gispersleben", lgln="4300175420006")),
+        "2621600": ([("23249", "13.10.2026")], 5, 501.30, None,
+                    ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr",
+                     "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("EDEKA Handelsgesellschaft Hessenring mbH", "", "Postfach 1165"),
+                    dict(leer, kgln="4313865000006", lname="EDEKA Lienert e.K.", lstrasse="Straße des Friedens 22a",
+                         lort="Neudietendorf", lgln="4313865042754")),
+        "2619917": ([("20400", "8.09.2026"), ("20399", "8.09.2026"), ("20417", "8.09.2026"), ("20419", "8.09.2026"),
+                     ("20489", "9.09.2026"), ("20490", "9.09.2026"), ("20491", "9.09.2026"), ("20492", "9.09.2026"),
+                     ("20493", "9.09.2026"), ("20494", "9.09.2026"), ("20621", "10.09.2026"), ("20638", "10.09.2026"),
+                     ("20757", "11.09.2026"), ("20781", "11.09.2026"), ("20783", "11.09.2026"), ("20854", "14.09.2026"),
+                     ("20857", "14.09.2026"), ("21574", "22.09.2026")], 125, 33497.22,
+                    ["je 1 Druckminderer", "1 Zapfkopf", "1 Bierleitung", "mit Premix-Anlage", "mit innenliegender Bar", "SLF-BS 131",
+                     "mit Premix-Anlage", "mit innenliegender Bar", "SLF-BS 10", "mit 2 Zapfköpfen", "1 Kegzapfkopf + 1 CO2 Leitung",
+                     "2 Bierleitungen+3 Absperrhähne", "je 2 Druckminderer", "2 Zapfköpfen", "2 Bierleitungen", "je 2 Druckminderer",
+                     "2 Zapfköpfen", "2 Bierleitungen", "Donnerstagabend", "Anlieferung Danilo Hendrich", "fehlende Gläser",
+                     "fehlende Gläser"],
+                    ["Anlieferung am Samstag", "Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr",
+                     "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("Markus Truppel Florian Pischel Dreiklang Event GmbH", "", "Markt 25/26"), leer),
+        "2615039": ([("14727", "28.07.2026")], 5, 5017.60, None,
+                    ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr"],
+                    ("DIFFUSION BEER S.R.L.", "", "Via per Vittorito"), leer),
+    }
+    ok = True
+    for nr, erwartet in soll.items():
+        for variante in ("", "_windows"):
+            p_layout = os.path.join(pfad, "pdftotext", f"Rechnung_{nr}{variante}.txt")
+            p_raw = os.path.join(pfad, "pdftotext_raw", f"Rechnung_{nr}{variante}.txt")
+            if not os.path.exists(p_layout):
+                continue                    # z. B. 2624214: nur Windows-Ausgaben
+            if not os.path.exists(p_raw):
+                p_raw = p_raw.replace("_windows", "")
+            raw = open(p_raw, encoding="utf-8").read()
+            r = parse(raw, fl=True)
+            layout = open(p_layout, encoding="utf-8").read()
+            ist = (r.get("lieferscheine"), len(r["zeilen"]) - len(r["pfandzeilen"]), r.get("pdf_warenwert"),
+                   r.get("folgezeilen"), r.get("nicht"), empfaenger_raw(raw), kopf_fl(layout))
+            if not ist_flaschen_liter(layout):
+                print(f"FEHLER  {nr}{variante}: Layout Flaschen/Liter nicht erkannt")
+                ok = False
+            for name, a, b in zip(("Lieferschein", "Positionen", "Warenwert", "Folgezeilen", "Nicht übernommen",
+                                   "Empfänger", "Kopf/Lieferort"), ist, erwartet):
+                if a != b:
+                    print(f"FEHLER  {nr}{variante} {name}: erwartet {b!r}, gelesen {a!r}")
+                    ok = False
+    raw = open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2615039.txt"), encoding="utf-8").read()
+    if ausland_raw(raw) != ("IT00404990681", "Popoli (PE)", "IT"):
+        print(f"FEHLER  2615039 Ausland: gelesen {ausland_raw(raw)!r}")
+        ok = False
+    if ausland_raw(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2622627.txt"), encoding="utf-8").read())[2] != "DE":
+        print("FEHLER  2622627: Land nicht DE")
+        ok = False
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (14 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    return ok
+
+
 if __name__ == "__main__":
     dateien = sys.argv[1:] or sorted(glob.glob(os.path.join(os.path.dirname(__file__), "pdftotext", "*.txt")))
     ergebnisse = [pruefe(d) for d in dateien]
@@ -685,4 +1003,5 @@ if __name__ == "__main__":
         ergebnisse.append(test_tabelle_grenzfaelle())
         ergebnisse.append(test_kopf())
         ergebnisse.append(test_empfaenger())
+        ergebnisse.append(test_flaschen_liter())
     sys.exit(0 if all(ergebnisse) else 1)

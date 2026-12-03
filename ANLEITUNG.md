@@ -280,6 +280,20 @@ Die Auswertungslogik ist an allen vier Mustern gegengeprüft. Warenwert, Pfand, 
 | 2603475 | J & J Festbedarf, Minus-Rechnung | 9 × Rückware | −440,50 (brutto) | −772,50, enthaltene MwSt |
 | 2604142 | Getränke Hoffmann, Lieferfiliale Mainleus, Datum mit einstelligem Tag (8.11.2026) | 5 + Skonto 2 % (−5,95) | 27,70 | 379,91 |
 | 2604269 | REWE Markt GmbH Zweig NL. Süd (GLN 4388096000002), Lieferort Ebermannstadt, **Tabellen-Layout** | 3 | 15,50 (Saldo) | 355,81 |
+| 2625576 | Barverkauf ohne Anschrift, Layout mit „Liefertag: … Nr:“, Spalten Flaschen/Liter, Trennlinien „_“ | 2 | 0,00 | 69,98 |
+| 2625469 | Markgrafen, Lieferung an Kaulsdorf, **Layout Flaschen/Liter** (-raw), 2 Seiten | 11 + 2 Vergütungen | 137,60 | 1.019,33 |
+| 2625393 | Gaststätte, Fassbier (Preis je hl), CO2-Miete, Minus-Rechnung | 1 + 3 CO2 | −257,51 | −59,99 |
+| 2625340 | EDEKA Hessenring, Korrektur mit Rücknahmen, ILN im Kopf | 8 | 0,00 | −24,99 |
+| 2625058 | EHG Nordbayern, Vergütung und Skonto 3 %, Holzkiste | 8 | −210,28 | 145,44 |
+| 2624958 | Markgrafen, Probierbox mit Folgezeile, Tausenderpunkt | 14 + 2 Vergütungen | −25,22 | 2.091,82 |
+| 2623955 | RHEIKA DELTA, Vergütung je Kasten unter Position und nach Warenwert | 6 + 2 Vergütungen | 5,70 | 399,30 |
+| 2623455 | Fahrgastschifffahrt, Minus-Rechnung mit Rückware, Vergütung/Aufschlag/Skonto mit Vorzeichen, CO2-Miete | 17 + 1 Aufschlag + 1 Vergütung + 2 CO2 | −697,90 | −2.282,92 |
+| 2623257 | Sagasser, Frachtkostenaufschlag je hl, Skonto 3 %, SEPA | 20 + Fracht | 1.169,35 | 3.720,49 |
+| 2624214 | Netto, 2 Vergütungen (nur Windows-Ausgaben) | 7 | −18,00 | 395,26 |
+| 2622627 | Kaufland, Postfachadresse mit „Lieferanten Nr“, Marketingrabatt und Vergütung je Kasten nach Warenwert | 4 + 2 Nachlässe | 157,50 | 723,73 |
+| 2621600 | EDEKA Hessenring (Postfach), Vergütung je Kasten, Hinweis „Wochenendbereitschaftstelefon:“ nach der Vergütung | 5 + 1 Vergütung | 240,50 | 882,74 |
+| 2619917 | Veranstaltung, 20 Seiten, 18 Lieferscheine: Leihgeräte mit/ohne Mietpreis, CO2-Flaschen, „** gratis **“, Rückware, Tankbier | 125 | 67,10 | 39.941,54 |
+| 2615039 | Italien (P.IVA in der Namenszeile, „- Italy“ hinter dem Ort), keine MwSt und kein Befreiungshinweis | 5 | 2.828,00 | 7.845,60 |
 
 Seit 1.5.0 steht Pfand getrennt nach Lieferung und Rücknahme in der Rechnung. Das Programm leitet beide Mengen aus dem Leergutkonto ab (Lieferung − Rücknahme = Differenz, alter Saldo + Differenz = neuer Saldo). Gelingt das nicht eindeutig, bleibt es bei der Differenz mit einer Warnung im Protokoll.
 

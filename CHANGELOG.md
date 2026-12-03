@@ -3,6 +3,87 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.19.0 – 03.12.2026
+
+Anlass: Tests mit RE 2619917 (Veranstaltung, 20 Seiten) und RE 2615039 (Lieferung nach Italien).
+
+- **Stückartikel ohne Liter** im Layout Flaschen/Liter: Leihgeräte mit Mietpreis („8821 Doppelspüle 2 27,00 54,00“), CO2-Flaschen („712 CO2-Flasche 10 kg 1 28,00 28,00“), fehlende Gläser, „Vergütung Co2 voll zurück 8- 28,00 224,00-“ (negative Menge).
+- **Artikel ohne Betrag** (Leihgerät, Ausgabe, Rücknahme, z. B. „8860 Schanktisch 3“) und ihre Zusatzzeilen: nur Protokoll „Ohne Betrag, nicht in die E-Rechnung“. Bisher wurden sie teils an die vorige Position angehängt.
+- „006 ** leihweise / vermietet **“, „Rückgabe-Datum: …“ und „Nr: …“ werden übersprungen.
+- „001 ** gratis ** 48,45-“ unter einer Position: Nachlass auf Belegebene.
+- Mehrere Folgezeilen hintereinander werden alle an die Bezeichnung angehängt („mit Premix-Anlage“, „mit innenliegender Bar“, „SLF-BS 131“).
+- Anrede „Herren“.
+- **Ausland:** USt-IdNr. als eigene Namenszeile („P.IVA IT00404990681“) wird USt-IdNr. des Empfängers statt Teil des Namens. Land als Name hinter dem Ort („65026 Popoli (PE) - Italy“) wird Land IT, der Ort ohne Zusatz.
+- **Keine MwSt und kein Befreiungshinweis**, Empfänger in einem anderen EU-Land mit USt-IdNr.: steuerfreie innergemeinschaftliche Lieferung (K, VATEX-EU-IC) mit Warnung. Die BSI-Rechnung enthält den nach § 14a Abs. 3 UStG nötigen Hinweis nicht.
+- Neue Muster 2619917 und 2615039. XL2E unverändert (1.8.3).
+
+## PDF2E 1.18.4 – 03.12.2026
+
+Anlass: Test von 1.18.0 in Excel mit RE 2621600 (EDEKA Hessenring).
+
+- Die Vergütung je Kasten („Vergütung Flaschenbier 10 Ka 0,35 3,50-“) liest PDF2E seit 1.18.1. Im Nachbau stimmen Warenwert (501,30) und Summen.
+- Hinweiszeilen mit Doppelpunkt („Wochenendbereitschaftstelefon: 0151-…“) werden nicht mehr als Folgezeile an die Bezeichnung der Vergütung angehängt.
+- Neues Muster 2621600. XL2E unverändert (1.8.3).
+
+## PDF2E 1.18.3 – 03.12.2026
+
+Anlass: Test von 1.18.0 in Excel mit RE 2622627 (Kaufland).
+
+- Die Vergütung je Kasten („Vergütung Flaschenbier 35 Ka 0,62 21,70-“) war schon mit 1.18.1 behoben; Summen im Nachbau jetzt korrekt (Warenwert 450,68 nach Marketingrabatt und Vergütung).
+- **Hinweissätze** wie „Es gelten die Konditionen aus der Konditionsvereinbarung.“ (Zeile endet mit Punkt) werden nicht mehr als Folgezeile an die Bezeichnung der Vergütung angehängt, sondern wie bisher protokolliert.
+- **Kaufland-Postfachanschrift:** Die Zeile „Lieferanten Nr 415518“ zwischen Name und Postfach gehört nicht zur Anschrift (bisher wurde sie zur Straße). Sie wird als Info protokolliert, Straße ist jetzt „Postfach 1155“.
+- Neues Muster 2622627.
+- XL2E unverändert (1.8.3).
+
+## PDF2E 1.18.2 – 03.12.2026
+
+Anlass: Tests von 1.18.0 in Excel mit RE 2623455 (Minus-Rechnung mit Rückware) und RE 2623257 (Frachtkostenaufschlag).
+
+- **Rückware:** „010 ** Rückware **“ unter jeder Position wird übersprungen (bisher nur „** Rückware **“). Fassbier-Rückware je hl hat jetzt eine negative Menge (Zeile 8: Menge x Preis).
+- **Vergütung, Aufschlag und Skonto mit Vorzeichen:** Auf Minus-Rechnungen stehen sie umgekehrt („Vergütung Fassbier 0,90000-hl 13,00 11,70“, „Aufschlag Rückw. je hl Zustell 13,94000-hl 10,00- 139,40“, „Skonto 1.248,29-EU 2,00 24,97“). Negativ = Nachlass auf Belegebene (BG-20). Positiv erhöht den Betrag und wird eine Position mit Menge 1, Einheit pauschal, weil ein Abschlag nur mit positivem Betrag zulässig ist. Das gilt auch für „Frachtkostenaufschlag 20,15600 hl 7,00 141,09“ (RE 2623257). Danach passt die Skonto-Basis zum Warenwert.
+- CO2-Mietabrechnung mit Rückgabedatum („2534991 5.06.2024 4.11.2026 22.10.2026- 4.11.2026 14 0,10 1,40“).
+- Trennlinie aus „-“ und „Nr.: …“ unter „Rückgabe CO2-Flasche“ werden nicht mehr protokolliert.
+- **Anschrift aus dem `-raw`-Text:** Xpdf `-layout` setzte „GmbH“ in die Zeile „Herr“, der Name wurde so „Falko Tiesel Fahrgastschifffahrt“ ohne GmbH.
+- Windows-`-raw`-Ausgaben von Franks PC für alle Saalfeld-Muster: im Rumpf identisch mit Poppler, nur Kopfzeilen sind anders zusammengefasst. Neues Muster 2624214 (Netto, nur Windows-Ausgaben).
+- XL2E unverändert (1.8.3).
+
+## PDF2E 1.18.1 – 03.12.2026
+
+Anlass: Test von 1.18.0 in Excel mit RE 2623955 (4 Fehler).
+
+- **Fehlerbehebung:** „Vergütung Flaschenbier 15 Ka 0,35 5,25-“ (je Kasten statt je hl) wurde nicht erkannt. Steht sie direkt unter einer Position, ist sie im WARENWERT schon abgezogen und wird nur als Nachlass übernommen; unter WARENWERT mindert sie ihn wie bisher. Die Folgezeile „Aktion BV KW46“ wird an die Vergütung angehängt.
+- Die Windows-Ausgabe von `pdftotext -raw` (Xpdf) ist für diese Rechnung bis auf die Kopfzeilen identisch mit Poppler; sie liegt als Testmuster im Repo.
+- XL2E unverändert (1.8.3).
+
+## PDF2E 1.18.0 und XL2E 1.8.3 – 03.12.2026
+
+Anlass: weitere Testrechnungen desselben Kunden (2625469, 2625393, 2625340, 2625058, 2624958) mit Kundenanschrift, Leergut, Vergütungen, CO2-Miete und Gutschriftzeilen. Mit 1.16/1.17 bis zu 16 Fehler je Rechnung.
+
+- **Neue Funktion: Layout mit Spalten Flaschen/Liter.** Erkannt am Tabellenkopf. Unter Windows (Xpdf) verschiebt `pdftotext -layout` die Positionsspalten (Bezeichnung, Mengen und Beträge in verschiedenen Zeilen). Kopf, Anschrift und Lieferort werden deshalb aus dem `-layout`-Text gelesen, Positionen, Leergut und Summen aus dem `-raw`-Text. Mit „Textdatei behalten = Ja“ entstehen zwei Textdateien.
+- Positionen: Ka/Fa ist die Menge, Flaschen/Liter steht in der Info-Spalte. Bei Fassbier (Preis je hl) ist die Menge Liter/100 in hl (Einheit HLT). Rücknahmen mit nachgestelltem Minus.
+- Folgezeilen unter einer Position oder Vergütung („5 Flaschen mit Glas“, „6 auf einen Streich“, „Preisausgleich“) werden an die Bezeichnung angehängt.
+- „Vergütung Flaschenbier 6,83000 hl 9,90 67,62-“ wird ein Nachlass auf Belegebene. Wie Skonto mindert sie den Warenwert laut Rechnung, weil dieses Layout keine NETTOWERT-Zeile hat.
+- CO2-Mietabrechnung: je Flasche eine Position „CO2-Miete Flasche <Nr>, <Zeitraum>“, Menge Tage, Einheit DAY (neu im Smart-Tools-Adapter, Code 460).
+- Leergut-Konto mit kurzen Artikelnummern (6, 10, 136) und negativen Salden; „Nr: …“ unter „Rückgabe CO2-Flasche“ wird übersprungen.
+- „Lieferung an:“ ergibt Name, Straße, Marktnummer, Ort und GLN des Lieferorts. Die PLZ steht nicht auf der Rechnung und bleibt leer.
+- „ILN: <13 Ziffern>“ links im Kopf wird die GLN des Rechnungsempfängers (BT-46).
+- Eine Anrede-Zeile („Herr“, „Frau“, „Firma“) über dem Namen gehört nicht mehr zum Namen.
+- Zeile „Liefertag: … Lf-Nr: …“ wie „Nr:“.
+- XL2E 1.8.3: nur der gemeinsame Adapter (Einheit DAY).
+- Test: 5 neue Muster (Linux und Windows `-layout`, Poppler `-raw`), `test_flaschen_liter`. Die `-raw`-Ausgabe von Xpdf unter Windows ist noch nicht gegengeprüft.
+
+## PDF2E 1.17.0 – 03.12.2026
+
+Anlass: erste Testrechnung des neuen Kunden (RE 2625576, Barverkauf). BSI druckt dort ein etwas anderes Layout als bei Krug. Fehler beim Einlesen: Anschrift nicht erkannt, Warenwert „laut Rechnung 1,35“ statt 58,81, Lieferscheinzeile und Trennlinien als „Nicht übernommen“ im Protokoll.
+
+- **Neue Funktion:** Kopfzeile „1034927 Liefertag: 3.12.2026 Nr: 27630 4000“ ergibt Lieferschein-Nr. 27630 und Lieferdatum 3.12.2026 (wie „Lieferschein: … vom …“ bei Krug).
+- **Fehlerbehebung:** In der Zeile WARENWERT steht in diesem Layout zuerst die Litersumme (1,350), dann der Betrag (58,81). Gelesen wird jetzt die letzte Zahl mit zwei Nachkommastellen.
+- Trennlinien aus „_“ und „=“ gelten als Trennlinien (bisher nur Rahmenlinien) und erscheinen nicht mehr im Protokoll.
+- **Barverkauf ohne Anschrift** („-Barverkauf-“ ohne PLZ/Ort): Warnung mit Hinweis statt „Anschrift nicht erkannt“. Die Prüfung meldet fehlenden Namen/PLZ/Ort weiter als Fehler, weil eine E-Rechnung einen Käufer mit Anschrift braucht.
+- Erkennung ohne eigene Layout-Variante: Einstellung „Layout-Variante“ bleibt STANDARD. Alle Krug-Muster unverändert OK.
+- Test: Muster `tests/pdftotext/Rechnung_2625576.txt` und `_windows.txt` (Windows-Ausgabe von Franks PC), neuer `test_liefertag_layout`.
+- XL2E unverändert (1.8.2).
+
 ## PDF2E 1.16.2 und XL2E 1.8.2 – 30.11.2026
 
 - **Dokumentation:** Anwenderhilfe mit Briefkopf nur auf Seite 1 (Wunsch Frank), Folgeseiten ohne Kopf. Fußzeile auf jeder Seite mit Dokument, Version, Stand und „Seite x von y“. 6 statt 8 Seiten.

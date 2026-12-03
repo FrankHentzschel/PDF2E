@@ -8,8 +8,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.16.2"
-Public Const TOOL_STAND As String = "30.11.2026"
+Public Const TOOL_VERSION As String = "1.19.0"
+Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
 
@@ -50,6 +50,9 @@ Public Sub QuelleEinlesen(ByVal pfad As String)
             If IstBSITabelle(text) Then
                 Protokoll "Info", "Tabellen-Layout der BSI-Rechnung erkannt (Spalten Pos. bis zzgl. MwSt.), Text wird mit pdftotext -raw gelesen."
                 ParseBSITabelle PdfZuText(pfad, "raw")
+            ElseIf IstBSIFlaschenLiter(text) Then
+                Protokoll "Info", "BSI-Layout mit Spalten Flaschen/Liter erkannt, Positionen werden mit pdftotext -raw gelesen."
+                ParseBSI text, Einstellung("Layout-Variante"), PdfZuText(pfad, "raw")
             Else
                 ParseBSI text, Einstellung("Layout-Variante")
             End If
@@ -67,6 +70,13 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.19.0", "03.12.2026", "Neue Funktion", "Layout Flaschen/Liter: Stückartikel ohne Liter (Leihgeräte mit Mietpreis, CO2-Flaschen), Artikel ohne Betrag nur im Protokoll, gratis als Nachlass, mehrere Folgezeilen (RE 2619917). Ausland: USt-IdNr. aus Namenszeile (P.IVA), Land aus dem Ort (- Italy), ohne MwSt und Hinweis bei EU-Empfänger mit USt-IdNr. innergemeinschaftliche Lieferung mit Warnung (RE 2615039)")
+    c.Add Array("1.18.4", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter (RE 2621600, EDEKA): Hinweiszeilen mit Doppelpunkt (Wochenendbereitschaftstelefon) nicht mehr an Vergütung angehängt")
+    c.Add Array("1.18.3", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter (RE 2622627, Kaufland): Hinweisätze mit Punkt am Ende nicht mehr an Vergütung angehängt; Zeile ""Lieferanten Nr"" aus der Anschrift genommen (Straße = Postfach)")
+    c.Add Array("1.18.2", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter: Minus-Rechnung mit Rückware (RE 2623455): Zeile ""010 ** Rückware **"", Fassbier-Rückware je hl, Vergütung/Aufschlag/Skonto mit Vorzeichen, CO2-Miete mit Rückgabedatum, Trennlinie aus -, ""Nr.:"". Frachtkostenaufschlag je hl (RE 2623257) und andere Zuschläge erhöhen den Betrag (als Position, Einheit pauschal). Anschrift aus dem -raw-Text (Name lief unter Windows in die Anrede-Zeile)")
+    c.Add Array("1.18.1", "03.12.2026", "Fehlerbehebung", "Vergütung Flaschenbier je Kasten (""15 Ka 0,35 5,25-"") auch direkt unter einer Position, dort schon im Warenwert enthalten (RE 2623955)")
+    c.Add Array("1.18.0", "03.12.2026", "Neue Funktion", "BSI-Layout mit Spalten Flaschen/Liter (RE 2625469, 2625393, 2625340, 2625058, 2624958): Positionen, Leergut und Summen mit pdftotext -raw (Spalten unter Windows verschoben); Leergut-Konto mit kurzen Artikelnummern; Vergütung Flaschenbier (hl) und Skonto als Nachlass; CO2-Mietabrechnung als Position (Einheit Tag); Fassbier mit Preis je hl; Folgezeilen an die Bezeichnung; Lieferort aus Lieferung an: (Name, Straße, Markt, Ort, GLN); GLN im Kopf als Käufer-GLN; Anrede-Zeile (Herr/Frau) nicht im Namen; Einheit DAY im Smart-Tools-Adapter")
+    c.Add Array("1.17.0", "03.12.2026", "Neue Funktion", "BSI-Layout mit Zeile ""Liefertag: ... Nr: ..."" (RE 2625576): Lieferschein-Nr. und Liefertag werden übernommen, Trennlinien aus _ und = nicht mehr protokolliert, Warenwert ist der Betrag statt der Litersumme davor. Barverkauf ohne Anschrift: Hinweis, was für eine E-Rechnung nachzutragen ist bzw. dass Kleinbetragsrechnungen bis 250 EUR keine E-Rechnung sein müssen")
     c.Add Array("1.16.2", "30.11.2026", "Dokumentation", "Anwenderhilfe: Briefkopf nur auf Seite 1, Fußzeile mit Dokumentangaben und Seite x von y auf jeder Seite. Programm unverändert.")
     c.Add Array("1.16.1", "30.11.2026", "Dokumentation", "Anwenderhilfe als PDF (Anwenderhilfe_PDF2E_<Version>.pdf im ZIP): was in welches Blatt einzutragen ist und welche Angaben REWE, EDEKA, G5, Getränke Hoffmann und Ziegler verlangen. Programm unverändert.")
     c.Add Array("1.16.0", "30.11.2026", "Neue Funktion", "Getränke Hoffmann (RE 2604302): Käufer-GLN (BT-46, Schema 0088) aus neuer Spalte Käufer-GLN im Blatt Empfaenger, wenn sie nicht auf der Rechnung steht; Ortsteil-Zeile (OT ...) im Anschriftenblock wird Adresszusatz (BT-51) statt Teil des Namens; Name des Warenempfängers (BT-70) aus Spalte Name im Blatt Lieferorte; Warnung bei GLN-Kunden ohne Käufer-GLN; Backend Schema-Version 5")

@@ -36,6 +36,12 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 - Leer heißt: es gilt der Standard. Nur Abweichungen eintragen.
 - Bei Mehrplatzbetrieb wird jede Änderung sofort zentral gespeichert und gilt an allen Plätzen. Zeilen nur über **Rechtsklick > „Datensatz löschen (Datenbank)“** löschen. Rückgängig (Strg+Z) gibt es in diesen Blättern nicht.
 - Nach einer Änderung **Prüfen** drücken. Das Programm übernimmt nachgetragene Werte in die geöffnete Rechnung.
+<!-- nur pdf2e -->
+- **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Beim Lieferort fehlt die PLZ, weil sie nicht auf der Rechnung steht.
+- **Leihgeräte und Leergut ohne Betrag** (z. B. „Schanktisch 3“ mit „** leihweise / vermietet **“) kommen nicht in die E-Rechnung, sie stehen nur im Protokoll. Leihgeräte mit Mietpreis, CO2-Flaschen und fehlende Gläser sind normale Positionen, „** gratis **“ ist ein Nachlass.
+- **Lieferung in ein anderes EU-Land ohne MwSt:** Steht auf der Rechnung weder MwSt noch ein Hinweis auf die Steuerbefreiung, der Empfänger sitzt aber in einem anderen EU-Land und hat eine USt-IdNr., übernimmt PDF2E die Rechnung als steuerfreie innergemeinschaftliche Lieferung und warnt im Protokoll. Bitte prüfen. Die Rechnung selbst muss den Hinweis „Steuerfreie innergemeinschaftliche Lieferung“ und beide USt-IdNrn. enthalten (§ 14a Abs. 3 UStG).
+- **Barverkauf ohne Anschrift** (oben links nur „-Barverkauf-“): Die Rechnung enthält keinen Käufer. Für eine E-Rechnung Name, Straße, PLZ und Ort im Blatt Rechnung eintragen. Kleinbetragsrechnungen bis 250 € brutto und Rechnungen an Privatkunden müssen keine E-Rechnung sein (Kleinbetragsrechnung nach § 34a UStDV; die Pflicht gilt nur zwischen Unternehmen).
+<!-- ende -->
 
 ## Die Blätter im Überblick
 
