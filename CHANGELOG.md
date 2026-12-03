@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.18.4 – 03.12.2026
+
+Anlass: Test von 1.18.0 in Excel mit RE 2621600 (EDEKA Hessenring).
+
+- Die Vergütung je Kasten („Vergütung Flaschenbier 10 Ka 0,35 3,50-“) liest PDF2E seit 1.18.1. Im Nachbau stimmen Warenwert (501,30) und Summen.
+- Hinweiszeilen mit Doppelpunkt („Wochenendbereitschaftstelefon: 0151-…“) werden nicht mehr als Folgezeile an die Bezeichnung der Vergütung angehängt.
+- Neues Muster 2621600. XL2E unverändert (1.8.3).
+
 ## PDF2E 1.18.3 – 03.12.2026
 
 Anlass: Test von 1.18.0 in Excel mit RE 2622627 (Kaufland).

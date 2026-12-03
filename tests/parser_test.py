@@ -337,7 +337,7 @@ def parse(text, fl=False):
                     lg_abschliessen()
                     lg_offen = l
                     continue
-            if fl and vorher and not s.endswith("."):
+            if fl and vorher and not s.endswith(".") and ":" not in s:
                 r.setdefault("folgezeilen", []).append(s)   # an die Bezeichnung angehängt
                 continue
             r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
@@ -880,6 +880,12 @@ def test_flaschen_liter():
                     ("Kaufland Dienstleistung GmbH & Co.KG", "", "Postfach 1155"),
                     dict(leer, kgln="4300175000000", lname="Kaufland Erfurt", lstrasse="Nordhäuser Straße 73t",
                          lort="Erfurt-Gispersleben", lgln="4300175420006")),
+        "2621600": ([("23249", "13.10.2026")], 5, 501.30, None,
+                    ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr",
+                     "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("EDEKA Handelsgesellschaft Hessenring mbH", "", "Postfach 1165"),
+                    dict(leer, kgln="4313865000006", lname="EDEKA Lienert e.K.", lstrasse="Straße des Friedens 22a",
+                         lort="Neudietendorf", lgln="4313865042754")),
     }
     ok = True
     for nr, erwartet in soll.items():
@@ -903,7 +909,7 @@ def test_flaschen_liter():
                 if a != b:
                     print(f"FEHLER  {nr}{variante} {name}: erwartet {b!r}, gelesen {a!r}")
                     ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (11 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (12 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
 

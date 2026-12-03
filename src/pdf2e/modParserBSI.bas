@@ -442,8 +442,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 Set m = Treffer(reMail, l)
                 If Not m Is Nothing Then Feld("f_KEmail").Value = m.SubMatches(0): GoTo weiter
                 ' Folgezeile einer Position oder Vergütung, z. B. "5 Flaschen mit Glas", "Preisausgleich"
-                ' Hinweisätze ("Es gelten die Konditionen ...") enden mit Punkt und gehören nicht dazu
-                If flLayout And Len(vorher) > 0 And Right$(s, 1) <> "." Then
+                ' Hinweise gehören nicht dazu: Sätze mit Punkt am Ende ("Es gelten die Konditionen ...")
+                ' und Zeilen mit Doppelpunkt ("Wochenendbereitschaftstelefon: 0151-...", RE 2621600)
+                If flLayout And Len(vorher) > 0 And Right$(s, 1) <> "." And InStr(s, ":") = 0 Then
                     BezeichnungErgaenzen s
                     Protokoll "Info", "Folgezeile an die Bezeichnung angehängt: " & s
                     GoTo weiter

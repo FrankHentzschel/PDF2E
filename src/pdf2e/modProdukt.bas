@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.18.3"
+Public Const TOOL_VERSION As String = "1.18.4"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -70,6 +70,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.18.4", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter (RE 2621600, EDEKA): Hinweiszeilen mit Doppelpunkt (Wochenendbereitschaftstelefon) nicht mehr an Vergütung angehängt")
     c.Add Array("1.18.3", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter (RE 2622627, Kaufland): Hinweisätze mit Punkt am Ende nicht mehr an Vergütung angehängt; Zeile ""Lieferanten Nr"" aus der Anschrift genommen (Straße = Postfach)")
     c.Add Array("1.18.2", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter: Minus-Rechnung mit Rückware (RE 2623455): Zeile ""010 ** Rückware **"", Fassbier-Rückware je hl, Vergütung/Aufschlag/Skonto mit Vorzeichen, CO2-Miete mit Rückgabedatum, Trennlinie aus -, ""Nr.:"". Frachtkostenaufschlag je hl (RE 2623257) und andere Zuschläge erhöhen den Betrag (als Position, Einheit pauschal). Anschrift aus dem -raw-Text (Name lief unter Windows in die Anrede-Zeile)")
     c.Add Array("1.18.1", "03.12.2026", "Fehlerbehebung", "Vergütung Flaschenbier je Kasten (""15 Ka 0,35 5,25-"") auch direkt unter einer Position, dort schon im Warenwert enthalten (RE 2623955)")
