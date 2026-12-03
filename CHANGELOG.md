@@ -3,6 +3,20 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.19.0 – 03.12.2026
+
+Anlass: Tests mit RE 2619917 (Veranstaltung, 20 Seiten) und RE 2615039 (Lieferung nach Italien).
+
+- **Stückartikel ohne Liter** im Layout Flaschen/Liter: Leihgeräte mit Mietpreis („8821 Doppelspüle 2 27,00 54,00“), CO2-Flaschen („712 CO2-Flasche 10 kg 1 28,00 28,00“), fehlende Gläser, „Vergütung Co2 voll zurück 8- 28,00 224,00-“ (negative Menge).
+- **Artikel ohne Betrag** (Leihgerät, Ausgabe, Rücknahme, z. B. „8860 Schanktisch 3“) und ihre Zusatzzeilen: nur Protokoll „Ohne Betrag, nicht in die E-Rechnung“. Bisher wurden sie teils an die vorige Position angehängt.
+- „006 ** leihweise / vermietet **“, „Rückgabe-Datum: …“ und „Nr: …“ werden übersprungen.
+- „001 ** gratis ** 48,45-“ unter einer Position: Nachlass auf Belegebene.
+- Mehrere Folgezeilen hintereinander werden alle an die Bezeichnung angehängt („mit Premix-Anlage“, „mit innenliegender Bar“, „SLF-BS 131“).
+- Anrede „Herren“.
+- **Ausland:** USt-IdNr. als eigene Namenszeile („P.IVA IT00404990681“) wird USt-IdNr. des Empfängers statt Teil des Namens. Land als Name hinter dem Ort („65026 Popoli (PE) - Italy“) wird Land IT, der Ort ohne Zusatz.
+- **Keine MwSt und kein Befreiungshinweis**, Empfänger in einem anderen EU-Land mit USt-IdNr.: steuerfreie innergemeinschaftliche Lieferung (K, VATEX-EU-IC) mit Warnung. Die BSI-Rechnung enthält den nach § 14a Abs. 3 UStG nötigen Hinweis nicht.
+- Neue Muster 2619917 und 2615039. XL2E unverändert (1.8.3).
+
 ## PDF2E 1.18.4 – 03.12.2026
 
 Anlass: Test von 1.18.0 in Excel mit RE 2621600 (EDEKA Hessenring).

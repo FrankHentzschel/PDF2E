@@ -57,6 +57,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Dim anzahlLS As Long, lsListe As String, lgOffen As String, z As String
     Dim lsNr As String, lsDatum As String
     Dim flLayout As Boolean, letzte As String, vorher As String
+    Dim reStk As Object, reOhneBetrag As Object, reGratis As Object, reRueckgabe As Object, letzteBez As String
     Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
     Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
@@ -94,7 +95,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Set reMinusRB = NeuesRegex("RECHNUNGSBETRAG\s+\(?incl\.\s+([\d.,]+-?)\s+Pfand\)\s+EUR\s+([\d.,]+-?)")
     Set reEnthalten = NeuesRegex("ENTHALTENE\s+MWSt\.?\s+([\d,]+)\s*%\s*\(aus\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
     ' auch mit Grund davor: "010 ** Rückware **" (RE 2623455)
-    Set reRueckware = NeuesRegex("^(?:\d+\s+)?\*+\s*R" & ChrW(252) & "ckware\s*\*+$")
+    ' "** Rückware **" und "006 ** leihweise / vermietet **" (Leihgerät, RE 2619917)
+    Set reRueckware = NeuesRegex("^(?:\d+\s+)?\*+\s*(?:R" & ChrW(252) & "ckware|leihweise[^*]*?)\s*\*+$")
     ' Nachlass auf den Warenwert, z. B.
     ' "Skonto     Gesamtes Vergütung     299,75 EU     3,00     8,99-"
     ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
@@ -136,6 +138,13 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
         ' "10 Ka. 20x0,5l 707 5 14 698 9- 1,50 13,50-"  Gruppen wie reLG
         Set reLG = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
         ' ohne Pfandbetrag (Differenz 0): Gruppen 0 ArtNr, 1 Bez., 2 Mengen, 3 Satz
+        ' Veranstaltung (RE 2619917): Stückartikel ohne Liter "8821 Doppelspüle 2 27,00 54,00",
+        ' Artikel ohne Betrag (Leihgerät, Ausgabe) "8860 Schanktisch 3", "001 ** gratis ** 48,45-",
+        ' "Rückgabe-Datum: 14.08.26" und "Nr: 416215" (Flaschen- bzw. Lieferscheinnummer)
+        Set reStk = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        Set reOhneBetrag = NeuesRegex("^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
+        Set reGratis = NeuesRegex("^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+        Set reRueckgabe = NeuesRegex("^(?:R" & ChrW(252) & "ckgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
         Set reLG0 = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
         ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-", je Kasten "... 15 Ka 0,35 5,25-" (RE 2623955),
         ' auf Minus-Rechnungen mit Vorzeichen "Vergütung Fassbier 0,90000-hl 13,00 11,70" (RE 2623455)
@@ -383,8 +392,31 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                         End If
                         PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
                             einheit, ZahlDE(m.SubMatches(4)), betrag, Trim$(m.SubMatches(3) & "")
-                        letzte = "Ware"
+                        letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
                         GoTo weiter
+                    End If
+                    If flLayout Then
+                        ' Stückartikel ohne Liter (Leihgerät mit Mietpreis, CO2-Flasche, fehlende Gläser)
+                        Set m = Treffer(reStk, l)
+                        If Not m Is Nothing Then
+                            menge = CDbl(ZahlDE(m.SubMatches(2)))
+                            betrag = ZahlDE(m.SubMatches(4))
+                            If betrag < 0 And menge > 0 Then menge = -menge
+                            PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
+                                Einstellung("Einheit Ware"), ZahlDE(m.SubMatches(3)), betrag, ""
+                            letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
+                            GoTo weiter
+                        End If
+                        ' "001 ** gratis ** 48,45-" unter einer Position: Nachlass auf Belegebene
+                        Set m = Treffer(reGratis, s)
+                        If Not m Is Nothing Then BelegAbschlag "gratis (" & letzteBez & ")", ZahlDE(m.SubMatches(0)): GoTo weiter
+                        If Not Treffer(reRueckgabe, s) Is Nothing Then GoTo weiter
+                        ' Leihgerät, Ausgabe oder Rücknahme ohne Betrag: nicht in die E-Rechnung
+                        If Not Treffer(reOhneBetrag, s) Is Nothing Then
+                            Protokoll "Info", "Ohne Betrag, nicht in die E-Rechnung: " & s
+                            letzte = "OhneBetrag"
+                            GoTo weiter
+                        End If
                     End If
                     If lgRueckgabe And Not Treffer(reArtNr, s) Is Nothing Then GoTo weiter
                     ' CO2-Flaschennummer unter "Rückgabe CO2-Flasche" (RE 2625393)
@@ -445,8 +477,13 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 ' Hinweise gehören nicht dazu: Sätze mit Punkt am Ende ("Es gelten die Konditionen ...")
                 ' und Zeilen mit Doppelpunkt ("Wochenendbereitschaftstelefon: 0151-...", RE 2621600)
                 If flLayout And Len(vorher) > 0 And Right$(s, 1) <> "." And InStr(s, ":") = 0 Then
-                    BezeichnungErgaenzen s
-                    Protokoll "Info", "Folgezeile an die Bezeichnung angehängt: " & s
+                    If vorher = "OhneBetrag" Then
+                        Protokoll "Info", "Ohne Betrag, nicht in die E-Rechnung: " & s
+                    Else
+                        BezeichnungErgaenzen s
+                        Protokoll "Info", "Folgezeile an die Bezeichnung angehängt: " & s
+                    End If
+                    letzte = vorher                 ' mehrere Folgezeilen ("mit Premix-Anlage", "SLF-BS 131")
                     GoTo weiter
                 End If
                 Protokoll "Info", "Nicht übernommen: " & s
@@ -469,6 +506,16 @@ Private Sub SteuernAbschliessen(ByVal igLieferung As Boolean, steuerSaetze As Co
                          "' ist kein anderes EU-Land. Ausfuhrlieferungen in Drittländer werden noch nicht unterstützt; bitte 'USt-Satz' und 'USt-Kat.' im Blatt Positionen prüfen."
     ElseIf igLieferung Then
         If steuerSaetze.Count > 0 Then Protokoll "Warnung", "Innergemeinschaftliche Lieferung, aber MwSt auf der Rechnung. Bitte prüfen."
+        SteuerfreiSetzen "K"
+        LieferortVomEmpfaenger
+    ElseIf steuerSaetze.Count = 0 And Not bruttoBetraege And _
+           InStr(EU_LAENDER, "|" & UCase$(Trim$(CStr(Feld("f_KLand").Value))) & "|") > 0 And _
+           Len(Trim$(CStr(Feld("f_KUstId").Value))) > 0 Then
+        ' Keine MwSt, Empfänger in einem anderen EU-Land mit USt-IdNr. (RE 2615039, Italien)
+        Protokoll "Warnung", "Keine MwSt und kein Hinweis auf die Steuerbefreiung auf der Rechnung. Empfänger in " & _
+            Feld("f_KLand").Value & " mit USt-IdNr. " & Feld("f_KUstId").Value & ": als steuerfreie innergemeinschaftliche " & _
+            "Lieferung (USt-Kat. K, VATEX-EU-IC) übernommen. Bitte prüfen. Die Rechnung selbst muss den Hinweis " & _
+            "'Steuerfreie innergemeinschaftliche Lieferung' und beide USt-IdNrn. enthalten (§ 14a Abs. 3 UStG)."
         SteuerfreiSetzen "K"
         LieferortVomEmpfaenger
     ElseIf steuerSaetze.Count = 0 Then
@@ -776,7 +823,7 @@ End Sub
 ' "Herr", "Frau", "Herrn", "Firma" als eigene Zeile über dem Namen
 Private Function AnredeZeile(ByVal s As String) As Boolean
     Select Case LCase$(s)
-        Case "herr", "herrn", "frau", "firma", "familie"
+        Case "herr", "herrn", "herren", "frau", "firma", "familie"
             AnredeZeile = True
     End Select
 End Function
@@ -913,6 +960,7 @@ End Sub
 Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Erwartet: Name (1-n Zeilen), Straße, "PLZ Ort"
     Dim k As Long, j As Long, name As String, m As Object, reOT As Object, zusatz As String
+    Dim reVatZeile As Object, reLandName As Object, ort As String
     For k = 1 To links.Count
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k
@@ -931,8 +979,14 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Zeilen zwischen Name und Straße: Ortsteil ("OT Groß Kienitz") ist Adresszusatz
     ' (BT-51), kein Teil der Firmierung; alles andere gehört zum Namen
     Set reOT = NeuesRegex("^(OT|Ortsteil)\s+\S")
+    ' USt-IdNr. als eigene Zeile im Namen: "P.IVA IT00404990681" (RE 2615039)
+    Set reVatZeile = NeuesRegex("^(?:P\.?\s*IVA|USt-?\s*Id(?:\.?\s*-?\s*Nr)?\.?|VAT(?:\s*(?:Reg\.?\s*)?No\.?)?|TVA|BTW|NIF|CIF)\s*:?\s*([A-Z]{2}[\w .-]*\w)$")
     For j = 1 To k - 2
-        If j > 1 And Not Treffer(reOT, links(j)) Is Nothing Then
+        Set m = Treffer(reVatZeile, links(j))
+        If j > 1 And Not m Is Nothing Then
+            Feld("f_KUstId").Value = "'" & UStIdBereinigt(m.SubMatches(0))
+            Protokoll "Info", "USt-IdNr. des Empfängers aus der Anschrift übernommen, nicht in den Namen: " & UStIdBereinigt(m.SubMatches(0))
+        ElseIf j > 1 And Not Treffer(reOT, links(j)) Is Nothing Then
             zusatz = zusatz & IIf(Len(zusatz) > 0, ", ", "") & links(j)
         Else
             name = name & IIf(Len(name) > 0, " ", "") & links(j)
@@ -948,11 +1002,44 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     Feld("f_KName").Value = name
     Feld("f_KStrasse").Value = links(k - 1)
     Feld("f_KPLZ").Value = "'" & m.SubMatches(1) & m.SubMatches(2)
-    Feld("f_KOrt").Value = Trim$(Replace(m.SubMatches(3), "(Deutschland)", ""))   ' "22305 Hamburg (Deutschland)"
+    ort = Trim$(Replace(m.SubMatches(3), "(Deutschland)", ""))   ' "22305 Hamburg (Deutschland)"
     If Len(m.SubMatches(0) & "") > 0 Then Feld("f_KLand").Value = LandAusKennzeichen(m.SubMatches(0))
+    ' Land als Name hinter dem Ort: "65026 Popoli (PE) - Italy" (RE 2615039)
+    Set reLandName = NeuesRegex("^(.+?)\s*[-,]\s*([^\s\d,()-]+)$")
+    Set m = Treffer(reLandName, ort)
+    If Not m Is Nothing Then
+        If Len(LandAusName(m.SubMatches(1))) > 0 Then
+            Feld("f_KLand").Value = LandAusName(m.SubMatches(1))
+            Protokoll "Info", "Land des Empfängers aus der Anschrift: " & Feld("f_KLand").Value
+            ort = m.SubMatches(0)
+        End If
+    End If
+    Feld("f_KOrt").Value = ort
 End Sub
 
 ' Altes Länderkennzeichen vor der PLZ ("I-", "A-", "CH-") -> ISO-Code
+Private Function LandAusName(ByVal n As String) As String
+    Select Case LCase$(Trim$(n))
+        Case "italy", "italien", "italia": LandAusName = "IT"
+        Case "austria", "österreich", "oesterreich": LandAusName = "AT"
+        Case "france", "frankreich": LandAusName = "FR"
+        Case "belgium", "belgien", "belgique": LandAusName = "BE"
+        Case "netherlands", "niederlande", "nederland", "holland": LandAusName = "NL"
+        Case "luxembourg", "luxemburg": LandAusName = "LU"
+        Case "poland", "polen", "polska": LandAusName = "PL"
+        Case "tschechien", "czechia": LandAusName = "CZ"
+        Case "denmark", "dänemark", "danmark": LandAusName = "DK"
+        Case "spain", "spanien", "españa", "espana": LandAusName = "ES"
+        Case "sweden", "schweden", "sverige": LandAusName = "SE"
+        Case "hungary", "ungarn": LandAusName = "HU"
+        Case "slovenia", "slowenien": LandAusName = "SI"
+        Case "slovakia", "slowakei": LandAusName = "SK"
+        Case "croatia", "kroatien": LandAusName = "HR"
+        Case "switzerland", "schweiz", "suisse", "svizzera": LandAusName = "CH"
+        Case "germany", "deutschland": LandAusName = "DE"
+    End Select
+End Function
+
 Private Function LandAusKennzeichen(ByVal k As String) As String
     Select Case UCase$(Trim$(k))
         Case "D": LandAusKennzeichen = "DE"

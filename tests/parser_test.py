@@ -35,7 +35,12 @@ RE_RB = re.compile(r"RECHNUNGSBETRAG\s+EUR\s+([\d.,]+-?)")
 # Minus-Rechnung mit Bruttobeträgen (RE 2603475)
 RE_MINUS_RB = re.compile(r"RECHNUNGSBETRAG\s+\(?incl\.\s+([\d.,]+-?)\s+Pfand\)\s+EUR\s+([\d.,]+-?)")
 RE_ENTHALTEN = re.compile(r"ENTHALTENE\s+MWSt\.?\s+([\d,]+)\s*%\s*\(aus\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
-RE_RUECKWARE = re.compile(r"^(?:\d+\s+)?\*+\s*Rückware\s*\*+$")
+RE_RUECKWARE = re.compile(r"^(?:\d+\s+)?\*+\s*(?:Rückware|leihweise[^*]*?)\s*\*+$")
+# Layout Flaschen/Liter, Veranstaltung (RE 2619917): Stückartikel ohne Liter, Artikel ohne Betrag, gratis
+RE_STK_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_OHNE_BETRAG_FL = re.compile(r"^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
+RE_GRATIS_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_RUECKGABE_FL = re.compile(r"^(?:Rückgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
 # Nachlass auf den Warenwert, z. B. Skonto: Art, Text, Basis, Prozent, Betrag
 RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
 RE_WW_LEER = re.compile(r"WARENWERT:\s*$")
@@ -311,6 +316,30 @@ def parse(text, fl=False):
                     continue
                 if lg_rueckgabe and (s.startswith("Nr:") or s.startswith("Nr.:")):
                     continue
+                if fl:
+                    m = RE_STK_FL.match(l)          # "8821 Doppelspüle 2 27,00 54,00", "712 CO2-Flasche 10 kg 1 28,00 28,00"
+                    if m:
+                        menge, preis, betrag = zahl(m[3]), zahl(m[4]), zahl(m[5])
+                        if betrag < 0 and menge > 0:
+                            menge = -menge
+                        r["ware"] += betrag
+                        r["zeilen"].append(("Ware", menge, preis, betrag))
+                        if abs(round(menge * preis, 2) - betrag) > 0.005:
+                            r["zeilenfehler"].append(s)
+                        letzte = "Ware"
+                        continue
+                    m = RE_GRATIS_FL.match(s)       # "001 ** gratis ** 48,45-": Nachlass auf Belegebene
+                    if m:
+                        wert = zahl(m[1])
+                        r["ware"] += wert
+                        r["nachlaesse"].append(("gratis", 1, -wert, wert))
+                        continue
+                    if RE_RUECKGABE_FL.match(s):    # "Rückgabe-Datum: 14.08.26", "Nr: 416215"
+                        continue
+                    if RE_OHNE_BETRAG_FL.match(s):  # Leihgerät, Ausgabe, Rückgabe ohne Betrag: nur Info
+                        r.setdefault("ohne_betrag", []).append(s)
+                        letzte = "OhneBetrag"
+                        continue
             elif modus == "lg":
                 m = re_lg.match(l)
                 if m:
@@ -338,7 +367,11 @@ def parse(text, fl=False):
                     lg_offen = l
                     continue
             if fl and vorher and not s.endswith(".") and ":" not in s:
-                r.setdefault("folgezeilen", []).append(s)   # an die Bezeichnung angehängt
+                if vorher == "OhneBetrag":
+                    r.setdefault("ohne_betrag", []).append(s)   # Zusatzzeile zu einem Artikel ohne Betrag
+                else:
+                    r.setdefault("folgezeilen", []).append(s)   # an die Bezeichnung angehängt
+                letzte = vorher                     # mehrere Folgezeilen ("mit Premix-Anlage", "SLF-BS 131")
                 continue
             r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
     return r
@@ -604,6 +637,11 @@ def pruefe(pfad):
         r = parse(text)
     if r["brutto"]:
         return pruefe_brutto(pfad, r)
+    if ist_flaschen_liter(text) and r["satz"] is None and not r.get("ig"):
+        # VBA SteuernAbschliessen: keine MwSt, Empfänger in anderem EU-Land mit USt-IdNr. (RE 2615039)
+        ustid, _, land = ausland_raw(open(roh, encoding="utf-8").read())
+        if land not in ("DE", "CH") and ustid:
+            r["ig"], r["ustid"] = True, ustid
     netto = round(r["ware"] + r["pfand"], 2)
     if r.get("ig"):
         mwst = 0.0                       # innergemeinschaftliche Lieferung, Kategorie K
@@ -724,7 +762,7 @@ RE_TELEFON = re.compile(r"^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
 RE_REGLN = re.compile(r"^RE-GLN:\s*([\d ]+)$")
 RE_OT = re.compile(r"^(OT|Ortsteil)\s+\S")
 RE_KOPF_ILN = re.compile(r"^ILN:\s*(\d{13})?$")
-ANREDEN = {"herr", "herrn", "frau", "firma", "familie"}
+ANREDEN = {"herr", "herrn", "herren", "frau", "firma", "familie"}
 
 
 def spalten(s):
@@ -746,7 +784,28 @@ def empfaenger_raw(raw):
     k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
     if k is None or k < 2:
         return None
-    return " ".join(links[:k - 1]), "", links[k - 1]
+    # USt-IdNr. als eigene Namenszeile ("P.IVA IT00404990681") gehört nicht in den Namen
+    name = [z for j, z in enumerate(links[:k - 1]) if j == 0 or not RE_VAT_ZEILE.match(z)]
+    return " ".join(name), "", links[k - 1]
+
+
+RE_VAT_ZEILE = re.compile(r"^(?:P\.?\s*IVA|USt-?\s*Id(?:\.?\s*-?\s*Nr)?\.?|VAT(?:\s*(?:Reg\.?\s*)?No\.?)?|TVA|BTW|NIF|CIF)\s*:?\s*([A-Z]{2}[\w .-]*\w)$", re.I)
+RE_LAND_NAME = re.compile(r"^(.+?)\s*[-,]\s*([^\s\d,()-]+)$")
+LAENDER = {"italy": "IT", "italien": "IT", "italia": "IT", "austria": "AT", "österreich": "AT", "france": "FR",
+           "frankreich": "FR", "schweiz": "CH", "switzerland": "CH", "deutschland": "DE"}   # Auszug aus LandAusName
+
+
+def ausland_raw(raw):
+    """Nachbau EmpfaengerSetzen: USt-IdNr. aus der Namenszeile, Land aus dem Ort."""
+    links = [z.strip().replace("R E C H N U N G", "").strip() for z in raw.split("\f")[0].split("\n")]
+    links = [z for z in links[:links.index(next(z for z in links if "(Bei Zahlung" in z))] if z]
+    k = next(i for i, z in enumerate(links) if RE_PLZ.match(z))
+    ustid = next((re.sub(r"[ .\-/]", "", m[1]).upper() for z in links[1:k - 1] if (m := RE_VAT_ZEILE.match(z))), None)
+    ort, land = RE_PLZ.match(links[k])[4], "DE"
+    m = RE_LAND_NAME.match(ort)
+    if m and m[2].lower() in LAENDER:
+        ort, land = m[1], LAENDER[m[2].lower()]
+    return ustid, ort, land
 
 
 def kopf_fl(text):
@@ -886,6 +945,22 @@ def test_flaschen_liter():
                     ("EDEKA Handelsgesellschaft Hessenring mbH", "", "Postfach 1165"),
                     dict(leer, kgln="4313865000006", lname="EDEKA Lienert e.K.", lstrasse="Straße des Friedens 22a",
                          lort="Neudietendorf", lgln="4313865042754")),
+        "2619917": ([("20400", "8.09.2026"), ("20399", "8.09.2026"), ("20417", "8.09.2026"), ("20419", "8.09.2026"),
+                     ("20489", "9.09.2026"), ("20490", "9.09.2026"), ("20491", "9.09.2026"), ("20492", "9.09.2026"),
+                     ("20493", "9.09.2026"), ("20494", "9.09.2026"), ("20621", "10.09.2026"), ("20638", "10.09.2026"),
+                     ("20757", "11.09.2026"), ("20781", "11.09.2026"), ("20783", "11.09.2026"), ("20854", "14.09.2026"),
+                     ("20857", "14.09.2026"), ("21574", "22.09.2026")], 125, 33497.22,
+                    ["je 1 Druckminderer", "1 Zapfkopf", "1 Bierleitung", "mit Premix-Anlage", "mit innenliegender Bar", "SLF-BS 131",
+                     "mit Premix-Anlage", "mit innenliegender Bar", "SLF-BS 10", "mit 2 Zapfköpfen", "1 Kegzapfkopf + 1 CO2 Leitung",
+                     "2 Bierleitungen+3 Absperrhähne", "je 2 Druckminderer", "2 Zapfköpfen", "2 Bierleitungen", "je 2 Druckminderer",
+                     "2 Zapfköpfen", "2 Bierleitungen", "Donnerstagabend", "Anlieferung Danilo Hendrich", "fehlende Gläser",
+                     "fehlende Gläser"],
+                    ["Anlieferung am Samstag", "Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr",
+                     "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("Markus Truppel Florian Pischel Dreiklang Event GmbH", "", "Markt 25/26"), leer),
+        "2615039": ([("14727", "28.07.2026")], 5, 5017.60, None,
+                    ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr"],
+                    ("DIFFUSION BEER S.R.L.", "", "Via per Vittorito"), leer),
     }
     ok = True
     for nr, erwartet in soll.items():
@@ -909,7 +984,14 @@ def test_flaschen_liter():
                 if a != b:
                     print(f"FEHLER  {nr}{variante} {name}: erwartet {b!r}, gelesen {a!r}")
                     ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (12 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    raw = open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2615039.txt"), encoding="utf-8").read()
+    if ausland_raw(raw) != ("IT00404990681", "Popoli (PE)", "IT"):
+        print(f"FEHLER  2615039 Ausland: gelesen {ausland_raw(raw)!r}")
+        ok = False
+    if ausland_raw(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2622627.txt"), encoding="utf-8").read())[2] != "DE":
+        print("FEHLER  2622627: Land nicht DE")
+        ok = False
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (14 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
 

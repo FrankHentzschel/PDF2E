@@ -292,6 +292,8 @@ Die Auswertungslogik ist an allen vier Mustern gegengeprüft. Warenwert, Pfand, 
 | 2624214 | Netto, 2 Vergütungen (nur Windows-Ausgaben) | 7 | −18,00 | 395,26 |
 | 2622627 | Kaufland, Postfachadresse mit „Lieferanten Nr“, Marketingrabatt und Vergütung je Kasten nach Warenwert | 4 + 2 Nachlässe | 157,50 | 723,73 |
 | 2621600 | EDEKA Hessenring (Postfach), Vergütung je Kasten, Hinweis „Wochenendbereitschaftstelefon:“ nach der Vergütung | 5 + 1 Vergütung | 240,50 | 882,74 |
+| 2619917 | Veranstaltung, 20 Seiten, 18 Lieferscheine: Leihgeräte mit/ohne Mietpreis, CO2-Flaschen, „** gratis **“, Rückware, Tankbier | 125 | 67,10 | 39.941,54 |
+| 2615039 | Italien (P.IVA in der Namenszeile, „- Italy“ hinter dem Ort), keine MwSt und kein Befreiungshinweis | 5 | 2.828,00 | 7.845,60 |
 
 Seit 1.5.0 steht Pfand getrennt nach Lieferung und Rücknahme in der Rechnung. Das Programm leitet beide Mengen aus dem Leergutkonto ab (Lieferung − Rücknahme = Differenz, alter Saldo + Differenz = neuer Saldo). Gelingt das nicht eindeutig, bleibt es bei der Differenz mit einer Warnung im Protokoll.
 
