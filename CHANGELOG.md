@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.6 und XL2E 1.11.2 – 03.12.2026
+
+Anlass: Frank: „Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.“ ist bei einer Barrechnung ohne Käufer falsch.
+
+- „Prüfen“ meldet bei einer Kleinbetragsrechnung ohne Käufer jetzt: Prüfung ohne Fehler, aber die Käuferangaben fehlen für eine E-Rechnung; nötig ist sie bis 250 EUR nicht. Gemeinsamer Code (modAnwendung), daher XL2E 1.11.2 (ohne Wirkung).
+
 ## PDF2E 1.23.5 – 03.12.2026
 
 Anlass: Protokoll bei Frank: „Fenster nicht neben den Schaltflächen: Fehler 438“.
