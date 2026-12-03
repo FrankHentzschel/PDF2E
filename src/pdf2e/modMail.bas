@@ -19,17 +19,30 @@ Public Const BLATT_MAILVORLAGE As String = "Mailvorlage"
 
 ' Makro für die Schaltfläche "E-Mail erstellen"
 Public Sub EMailErstellen()
-    Dim datei As String, an As String, betreff As String, text As String
+    If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
+        If MsgBox("Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig." & vbLf & vbLf & _
+                  "E-Mail mit der Original-PDF erstellen?", vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then EMailOriginal
+        Exit Sub
+    End If
+    MailMitAnhang CStr(Feld("f_Ausgabedatei").Value), False
+End Sub
+
+' Kleinbetrag ohne Käufer: Original-PDF statt E-Rechnung anhängen
+Public Sub EMailOriginal()
+    MailMitAnhang CStr(Feld("f_Quelldatei").Value), True
+End Sub
+
+Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean)
+    Dim an As String, betreff As String, text As String
     Dim ol As Object, mail As Object, konto As String
 
-    datei = CStr(Feld("f_Ausgabedatei").Value)
     If Len(datei) = 0 Then
         MsgBox "Bitte zuerst die E-Rechnung erzeugen.", vbExclamation, TOOL_NAME
         Exit Sub
     End If
     If Len(Dir$(datei)) = 0 Then
-        MsgBox "Die E-Rechnung wurde nicht gefunden:" & vbLf & datei & vbLf & vbLf & _
-               "Bitte erneut erzeugen.", vbExclamation, TOOL_NAME
+        MsgBox IIf(original, "Die Original-PDF", "Die E-Rechnung") & " wurde nicht gefunden:" & vbLf & datei & vbLf & vbLf & _
+               IIf(original, "Bitte neu einlesen.", "Bitte erneut erzeugen."), vbExclamation, TOOL_NAME
         Exit Sub
     End If
 
@@ -50,7 +63,7 @@ Public Sub EMailErstellen()
     End If
     betreff = PlatzhalterErsetzen(betreff)
     text = PlatzhalterErsetzen(text)
-    If UCase$(EinstellungOderLeer("E-Rechnung-Adapter")) = "STUB" Then
+    If UCase$(EinstellungOderLeer("E-Rechnung-Adapter")) = "STUB" And Not original Then
         betreff = "TEST - keine gültige E-Rechnung - " & betreff
     End If
 
@@ -81,7 +94,8 @@ Public Sub EMailErstellen()
         End If
     End With
 
-    Protokoll "Info", "E-Mail-Entwurf erstellt" & IIf(Len(an) > 0, " an " & an, "") & ": " & betreff
+    Protokoll "Info", "E-Mail-Entwurf erstellt" & IIf(original, " (Original-PDF, keine E-Rechnung)", "") & _
+                      IIf(Len(an) > 0, " an " & an, "") & ": " & betreff
     VerarbeitungMail CStr(Feld("f_RechNr").Value)
     If Len(an) = 0 Then
         Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & _

@@ -228,7 +228,7 @@ Private Sub VorgabenSetzen()
 
     If z > 0 Then
         If Len(wsE.Cells(z, 3).Value) > 0 Then Feld("f_KEmail").Value = wsE.Cells(z, 3).Value
-        If Len(wsE.Cells(z, 4).Value) > 0 Then Feld("f_KUstId").Value = "'" & UStIdBereinigt(wsE.Cells(z, 4).Value)
+        EmpfaengerUStIdAbgleichen z
         Feld("f_Konto").Value = wsE.Cells(z, 5).Value
         Feld("f_Kondition").Value = wsE.Cells(z, 6).Value
     End If
@@ -254,6 +254,32 @@ End Sub
 ' Vor jeder Prüfung: Was der Anwender nach dem Einlesen im Blatt "Empfaenger"
 ' nachgetragen hat (USt-IdNr., E-Mail, Konto, Kondition), in leere Felder des
 ' Blatts "Rechnung" übernehmen. Von Hand im Blatt "Rechnung" Eingetragenes bleibt.
+' USt-IdNr. zwischen Rechnung und Blatt "Empfaenger" abgleichen:
+' - im Blatt leer, auf der Rechnung gültig: ins Blatt übernehmen (z. B. P.IVA bei
+'   Empfängern, die vor PDF2E 1.19.0 angelegt wurden)
+' - im Blatt gefüllt: gilt der Eintrag im Blatt (wie bisher); weicht die Rechnung ab,
+'   Warnung im Protokoll
+Private Sub EmpfaengerUStIdAbgleichen(ByVal z As Long)
+    Dim wsE As Worksheet, blatt As String, rechnung As String
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    blatt = UStIdBereinigt(CStr(wsE.Cells(z, 4).Value))
+    rechnung = UStIdBereinigt(CStr(Feld("f_KUstId").Value))
+    If Len(blatt) = 0 Then
+        If Len(rechnung) > 0 And Len(UStIdFehler(rechnung)) = 0 Then
+            wsE.Cells(z, 4).NumberFormat = "@"
+            wsE.Cells(z, 4).Value = rechnung
+            ZeileSpeichern "Empfaenger", z
+            Protokoll "Info", "USt-IdNr. " & rechnung & " von der Rechnung ins Blatt 'Empfaenger' übernommen (Empfänger " & wsE.Cells(z, 1).Value & ")."
+        End If
+        Exit Sub
+    End If
+    If Len(rechnung) > 0 And rechnung <> blatt Then
+        Protokoll "Warnung", "USt-IdNr. auf der Rechnung (" & rechnung & ") weicht vom Blatt 'Empfaenger' ab (" & blatt & _
+                             "). Verwendet wird die aus dem Blatt; bei Bedarf dort korrigieren."
+    End If
+    Feld("f_KUstId").Value = "'" & blatt
+End Sub
+
 Public Sub EmpfaengerNachtragen()
     Dim wsE As Worksheet, z As Long
     If Len(Trim$(CStr(Feld("f_KundenNr").Value))) = 0 Then Exit Sub

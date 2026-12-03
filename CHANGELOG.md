@@ -3,6 +3,108 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.5 – 03.12.2026
+
+Anlass: Protokoll bei Frank: „Fenster nicht neben den Schaltflächen: Fehler 438“.
+
+- Fensterbereiche (`ActiveWindow.Panes`) werden über den Index statt mit `For Each` durchlaufen (vermutete Ursache, unsicher). Die Meldung nennt jetzt zusätzlich den Schritt (Schaltflächen, Fensterbereich, DPI, Umrechnung, Fenster setzen).
+
+## PDF2E 1.23.4 – 03.12.2026
+
+Anlass: Frank: Mit 1.23.3 stand das Fenster wieder rechts oben (Ersatzposition), nicht neben den Schaltflächen.
+
+- Position wird eine Sekunde nach dem Anzeigen noch einmal berechnet (`AblageAusrichten` per OnTime), falls Excel Blattwechsel und Bildlauf noch nicht abgeschlossen hatte.
+- Gelingt es nicht, steht der Grund im Protokoll („Ablagefeld: Fenster nicht neben den Schaltflächen: …“) und in PDF2E_AblageDiagnose. XL2E unverändert (1.11.1).
+
+## PDF2E 1.23.3 und XL2E 1.11.1 – 03.12.2026
+
+Wunsch Frank: Funktionen nicht mischen.
+
+- Barrechnung ohne Käufer: „E-Rechnung erzeugen“ zeigt nur noch den Hinweis (Käuferangaben fehlen, nicht nötig bis 250 EUR) und fragt nicht mehr nach einer E-Mail. Die E-Mail mit der Original-PDF gibt es weiter über „E-Mail erstellen“. Gemeinsamer Code, daher XL2E 1.11.1 (ohne Wirkung).
+
+## PDF2E 1.23.2 – 03.12.2026
+
+Wunsch Frank: Fenster neben den Schaltflächen statt rechts oben.
+
+- Das Ablagefenster steht beim Anzeigen rechts neben den Schaltflächen im Blatt „Rechnung“ und ist so hoch wie der Schaltflächenblock. Sind die Schaltflächen nicht sichtbar (weggescrollt), gilt die bisherige Position. Umrechnung Bildschirmpixel → Punkte über die Bildschirm-DPI (Windows-API `GetDeviceCaps`).
+- XL2E unverändert (1.11.0).
+
+## PDF2E 1.23.1 – 03.12.2026
+
+Anlass: Frank: Laufzeitfehler 13 „Typen unverträglich“ beim Wechsel ins Blatt Rechnung, Zeile `mAblage.Verbinden lv` (modAblageKlasse).
+
+- Die Klasse bekommt jetzt die Hülle des Steuerelements und probiert sie und deren `.Object`. Fehler beim Verbinden fängt sie selbst ab (Fehler in Makros, die per `Application.Run` laufen, landen sonst trotz Fehlerbehandlung im Debugger).
+- Gelingt keines von beiden, erscheint das Fenster nicht; im Protokoll steht „Ablagefeld: Ereignis nicht verbunden … (Typ …)“ mit den Objekttypen.
+- `AblageKlasseAktiv` meldet nur noch „aktiv“, wenn das Ereignis wirklich verbunden ist. XL2E unverändert (1.11.0).
+
+## PDF2E 1.23.0 und XL2E 1.11.0 – 03.12.2026
+
+Anlass: Franks Tests mit 1.20.2 bis 1.22.1: Das Feld im Blatt zeigte immer wieder nur „PDF hier“ (Bild statt aktives Steuerelement), Ablegen landete bei Excel („Dateiformat und Dateierweiterung passen nicht“). Entscheidung Frank: schwebendes Fenster.
+
+- **Ablagefenster** `frmAblage` (neue UserForm, ohne Steuerelemente; die ListView wird zur Laufzeit hinzugefügt). Erscheint rechts oben über Excel, sobald das Blatt „Rechnung“ angezeigt wird, verschwindet bei anderen Blättern und anderen Mappen. Position merkt es sich bis zum Schließen. X verbirgt es bis zum nächsten Öffnen der Mappe.
+- Das alte Feld im Blatt wird beim Start und vor dem Speichern entfernt.
+- Der Verweis auf MSComctlLib bleibt in der Mappe (wird nicht mehr vor dem Speichern entfernt), weil das Fenster ihn nicht selbst setzt.
+- Gemeinsamer Code (`DieseArbeitsmappe`): Aufruf bei jedem Blattwechsel, beim Wechsel zu einer anderen Mappe und beim Schließen. XL2E 1.11.0 nur deshalb.
+
+## PDF2E 1.22.1 und XL2E 1.10.1 – 03.12.2026
+
+- Barrechnung ohne Käufer, „E-Rechnung erzeugen“: Die Meldung sagt zuerst (Franks Text): „Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden, kann eine E-Rechnung erzeugt werden.“ Danach die Frage nach der E-Mail mit der Original-PDF. XL2E nur gemeinsamer Code.
+
+## PDF2E 1.22.0 und XL2E 1.10.0 – 03.12.2026
+
+Anlass: Barverkauf RE 2625576 (69,98 EUR, kein Käufer) meldete 3 Fehler, obwohl keine E-Rechnung nötig ist.
+
+- **Kleinbetragsrechnung ohne Käufer** (Name, PLZ und Ort leer, Rechnungsbetrag laut PDF bis 250 EUR brutto, § 33/§ 34a UStDV): „Prüfen“ meldet keine Fehler mehr, sondern einen Hinweis; Status „OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)“.
+- „E-Rechnung erzeugen“ und „E-Mail erstellen“ fragen dann per Ja/Nein, ob eine E-Mail mit der **Original-PDF** erstellt werden soll. Ja = Outlook-Entwurf mit der Original-PDF (Mailvorlage wie sonst, im Protokoll vermerkt). Nein = nichts; für eine E-Rechnung Name, PLZ und Ort eintragen.
+- Werden die Käuferdaten von Hand eingetragen, läuft alles wie bei jeder Rechnung (E-Rechnung möglich).
+- Hinweis des Einlesens zum Barverkauf ist jetzt Info statt Warnung.
+- XL2E 1.10.0: nur gemeinsamer Code, ohne Wirkung (gilt nur bei PDF-Quelle).
+
+## PDF2E 1.21.2 – 03.12.2026
+
+Anlass: Frank: Mit 1.21.1 zeigte das Feld wieder nur die erste Zeile, Ablegen öffnete die PDF in Excel.
+
+- Ablagefeld wird nach dem Wechsel ins Blatt Rechnung und nach jedem Einlesen per `Application.OnTime` aktiviert statt direkt im Ereignis. Schlägt das fehl, steht der Grund im Protokoll. XL2E unverändert (1.9.1).
+
+## PDF2E 1.21.1 und XL2E 1.9.1 – 03.12.2026
+
+- **USt-IdNr. des Empfängers:** Steht sie auf der Rechnung, fehlt aber im Blatt „Empfaenger“ (z. B. Empfänger, die vor 1.19.0 mit der P.IVA im Namen angelegt wurden), wird sie dort eingetragen. Steht im Blatt eine andere, gilt weiterhin die aus dem Blatt, mit Warnung im Protokoll. Gemeinsamer Code, daher auch XL2E 1.9.1.
+- Warnung bei steuerfreier innergemeinschaftlicher Lieferung ohne Hinweis auf der BSI-Rechnung: Fundstellen korrigiert (Hinweis: § 14 Abs. 4 Nr. 8 UStG, beide USt-IdNrn.: § 14a Abs. 3 UStG) und Zusatz, dass die E-Rechnung den Befreiungsgrund enthält.
+
+## PDF2E 1.21.0 und XL2E 1.9.0 – 03.12.2026
+
+Anlass: Frank: Ablegen funktioniert mit 1.20.2; Wunsch, Quell- und Ausgabedatei per Doppelklick zu öffnen.
+
+- **Doppelklick** auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei mit dem zugehörigen Programm. Fehlt die Datei, kommt eine Meldung. Beide Produkte (gemeinsamer Code).
+- Ablagefeld: kurze Textzeilen „PDF hier / ablegen: / wird eingelesen / und geprüft“ (längere schnitt die Listenansicht ab). Die Diagnose-Einträge bei Klick und Ziehen sind wieder raus; „Abgelegt: n Datei(en)“ bleibt.
+
+## PDF2E 1.20.2 – 03.12.2026
+
+Anlass: Frank (Excel 32-Bit, ActiveX im Trust Center erlaubt): Feld da, Ereignis verbunden, aber Ablegen ohne Wirkung; von drei Textzeilen war nur die erste zu sehen.
+
+- Feld wird nach dem Anlegen einmal aktiviert. Vermutung (unsicher): Excel zeigte das Steuerelement nur als Bild, das echte Fenster und damit das Ablageziel entstehen erst bei Aktivierung.
+- Diagnose im Protokoll: „Klick ins Feld erkannt“, „Ziehen über dem Feld erkannt“, „Abgelegt: n Datei(en)“.
+
+## PDF2E 1.20.1 – 03.12.2026
+
+Anlass: Frank sieht das Ablagefeld nach dem Import von 1.20.0 nicht.
+
+- Grund, warum das Feld nicht angelegt wurde (Einstellung, nicht registriert mit Hinweis auf System32/SysWOW64 je Excel-Bitness, Excel lehnt ActiveX ab, Blatt geschützt, Verweis fehlt), steht im Blatt Protokoll als „Ablagefeld: …“.
+- Neues Makro **PDF2E_AblageDiagnose** (Alt+F8): zeigt alles auf einen Blick und bietet an, das Feld sofort anzulegen.
+- XL2E unverändert (1.8.4).
+
+## PDF2E 1.20.0 und XL2E 1.8.4 – 03.12.2026
+
+Anlass: Franks Wunsch, PDFs per Drag&Drop direkt im Blatt einzulesen.
+
+- **Ablagefeld im Blatt „Rechnung“** rechts neben den Schaltflächen: PDF aus dem Explorer hineinziehen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Bei mehreren PDFs wird die erste eingelesen, die Meldung nennt die übrigen.
+- Das Feld (ListView aus MSCOMCTL.OCX) wird nach dem Start angelegt, nur wenn das Steuerelement für diese Excel-Bitness registriert ist. Sonst bleibt alles wie bisher.
+- Nie mitgespeichert: vor dem Speichern entfernt (samt Verweis, falls der VBA-Projektzugriff erlaubt ist), danach neu angelegt. Bei schreibgeschützter Programmmappe keine Speicherabfrage.
+- Ereigniscode in eigenem Klassenmodul `clsDateiAblage`, nur über `Application.Run` erreichbar: Fehlt das OCX, wird er nie kompiliert.
+- Einstellung **PDF-Ablagefeld** = Nein schaltet das Feld ab (optional).
+- Gemeinsamer Rahmen (`modAnwendung`, `DieseArbeitsmappe`): `ProduktAufruf`, `Workbook_AfterSave`. XL2E 1.8.4 nur deshalb, ohne Änderung für Anwender.
+- `tests/vba_struktur_test.py` prüft auch Klassenmodule (`*.cls`).
+
 ## PDF2E 1.19.0 – 03.12.2026
 
 Anlass: Tests mit RE 2619917 (Veranstaltung, 20 Seiten) und RE 2615039 (Lieferung nach Italien).

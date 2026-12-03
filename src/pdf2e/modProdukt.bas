@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.19.0"
+Public Const TOOL_VERSION As String = "1.23.5"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -22,12 +22,20 @@ Public Sub PDF2E_Einrichten()
     Einrichten
 End Sub
 
+' Ablagefeld fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
+Public Sub PDF2E_AblageDiagnose()
+    AblageDiagnose
+End Sub
+
 Public Sub PDF2E_Exportieren()
     Quellcode_Exportieren
 End Sub
 
-' Dateiauswahl für "PDF einlesen"
+' Dateiauswahl für "PDF einlesen". Wurde eine PDF ins Ablagefeld gezogen
+' (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
+    QuelleAuswaehlen = AblageVorgabeHolen()
+    If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
         .Title = "BSI-Rechnung (PDF) auswählen"
         .AllowMultiSelect = False
@@ -70,6 +78,20 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.23.5", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Fensterbereiche über den Index statt For Each durchlaufen (Fehler 438 bei der Position), Protokoll nennt den Schritt")
+    c.Add Array("1.23.4", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Position neben den Schaltflächen wird eine Sekunde nach dem Anzeigen noch einmal gesetzt; gelingt es nicht, steht der Grund im Protokoll und in PDF2E_AblageDiagnose")
+    c.Add Array("1.23.3", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: E-Rechnung erzeugen zeigt nur noch den Hinweis, ohne Frage nach einer E-Mail (die bleibt bei E-Mail erstellen)")
+    c.Add Array("1.23.2", "03.12.2026", "Fehlerbehebung", "Ablagefenster erscheint rechts neben den Schaltflächen im Blatt Rechnung, so hoch wie der Schaltflächenblock")
+    c.Add Array("1.23.1", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Laufzeitfehler 13 beim Wechsel ins Blatt Rechnung behoben. Das Ereignis wird jetzt am Steuerelement oder seiner Hülle verbunden; gelingt beides nicht, steht der Grund im Protokoll statt eines Debugger-Fensters")
+    c.Add Array("1.23.0", "03.12.2026", "Neue Funktion", "Ablagefeld als kleines, frei schwebendes Fenster (frmAblage) statt im Blatt: Excel schaltete das Feld im Blatt immer wieder auf ein Bild zurück. Fenster erscheint nur beim Blatt Rechnung, X verbirgt es bis zum nächsten Öffnen")
+    c.Add Array("1.22.1", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: Meldung bei E-Rechnung erzeugen nennt, dass mit Käuferangaben eine E-Rechnung möglich ist")
+    c.Add Array("1.22.0", "03.12.2026", "Neue Funktion", "Kleinbetragsrechnung bis 250 EUR ohne Käufer (Barverkauf): Prüfung ohne Fehler, Status ""OK - keine E-Rechnung nötig""; E-Rechnung erzeugen und E-Mail erstellen fragen nach und hängen die Original-PDF an")
+    c.Add Array("1.21.2", "03.12.2026", "Fehlerbehebung", "Ablagefeld wird nach dem Blattwechsel und nach jedem Einlesen per OnTime aktiviert (im Ereignis selbst blieb es teils nur ein Bild, Ablegen kam bei Excel an); Fehler beim Aktivieren im Protokoll")
+    c.Add Array("1.21.1", "03.12.2026", "Fehlerbehebung", "USt-IdNr. des Empfängers von der Rechnung ins Blatt Empfaenger übernommen, wenn sie dort fehlt (Warnung bei Abweichung). Warnung bei innergemeinschaftlicher Lieferung ohne Hinweis: Fundstellen korrigiert (Hinweis § 14 Abs. 4 Nr. 8, USt-IdNrn. § 14a Abs. 3 UStG)")
+    c.Add Array("1.21.0", "03.12.2026", "Neue Funktion", "Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei. Ablagefeld: kürzere Texte (wurden abgeschnitten), keine Protokolleinträge mehr bei Klick und Ziehen")
+    c.Add Array("1.20.2", "03.12.2026", "Fehlerbehebung", "Ablagefeld: wird nach dem Anlegen aktiviert (Excel zeigte es nur als Bild, Ablegen kam nicht an); Diagnose-Einträge im Protokoll bei Klick, Ziehen und Ablegen")
+    c.Add Array("1.20.1", "03.12.2026", "Fehlerbehebung", "Ablagefeld: Grund, warum es nicht angelegt wurde, im Blatt Protokoll; neues Makro PDF2E_AblageDiagnose (Einstellung, Registrierung des OCX, Excel-Bitness, Verweis, Feld jetzt anlegen)")
+    c.Add Array("1.20.0", "03.12.2026", "Neue Funktion", "Ablagefeld im Blatt Rechnung: PDF aus dem Explorer hineinziehen, dann wie ""PDF einlesen"" (einlesen und prüfen). Wird beim Start angelegt, wenn das ListView-Steuerelement (MSCOMCTL.OCX) registriert ist, sonst bleibt nur die Schaltfläche. Nie mitgespeichert. Abschalten mit Einstellung PDF-Ablagefeld = Nein")
     c.Add Array("1.19.0", "03.12.2026", "Neue Funktion", "Layout Flaschen/Liter: Stückartikel ohne Liter (Leihgeräte mit Mietpreis, CO2-Flaschen), Artikel ohne Betrag nur im Protokoll, gratis als Nachlass, mehrere Folgezeilen (RE 2619917). Ausland: USt-IdNr. aus Namenszeile (P.IVA), Land aus dem Ort (- Italy), ohne MwSt und Hinweis bei EU-Empfänger mit USt-IdNr. innergemeinschaftliche Lieferung mit Warnung (RE 2615039)")
     c.Add Array("1.18.4", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter (RE 2621600, EDEKA): Hinweiszeilen mit Doppelpunkt (Wochenendbereitschaftstelefon) nicht mehr an Vergütung angehängt")
     c.Add Array("1.18.3", "03.12.2026", "Fehlerbehebung", "Layout Flaschen/Liter (RE 2622627, Kaufland): Hinweisätze mit Punkt am Ende nicht mehr an Vergütung angehängt; Zeile ""Lieferanten Nr"" aus der Anschrift genommen (Straße = Postfach)")

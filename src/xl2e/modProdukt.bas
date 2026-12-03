@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.8.3"
+Public Const TOOL_VERSION As String = "1.11.1"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -219,6 +219,13 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.11.1", "03.12.2026", "Wartung", "Gemeinsamer Code wie PDF2E 1.23.3, in XL2E ohne Wirkung")
+    c.Add Array("1.11.0", "03.12.2026", "Wartung", "Gemeinsamer Code wie PDF2E 1.23.0 (Aufrufe des PDF2E-Ablagefensters, in XL2E ohne Wirkung)")
+    c.Add Array("1.10.1", "03.12.2026", "Wartung", "Gemeinsamer Code wie PDF2E 1.22.1, in XL2E ohne Wirkung")
+    c.Add Array("1.10.0", "03.12.2026", "Wartung", "Gemeinsamer Code wie PDF2E 1.22.0 (Kleinbetrag ohne Käufer gilt nur für PDF-Quellen, in XL2E ohne Wirkung). Sonst unverändert.")
+    c.Add Array("1.9.1", "03.12.2026", "Fehlerbehebung", "USt-IdNr. des Empfängers von der Rechnung ins Blatt Empfaenger übernommen, wenn sie dort fehlt (Warnung bei Abweichung)")
+    c.Add Array("1.9.0", "03.12.2026", "Neue Funktion", "Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei")
+    c.Add Array("1.8.4", "03.12.2026", "Fehlerbehebung", "Gemeinsamer Rahmen wie PDF2E 1.20.0 (Aufruf des PDF2E-Ablagefelds; in XL2E ohne Wirkung). Sonst unverändert.")
     c.Add Array("1.8.3", "03.12.2026", "Fehlerbehebung", "Gemeinsamer Adapter wie PDF2E 1.18.0: Einheit DAY (Tag) bekannt. Sonst unverändert.")
     c.Add Array("1.8.2", "30.11.2026", "Dokumentation", "Anwenderhilfe wie PDF2E 1.16.2. Programm unverändert.")
     c.Add Array("1.8.1", "30.11.2026", "Dokumentation", "Anwenderhilfe als PDF (Anwenderhilfe_XL2E_<Version>.pdf im ZIP), wie PDF2E 1.16.1. Programm unverändert.")

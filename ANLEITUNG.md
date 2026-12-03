@@ -1,4 +1,4 @@
-# PDF2E 1.15.3 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.23.5 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -12,6 +12,8 @@ PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle b
 | `modProdukt.bas` | **nur PDF2E:** Name, Version, Dateiauswahl für PDF, Aufruf der Einlese-Vorlage |
 | `modPdfText.bas` | **nur PDF2E:** ruft `pdftotext -layout` (beim Tabellen-Layout zusätzlich `-raw`) auf und liest den Text ein |
 | `modParserBSI.bas` | **nur PDF2E:** Einlese-Vorlage für BSI-PDF-Rechnungen, Variante über die Einstellung „Layout-Variante“ |
+| `modAblage.bas` | **nur PDF2E** (ab 1.20.0): Ablagefeld im Blatt „Rechnung“ (PDF hineinziehen) |
+| `modAblageKlasse.bas` + `clsDateiAblage.cls` | **nur PDF2E** (ab 1.20.0): Ereignis des Ablagefelds (braucht MSCOMCTL.OCX, wird nur aufgerufen, wenn vorhanden) |
 | `Tabelle1.doccls` … | **nur PDF2E:** Blattmodule (leer bis auf `Option Explicit`) |
 | `modAnwendung.bas` | gemeinsam: Splash beim Start, Info-Fenster, Schaltflächen anlegen (`PDF2E_Einrichten`) |
 | `modHilfen.bas` | gemeinsam: Einstellungen, Feldzugriff, Zahlen, Datum, RegExp, Protokoll, Positionen anlegen |
@@ -77,6 +79,45 @@ Einzelplatz und Mehrplatz unterscheiden sich nur in den Pfaden. Beim Einzelplatz
 **Starter bearbeiten:** beim Öffnen Strg oder Umschalt gedrückt halten, dann startet nichts automatisch.
 
 **Abweichende Einstellung an einem Platz** (z. B. eigener Eingangsordner): im Blatt „Einstellungen“ dieselbe Einstellung in einer weiteren Zeile eintragen und in Spalte **Arbeitsplatz** den Computernamen des Platzes (steht im Info-Fenster). Leer = gilt für alle Plätze. Ein Platz nimmt seine eigene Zeile, sonst die gemeinsame. Das wird zentral im Backend gespeichert, du kannst es also von jedem Platz aus pflegen. Reihenfolge: Blatt „Arbeitsplatz“ (Starter) vor Zeile mit Computername vor gemeinsamer Zeile.
+
+## PDF-Ablagefenster (ab 1.23.0, vorher Feld im Blatt ab 1.20.0)
+
+Solange das Blatt „Rechnung“ angezeigt wird, schwebt rechts neben den Schaltflächen ein kleines Fenster „PDF2E - PDF ablegen“. Eine PDF aus dem Explorer dort ablegen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Mehrere PDFs: Eingelesen wird nur die erste, die Meldung nennt die übrigen (Abbrechen möglich). Das Fenster lässt sich verschieben; X verbirgt es bis zum nächsten Öffnen der Mappe.
+
+Technik und Grenzen:
+- Im Fenster liegt ein ListView-Steuerelement aus `MSCOMCTL.OCX` („Microsoft Windows Common Controls 6.0“). Excel selbst liefert beim Ablegen auf Zellen keinen Dateipfad. Im Blatt (1.20 bis 1.22) schaltete Excel das Steuerelement immer wieder auf ein Bild zurück, deshalb jetzt das Fenster.
+- Nur wenn das Steuerelement für die Bitness von Excel registriert ist und Excel ActiveX zulässt. Trust Center > ActiveX-Einstellungen „Alle Steuerelemente ohne Benachrichtigung deaktivieren“ blockiert es (bei Frank so voreingestellt). Dann fehlt das Fenster, alles andere läuft wie bisher.
+- Der Ereigniscode braucht den Verweis „Microsoft Windows Common Controls 6.0 (SP6)“. Er bleibt in der Mappe gesetzt. Auf einem PC ganz ohne MSCOMCTL.OCX stünde er als „NICHT VORHANDEN“; Office (32 Bit) bringt das OCX normalerweise mit (unsicher für jede Installation).
+- Fenster fehlt: Blatt „Protokoll“ (Einträge „Ablagefeld: …“) oder Makro **PDF2E_AblageDiagnose** (Alt+F8).
+- Abschalten: im Blatt „Einstellungen“ eine Zeile **PDF-Ablagefeld** = `Nein` (für alle oder mit Computername für einen Platz). Ohne Zeile ist es an.
+
+## Update auf 1.23.5 / 1.23.4 (Position des Ablagefensters)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAblage`, `modProdukt`. Mappe: keine Änderungen.
+
+## Update auf 1.23.3 (Barrechnung: E-Rechnung ohne E-Mail-Frage)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modZugferd`, `modProdukt`. Mappe: keine Änderungen.
+
+## Update auf 1.23.2 (Ablagefenster neben den Schaltflächen)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAblage`, `modProdukt`. Mappe: keine Änderungen.
+
+## Update auf 1.23.1 (Fehler 13 im Ablagefenster)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAblage`, `modAblageKlasse`, Klassenmodul `clsDateiAblage`, `modProdukt`. Mappe: keine Änderungen.
+2. Speichern, schließen, neu öffnen, ins Blatt „Rechnung“ wechseln.
+
+## Update auf 1.23.0 (Ablagefenster)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. **Neu ist die UserForm `frmAblage` (`frmAblage.frm` + `frmAblage.frx`)**. Geändert: `modAblage`, `modProdukt`, Code von „DieseArbeitsmappe“.
+2. Speichern, schließen, neu öffnen, ins Blatt „Rechnung“ wechseln. Das alte Feld im Blatt verschwindet von selbst.
+
+## Update auf 1.20.0 (PDF-Ablagefeld)
+
+1. VbaSync „Alle importieren“ aus `vba`. **Neu sind `modAblage.bas`, `modAblageKlasse.bas` und das Klassenmodul `clsDateiAblage.cls`** (ohne VbaSync: *Datei > Datei importieren*). Geändert: Code von „DieseArbeitsmappe“ (neues Ereignis `Workbook_AfterSave`), `modAnwendung`, `modProdukt`.
+2. **Nicht** *Debuggen > Kompilieren* vor dem ersten Start: Solange das Feld noch nicht angelegt ist, fehlt der Verweis und `clsDateiAblage` meldet „Benutzerdefinierter Typ nicht definiert“. Das ist gewollt und stört den Betrieb nicht. Erst speichern, schließen, neu öffnen; danach kompiliert alles.
+3. Änderungen an der Mappe: keine (das Feld legt der Code an, die Einstellung „PDF-Ablagefeld“ ist optional).
 
 ## Update auf 1.14.x (PDF/A-Korrektur, Registerangaben)
 

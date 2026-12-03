@@ -20,6 +20,13 @@ Public Sub ZugferdErzeugen()
         ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
         Exit Sub
     End If
+    If KleinbetragOhneKaeufer() Then
+        MsgBox "Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
+               "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
+               "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", _
+               vbInformation, TOOL_NAME
+        Exit Sub
+    End If
 
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
     quelle = Feld("f_Quelldatei").Value

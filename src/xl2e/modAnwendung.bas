@@ -28,6 +28,51 @@ Public Sub AnwendungStart()
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
+    Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN + 1), "ProduktNachStart"
+End Sub
+
+' Nach dem Splash: Erweiterungen, die nur ein Produkt hat (PDF2E: Ablagefeld,
+' modAblage). Getrennt vom Start, weil das Anlegen eines ActiveX-Felds den
+' Zustand des VBA-Projekts zurücksetzt.
+Public Sub ProduktNachStart()
+    ProduktAufruf "AblageStart"
+End Sub
+
+' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
+' f_Quelldatei oder f_Ausgabedatei des Blatts Rechnung, wird die Datei mit dem
+' zugehörigen Programm geöffnet (z. B. PDF-Anzeige). True = Doppelklick erledigt,
+' Excel soll die Zelle nicht bearbeiten.
+Public Function DateifeldOeffnen(ByVal Sh As Object, ByVal Target As Range) As Boolean
+    Dim feldName As Variant, r As Range, pfad As String
+    On Error GoTo Ende
+    If Sh.Name <> BLATT_RECHNUNG Then Exit Function
+    For Each feldName In Array("f_Quelldatei", "f_Ausgabedatei")
+        Set r = Nothing
+        On Error Resume Next
+        Set r = Feld(CStr(feldName))
+        On Error GoTo Ende
+        If Not r Is Nothing Then
+            If Not Intersect(r, Target) Is Nothing Then
+                DateifeldOeffnen = True
+                pfad = Trim$(CStr(r.Cells(1, 1).Value))
+                If Len(pfad) = 0 Then Exit Function
+                If Len(Dir$(pfad)) = 0 Then
+                    MsgBox "Datei nicht gefunden:" & vbLf & pfad, vbExclamation, TOOL_NAME
+                Else
+                    CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
+                End If
+                Exit Function
+            End If
+        End If
+    Next feldName
+Ende:
+End Function
+
+' Makro des Produkts ausführen, falls es dort existiert (XL2E hat kein modAblage).
+' Fehler werden bewusst ignoriert: Erweiterungen dürfen den Ablauf nie stören.
+Public Sub ProduktAufruf(ByVal makro As String)
+    On Error Resume Next
+    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro
 End Sub
 
 Public Sub SplashSchliessen()

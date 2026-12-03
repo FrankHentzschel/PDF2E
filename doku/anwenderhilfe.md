@@ -20,15 +20,19 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 ## Ablauf einer Rechnung
 
 <!-- nur pdf2e -->
-1. **PDF einlesen** und die BSI-PDF auswählen.
+1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das kleine Fenster **„PDF2E - PDF ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest PDF2E sie genauso ein und prüft sie. Bitte immer nur eine PDF ablegen; bei mehreren liest PDF2E die erste ein und nennt die übrigen. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 <!-- nur xl2e -->
 1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen.
 <!-- ende -->
-2. Blätter Rechnung und Positionen ansehen. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
+2. Blätter Rechnung und Positionen ansehen. Ein Doppelklick auf **Quelldatei** oder **Ausgabedatei** öffnet die Datei. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
 3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
 4. **E-Rechnung erzeugen.** Die E-Rechnung (PDF mit eingebettetem XML) liegt danach im Ausgabeordner.
 5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
+<!-- nur pdf2e -->
+
+**Barverkauf / Kleinbetrag ohne Käufer:** Steht auf der Rechnung kein Käufer und beträgt sie höchstens 250 EUR brutto, ist keine E-Rechnung nötig. Der Status zeigt dann „OK - keine E-Rechnung nötig“. „E-Rechnung erzeugen“ weist nur darauf hin. „E-Mail erstellen“ fragt, ob eine E-Mail mit der Original-PDF erstellt werden soll. Will der Kunde doch eine E-Rechnung, Name, Straße, PLZ und Ort im Blatt Rechnung eintragen und erneut prüfen.
+<!-- ende -->
 
 ## Grundregeln für alle Blätter
 

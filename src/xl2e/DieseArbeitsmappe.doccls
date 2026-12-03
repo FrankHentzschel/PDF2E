@@ -12,6 +12,7 @@ End Sub
 ' Mehrplatz (modDaten): Stammdatenblatt beim Aktivieren frisch aus dem Backend laden
 Private Sub Workbook_SheetActivate(ByVal Sh As Object)
     DatenBlattAktiviert Sh
+    ProduktAufruf "AblageAuffrischen"          ' PDF2E: Ablagefenster nur beim Blatt Rechnung
 End Sub
 
 ' Mehrplatz (modDaten): geänderte Zeilen sofort ins Backend schreiben
@@ -19,19 +20,33 @@ Private Sub Workbook_SheetChange(ByVal Sh As Object, ByVal Target As Range)
     DatenBlattGeaendert Sh, Target
 End Sub
 
+' Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei
+Private Sub Workbook_SheetBeforeDoubleClick(ByVal Sh As Object, ByVal Target As Range, Cancel As Boolean)
+    If DateifeldOeffnen(Sh, Target) Then Cancel = True
+End Sub
+
 Private Sub Workbook_Activate()
     DatenMappeAktiviert
+    ProduktAufruf "AblageAuffrischen"
 End Sub
 
 Private Sub Workbook_Deactivate()
     KontextmenueEntfernen
+    ProduktAufruf "AblageVerbergen"
 End Sub
 
 Private Sub Workbook_BeforeClose(Cancel As Boolean)
     KontextmenueEntfernen
+    ProduktAufruf "AblageEntladen"
 End Sub
 
-' Version für die Starter-Mappe in Start!Z1 aktuell halten
+' Version für die Starter-Mappe in Start!Z1 aktuell halten.
+' PDF2E: altes Ablagefeld im Blatt (1.20/1.21) nie mitspeichern.
 Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
     VersionszelleSchreiben
+    ProduktAufruf "AblageVorSpeichern"
+End Sub
+
+Private Sub Workbook_AfterSave(ByVal Success As Boolean)
+    ProduktAufruf "AblageNachSpeichern"
 End Sub

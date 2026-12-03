@@ -1,4 +1,4 @@
-"""Statische Prüfung der VBA-Module (src/**/*.bas, *.frm, *.doccls).
+"""Statische Prüfung der VBA-Module (src/**/*.bas, *.frm, *.doccls, *.cls).
 
 Prüft, dass Deklarationen auf Modulebene (Const, Dim, Private/Public/Global
 Variablen, Declare, Type, Enum, Option, Implements) im Deklarationsteil oben
@@ -103,7 +103,8 @@ def pruefe(pfad):
 if __name__ == "__main__":
     dateien = sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.bas"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.frm"), recursive=True)
-                     + glob.glob(os.path.join(ROOT, "src", "**", "*.doccls"), recursive=True))
+                     + glob.glob(os.path.join(ROOT, "src", "**", "*.doccls"), recursive=True)
+                     + glob.glob(os.path.join(ROOT, "src", "**", "*.cls"), recursive=True))
     alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d)]
     for f in alle:
         print("FEHLER  " + f)
