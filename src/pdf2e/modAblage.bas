@@ -170,13 +170,28 @@ End Sub
 ' Excel zeigt ActiveX-Felder im Blatt teils nur als Bild, bis sie aktiviert werden;
 ' erst dann meldet sich das Feld bei Windows als Ablageziel an (Vermutung, 1.20.2).
 ' Nur wenn das Blatt "Rechnung" gerade angezeigt wird; danach Fokus zurück auf die Zelle.
+' Innerhalb von Ereignissen (Blattwechsel) aktiviert Excel das Feld nicht zuverlässig,
+' darum per OnTime unmittelbar danach (1.21.2).
 Private Sub FeldAktivieren(ByVal ole As OLEObject)
-    Dim zelle As Range
     On Error Resume Next
-    If Not ole.Parent Is ActiveSheet Then Exit Sub
+    Application.OnTime Now, "AblageAktivieren"
+End Sub
+
+Public Sub AblageAktivieren()
+    Dim ws As Worksheet, ole As OLEObject, zelle As Range, gespeichert As Boolean
+    On Error GoTo Fehler
+    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
+    If Not ws Is ActiveSheet Then Exit Sub
+    Set ole = AblageObjekt(ws)
+    If ole Is Nothing Then Exit Sub
+    gespeichert = ThisWorkbook.Saved
     Set zelle = ActiveCell
     ole.Activate
     If Not zelle Is Nothing Then zelle.Activate
+    If gespeichert Then ThisWorkbook.Saved = True
+    Exit Sub
+Fehler:
+    Meldung "Aktivieren fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
 End Sub
 
 '------------------------------------------------------------------------------
@@ -269,6 +284,7 @@ Public Sub AblageVerarbeiten()
     mVorgabe = pdfs(1)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString
+    Application.OnTime Now, "AblageAktivieren"   ' bereit für die nächste PDF
 End Sub
 
 ' Für modProdukt.QuelleAuswaehlen: abgelegte Datei statt Dateiauswahl (einmalig)

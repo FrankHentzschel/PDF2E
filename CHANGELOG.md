@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.21.2 – 03.12.2026
+
+Anlass: Frank: Mit 1.21.1 zeigte das Feld wieder nur die erste Zeile, Ablegen öffnete die PDF in Excel.
+
+- Ablagefeld wird nach dem Wechsel ins Blatt Rechnung und nach jedem Einlesen per `Application.OnTime` aktiviert statt direkt im Ereignis. Schlägt das fehl, steht der Grund im Protokoll. XL2E unverändert (1.9.1).
+
 ## PDF2E 1.21.1 und XL2E 1.9.1 – 03.12.2026
 
 - **USt-IdNr. des Empfängers:** Steht sie auf der Rechnung, fehlt aber im Blatt „Empfaenger“ (z. B. Empfänger, die vor 1.19.0 mit der P.IVA im Namen angelegt wurden), wird sie dort eingetragen. Steht im Blatt eine andere, gilt weiterhin die aus dem Blatt, mit Warnung im Protokoll. Gemeinsamer Code, daher auch XL2E 1.9.1.
