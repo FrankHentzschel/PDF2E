@@ -121,13 +121,8 @@ Private Sub AblageVerbinden(ByVal gespeichert As Boolean)
         ' Ereigniscode nicht lauffähig (Verweis fehlt): Feld wäre ohne Funktion
         Meldung "wieder entfernt, Ereigniscode nicht lauffähig. Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
         ole.Delete
-    ElseIf ws Is ActiveSheet Then
-        ' Excel zeigt ActiveX-Felder im Blatt teils nur als Bild, bis sie aktiviert
-        ' werden; erst dann meldet das Feld sich bei Windows als Ablageziel an.
-        On Error Resume Next
-        ole.Activate
-        ActiveWindow.ActiveCell.Activate
-        On Error GoTo Fehler
+    Else
+        FeldAktivieren ole
     End If
 Ende:
     If gespeichert Then ThisWorkbook.Saved = True
@@ -168,7 +163,19 @@ Public Sub AblageAuffrischen()
     Set ole = AblageObjekt(ThisWorkbook.Worksheets(BLATT_RECHNUNG))
     If ole Is Nothing Then Exit Sub         ' nicht neu anlegen: jedes Anlegen setzt das VBA-Projekt zurück
     aktiv = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseAktiv")
-    If Not aktiv Then AblageVerbinden ThisWorkbook.Saved
+    If Not aktiv Then AblageVerbinden ThisWorkbook.Saved Else FeldAktivieren ole
+End Sub
+
+' Excel zeigt ActiveX-Felder im Blatt teils nur als Bild, bis sie aktiviert werden;
+' erst dann meldet sich das Feld bei Windows als Ablageziel an (Vermutung, 1.20.2).
+' Nur wenn das Blatt "Rechnung" gerade angezeigt wird; danach Fokus zurück auf die Zelle.
+Private Sub FeldAktivieren(ByVal ole As OLEObject)
+    Dim zelle As Range
+    On Error Resume Next
+    If Not ole.Parent Is ActiveSheet Then Exit Sub
+    Set zelle = ActiveCell
+    ole.Activate
+    If Not zelle Is Nothing Then zelle.Activate
 End Sub
 
 '------------------------------------------------------------------------------
