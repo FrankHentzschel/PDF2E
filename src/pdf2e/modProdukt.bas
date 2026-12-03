@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.23.2"
+Public Const TOOL_VERSION As String = "1.23.3"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -78,6 +78,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.23.3", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: E-Rechnung erzeugen zeigt nur noch den Hinweis, ohne Frage nach einer E-Mail (die bleibt bei E-Mail erstellen)")
     c.Add Array("1.23.2", "03.12.2026", "Fehlerbehebung", "Ablagefenster erscheint rechts neben den Schaltflächen im Blatt Rechnung, so hoch wie der Schaltflächenblock")
     c.Add Array("1.23.1", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Laufzeitfehler 13 beim Wechsel ins Blatt Rechnung behoben. Das Ereignis wird jetzt am Steuerelement oder seiner Hülle verbunden; gelingt beides nicht, steht der Grund im Protokoll statt eines Debugger-Fensters")
     c.Add Array("1.23.0", "03.12.2026", "Neue Funktion", "Ablagefeld als kleines, frei schwebendes Fenster (frmAblage) statt im Blatt: Excel schaltete das Feld im Blatt immer wieder auf ein Bild zurück. Fenster erscheint nur beim Blatt Rechnung, X verbirgt es bis zum nächsten Öffnen")

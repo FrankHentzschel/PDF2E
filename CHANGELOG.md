@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.23.3 und XL2E 1.11.1 – 03.12.2026
+
+Wunsch Frank: Funktionen nicht mischen.
+
+- Barrechnung ohne Käufer: „E-Rechnung erzeugen“ zeigt nur noch den Hinweis (Käuferangaben fehlen, nicht nötig bis 250 EUR) und fragt nicht mehr nach einer E-Mail. Die E-Mail mit der Original-PDF gibt es weiter über „E-Mail erstellen“. Gemeinsamer Code, daher XL2E 1.11.1 (ohne Wirkung).
+
 ## PDF2E 1.23.2 – 03.12.2026
 
 Wunsch Frank: Fenster neben den Schaltflächen statt rechts oben.
