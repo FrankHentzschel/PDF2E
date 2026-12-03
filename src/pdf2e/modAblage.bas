@@ -23,6 +23,8 @@ Attribute VB_Name = "modAblage"
 '   Application.Run auf (modAblageKlasse); fehlt das Steuerelement, wird er nie
 '   kompiliert und das übrige Programm läuft unverändert.
 ' - Abschalten je Platz oder für alle: Einstellung "PDF-Ablagefeld" = Nein.
+' - Warum das Feld fehlt: Blatt "Protokoll" (Einträge "Ablagefeld: ...") oder
+'   Makro PDF2E_AblageDiagnose (Alt+F8).
 '==============================================================================
 Option Explicit
 
@@ -47,9 +49,15 @@ Public Sub AblageStart()
     Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
     gespeichert = ThisWorkbook.Saved
 
-    If Not AblageGewuenscht() Or Not AblageRegistriert() Then
+    If Not AblageGewuenscht() Then
         AblageEntfernen
-        Exit Sub
+        Meldung "nicht angelegt, Einstellung PDF-Ablagefeld = " & EinstellungOderLeer("PDF-Ablagefeld") & "."
+        GoTo Fertig
+    End If
+    If Not AblageRegistriert() Then
+        AblageEntfernen
+        Meldung "nicht angelegt. " & RegistrierungText()
+        GoTo Fertig
     End If
 
     Set ole = AblageObjekt(ws)
@@ -57,7 +65,7 @@ Public Sub AblageStart()
         AblageVerbinden gespeichert         ' schon da (z. B. zweiter Aufruf): nur verbinden
         Exit Sub
     End If
-    If ws.ProtectContents Then Exit Sub
+    If ws.ProtectContents Then Meldung "nicht angelegt, Blatt Rechnung ist geschützt.": GoTo Fertig
 
     ' Das Anlegen setzt das VBA-Projekt zurück; das Verbinden läuft deshalb
     ' getrennt danach, der Speicherstatus wird über den Makronamen mitgegeben.
@@ -68,11 +76,13 @@ Public Sub AblageStart()
     End If
     ws.OLEObjects.Add ClassType:=ABLAGE_PROGID, Link:=False, DisplayAsIcon:=False, _
         Left:=AblageLinks(ws), Top:=AblageOben(ws), Width:=ABLAGE_BREITE, Height:=ABLAGE_HOEHE
+Fertig:
     If gespeichert Then ThisWorkbook.Saved = True
     Exit Sub
 Ende:
-    Debug.Print TOOL_NAME & " Ablagefeld nicht angelegt: " & Err.Description
-    If gespeichert Then ThisWorkbook.Saved = True
+    Meldung "nicht angelegt, Excel lehnt das Steuerelement ab (" & Err.Number & ": " & Err.Description & _
+            "). Möglich: ActiveX im Trust Center deaktiviert oder Steuerelement gesperrt."
+    Resume Fertig
 End Sub
 
 Public Sub AblageVerbindenGespeichert()
@@ -109,14 +119,14 @@ Private Sub AblageVerbinden(ByVal gespeichert As Boolean)
 
     If Not KlasseVerbinden(lv) Then
         ' Ereigniscode nicht lauffähig (Verweis fehlt): Feld wäre ohne Funktion
-        Debug.Print TOOL_NAME & " Ablagefeld: Ereignis nicht verbunden, Feld entfernt."
+        Meldung "wieder entfernt, Ereigniscode nicht lauffähig. Verweis ""Microsoft Windows Common Controls 6.0 (SP6)"" fehlt (Extras > Verweise)."
         ole.Delete
     End If
 Ende:
     If gespeichert Then ThisWorkbook.Saved = True
     Exit Sub
 Fehler:
-    Debug.Print TOOL_NAME & " Ablagefeld: " & Err.Description
+    Meldung "Einrichten fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
     Resume Ende
 End Sub
 
@@ -139,7 +149,7 @@ Private Function MakroAusfuehren(ByVal makro As String, ByVal arg As Object) As 
     MakroAusfuehren = True
     Exit Function
 Fehler:
-    Debug.Print TOOL_NAME & " Ablagefeld: " & makro & ": " & Err.Description
+    Meldung makro & ": " & Err.Number & " " & Err.Description
 End Function
 
 ' Beim Aktivieren des Blatts "Rechnung" oder der Mappe: Ereignis nach einem
@@ -257,6 +267,82 @@ Private Function IstPdfDatei(ByVal pfad As String) As Boolean
     If LCase$(Right$(pfad, 4)) <> ".pdf" Then Exit Function
     IstPdfDatei = ((GetAttr(pfad) And vbDirectory) = 0)
 End Function
+
+'------------------------------------------------------------------------------
+' Diagnose (Alt+F8 > PDF2E_AblageDiagnose): warum fehlt das Feld?
+'------------------------------------------------------------------------------
+Public Sub AblageDiagnose()
+    Dim t As String, ws As Worksheet, ole As OLEObject, aktiv As Variant, vbaZugriff As String, wert As String
+    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
+    wert = EinstellungOderLeer("PDF-Ablagefeld")
+    t = TOOL_NAME & " " & TOOL_VERSION & ", " & SystemText() & vbLf & vbLf
+    t = t & "Einstellung PDF-Ablagefeld: " & IIf(Len(wert) = 0, "(keine Zeile = an)", wert) & _
+        IIf(AblageGewuenscht(), "  -> an", "  -> AUS") & vbLf
+    t = t & "Steuerelement: " & RegistrierungText() & vbLf
+    t = t & "Blatt Rechnung geschützt: " & IIf(ws.ProtectContents, "JA (Feld kann nicht angelegt werden)", "nein") & vbLf
+    Set ole = AblageObjekt(ws)
+    If ole Is Nothing Then t = t & "Feld im Blatt: nein" & vbLf Else t = t & "Feld im Blatt: ja (" & ole.Name & ")" & vbLf
+
+    On Error Resume Next
+    aktiv = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseAktiv")
+    If Err.Number <> 0 Then aktiv = "nein (" & Err.Number & ": " & Err.Description & ")"
+    Err.Clear
+    vbaZugriff = "erlaubt"
+    If ThisWorkbook.VBProject.References.Count = 0 Then vbaZugriff = "erlaubt"
+    If Err.Number <> 0 Then vbaZugriff = "nicht erlaubt"
+    On Error GoTo 0
+    t = t & "Ereignis verbunden: " & CStr(aktiv) & vbLf
+    If vbaZugriff = "erlaubt" Then
+        t = t & "Verweis MSComctlLib: " & IIf(VerweisVorhanden(), "gesetzt", "nicht gesetzt") & vbLf
+    Else
+        t = t & "Verweis MSComctlLib: nicht prüfbar (Zugriff auf das VBA-Projektobjektmodell nicht erlaubt)" & vbLf
+    End If
+    t = t & vbLf & "Weitere Hinweise im Blatt Protokoll (Einträge ""Ablagefeld: ..."")."
+    Protokoll "Info", "Ablagefeld-Diagnose: " & Replace(t, vbLf, " | ")
+
+    If ole Is Nothing And AblageGewuenscht() And AblageRegistriert() And Not ws.ProtectContents Then
+        If MsgBox(t & vbLf & vbLf & "Feld jetzt anlegen? Das Ergebnis steht danach im Blatt Protokoll.", _
+                  vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then Application.OnTime Now, "AblageStart"
+    Else
+        MsgBox t, vbInformation, TOOL_NAME
+    End If
+End Sub
+
+' Klartext zur Registrierung für Protokoll und Diagnose
+Private Function RegistrierungText() As String
+    Dim sh As Object, clsid As String, datei As String, bit As String
+    #If Win64 Then
+        bit = "64-Bit-Excel braucht ein 64-Bit-MSCOMCTL.OCX in C:\Windows\System32"
+    #Else
+        bit = "32-Bit-Excel braucht MSCOMCTL.OCX in C:\Windows\SysWOW64 (bei 32-Bit-Windows System32)"
+    #End If
+    On Error Resume Next
+    Set sh = CreateObject("WScript.Shell")
+    If sh Is Nothing Then RegistrierungText = "Registry nicht lesbar (WScript.Shell nicht verfügbar).": Exit Function
+    clsid = sh.RegRead("HKCR\" & ABLAGE_PROGID & "\CLSID\")
+    If Len(clsid) = 0 Then
+        RegistrierungText = ABLAGE_PROGID & " ist nicht registriert. " & bit & ", registriert mit regsvr32 als Administrator."
+        Exit Function
+    End If
+    datei = sh.RegRead("HKCR\CLSID\" & clsid & "\InprocServer32\")
+    If Len(datei) = 0 Then
+        RegistrierungText = ABLAGE_PROGID & " (" & clsid & ") hat in dieser Registry-Ansicht keine Datei. " & bit & "."
+        Exit Function
+    End If
+    datei = sh.ExpandEnvironmentStrings(Replace(datei, """", ""))
+    If Len(Dir$(datei)) > 0 Then
+        RegistrierungText = ABLAGE_PROGID & " registriert, Datei " & datei & " vorhanden."
+    Else
+        RegistrierungText = ABLAGE_PROGID & " registriert, aber Datei " & datei & " FEHLT."
+    End If
+End Function
+
+' Grund ins Blatt Protokoll (bleibt nach dem Zurücksetzen des VBA-Projekts erhalten)
+Private Sub Meldung(ByVal text As String)
+    On Error Resume Next
+    Debug.Print TOOL_NAME & " Ablagefeld: " & text
+    Protokoll "Info", "Ablagefeld: " & text
+End Sub
 
 '------------------------------------------------------------------------------
 ' Hilfen

@@ -22,6 +22,11 @@ Public Sub PDF2E_Einrichten()
     Einrichten
 End Sub
 
+' Ablagefeld fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
+Public Sub PDF2E_AblageDiagnose()
+    AblageDiagnose
+End Sub
+
 Public Sub PDF2E_Exportieren()
     Quellcode_Exportieren
 End Sub
