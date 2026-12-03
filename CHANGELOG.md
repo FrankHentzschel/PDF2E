@@ -3,6 +3,23 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.18.0 und XL2E 1.8.3 – 03.12.2026
+
+Anlass: weitere Testrechnungen desselben Kunden (2625469, 2625393, 2625340, 2625058, 2624958) mit Kundenanschrift, Leergut, Vergütungen, CO2-Miete und Gutschriftzeilen. Mit 1.16/1.17 bis zu 16 Fehler je Rechnung.
+
+- **Neue Funktion: Layout mit Spalten Flaschen/Liter.** Erkannt am Tabellenkopf. Unter Windows (Xpdf) verschiebt `pdftotext -layout` die Positionsspalten (Bezeichnung, Mengen und Beträge in verschiedenen Zeilen). Kopf, Anschrift und Lieferort werden deshalb aus dem `-layout`-Text gelesen, Positionen, Leergut und Summen aus dem `-raw`-Text. Mit „Textdatei behalten = Ja“ entstehen zwei Textdateien.
+- Positionen: Ka/Fa ist die Menge, Flaschen/Liter steht in der Info-Spalte. Bei Fassbier (Preis je hl) ist die Menge Liter/100 in hl (Einheit HLT). Rücknahmen mit nachgestelltem Minus.
+- Folgezeilen unter einer Position oder Vergütung („5 Flaschen mit Glas“, „6 auf einen Streich“, „Preisausgleich“) werden an die Bezeichnung angehängt.
+- „Vergütung Flaschenbier 6,83000 hl 9,90 67,62-“ wird ein Nachlass auf Belegebene. Wie Skonto mindert sie den Warenwert laut Rechnung, weil dieses Layout keine NETTOWERT-Zeile hat.
+- CO2-Mietabrechnung: je Flasche eine Position „CO2-Miete Flasche <Nr>, <Zeitraum>“, Menge Tage, Einheit DAY (neu im Smart-Tools-Adapter, Code 460).
+- Leergut-Konto mit kurzen Artikelnummern (6, 10, 136) und negativen Salden; „Nr: …“ unter „Rückgabe CO2-Flasche“ wird übersprungen.
+- „Lieferung an:“ ergibt Name, Straße, Marktnummer, Ort und GLN des Lieferorts. Die PLZ steht nicht auf der Rechnung und bleibt leer.
+- „ILN: <13 Ziffern>“ links im Kopf wird die GLN des Rechnungsempfängers (BT-46).
+- Eine Anrede-Zeile („Herr“, „Frau“, „Firma“) über dem Namen gehört nicht mehr zum Namen.
+- Zeile „Liefertag: … Lf-Nr: …“ wie „Nr:“.
+- XL2E 1.8.3: nur der gemeinsame Adapter (Einheit DAY).
+- Test: 5 neue Muster (Linux und Windows `-layout`, Poppler `-raw`), `test_flaschen_liter`. Die `-raw`-Ausgabe von Xpdf unter Windows ist noch nicht gegengeprüft.
+
 ## PDF2E 1.17.0 – 03.12.2026
 
 Anlass: erste Testrechnung des neuen Kunden (RE 2625576, Barverkauf). BSI druckt dort ein etwas anderes Layout als bei Krug. Fehler beim Einlesen: Anschrift nicht erkannt, Warenwert „laut Rechnung 1,35“ statt 58,81, Lieferscheinzeile und Trennlinien als „Nicht übernommen“ im Protokoll.

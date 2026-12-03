@@ -281,6 +281,11 @@ Die Auswertungslogik ist an allen vier Mustern gegengeprüft. Warenwert, Pfand, 
 | 2604142 | Getränke Hoffmann, Lieferfiliale Mainleus, Datum mit einstelligem Tag (8.11.2026) | 5 + Skonto 2 % (−5,95) | 27,70 | 379,91 |
 | 2604269 | REWE Markt GmbH Zweig NL. Süd (GLN 4388096000002), Lieferort Ebermannstadt, **Tabellen-Layout** | 3 | 15,50 (Saldo) | 355,81 |
 | 2625576 | Barverkauf ohne Anschrift, Layout mit „Liefertag: … Nr:“, Spalten Flaschen/Liter, Trennlinien „_“ | 2 | 0,00 | 69,98 |
+| 2625469 | Markgrafen, Lieferung an Kaulsdorf, **Layout Flaschen/Liter** (-raw), 2 Seiten | 11 + 2 Vergütungen | 137,60 | 1.019,33 |
+| 2625393 | Gaststätte, Fassbier (Preis je hl), CO2-Miete, Minus-Rechnung | 1 + 3 CO2 | −257,51 | −59,99 |
+| 2625340 | EDEKA Hessenring, Korrektur mit Rücknahmen, ILN im Kopf | 8 | 0,00 | −24,99 |
+| 2625058 | EHG Nordbayern, Vergütung und Skonto 3 %, Holzkiste | 8 | −210,28 | 145,44 |
+| 2624958 | Markgrafen, Probierbox mit Folgezeile, Tausenderpunkt | 14 + 2 Vergütungen | −25,22 | 2.091,82 |
 
 Seit 1.5.0 steht Pfand getrennt nach Lieferung und Rücknahme in der Rechnung. Das Programm leitet beide Mengen aus dem Leergutkonto ab (Lieferung − Rücknahme = Differenz, alter Saldo + Differenz = neuer Saldo). Gelingt das nicht eindeutig, bleibt es bei der Differenz mit einer Warnung im Protokoll.
 

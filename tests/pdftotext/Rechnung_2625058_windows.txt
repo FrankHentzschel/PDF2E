@@ -1,0 +1,109 @@
+         EHG Nordbayern- Sachsen/Thüringen mbH       R E C H N U N G
+         Abt. Warenrechnungen
+         Streckenfaktura                             (Bei Zahlung und Schriftverkehr bitte angeben)
+         97227 Rottendorf
+                                                     Kun-Nr.  Rech-Nr.              Datum
+ILN: 4314318000000                                    22105   2625058      25.11.2026
+         automatisch ins Re.Archiv430/440 Edeka
+
+Lieferung an: EDEKA Marcel Schuldes e.K.             Poststraße 1
+
+                                                     Bad Lobenstein
+
+                 ILN: 4314318076814
+
+ARTNR BEZEICHNUNG                         Ka/Fa Flaschen      Liter        PREIS BETRAG EUR
+
+_________________________________________________________________________________________
+
+1033812 Liefertag: 25.11.2026 Lf-Nr: 26962 3400
+
+113 Saalfelder Dunkel 20/0,5 BV           1          20       10,000       10,62                     10,62
+
+114 Saalfelder Hell 20/0,5           BV 20           400      200,000      10,60                     212,00
+
+119 Saalfelder Jubiläum 20/0,5 BV         5          100      50,000       10,60                     53,00
+
+120 Ur-Saalfelder 20/0,5             BV   5          100      50,000       10,82                     54,10
+
+341 Tafelwasser spritzig 20/0,5           5          100      50,000       4,26                      21,30
+
+342 Tafelwasser mild+sanft 20/0,5         2          40       20,000       4,26                      8,52
+
+351 Gralsburg Cola-Mix 20/0,5             1          20       10,000       6,50                      6,50
+
+353 Saalfelder Eisfee 20/0,5              1          20       10,000       6,50                      6,50
+
+Leergutrückgabe:
+
+99010 Ka. 20x0,5l                         16         320
+
+99015 Ka. 20x0,5l BV Saalfeld             70         1.400
+
+99069 Holzkiste ohne Flaschen             2
+
+_________________________________________________________________________________________
+
+WARENWERT:                                                    400,000                                372,54
+
+Vergütung Flaschenbier                                      3,10000 hl     9,60                      29,76-
+Skonto                                                       342,78 EU     3,00                      10,28-
+
+                Es gelten die Konditionen aus der Konditionsvereinbarung.
+
+_________________________________________________________________________________________
+
+LEERGUT-KONTO:        ALTER    MENGE      MENGE      NEUER    MENGE        PFAND                     PFAND
+
+                      SALDO LIEFERUNG ZURUECK        SALDO    DIFF.        SATZ                      BETRAG
+
+6 Ka. 20x0,5l Grals   1287-          9               1278-         9       1,50                      13,50
+
+10 Ka. 20x0,5l        1092-                      16  1108-         16-     1,50                      24,00-
+
+15 Ka. 20x0,5l BV Sa  2136-          31          70  2175-         39-     1,50                      58,50-
+
+20 NRW-Flasche        34860-         180  320        35000-   140-         0,08                      11,20-
+
+21 Bügelflasche       33047-         620  1400       33827-   780-         0,15                      117,00-
+
+69 Holzkiste ohne Fl  170                        2   168           2-      6,54                      13,08-
+
+_________________________________________________________________________________________
+
+ÜBERTRAG:                                                                                            122,22
+         EHG Nordbayern- Sachsen/Thüringen mbH        R E C H N U N G
+         Abt. Warenrechnungen
+         Streckenfaktura                                               Blatt: 2
+         97227 Rottendorf
+                                                 (Bei Zahlung und Schriftverkehr bitte angeben)
+ILN: 4314318000000
+         automatisch ins Re.Archiv430/440 Edeka  Kun-Nr.  Rech-Nr.           Datum
+                                                  22105   2625058   25.11.2026
+
+Lieferung an: EDEKA Marcel Schuldes e.K.         Poststraße 1
+
+                                                 Bad Lobenstein
+
+ILN: 4314318076814
+
+ARTNR BEZEICHNUNG   Ka/Fa Flaschen                        Liter     PREIS BETRAG EUR
+
+_________________________________________________________________________________________
+
+ÜBERTRAG:                                                                                        122,22
+
+                    ______________________________________________________
+
+                    Zwischensumme (incl.                  210,28- Pfand)                         122,22
+
+                    + 19,00 % MwSt (auf                   122,22 )                               23,22
+
+                    ______________________________________________________
+
+                    RECHNUNGSBETRAG                                 EUR                          145,44
+
+                    ======================================================
+
+Rechnung wird nach 28 Tagen auch ohne Mahnung fällig
+

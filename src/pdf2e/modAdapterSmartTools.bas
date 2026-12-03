@@ -401,6 +401,7 @@ Private Function EinheitCode(ByVal einheit As String) As Long
         Case "XKG": EinheitCode = 1923      ' Fass (keg)
         Case "XPX": EinheitCode = 2005      ' Palette
         Case "HLT": EinheitCode = 918       ' Hektoliter
+        Case "DAY": EinheitCode = 460       ' Tag (z. B. CO2-Miete)
         Case "LTR": EinheitCode = 1267      ' Liter
         Case "KGM": EinheitCode = 1120      ' Kilogramm
         Case "LS": EinheitCode = 1265       ' pauschal

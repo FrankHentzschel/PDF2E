@@ -37,6 +37,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 - Bei Mehrplatzbetrieb wird jede Änderung sofort zentral gespeichert und gilt an allen Plätzen. Zeilen nur über **Rechtsklick > „Datensatz löschen (Datenbank)“** löschen. Rückgängig (Strg+Z) gibt es in diesen Blättern nicht.
 - Nach einer Änderung **Prüfen** drücken. Das Programm übernimmt nachgetragene Werte in die geöffnete Rechnung.
 <!-- nur pdf2e -->
+- **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Beim Lieferort fehlt die PLZ, weil sie nicht auf der Rechnung steht.
 - **Barverkauf ohne Anschrift** (oben links nur „-Barverkauf-“): Die Rechnung enthält keinen Käufer. Für eine E-Rechnung Name, Straße, PLZ und Ort im Blatt Rechnung eintragen. Kleinbetragsrechnungen bis 250 € brutto und Rechnungen an Privatkunden müssen keine E-Rechnung sein (Kleinbetragsrechnung nach § 34a UStDV; die Pflicht gilt nur zwischen Unternehmen).
 <!-- ende -->
 

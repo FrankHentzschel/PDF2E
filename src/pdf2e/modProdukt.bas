@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.17.0"
+Public Const TOOL_VERSION As String = "1.18.0"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -50,6 +50,9 @@ Public Sub QuelleEinlesen(ByVal pfad As String)
             If IstBSITabelle(text) Then
                 Protokoll "Info", "Tabellen-Layout der BSI-Rechnung erkannt (Spalten Pos. bis zzgl. MwSt.), Text wird mit pdftotext -raw gelesen."
                 ParseBSITabelle PdfZuText(pfad, "raw")
+            ElseIf IstBSIFlaschenLiter(text) Then
+                Protokoll "Info", "BSI-Layout mit Spalten Flaschen/Liter erkannt, Positionen werden mit pdftotext -raw gelesen."
+                ParseBSI text, Einstellung("Layout-Variante"), PdfZuText(pfad, "raw")
             Else
                 ParseBSI text, Einstellung("Layout-Variante")
             End If
@@ -67,6 +70,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.18.0", "03.12.2026", "Neue Funktion", "BSI-Layout mit Spalten Flaschen/Liter (RE 2625469, 2625393, 2625340, 2625058, 2624958): Positionen, Leergut und Summen mit pdftotext -raw (Spalten unter Windows verschoben); Leergut-Konto mit kurzen Artikelnummern; Vergütung Flaschenbier (hl) und Skonto als Nachlass; CO2-Mietabrechnung als Position (Einheit Tag); Fassbier mit Preis je hl; Folgezeilen an die Bezeichnung; Lieferort aus Lieferung an: (Name, Straße, Markt, Ort, GLN); GLN im Kopf als Käufer-GLN; Anrede-Zeile (Herr/Frau) nicht im Namen; Einheit DAY im Smart-Tools-Adapter")
     c.Add Array("1.17.0", "03.12.2026", "Neue Funktion", "BSI-Layout mit Zeile ""Liefertag: ... Nr: ..."" (RE 2625576): Lieferschein-Nr. und Liefertag werden übernommen, Trennlinien aus _ und = nicht mehr protokolliert, Warenwert ist der Betrag statt der Litersumme davor. Barverkauf ohne Anschrift: Hinweis, was für eine E-Rechnung nachzutragen ist bzw. dass Kleinbetragsrechnungen bis 250 EUR keine E-Rechnung sein müssen")
     c.Add Array("1.16.2", "30.11.2026", "Dokumentation", "Anwenderhilfe: Briefkopf nur auf Seite 1, Fußzeile mit Dokumentangaben und Seite x von y auf jeder Seite. Programm unverändert.")
     c.Add Array("1.16.1", "30.11.2026", "Dokumentation", "Anwenderhilfe als PDF (Anwenderhilfe_PDF2E_<Version>.pdf im ZIP): was in welches Blatt einzutragen ist und welche Angaben REWE, EDEKA, G5, Getränke Hoffmann und Ziegler verlangen. Programm unverändert.")
