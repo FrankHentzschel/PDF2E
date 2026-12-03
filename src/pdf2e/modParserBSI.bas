@@ -210,7 +210,12 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
             If InStr(s, "(Bei Zahlung") > 0 Or InStr(s, "ARTNR") > 0 Then Exit For
             s = Trim$(Replace(Replace(s, "R E C H N U N G", ""), "LIEFERSCHEIN/RECHNUNG", ""))
             If Len(s) > 0 Then
-                If Not (links.Count = 0 And AnredeZeile(s)) Then links.Add s
+                If s Like "Lieferanten*Nr*#" Then
+                    ' "Lieferanten Nr 415518" (Kaufland, RE 2622627) steht zwischen Name und Postfach
+                    Protokoll "Info", "Lieferantennummer beim Empfänger (nicht in die E-Rechnung übernommen): " & s
+                ElseIf Not (links.Count = 0 And AnredeZeile(s)) Then
+                    links.Add s
+                End If
             End If
         Next zv
     End If
@@ -437,7 +442,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 Set m = Treffer(reMail, l)
                 If Not m Is Nothing Then Feld("f_KEmail").Value = m.SubMatches(0): GoTo weiter
                 ' Folgezeile einer Position oder Vergütung, z. B. "5 Flaschen mit Glas", "Preisausgleich"
-                If flLayout And Len(vorher) > 0 Then
+                ' Hinweisätze ("Es gelten die Konditionen ...") enden mit Punkt und gehören nicht dazu
+                If flLayout And Len(vorher) > 0 And Right$(s, 1) <> "." Then
                     BezeichnungErgaenzen s
                     Protokoll "Info", "Folgezeile an die Bezeichnung angehängt: " & s
                     GoTo weiter

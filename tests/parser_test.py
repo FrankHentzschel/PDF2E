@@ -337,7 +337,7 @@ def parse(text, fl=False):
                     lg_abschliessen()
                     lg_offen = l
                     continue
-            if fl and vorher:
+            if fl and vorher and not s.endswith("."):
                 r.setdefault("folgezeilen", []).append(s)   # an die Bezeichnung angehängt
                 continue
             r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
@@ -739,6 +739,8 @@ def empfaenger_raw(raw):
         if "(Bei Zahlung" in s or "ARTNR" in s:
             break
         s = s.replace("R E C H N U N G", "").replace("LIEFERSCHEIN/RECHNUNG", "").strip()
+        if re.match(r"^Lieferanten.*Nr.*\d$", s):
+            continue                        # VBA: Protokoll Info, nicht in die Anschrift
         if s and not (not links and s.lower() in ANREDEN):
             links.append(s)
     k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
@@ -872,6 +874,12 @@ def test_flaschen_liter():
                      "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"], markgrafen,
                     dict(leer, lname="Markgrafen Getränkemarkt", lstrasse="Kulmbacherstraße 20", marktnr="738",
                          lort="Saalfeld", lgln="4014418077383")),
+        "2622627": ([("24362", "27.10.2026")], 4, 450.68, None,
+                    ["Es gelten die Konditionen aus der Konditionsvereinbarung.", "Liefertag entspricht Leistungsdatum.",
+                     "Rechnung wird nach 38 Tagen auch ohne Mahnung fällig"],
+                    ("Kaufland Dienstleistung GmbH & Co.KG", "", "Postfach 1155"),
+                    dict(leer, kgln="4300175000000", lname="Kaufland Erfurt", lstrasse="Nordhäuser Straße 73t",
+                         lort="Erfurt-Gispersleben", lgln="4300175420006")),
     }
     ok = True
     for nr, erwartet in soll.items():
@@ -895,7 +903,7 @@ def test_flaschen_liter():
                 if a != b:
                     print(f"FEHLER  {nr}{variante} {name}: erwartet {b!r}, gelesen {a!r}")
                     ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (10 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (11 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
 

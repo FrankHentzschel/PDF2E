@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.18.3 – 03.12.2026
+
+Anlass: Test von 1.18.0 in Excel mit RE 2622627 (Kaufland).
+
+- Die Vergütung je Kasten („Vergütung Flaschenbier 35 Ka 0,62 21,70-“) war schon mit 1.18.1 behoben; Summen im Nachbau jetzt korrekt (Warenwert 450,68 nach Marketingrabatt und Vergütung).
+- **Hinweissätze** wie „Es gelten die Konditionen aus der Konditionsvereinbarung.“ (Zeile endet mit Punkt) werden nicht mehr als Folgezeile an die Bezeichnung der Vergütung angehängt, sondern wie bisher protokolliert.
+- **Kaufland-Postfachanschrift:** Die Zeile „Lieferanten Nr 415518“ zwischen Name und Postfach gehört nicht zur Anschrift (bisher wurde sie zur Straße). Sie wird als Info protokolliert, Straße ist jetzt „Postfach 1155“.
+- Neues Muster 2622627.
+- XL2E unverändert (1.8.3).
+
 ## PDF2E 1.18.2 – 03.12.2026
 
 Anlass: Tests von 1.18.0 in Excel mit RE 2623455 (Minus-Rechnung mit Rückware) und RE 2623257 (Frachtkostenaufschlag).
