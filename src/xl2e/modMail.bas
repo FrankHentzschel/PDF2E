@@ -23,10 +23,9 @@ Public Sub EMailErstellen()
     If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
         ' Eine einzige Rückfrage, auch wenn zusätzlich die E-Mail-Adresse fehlt
         t = "Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig."
-        If Len(Trim$(CStr(Feld("f_KEmail").Value))) = 0 Then
-            Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & ". Bitte im Blatt 'Empfaenger' eintragen."
-            t = t & vbLf & vbLf & "E-Mail-Adresse fehlt (Kunde " & Feld("f_KundenNr").Value & "), bei Bedarf im Blatt 'Empfaenger' eintragen." & _
-                vbLf & vbLf & "E-Mail-Entwurf mit der Original-PDF trotzdem erstellen?"
+        If Not EMailGueltig(CStr(Feld("f_KEmail").Value)) Then
+            Protokoll "Warnung", AdressHinweis()
+            t = t & vbLf & vbLf & AdressHinweis() & vbLf & vbLf & "E-Mail-Entwurf mit der Original-PDF trotzdem erstellen?"
         Else
             t = t & vbLf & vbLf & "E-Mail mit der Original-PDF erstellen?"
         End If
@@ -35,6 +34,32 @@ Public Sub EMailErstellen()
     End If
     MailMitAnhang CStr(Feld("f_Ausgabedatei").Value), False
 End Sub
+
+' Text für fehlende oder ungültige Adresse (Meldung und Protokoll)
+Private Function AdressHinweis() As String
+    Dim a As String
+    a = Trim$(CStr(Feld("f_KEmail").Value))
+    AdressHinweis = "Keine gültige E-Mail-Adresse vorhanden (Kunde " & Feld("f_KundenNr").Value & _
+                    IIf(Len(a) > 0, ": '" & a & "'", "") & "). Bitte im Blatt 'Empfaenger' eintragen."
+End Function
+
+' Gültig = mindestens eine Adresse, jede (getrennt mit ; oder ,) in der Form
+' name@domain.tld ohne Leerzeichen. Nur Plausibilität, kein Nachweis.
+Public Function EMailGueltig(ByVal s As String) As Boolean
+    Dim teile As Variant, i As Long, a As String, n As Long
+    teile = Split(Replace(s, ",", ";"), ";")
+    For i = 0 To UBound(teile)
+        a = Trim$(teile(i))
+        If Len(a) > 0 Then
+            If InStr(a, " ") > 0 Then Exit Function
+            If Len(a) - Len(Replace(a, "@", "")) <> 1 Then Exit Function
+            If Not (a Like "?*@?*.?*") Then Exit Function
+            If Right$(a, 1) = "." Or InStr(a, "..") > 0 Or InStr(a, "@.") > 0 Or InStr(a, ".@") > 0 Then Exit Function
+            n = n + 1
+        End If
+    Next i
+    EMailGueltig = (n > 0)
+End Function
 
 ' adresseGefragt: Rückfrage zur fehlenden Adresse kam schon (Kleinbetrag)
 Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Optional ByVal adresseGefragt As Boolean = False)
@@ -52,11 +77,9 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Opti
     End If
 
     an = Trim$(CStr(Feld("f_KEmail").Value))
-    If Len(an) = 0 And Not adresseGefragt Then
-        Protokoll "Warnung", "Keine E-Mail-Adresse für Kunde " & Feld("f_KundenNr").Value & ". Bitte im Blatt 'Empfaenger' eintragen."
-        If MsgBox("E-Mail-Adresse fehlt (Kunde " & Feld("f_KundenNr").Value & ")." & vbLf & _
-                  "Bitte im Blatt 'Empfaenger' eintragen." & vbLf & vbLf & _
-                  "E-Mail-Entwurf trotzdem erstellen?", vbYesNo + vbQuestion, TOOL_NAME) <> vbYes Then Exit Sub
+    If Not EMailGueltig(an) And Not adresseGefragt Then
+        Protokoll "Warnung", AdressHinweis()
+        If MsgBox(AdressHinweis() & vbLf & vbLf & "E-Mail-Entwurf trotzdem erstellen?", vbYesNo + vbQuestion, TOOL_NAME) <> vbYes Then Exit Sub
     End If
 
     MailvorlageSicherstellen
