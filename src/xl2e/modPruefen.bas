@@ -4,6 +4,9 @@ Attribute VB_Name = "modPruefen"
 '==============================================================================
 Option Explicit
 
+' Grenze für Kleinbetragsrechnungen (§ 33 UStDV), EUR brutto
+Public Const KLEINBETRAG_GRENZE As Currency = 250
+
 Private mFehler As Long
 
 Public Function RechnungPruefen() As Boolean
@@ -19,9 +22,15 @@ Public Function RechnungPruefen() As Boolean
     ' Pflichtangaben Rechnung
     Pflicht "f_RechNr", "Rechnungsnummer"
     Pflicht "f_RechDatum", "Rechnungsdatum"
-    Pflicht "f_KName", "Name Rechnungsempfänger"
-    Pflicht "f_KPLZ", "PLZ Rechnungsempfänger"
-    Pflicht "f_KOrt", "Ort Rechnungsempfänger"
+    If KleinbetragOhneKaeufer() Then
+        Protokoll "Info", "Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig " & _
+                             "(§ 33, § 34a UStDV). 'E-Mail erstellen' verschickt die Original-PDF. Für eine E-Rechnung Name, PLZ und Ort " & _
+                             "des Käufers eintragen und erneut prüfen."
+    Else
+        Pflicht "f_KName", "Name Rechnungsempfänger"
+        Pflicht "f_KPLZ", "PLZ Rechnungsempfänger"
+        Pflicht "f_KOrt", "Ort Rechnungsempfänger"
+    End If
     Pflicht "f_Kondition", "Zahlungskondition"
     Pflicht "f_Konto", "Bankkonto"
     If IstLastschrift() Then
@@ -145,7 +154,13 @@ Public Function RechnungPruefen() As Boolean
     Abgleich "Rechnungsbetrag", Zahlbetrag(), Feld("f_PDF_Brutto").Value
 
     RechnungPruefen = (mFehler = 0)
-    Feld("f_Status").Value = IIf(mFehler = 0, "OK - bereit zum Erzeugen", mFehler & " Fehler - siehe Protokoll")
+    If mFehler > 0 Then
+        Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
+    ElseIf KleinbetragOhneKaeufer() Then
+        Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
+    Else
+        Feld("f_Status").Value = "OK - bereit zum Erzeugen"
+    End If
     Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
 End Function
 
@@ -155,6 +170,22 @@ Private Sub UStIdPruefen(ByVal ustId As Variant, ByVal wo As String)
     meldung = UStIdFehler(UStIdBereinigt(ustId))
     If Len(meldung) > 0 Then Fehler meldung & " " & wo
 End Sub
+
+' Kleinbetragsrechnung ohne Käufer (Barverkauf "-Barverkauf-"): Name, PLZ und Ort
+' leer, Rechnungsbetrag bis KLEINBETRAG_GRENZE brutto, Quelle ist eine PDF. Dafür
+' ist keine E-Rechnung nötig (§ 33 und § 34a UStDV); ohne Käufer ginge sie auch nicht
+' (BT-44 Pflicht). Statt E-Rechnung: Original-PDF per E-Mail (modMail).
+Public Function KleinbetragOhneKaeufer() As Boolean
+    Dim f As Variant
+    On Error GoTo Ende
+    If LCase$(Right$(Trim$(CStr(Feld("f_Quelldatei").Value)), 4)) <> ".pdf" Then Exit Function
+    For Each f In Array("f_KName", "f_KPLZ", "f_KOrt")
+        If Len(Trim$(CStr(Feld(CStr(f)).Value))) > 0 Then Exit Function
+    Next f
+    If Not IsNumeric(Feld("f_PDF_Brutto").Value) Then Exit Function
+    KleinbetragOhneKaeufer = (Abs(CCur(Feld("f_PDF_Brutto").Value)) <= KLEINBETRAG_GRENZE)
+Ende:
+End Function
 
 Private Sub Pflicht(ByVal feldName As String, ByVal bezeichnung As String)
     If Len(Trim$(CStr(Feld(feldName).Value))) = 0 Then Fehler bezeichnung & " fehlt."

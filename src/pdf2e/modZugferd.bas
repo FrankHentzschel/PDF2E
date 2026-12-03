@@ -20,6 +20,14 @@ Public Sub ZugferdErzeugen()
         ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
         Exit Sub
     End If
+    If KleinbetragOhneKaeufer() Then
+        If MsgBox("Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): Eine E-Rechnung ist nicht nötig " & _
+                  "und ohne Name und Anschrift des Käufers auch nicht möglich." & vbLf & vbLf & _
+                  "Stattdessen eine E-Mail mit der Original-PDF erstellen?" & vbLf & vbLf & _
+                  "(Für eine E-Rechnung: Nein, dann Name, PLZ und Ort im Blatt Rechnung eintragen.)", _
+                  vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then EMailOriginal
+        Exit Sub
+    End If
 
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
     quelle = Feld("f_Quelldatei").Value

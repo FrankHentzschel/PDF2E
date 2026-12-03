@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.22.0 und XL2E 1.10.0 – 03.12.2026
+
+Anlass: Barverkauf RE 2625576 (69,98 EUR, kein Käufer) meldete 3 Fehler, obwohl keine E-Rechnung nötig ist.
+
+- **Kleinbetragsrechnung ohne Käufer** (Name, PLZ und Ort leer, Rechnungsbetrag laut PDF bis 250 EUR brutto, § 33/§ 34a UStDV): „Prüfen“ meldet keine Fehler mehr, sondern einen Hinweis; Status „OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)“.
+- „E-Rechnung erzeugen“ und „E-Mail erstellen“ fragen dann per Ja/Nein, ob eine E-Mail mit der **Original-PDF** erstellt werden soll. Ja = Outlook-Entwurf mit der Original-PDF (Mailvorlage wie sonst, im Protokoll vermerkt). Nein = nichts; für eine E-Rechnung Name, PLZ und Ort eintragen.
+- Werden die Käuferdaten von Hand eingetragen, läuft alles wie bei jeder Rechnung (E-Rechnung möglich).
+- Hinweis des Einlesens zum Barverkauf ist jetzt Info statt Warnung.
+- XL2E 1.10.0: nur gemeinsamer Code, ohne Wirkung (gilt nur bei PDF-Quelle).
+
 ## PDF2E 1.21.2 – 03.12.2026
 
 Anlass: Frank: Mit 1.21.1 zeigte das Feld wieder nur die erste Zeile, Ablegen öffnete die PDF in Excel.
