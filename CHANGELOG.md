@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.20.0 und XL2E 1.8.4 – 03.12.2026
+
+Anlass: Franks Wunsch, PDFs per Drag&Drop direkt im Blatt einzulesen.
+
+- **Ablagefeld im Blatt „Rechnung“** rechts neben den Schaltflächen: PDF aus dem Explorer hineinziehen = derselbe Ablauf wie „PDF einlesen“ (einlesen, Vorgaben, Prüfen). Bei mehreren PDFs wird die erste eingelesen, die Meldung nennt die übrigen.
+- Das Feld (ListView aus MSCOMCTL.OCX) wird nach dem Start angelegt, nur wenn das Steuerelement für diese Excel-Bitness registriert ist. Sonst bleibt alles wie bisher.
+- Nie mitgespeichert: vor dem Speichern entfernt (samt Verweis, falls der VBA-Projektzugriff erlaubt ist), danach neu angelegt. Bei schreibgeschützter Programmmappe keine Speicherabfrage.
+- Ereigniscode in eigenem Klassenmodul `clsDateiAblage`, nur über `Application.Run` erreichbar: Fehlt das OCX, wird er nie kompiliert.
+- Einstellung **PDF-Ablagefeld** = Nein schaltet das Feld ab (optional).
+- Gemeinsamer Rahmen (`modAnwendung`, `DieseArbeitsmappe`): `ProduktAufruf`, `Workbook_AfterSave`. XL2E 1.8.4 nur deshalb, ohne Änderung für Anwender.
+- `tests/vba_struktur_test.py` prüft auch Klassenmodule (`*.cls`).
+
 ## PDF2E 1.19.0 – 03.12.2026
 
 Anlass: Tests mit RE 2619917 (Veranstaltung, 20 Seiten) und RE 2615039 (Lieferung nach Italien).

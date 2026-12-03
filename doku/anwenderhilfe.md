@@ -20,7 +20,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 ## Ablauf einer Rechnung
 
 <!-- nur pdf2e -->
-1. **PDF einlesen** und die BSI-PDF auswählen.
+1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das weiße Feld **„PDF-Rechnung hierher ziehen“** rechts neben den Schaltflächen ziehen. Dann liest PDF2E sie genauso ein und prüft sie. Bitte immer nur eine PDF ablegen; bei mehreren liest PDF2E die erste ein und nennt die übrigen. Fehlt das Feld, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 <!-- nur xl2e -->
 1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen.

@@ -28,6 +28,21 @@ Public Sub AnwendungStart()
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
+    Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN + 1), "ProduktNachStart"
+End Sub
+
+' Nach dem Splash: Erweiterungen, die nur ein Produkt hat (PDF2E: Ablagefeld,
+' modAblage). Getrennt vom Start, weil das Anlegen eines ActiveX-Felds den
+' Zustand des VBA-Projekts zurücksetzt.
+Public Sub ProduktNachStart()
+    ProduktAufruf "AblageStart"
+End Sub
+
+' Makro des Produkts ausführen, falls es dort existiert (XL2E hat kein modAblage).
+' Fehler werden bewusst ignoriert: Erweiterungen dürfen den Ablauf nie stören.
+Public Sub ProduktAufruf(ByVal makro As String)
+    On Error Resume Next
+    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro
 End Sub
 
 Public Sub SplashSchliessen()

@@ -12,6 +12,7 @@ End Sub
 ' Mehrplatz (modDaten): Stammdatenblatt beim Aktivieren frisch aus dem Backend laden
 Private Sub Workbook_SheetActivate(ByVal Sh As Object)
     DatenBlattAktiviert Sh
+    If Sh.Name = BLATT_RECHNUNG Then ProduktAufruf "AblageAuffrischen"
 End Sub
 
 ' Mehrplatz (modDaten): geänderte Zeilen sofort ins Backend schreiben
@@ -21,6 +22,7 @@ End Sub
 
 Private Sub Workbook_Activate()
     DatenMappeAktiviert
+    ProduktAufruf "AblageAuffrischen"
 End Sub
 
 Private Sub Workbook_Deactivate()
@@ -31,7 +33,13 @@ Private Sub Workbook_BeforeClose(Cancel As Boolean)
     KontextmenueEntfernen
 End Sub
 
-' Version für die Starter-Mappe in Start!Z1 aktuell halten
+' Version für die Starter-Mappe in Start!Z1 aktuell halten.
+' PDF2E: Ablagefeld (ActiveX) nie mitspeichern, nach dem Speichern neu anlegen.
 Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
     VersionszelleSchreiben
+    ProduktAufruf "AblageVorSpeichern"
+End Sub
+
+Private Sub Workbook_AfterSave(ByVal Success As Boolean)
+    ProduktAufruf "AblageNachSpeichern"
 End Sub
