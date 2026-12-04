@@ -139,7 +139,7 @@ Private Sub KopfSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRD
 End Sub
 
 Private Sub VerkaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
-    Dim gln As String
+    Dim gln As String, g5 As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_GlobalIdentifier
     With inv.Seller
         .name = Stamm("Name")                                   ' BT-27
         .PostalAddress.AddressLine1 = Stamm("Straße")           ' BT-35
@@ -156,6 +156,14 @@ Private Sub VerkaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_Z
         If Len(Stamm("Kontakt Name")) > 0 Then .Contact.name = Stamm("Kontakt Name")        ' BT-41
         If Len(Stamm("Telefon")) > 0 Then .Contact.TelephoneNumber = Stamm("Telefon")       ' BT-42
         If Len(Stamm("E-Mail")) > 0 Then .Contact.EmailAddress = Stamm("E-Mail")            ' BT-43
+        ' G5-Lieferantennummer (BT-29 ohne Schema, ram:ID) muss VOR der GLN
+        ' (ram:GlobalID) angelegt werden: Smart Tools schreibt die Kennungen in
+        ' der Reihenfolge von AddId, das CII-Schema verlangt ID vor GlobalID.
+        If EmpfaengerVorgabe() = "G5" Then
+            Set g5 = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_GlobalIdentifier
+            g5.Value = Replace(Trim$(EinstellungOderLeer("G5 Lieferantennummer")), " ", "")
+            .AddId g5                                           ' BT-29, ohne Schema
+        End If
         gln = StammOderLeer("GLN")
         If Len(gln) > 0 Then .AddId NeueKennung(gln, ID_GLN)    ' BT-29, Schema 0088
     End With
@@ -345,14 +353,10 @@ Private Sub ReweVorgabenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD
 End Sub
 
 ' G5-Zentralregulierung (SGH Service, E-Rechnung-Guideline EN 16931 V1.1):
-' ZR-Nummer des Händlers als Käuferreferenz, G5-Lieferantennummer der Brauerei
-' als Verkäuferkennung ohne Schema (ram:SellerTradeParty/ram:ID)
+' ZR-Nummer des Händlers als Käuferreferenz. Die G5-Lieferantennummer der
+' Brauerei (ram:SellerTradeParty/ram:ID) setzt VerkaeuferSetzen vor der GLN.
 Private Sub G5KennungenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
-    Dim kennung As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_GlobalIdentifier
     inv.BuyerReference = EmpfaengerZRNummer()                           ' BT-10
-    Set kennung = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_GlobalIdentifier
-    kennung.Value = Replace(Trim$(EinstellungOderLeer("G5 Lieferantennummer")), " ", "")
-    inv.Seller.AddId kennung                                            ' BT-29, ohne Schema
 End Sub
 
 '------------------------------------------------------------------------------
