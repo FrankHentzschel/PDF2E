@@ -3,6 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.24.3 und XL2E 1.12.3 – 04.12.2026
+
+- G5: Die G5-Lieferantennummer (BT-29, `ram:SellerTradeParty/ram:ID` ohne Schema) wird jetzt vor der GLN (`ram:GlobalID`) angelegt. Smart Tools schreibt die Kennungen in der Reihenfolge von `AddId`; mit GLN lag `ram:ID` bisher hinter `ram:GlobalID`, das CII-Schema verlangt sie davor. Folge war der xsd-Schema-Fehler „SellerTradeParty … ungültiges untergeordnetes Element ID“ und keine Datei (Meldung Frank, RE 2604311). Gemeinsamer Code (modAdapterSmartTools).
+
 ## PDF2E 1.24.2 und XL2E 1.12.2 – 03.12.2026
 
 - „E-Mail erstellen“: Eine Adresse zählt nur als vorhanden, wenn sie gültig aussieht (name@domain.tld, ohne Leerzeichen; mehrere mit ; oder , getrennt, jede muss passen). Sonst Meldung „Keine gültige E-Mail-Adresse vorhanden (Kunde …: '…'). Bitte im Blatt 'Empfaenger' eintragen.“ mit Rückfrage „E-Mail-Entwurf trotzdem erstellen?“. Wunsch Frank. Gemeinsamer Code (modMail).
