@@ -1,4 +1,4 @@
-# PDF2E 1.24.3 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.25.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -90,6 +90,11 @@ Technik und Grenzen:
 - Der Ereigniscode braucht den Verweis „Microsoft Windows Common Controls 6.0 (SP6)“. Er bleibt in der Mappe gesetzt. Auf einem PC ganz ohne MSCOMCTL.OCX stünde er als „NICHT VORHANDEN“; Office (32 Bit) bringt das OCX normalerweise mit (unsicher für jede Installation).
 - Fenster fehlt: Blatt „Protokoll“ (Einträge „Ablagefeld: …“) oder Makro **PDF2E_AblageDiagnose** (Alt+F8).
 - Abschalten: im Blatt „Einstellungen“ eine Zeile **PDF-Ablagefeld** = `Nein` (für alle oder mit Computername für einen Platz). Ohne Zeile ist es an.
+
+## Update auf 1.25.0 (G5: Mitgliedsnummer von der Rechnung)
+
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modParserBSI`, `modEinlesen`, `modPruefen`, `modProdukt`. Mappe: keine Änderungen (Spalten ZR-Nummer und Vorgaben gibt es seit 1.10.0, fehlende legt der Code an).
+2. Bei Kunden, die schon im Blatt „Empfaenger“ stehen, wird nur eine leere ZR-Nummer bzw. leere Vorgaben gefüllt. Ältere Namen mit „Mitgl. Nr: …“ im Blatt bleiben, bis sie dort korrigiert werden; in die E-Rechnung geht der Name von der Rechnung.
 
 ## Update auf 1.24.3 (G5-Lieferantennummer, Schema-Fehler)
 
@@ -263,9 +268,10 @@ Die G5 Getränkefachhandels-Kooperation lässt ihre Zentralregulierung von der S
 
 Umsetzung:
 
-- Im Blatt „Empfaenger“ bei jedem G5-Anschlusshaus in der Spalte **Vorgaben** `G5` und in der Spalte **ZR-Nummer** dessen ZR-Nummer eintragen. Automatisch erkannt wird ein G5-Kunde nicht, weil das nicht auf der BSI-Rechnung steht.
+- Ab 1.25.0: Steht in der Anschrift eine Zeile „Mitgl. Nr: 270 0040“, übernimmt PDF2E die Nummer (ohne Leerzeichen) in die Spalte **ZR-Nummer**, wenn diese leer ist, und nimmt sie aus dem Käufernamen. Ist es eine G5-Nummer (7 Ziffern, beginnt mit 27) und die Spalte **Vorgaben** leer, wird dort `G5` eingetragen. Weicht die Nummer vom Blatt ab, gilt das Blatt (Warnung im Protokoll).
+- Ohne Mitgliedsnummer auf der Rechnung im Blatt „Empfaenger“ in der Spalte **Vorgaben** `G5` und in der Spalte **ZR-Nummer** die ZR-Nummer von Hand eintragen.
 - Im Blatt „Einstellungen“ die **G5 Lieferantennummer** eintragen. Die Einstellung **G5 E-Mail** enthält die zentrale Adresse; der E-Mail-Entwurf geht bei G5-Empfängern immer dorthin, auch wenn beim Empfänger eine andere Adresse steht.
-- Die Prüfung meldet einen Fehler, wenn eine der beiden Nummern fehlt oder falsch aufgebaut ist.
+- Die Prüfung meldet einen Fehler, wenn eine der beiden Nummern fehlt oder falsch aufgebaut ist, und eine Warnung, wenn das Leistungsdatum (BT-72) fehlt.
 - Nicht umgesetzt: Hinweis auf Entgeltminderung (AAK mit Code EGM), Skonto im Format `#SKONTO#…#` und Gutschriften (Rechnungsart 381). Das ist erst nötig, wenn die Brauerei mit der G5 Rabatte/Boni oder Skonto vereinbart hat bzw. eigene Gutschriftsbelege erzeugt.
 
 ## GLN von Brauerei und Lieferort (ab 1.12.0)

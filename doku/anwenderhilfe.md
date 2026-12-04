@@ -197,14 +197,16 @@ Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt 
 
 ### G5-Zentralregulierung (ab 01.12.2026)
 
-- Bei jedem G5-Anschlusshaus: Vorgaben `G5` und in der Spalte **ZR-Nummer** dessen ZR-Nummer (7 Ziffern, beginnt mit 27). Ein G5-Händler ist auf der Rechnung nicht erkennbar, deshalb von Hand.
+- Steht in der Anschrift der Rechnung eine Mitgliedsnummer („Mitgl. Nr: 270 0040“), trägt das Programm sie beim Einlesen als **ZR-Nummer** ein und setzt Vorgaben `G5`, sofern dort nichts steht. Die Nummer erscheint nicht mehr im Käufernamen.
+- Ohne Mitgliedsnummer auf der Rechnung: Vorgaben `G5` und **ZR-Nummer** (7 Ziffern, beginnt mit 27) von Hand eintragen.
+- Fehlt das Leistungsdatum, warnt die Prüfung (bei G5 Pflicht).
 - Einmal im Blatt Einstellungen: **G5 Lieferantennummer** der Brauerei.
 - Der Mail-Entwurf geht bei G5-Kunden immer an `g5.e-invoice@documents.sgh-net.de`, egal welche Adresse beim Empfänger steht. Jede Rechnung nur einmal senden.
 - Nicht umgesetzt: Hinweis Entgeltminderung (EGM), Skonto im G5-Format, Gutschriften. Nötig erst, wenn mit der G5 Rabatte, Skonto oder Gutschriften vereinbart sind.
 
 ### Getränke Ziegler
 
-Keine Einträge beim Empfänger nötig. Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
+Ziegler ist G5-Anschlusshaus (siehe oben, wird über die Mitgliedsnummer erkannt). Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
 
 ## Checkliste: neuer Kunde mit Vorgaben
 

@@ -296,6 +296,10 @@ Private Sub G5Pruefen()
     ElseIf Not G5NummerOk(lief, True) Then
         Fehler "G5: Lieferantennummer '" & lief & "' ist ungültig (7 Ziffern, beginnt mit 27, endet auf 0). Blatt 'Einstellungen'."
     End If
+    ' Lieferdatum (BT-72) ist laut G5-Guideline Pflicht
+    If Not IsDate(Feld("f_LSDatum").Value) Then
+        Protokoll "Warnung", "G5: Lieferdatum fehlt (Pflicht laut G5-Guideline). Bitte im Blatt 'Rechnung' im Feld Leistungsdatum eintragen."
+    End If
 End Sub
 
 ' 7 Ziffern, beginnt mit 27; Lieferantennummer endet zusätzlich auf 0

@@ -116,7 +116,7 @@ End Sub
 ' Anschrift in Spalte D oberhalb des Rechnungskopfs: Name (eine oder mehrere
 ' Zeilen), Straße, "PLZ Ort"
 Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
-    Dim z As Long, zeilen As New Collection, n As Long, name As String, m As Object, zusatz As String
+    Dim z As Long, zeilen As New Collection, n As Long, name As String, m As Object, zusatz As String, mz As Object
     For z = 1 To bisZeile - 1
         If Len(ZellText(ws, z, 4)) > 0 Then zeilen.Add Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
     Next z
@@ -127,7 +127,12 @@ Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
     If m Is Nothing Or n < 3 Then Err.Raise vbObjectError + 42, , "Anschrift (Name, Straße, PLZ Ort) in Spalte D nicht erkannt."
     ' Ortsteil ("OT Groß Kienitz") ist Adresszusatz (BT-51), kein Teil der Firmierung
     For z = 1 To n - 2
-        If z > 1 And Not Treffer(NeuesRegex("^(OT|Ortsteil)\s+\S"), zeilen(z)) Is Nothing Then
+        ' Mitgliedsnummer ("Mitgl. Nr: 270 0040", G5) -> ZR-Nummer, nicht in den Namen (wie PDF2E)
+        Set mz = Treffer(NeuesRegex("^[Mm]itgl(?:ieds)?\.?\s*-?\s*[Nn]r\.?\s*:?\s*(\d[\d ]*\d)$"), zeilen(z))
+        If z > 1 And Not mz Is Nothing Then
+            ZRNummerRechnung = Replace(mz.SubMatches(0), " ", "")
+            Protokoll "Info", "Mitgliedsnummer " & ZRNummerRechnung & " aus der Anschrift gelesen (ZR-Nummer), nicht in den Namen."
+        ElseIf z > 1 And Not Treffer(NeuesRegex("^(OT|Ortsteil)\s+\S"), zeilen(z)) Is Nothing Then
             zusatz = zusatz & IIf(Len(zusatz) > 0, ", ", "") & zeilen(z)
         Else
             name = name & IIf(Len(name) > 0, " ", "") & zeilen(z)
