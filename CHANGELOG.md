@@ -9,7 +9,7 @@ Wunsch Frank.
 
 - G5: Mitgliedsnummer in der Anschrift der BSI-Rechnung („Mitgl. Nr: 270 0040“, RE 2604311 an Getränke Ziegler) wird beim Einlesen als ZR-Nummer (BT-10) ins Blatt „Empfaenger“ übernommen, wenn die Spalte leer ist, und steht nicht mehr im Käufernamen. Bei einer G5-Nummer (27xxxxx) und leerer Spalte „Vorgaben“ wird dort `G5` eingetragen. Abweichung zum Blatt: Warnung, das Blatt gilt.
 - G5: Prüfung warnt, wenn das Leistungsdatum (BT-72) fehlt; laut G5-Guideline Pflicht.
-- XL2E: nur gemeinsamer Code (modEinlesen, modPruefen), keine Änderung im Ablauf.
+- XL2E: dieselbe Erkennung der Mitgliedsnummer in der Anschrift (Spalte D, modParserXL). Gilt für alle Brauereien (Krug, Saalfeld, Fiedler, künftige) und alle BSI-Layouts, weil alle Anschriften über EmpfaengerSetzen bzw. AnschriftLesen laufen.
 
 ## PDF2E 1.24.3 und XL2E 1.12.3 – 04.12.2026
 

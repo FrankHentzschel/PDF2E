@@ -219,7 +219,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.13.0", "04.12.2026", "Neue Funktion", "Gemeinsamer Code aus PDF2E 1.25.0: Warnung bei fehlendem Leistungsdatum für G5-Kunden; ZR-Nummer-Übernahme von der Rechnung (nur PDF2E-Layout)")
+    c.Add Array("1.13.0", "04.12.2026", "Neue Funktion", "Gemeinsamer Code aus PDF2E 1.25.0: Warnung bei fehlendem Leistungsdatum für G5-Kunden; Mitgliedsnummer aus der Anschrift (Mitgl. Nr: ...) als ZR-Nummer ins Blatt Empfaenger, nicht mehr im Käufernamen; bei G5-Nummer und leerer Spalte Vorgaben wird G5 gesetzt")
     c.Add Array("1.12.3", "04.12.2026", "Fehlerbehebung", "G5: Lieferantennummer (BT-29, ram:ID) wird vor der GLN angelegt. Vorher lag ram:ID hinter ram:GlobalID, die Smart-Tools-Prüfung meldete einen xsd-Schema-Fehler bei SellerTradeParty und erzeugte keine Datei")
     c.Add Array("1.12.2", "03.12.2026", "Fehlerbehebung", "E-Mail erstellen: auch eine ungültige E-Mail-Adresse gilt als fehlend (Meldung mit Rückfrage)")
     c.Add Array("1.12.1", "03.12.2026", "Wartung", "Gemeinsamer Code wie PDF2E 1.24.1, in XL2E ohne Wirkung")
