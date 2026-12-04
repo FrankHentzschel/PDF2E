@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.23.5"
+Public Const TOOL_VERSION As String = "1.24.2"
 Public Const TOOL_STAND As String = "03.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -78,6 +78,10 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.24.2", "03.12.2026", "Fehlerbehebung", "E-Mail erstellen: auch eine ungültige E-Mail-Adresse (z. B. ohne @) gilt als fehlend, Meldung 'Keine gültige E-Mail-Adresse vorhanden' mit Rückfrage")
+    c.Add Array("1.24.1", "03.12.2026", "Fehlerbehebung", "E-Mail erstellen bei Barrechnung ohne Käufer und ohne E-Mail-Adresse: eine gemeinsame Rückfrage statt zwei Meldungen")
+    c.Add Array("1.24.0", "03.12.2026", "Neue Funktion", "E-Mail erstellen: fehlt die E-Mail-Adresse, Hinweis und Rückfrage, ob der Entwurf trotzdem erstellt wird. Mail mit Original-PDF ohne Absatz zur E-Rechnung, leere Angaben wie 'Lieferung an:' entfallen")
+    c.Add Array("1.23.6", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: Prüfen meldet nicht mehr, dass die E-Rechnung erzeugt werden kann, sondern dass die Käuferangaben dafür fehlen")
     c.Add Array("1.23.5", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Fensterbereiche über den Index statt For Each durchlaufen (Fehler 438 bei der Position), Protokoll nennt den Schritt")
     c.Add Array("1.23.4", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Position neben den Schaltflächen wird eine Sekunde nach dem Anzeigen noch einmal gesetzt; gelingt es nicht, steht der Grund im Protokoll und in PDF2E_AblageDiagnose")
     c.Add Array("1.23.3", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: E-Rechnung erzeugen zeigt nur noch den Hinweis, ohne Frage nach einer E-Mail (die bleibt bei E-Mail erstellen)")

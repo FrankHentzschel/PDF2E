@@ -3,6 +3,29 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.24.2 und XL2E 1.12.2 – 03.12.2026
+
+- „E-Mail erstellen“: Eine Adresse zählt nur als vorhanden, wenn sie gültig aussieht (name@domain.tld, ohne Leerzeichen; mehrere mit ; oder , getrennt, jede muss passen). Sonst Meldung „Keine gültige E-Mail-Adresse vorhanden (Kunde …: '…'). Bitte im Blatt 'Empfaenger' eintragen.“ mit Rückfrage „E-Mail-Entwurf trotzdem erstellen?“. Wunsch Frank. Gemeinsamer Code (modMail).
+
+## PDF2E 1.24.1 und XL2E 1.12.1 – 03.12.2026
+
+- Barrechnung ohne Käufer und ohne E-Mail-Adresse: „E-Mail erstellen“ zeigt eine gemeinsame Rückfrage (keine E-Rechnung nötig, Adresse fehlt, Entwurf mit Original-PDF trotzdem erstellen?) statt zwei Meldungen nacheinander. Wunsch Frank. XL2E nur gemeinsamer Code.
+
+## PDF2E 1.24.0 und XL2E 1.12.0 – 03.12.2026
+
+Wunsch Frank.
+
+- **E-Mail erstellen** prüft zuerst die E-Mail-Adresse. Fehlt sie: Meldung „E-Mail-Adresse fehlt … Bitte im Blatt 'Empfaenger' eintragen.“ mit Rückfrage „E-Mail-Entwurf trotzdem erstellen?“ (Ja/Nein). Warnung im Protokoll wie bisher; die Meldung nach dem Entwurf entfällt.
+- Mail mit der **Original-PDF** (Barrechnung): Absätze der Mailvorlage, die „E-Rechnung“ oder „ZUGFeRD“ enthalten, entfallen.
+- Zeilen wie „Lieferung an:“ ohne Wert (leerer Platzhalter) entfallen im Mailtext (gilt für alle Mails).
+- Gemeinsamer Code (modMail), daher auch XL2E 1.12.0.
+
+## PDF2E 1.23.6 und XL2E 1.11.2 – 03.12.2026
+
+Anlass: Frank: „Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.“ ist bei einer Barrechnung ohne Käufer falsch.
+
+- „Prüfen“ meldet bei einer Kleinbetragsrechnung ohne Käufer jetzt: Prüfung ohne Fehler, aber die Käuferangaben fehlen für eine E-Rechnung; nötig ist sie bis 250 EUR nicht. Gemeinsamer Code (modAnwendung), daher XL2E 1.11.2 (ohne Wirkung).
+
 ## PDF2E 1.23.5 – 03.12.2026
 
 Anlass: Protokoll bei Frank: „Fenster nicht neben den Schaltflächen: Fehler 438“.

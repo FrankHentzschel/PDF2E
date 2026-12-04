@@ -94,7 +94,13 @@ End Sub
 ' Makro für die Schaltfläche "Prüfen"
 Public Sub PruefenStarten()
     If RechnungPruefen() Then
-        MsgBox "Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.", vbInformation, TOOL_NAME
+        If KleinbetragOhneKaeufer() Then
+            MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
+                   "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
+                   "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", vbInformation, TOOL_NAME
+        Else
+            MsgBox "Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.", vbInformation, TOOL_NAME
+        End If
     Else
         MsgBox "Die Prüfung meldet Fehler. Details im Blatt 'Protokoll'.", vbExclamation, TOOL_NAME
         ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
