@@ -960,7 +960,7 @@ End Sub
 Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Erwartet: Name (1-n Zeilen), Straße, "PLZ Ort"
     Dim k As Long, j As Long, name As String, m As Object, reOT As Object, zusatz As String
-    Dim reVatZeile As Object, reLandName As Object, ort As String
+    Dim reVatZeile As Object, reLandName As Object, ort As String, reMitgl As Object
     For k = 1 To links.Count
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k
@@ -980,12 +980,18 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' (BT-51), kein Teil der Firmierung; alles andere gehört zum Namen
     Set reOT = NeuesRegex("^(OT|Ortsteil)\s+\S")
     ' USt-IdNr. als eigene Zeile im Namen: "P.IVA IT00404990681" (RE 2615039)
+    ' Mitgliedsnummer einer Einkaufskooperation als eigene Zeile: "Mitgl. Nr: 270 0040"
+    ' (G5-ZR-Nummer, RE 2604311) -> ZR-Nummer, nicht in den Namen
+    Set reMitgl = NeuesRegex("^[Mm]itgl(?:ieds)?\.?\s*-?\s*[Nn]r\.?\s*:?\s*(\d[\d ]*\d)$")
     Set reVatZeile = NeuesRegex("^(?:P\.?\s*IVA|USt-?\s*Id(?:\.?\s*-?\s*Nr)?\.?|VAT(?:\s*(?:Reg\.?\s*)?No\.?)?|TVA|BTW|NIF|CIF)\s*:?\s*([A-Z]{2}[\w .-]*\w)$")
     For j = 1 To k - 2
         Set m = Treffer(reVatZeile, links(j))
         If j > 1 And Not m Is Nothing Then
             Feld("f_KUstId").Value = "'" & UStIdBereinigt(m.SubMatches(0))
             Protokoll "Info", "USt-IdNr. des Empfängers aus der Anschrift übernommen, nicht in den Namen: " & UStIdBereinigt(m.SubMatches(0))
+        ElseIf j > 1 And Not Treffer(reMitgl, links(j)) Is Nothing Then
+            ZRNummerRechnung = Replace(Treffer(reMitgl, links(j)).SubMatches(0), " ", "")
+            Protokoll "Info", "Mitgliedsnummer " & ZRNummerRechnung & " aus der Anschrift gelesen (ZR-Nummer), nicht in den Namen."
         ElseIf j > 1 And Not Treffer(reOT, links(j)) Is Nothing Then
             zusatz = zusatz & IIf(Len(zusatz) > 0, ", ", "") & links(j)
         Else

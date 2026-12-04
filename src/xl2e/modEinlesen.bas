@@ -17,6 +17,9 @@ Public Const SP_E_WEGLN As Long = 10
 ' Schema 0088), wenn sie nicht auf der Rechnung steht (z. B. Getränke Hoffmann)
 Public Const SP_E_KGLN As Long = 11
 Private Const G5_EMAIL_STANDARD As String = "g5.e-invoice@documents.sgh-net.de"
+' Mitgliedsnummer aus der Anschrift der Rechnung ("Mitgl. Nr: 270 0040"), vom
+' Parser gesetzt; wird beim Einlesen in die Spalte "ZR-Nummer" übernommen
+Public ZRNummerRechnung As String
 Public Const BLATT_PFANDARTIKEL As String = "Pfandartikel"
 ' GLN je Lieferort (Warenempfänger), Schlüssel = Kunde / PLZ Ort, Straße
 Public Const BLATT_LIEFERORTE As String = "Lieferorte"
@@ -47,6 +50,7 @@ Public Sub RechnungEinlesen()
     Protokoll "Info", "Einlesen: " & pfad
 
     StammdatenLaden                     ' Mehrplatz: aktueller Stand aus dem Backend (modDaten)
+    ZRNummerRechnung = ""
     QuelleEinlesen pfad
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
@@ -425,12 +429,42 @@ End Sub
 Private Sub G5VorgabenSetzen()
     Dim adr As String
     ZRSpalteSicherstellen
+    ZRNummerAbgleichen
     If EmpfaengerVorgabe() <> "G5" Then Exit Sub
     adr = Trim$(EinstellungOderLeer("G5 E-Mail"))
     If Len(adr) = 0 Then adr = G5_EMAIL_STANDARD
     If StrComp(adr, Trim$(CStr(Feld("f_KEmail").Value)), vbTextCompare) <> 0 Then
         Feld("f_KEmail").Value = adr
         Protokoll "Info", "G5: E-Mail an die zentrale Adresse " & adr & " (Einstellung 'G5 E-Mail')."
+    End If
+End Sub
+
+' Mitgliedsnummer von der Rechnung (ZRNummerRechnung) mit dem Blatt "Empfaenger" abgleichen:
+' - Spalte "ZR-Nummer" leer: Nummer eintragen
+' - gefüllt und abweichend: Warnung, es gilt der Eintrag im Blatt
+' - G5-Nummer (7 Ziffern, beginnt mit 27) und Spalte "Vorgaben" leer: dort G5 eintragen
+'   (wie REWE/EDEKA-Erkennung); andere Einträge in "Vorgaben" bleiben unverändert
+Private Sub ZRNummerAbgleichen()
+    Dim wsE As Worksheet, z As Long, blatt As String
+    If Len(ZRNummerRechnung) = 0 Then Exit Sub
+    z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    If z = 0 Then Exit Sub
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    blatt = Replace(Trim$(CStr(wsE.Cells(z, SP_E_ZRNR).Value)), " ", "")
+    If Len(blatt) = 0 Then
+        wsE.Cells(z, SP_E_ZRNR).NumberFormat = "@"
+        wsE.Cells(z, SP_E_ZRNR).Value = ZRNummerRechnung
+        ZeileSpeichern "Empfaenger", z
+        Protokoll "Info", "ZR-Nummer " & ZRNummerRechnung & " von der Rechnung ins Blatt 'Empfaenger' übernommen (Kunde " & EmpfaengerSchluessel() & ")."
+    ElseIf blatt <> ZRNummerRechnung Then
+        Protokoll "Warnung", "ZR-Nummer auf der Rechnung (" & ZRNummerRechnung & ") weicht vom Blatt 'Empfaenger' ab (" & blatt & _
+                             "). Verwendet wird die aus dem Blatt; bei Bedarf dort korrigieren."
+    End If
+    If Len(Trim$(CStr(wsE.Cells(z, SP_E_VORGABEN).Value))) = 0 And ZRNummerRechnung Like "27#####" Then
+        wsE.Cells(z, SP_E_VORGABEN).Value = "G5"
+        ZeileSpeichern "Empfaenger", z
+        Protokoll "Info", "Kunde " & EmpfaengerSchluessel() & " hat eine G5-Mitgliedsnummer und ist als G5 markiert " & _
+                          "(Blatt 'Empfaenger', Spalte 'Vorgaben'). Die E-Rechnung geht an die zentrale G5-Adresse."
     End If
 End Sub
 

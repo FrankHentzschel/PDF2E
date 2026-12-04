@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.24.3"
+Public Const TOOL_VERSION As String = "1.25.0"
 Public Const TOOL_STAND As String = "04.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -78,6 +78,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.25.0", "04.12.2026", "Neue Funktion", "G5: Mitgliedsnummer aus der Anschrift (Mitgl. Nr: ...) als ZR-Nummer ins Blatt Empfaenger, nicht mehr im Käufernamen; bei G5-Nummer und leerer Spalte Vorgaben wird G5 gesetzt. Warnung bei fehlendem Leistungsdatum für G5-Kunden")
     c.Add Array("1.24.3", "04.12.2026", "Fehlerbehebung", "G5: Lieferantennummer (BT-29, ram:ID) wird vor der GLN angelegt. Vorher lag ram:ID hinter ram:GlobalID, die Smart-Tools-Prüfung meldete einen xsd-Schema-Fehler bei SellerTradeParty und erzeugte keine Datei")
     c.Add Array("1.24.2", "03.12.2026", "Fehlerbehebung", "E-Mail erstellen: auch eine ungültige E-Mail-Adresse (z. B. ohne @) gilt als fehlend, Meldung 'Keine gültige E-Mail-Adresse vorhanden' mit Rückfrage")
     c.Add Array("1.24.1", "03.12.2026", "Fehlerbehebung", "E-Mail erstellen bei Barrechnung ohne Käufer und ohne E-Mail-Adresse: eine gemeinsame Rückfrage statt zwei Meldungen")

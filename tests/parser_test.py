@@ -761,6 +761,7 @@ RE_PLZ = re.compile(r"^(?:([A-Z]{1,3})\s*-\s*(\d{4,5})|(\d{5}))\s+(.+)$")
 RE_TELEFON = re.compile(r"^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
 RE_REGLN = re.compile(r"^RE-GLN:\s*([\d ]+)$")
 RE_OT = re.compile(r"^(OT|Ortsteil)\s+\S")
+RE_MITGL = re.compile(r"^[Mm]itgl(?:ieds)?\.?\s*-?\s*[Nn]r\.?\s*:?\s*(\d[\d ]*\d)$")
 RE_KOPF_ILN = re.compile(r"^ILN:\s*(\d{13})?$")
 ANREDEN = {"herr", "herrn", "herren", "frau", "firma", "familie"}
 
@@ -860,9 +861,13 @@ def empfaenger(text):
     k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
     if k is None or k < 2:
         return None
-    name, zusatz = [], []
+    name, zusatz, zr = [], [], ""
     for j, z in enumerate(links[:k - 1]):
+        if j > 0 and RE_MITGL.match(z):
+            zr = RE_MITGL.match(z)[1].replace(" ", "")      # Mitgliedsnummer -> ZR-Nummer, nicht in den Namen
+            continue
         (zusatz if j > 0 and RE_OT.match(z) else name).append(z)
+    empfaenger.zr = zr
     return " ".join(name), ", ".join(zusatz), links[k - 1]
 
 
@@ -872,17 +877,22 @@ def test_empfaenger():
     erwartet = {"Rechnung_2604302.txt": ("Getränke Hoffmann Gruppe KG", "OT Groß Kienitz", "Am Weidendamm 1"),
                 "Rechnung_2604142.txt": ("Getränke Hoffmann Gruppe KG", "OT Groß Kienitz", "Am Weidendamm 1"),
                 "Rechnung_2603894.txt": ("Markgrafen Getränkevertrieb GmbH", "", "Lichtenfelser Str. 6"),
-                "Rechnung_2604304.txt": ("SAGASSER Fachmarkt West GmbH & Co. KG", "", "Gärtnersleite 5")}
+                "Rechnung_2604304.txt": ("SAGASSER Fachmarkt West GmbH & Co. KG", "", "Gärtnersleite 5"),
+                "Rechnung_2604311.txt": ("Getränke Ziegler GmbH", "", "Bräunleinsberg 2")}
+    zr_soll = {"Rechnung_2604311.txt": "2700040"}
     for pfad in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "pdftotext", "*.txt"))):
         name = os.path.basename(pfad).replace("_windows", "")
         r = empfaenger(open(pfad, encoding="utf-8").read())
+        if r and getattr(empfaenger, "zr", "") != zr_soll.get(name, ""):
+            print(f"FEHLER  ZR-Nummer {os.path.basename(pfad)}: {getattr(empfaenger, 'zr', '')!r}")
+            ok = False
         if name in erwartet and r != erwartet[name]:
             print(f"FEHLER  Empfänger {os.path.basename(pfad)}: {r!r}")
             ok = False
         elif r and r[1] and name not in erwartet:
             print(f"FEHLER  unerwarteter Adresszusatz in {os.path.basename(pfad)}: {r!r}")
             ok = False
-    print(("OK    " if ok else "FEHLER") + "  Empfänger: Ortsteil als Adresszusatz (2604302, 2604142), übrige Namen unverändert")
+    print(("OK    " if ok else "FEHLER") + "  Empfänger: Ortsteil als Adresszusatz (2604302, 2604142), Mitgl. Nr. als ZR-Nummer (2604311), übrige Namen unverändert")
     return ok
 
 
