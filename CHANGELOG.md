@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.26.0 und XL2E 1.14.0 – 05.12.2026
+
+Wunsch Frank nach der Proberechnung Saalfeld RE 2621941 (REWE Markt GmbH -Ost-).
+
+- **Zahlungsfrist von der Rechnung:** „Rechnung wird nach n Tagen auch ohne Mahnung fällig“ und „Zahlbar sofort …“ werden gelesen (modParserBSI.ZahlungszielLesen, alle BSI-Layouts). Passt die Standard-Kondition (gleiches Zahlungsziel, keine Lastschrift), bleibt sie. Sonst wird eine Kondition mit dem Text der Rechnung gesucht bzw. im Blatt „Zahlungskonditionen“ angelegt („Fällig nach 27 Tagen“, Zahlungsziel 27) und beim Empfänger in Spalte F eingetragen, wenn dort nichts steht. Steht dort eine Kondition mit anderem Zahlungsziel, gilt das Blatt, Warnung im Protokoll. Fälligkeit (BT-9) = Rechnungsdatum + n Tage; die Einstellung „Zahlungsfrist Zusatztage“ (optional, fehlt = 0) verschiebt das für neu angelegte Konditionen, z. B. 1 = Rechnungsdatum + n + 1 (Auslegung „nach 27 Tagen“ wird mit dem Kunden geklärt).
+- **Zahlungsart passt zur Kondition:** Enthält Bezeichnung oder Text der Zahlungskondition „Lastschrift“, schreibt die E-Rechnung Zahlungsart 59 (SEPA-Lastschrift) ohne Bankverbindung der Brauerei statt 58 (Überweisung). Mandatsreferenz nur, wenn sie auf der Rechnung steht; Gläubiger-ID von der Rechnung oder aus dem Blatt „Brauerei“, Zeile „Gläubiger-ID“ (optional). Prüfen warnt bei Lastschrift ohne Mandat und bei fehlender Gläubiger-ID. Gemeinsamer Code (modHilfen, modAdapterSmartTools, modAdapterStub, modPruefen, modEinlesen).
+- Testmuster RE 2621941 (tests/pdftotext, tests/pdftotext_raw), Test der Fristerkennung über alle Muster.
+- Mappe: keine Pflichtänderung. Optional Zeile „Gläubiger-ID“ im Blatt Brauerei und Einstellung „Zahlungsfrist Zusatztage“.
+
 ## PDF2E 1.25.0 und XL2E 1.13.0 – 04.12.2026
 
 Wunsch Frank.

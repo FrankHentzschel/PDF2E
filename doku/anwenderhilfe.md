@@ -72,6 +72,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Sitz | Nur wenn der Sitz nicht der Ort der Anschrift ist | Nein |
 | Registerangaben | Ersetzt den ganzen Registertext. Leer: Text aus Name, Sitz, Registernummer und Geschäftsführer | Nein |
 | GLN | Eigene GLN der Brauerei (Lieferanten-GLN) | Für Hoffmann und REWE nötig, geht immer mit |
+| Gläubiger-ID | SEPA-Gläubiger-ID der Brauerei (BT-90), für Kunden mit Lastschrift-Kondition | Nein; Zeile bei Bedarf anlegen |
 | Kontakt Name, Telefon, E-Mail | Ansprechpartner für Rückfragen | Empfohlen; ohne Kontakt Name melden manche Prüfprogramme einen Hinweis |
 <!-- nur xl2e -->
 | Internet | Internetadresse für den Briefkopf | Nein |
@@ -85,6 +86,12 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung (BT-20), Zahlungsziel Tage, Standard (x) | Genau eine Kondition mit `x`. Abweichende Kondition je Kunde im Blatt Empfaenger |
 
 Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsreferenz, Gläubiger-ID und Einzugsdatum selbst. Dann entfällt die Bankverbindung in der E-Rechnung.
+
+Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**, steht in der E-Rechnung die Zahlungsart SEPA-Lastschrift (59) statt Überweisung (58), ohne Bankverbindung der Brauerei. Die Gläubiger-ID kommt dann aus dem Blatt Brauerei (Zeile Gläubiger-ID). Zahlt ein Kunde per Überweisung, beim Kunden im Blatt Empfaenger eine andere Kondition eintragen.
+
+<!-- nur pdf2e -->
+Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.).
+<!-- ende -->
 
 ### Empfaenger
 
@@ -151,6 +158,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | E-Rechnung-Adapter | `SMARTTOOLS` = echte E-Rechnung, `STUB` = nur Test ohne gültige E-Rechnung |
+| Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
 
 ## Was braucht welcher Empfänger?
 

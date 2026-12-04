@@ -231,14 +231,15 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
     If Len(text) > 0 Then inv.PaymentTerms.Description = text           ' BT-20
     If IsDate(FaelligAm()) Then inv.PaymentTerms.DueDate = FaelligAm()  ' BT-9 (bei Lastschrift Einzugsdatum)
 
-    ' SEPA-Lastschrift laut Rechnung: Zahlungsart 59 mit Mandat und Gläubiger-ID, keine Überweisungsdaten
-    If IstLastschrift() Then
+    ' SEPA-Lastschrift laut Rechnung oder Zahlungskondition: Zahlungsart 59, Mandat und
+    ' Gläubiger-ID soweit bekannt, keine Überweisungsdaten
+    If ZahlungPerLastschrift() Then
         If inv.Payment.DirectDebit Is Nothing Then
             Err.Raise vbObjectError + 111, , "Smart Tools: Objekt für die SEPA-Lastschrift (Payment.DirectDebit) fehlt."
         End If
         inv.Payment.PaymentMeansCode = PaymentMeansCode_SEPA_direct_debit                       ' BT-81 = 59
-        inv.Payment.DirectDebit.MandateReferenceId = Trim$(CStr(Feld("f_Mandat").Value))        ' BT-89
-        inv.Payment.DirectDebit.CreditorId = Trim$(CStr(Feld("f_GlaeubigerId").Value))          ' BT-90
+        If Len(Mandatsreferenz()) > 0 Then inv.Payment.DirectDebit.MandateReferenceId = Mandatsreferenz()   ' BT-89
+        If Len(GlaeubigerId()) > 0 Then inv.Payment.DirectDebit.CreditorId = GlaeubigerId()                 ' BT-90
         Exit Sub
     End If
 

@@ -150,6 +150,34 @@ Public Function IstLastschrift() As Boolean
     If NameVorhanden("f_Mandat") Then IstLastschrift = Len(Trim$(CStr(Feld("f_Mandat").Value))) > 0
 End Function
 
+' Zahlungsart Lastschrift (BT-81 = 59): SEPA-Lastschrift laut Rechnung (Mandat) oder
+' Zahlungskondition, deren Bezeichnung oder Text "Lastschrift" enthält (ab 1.26.0).
+' Sonst Überweisung (58) mit dem Bankkonto aus dem Blatt "Bankkonten".
+Public Function ZahlungPerLastschrift() As Boolean
+    ZahlungPerLastschrift = IstLastschrift() Or KonditionLastschrift()
+End Function
+
+' Zahlungskondition der Rechnung (f_Kondition) ist eine Lastschrift
+Public Function KonditionLastschrift() As Boolean
+    Dim kz As Long, ws As Worksheet
+    kz = TabellenZeile("Zahlungskonditionen", CStr(Feld("f_Kondition").Value))
+    If kz = 0 Then Exit Function
+    Set ws = ThisWorkbook.Worksheets("Zahlungskonditionen")
+    KonditionLastschrift = InStr(1, CStr(ws.Cells(kz, 1).Value) & " " & CStr(ws.Cells(kz, 2).Value), "Lastschrift", vbTextCompare) > 0
+End Function
+
+' Gläubiger-ID für die Lastschrift (BT-90): von der Rechnung, sonst Blatt "Brauerei",
+' Zeile "Gläubiger-ID" (optional)
+Public Function GlaeubigerId() As String
+    If NameVorhanden("f_GlaeubigerId") Then GlaeubigerId = Trim$(CStr(Feld("f_GlaeubigerId").Value))
+    If Len(GlaeubigerId) = 0 Then GlaeubigerId = Trim$(StammOderLeer("Gläubiger-ID"))
+End Function
+
+' Mandatsreferenz (BT-89), leer = unbekannt
+Public Function Mandatsreferenz() As String
+    If NameVorhanden("f_Mandat") Then Mandatsreferenz = Trim$(CStr(Feld("f_Mandat").Value))
+End Function
+
 ' Rundungsbetrag (BT-114, Feld f_Rundung): nur bei Rechnungen mit Bruttobeträgen
 ' ("ENTHALTENE MWSt."), sonst leer. Ältere Mappen haben das Feld evtl. nicht.
 Public Function BruttoBetraege() As Boolean
