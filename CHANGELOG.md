@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.20.2 – 05.12.2026
+
+- PDF ohne Briefpapier-Vorlage (Briefkopf als Text): Die mittlere Kopfzeile der BSI-Datei (`&A` = Blattname „PA400_00“) stand im PDF zwischen Absender und Logo. Sie wird jetzt geleert. Gefunden in Franks PDF 2602256_ZUGFeRD.pdf.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.20.1 und PDF2E 1.31.1 – 05.12.2026
 
 Anlass: Frank, Warnung „Zahlungskondition … ist eine Lastschrift … ohne Bankkonto der Brauerei“ bei Fiedler-Rechnungen mit „Betrag wird durch SEPA-Basislastschrift erhoben“.

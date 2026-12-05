@@ -1,4 +1,4 @@
-# XL2E 1.20.1 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.20.2 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
 
 > Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start_XL2E.xlsm` und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
 
@@ -101,8 +101,8 @@ Ist die Einstellung **Briefpapier-Vorlage** gesetzt, erzeugt XL2E das PDF aus ei
 
 1. Neue leere Mappe, *Seitenlayout*: Ränder wie in der BSI-Datei (Fiedler: links 1,5, rechts 1,0, oben 1,0, unten 1,0 cm), Kopfzeilenrand 0.
 2. In die Kopfzeile klicken, im Register *Kopf- und Fußzeile* **Erste Seite anders** anhaken.
-3. Seite 1, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Seite1_v5.png`. *Grafik formatieren*: Seitenverhältnis sperren aus, Höhe 29,7 cm, Breite 21 cm.
-4. Seite 2, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Folgeseite_v5.png`, ebenso 29,7 × 21 cm. Als „Seite 2“ gilt jede weitere Seite der Seitenlayout-Ansicht, z. B. die leere Seite rechts daneben.
+3. Seite 1, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Seite1_v6.png`. *Grafik formatieren*: Seitenverhältnis sperren aus, Höhe 29,7 cm, Breite 21 cm.
+4. Seite 2, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Folgeseite_v6.png`, ebenso 29,7 × 21 cm. Als „Seite 2“ gilt jede weitere Seite der Seitenlayout-Ansicht, z. B. die leere Seite rechts daneben.
 5. *Speichern unter* → Dateityp **Excel-Vorlage (*.xltx)**, z. B. `Briefpapier_Fiedler.xltx`, bei mehreren Plätzen im Netzlaufwerk neben dem Backend.
 6. Im Blatt „Einstellungen“ die Zeile **Briefpapier-Vorlage** mit dem Pfad füllen. Fehlt die Zeile (Mappe aus einer Version vor 1.7.0), in Spalte A `Briefpapier-Vorlage` und in Spalte B den Pfad eintragen.
 
