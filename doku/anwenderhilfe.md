@@ -58,7 +58,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Lieferorte | Lieferorte (Filialen) von GLN-Kunden mit ihrer GLN, legt das Programm selbst an | Wenn eine Warenempfänger-GLN fehlt |
 | Pfandartikel | Alle Leergut-Nummern aus den Rechnungen, legt das Programm selbst an | GTIN eintragen, sobald ein EDEKA-Kunde beliefert wird |
 | Mailvorlage | Betreff, Mailtext, Text für REWE, CC, BCC, Signatur, Absenderkonto | Einmal; bei Änderungswunsch |
-| Einstellungen | Ordner, Adapter, Pfand aufteilen, G5-Lieferantennummer, REWE-Hinweistext u. a. | Einmal; meist durch den Betreuer |
+| Einstellungen | Ordner, Pfand aufteilen, G5-Lieferantennummer, REWE-Hinweistext u. a. | Einmal; meist durch den Betreuer |
 
 ### Brauerei
 
@@ -157,7 +157,6 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
-| E-Rechnung-Adapter | `SMARTTOOLS` = echte E-Rechnung, `STUB` = nur Test ohne gültige E-Rechnung |
 | Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
 
 ## Was braucht welcher Empfänger?

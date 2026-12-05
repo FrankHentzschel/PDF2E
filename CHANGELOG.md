@@ -3,6 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.26.3 und XL2E 1.14.3 – 05.12.2026
+
+- Anwenderhilfe: Einstellung „E-Rechnung-Adapter“ (SMARTTOOLS/STUB) entfernt, sie dient nur Entwicklung und Test (Wunsch Frank). Bleibt in ANLEITUNG.md beschrieben; tests/anwenderhilfe_test.py führt sie unter TECHNISCH.
+
 ## PDF2E 1.26.2 und XL2E 1.14.2 – 05.12.2026
 
 - Anwenderhilfe: Getränke Ziegler gehört zur G5 (seit 2023 Ziegler-Gruppe) und ist G5-Anschlusshaus; Tabelle „Was braucht welcher Empfänger?“ führte Ziegler fälschlich als normalen Kunden. Vorgaben `G5` und ZR-Nummer werden über die Mitgliedsnummer automatisch gesetzt (seit 1.25.0), auch in der Tabelle so beschrieben. Hinweis Frank. Kein Codeänderung außer Versionsnummer.
