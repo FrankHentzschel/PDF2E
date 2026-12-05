@@ -21,7 +21,8 @@ ws.column_dimensions["C"].width = 80
 ws["A1"] = f"Starter für {PROD}"
 ws["A1"].font = Font(bold=True, size=18, color="7A4A12")
 ws["A2"] = ("Startet das Programm, holt neue Versionen aus dem Update-Ordner und überträgt die Werte unten in die "
-            "Programmmappe. Zum Bearbeiten dieser Mappe beim Öffnen Strg oder Umschalt gedrückt halten.")
+            "Programmmappe. Zum Bearbeiten dieser Mappe beim Öffnen Strg oder Umschalt gedrückt halten. "
+            "Pfade absolut (C:\\..., \\\\SERVER\\...) oder relativ zum Ordner dieser Mappe (z. B. Programm, Daten\\...).")
 ws["A2"].font = HINW
 
 

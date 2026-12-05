@@ -1,10 +1,10 @@
 # PDF2E – Installationsanleitung neue Kunden
 
-Stand 05.12.2026, geprüft gegen PDF2E 1.26.4 und Starter 1.0.0. Für Entwickler (Einrichtung beim Kunden), nicht für Anwender. Veröffentlichte Fassung mit Checkliste zum Abhaken: https://claude.ai/artifact/UATmruS5CktcMWcj26Dbny
+Stand 05.12.2026, geprüft gegen PDF2E 1.27.0 und Starter 1.1.0. Für Entwickler (Einrichtung beim Kunden), nicht für Anwender. Veröffentlichte Fassung mit Checkliste zum Abhaken: https://claude.ai/artifact/UATmruS5CktcMWcj26Dbny
 
 ## Überblick und Ordnerstruktur
 
-Die gewünschte Struktur funktioniert mit dem heutigen Code ohne Programmänderung. Einzige Bedingung: Alle Pfade im Starter werden **absolut** eingetragen, relative Pfade kennt der Code nicht. Im Netz immer den UNC-Pfad (`\\SERVER\PDF2E\...`) verwenden, keinen Laufwerksbuchstaben, weil die Zuordnung je Benutzer abweichen kann.
+Die Struktur funktioniert mit dem heutigen Code. Pfade im Starter dürfen ab Starter 1.1.0 **absolut** (`C:\...`, `\\SERVER\...`) oder **relativ zum Ordner der Starter-Mappe** sein (`Programm`, `Daten\PDF2E_Daten.accdb`, `.`, `..\Update`). Starter 1.0.0 kennt nur absolute Pfade. Im Netz immer den UNC-Pfad (`\\SERVER\PDF2E\...`) verwenden, keinen Laufwerksbuchstaben, weil die Zuordnung je Benutzer abweichen kann.
 
 **Mehrplatz (z. B. Saalfeld, 2 Plätze)**
 
@@ -56,7 +56,7 @@ Erst alles vorbereiten, dann **einen** Platz zuerst starten (er legt das Backend
 ### A. Vorbereitung im Büro
 
 1. **Mastermappe bauen** aus der aktuellen Version: `PDF2E.xlsx` als `PDF2E.xlsm` speichern, mit VbaSync „Alle importieren“ aus `vba\`, Verweis „SmartTools E-Rechnung-Bibliothek“ setzen, kompilieren, Alt+F8 > `PDF2E_Einrichten`, speichern.
-2. **Stammdaten der Mastermappe neutralisieren oder auf den Kunden umstellen.** Achtung: `PDF2E.xlsx` aus dem ZIP enthält Krug-Daten (Blatt Brauerei, beide Krug-Bankkonten mit IBAN, ein Beispiel-Empfänger). Beim ersten Start übernimmt PDF2E den Inhalt der Blätter ins neue Backend. Also Brauerei, Bankkonten, Empfaenger, Pfandartikel, Lieferorte leeren oder mit Kundendaten füllen.
+2. **Mastermappe aus der ZIP-Mappe bauen, nicht aus deiner Arbeitsmappe.** Ab PDF2E 1.27.0 ist `PDF2E.xlsx` kundenneutral (Brauerei ohne Werte, keine Bankkonten, keine Empfänger). Beim ersten Start übernimmt PDF2E den Inhalt der Blätter ins neue Backend; eine Mappe mit Daten eines anderen Kunden würde diese mitnehmen. Kundendaten kannst du vorab eintragen oder beim ersten Start.
 3. **Einstellungen der Mastermappe vorbelegen** (sie wandern beim ersten Start ins Backend): `pdftotext-Pfad` = `C:\PDF2E\xpdf\pdftotext.exe`, `Layout` = `BSI`, `Layout-Variante` = `STANDARD`, `E-Rechnung-Adapter` = `SMARTTOOLS`, `Backup-Ordner` = `\\SERVER\PDF2E\Sicherung`, `Anwendungslogo`/`Firmenlogo` = `\\SERVER\PDF2E\Programm\logo\...` (BMP/JPG, kein PNG). Eingangs- und Ausgabeordner erst vor Ort.
 4. **Alternative zu 2 und 3:** Backend im Büro mit Kundendaten fertig machen (Einzelplatz-Test mit eigenem Backend-Pfad) und die `.accdb` mitbringen. Vorher in Access die Tabelle Verarbeitung leeren (sonst fragt PDF2E bei gleichen Rechnungsnummern „bereits erzeugt“) und Einstellungszeilen mit dem eigenen Computernamen entfernen.
 5. **Starter-Vorlage bauen** (einmalig, für alle Kunden wiederverwendbar): `starter\Start_PDF2E.xlsx` als `Start_PDF2E.xlsm` speichern, `modStarter.bas` und Code von `DieseArbeitsmappe.doccls` importieren, kompilieren, Alt+F8 > `StarterEinrichten`.
@@ -85,7 +85,7 @@ Erst alles vorbereiten, dann **einen** Platz zuerst starten (er legt das Backend
    | Update-Ordner | `\\SERVER\PDF2E\Programm` |
    | Programmordner lokal | `C:\PDF2E` |
    | Backend-Pfad | `\\SERVER\PDF2E\Daten\PDF2E_Daten.accdb` (vollständiger Dateiname, nicht nur Ordner) |
-   | pdftotext-Pfad | leer, wenn er in den Einstellungen steht; sonst `C:\PDF2E\xpdf\pdftotext.exe` |
+   | pdftotext-Pfad | leer, wenn er in den Einstellungen steht; sonst `C:\PDF2E\xpdf\pdftotext.exe` oder relativ `xpdf\pdftotext.exe` |
 
 7. Desktop-Verknüpfung auf `C:\PDF2E\Start_PDF2E.xlsm`, Symbol `pdf2e.ico`.
 
@@ -113,6 +113,7 @@ Ablauf wie oben, Abschnitt B entfällt, alles liegt unter `C:\PDF2E\`. Das Backe
 | Update-Ordner | `\\SERVER\PDF2E\Programm` | `C:\PDF2E\Programm` |
 | Programmordner lokal | `C:\PDF2E` | `C:\PDF2E` |
 | Backend-Pfad | `\\SERVER\PDF2E\Daten\PDF2E_Daten.accdb` | `C:\PDF2E\Daten\PDF2E_Daten.accdb` |
+| Starter relativ (ab 1.1.0) | nur lokale Teile relativ, z. B. Programmordner lokal `.` | Update-Ordner `Programm`, Programmordner lokal `.`, Backend-Pfad `Daten\PDF2E_Daten.accdb`: dieselbe Starter-Datei passt für jeden Einzelplatz-Kunden, egal in welchem Ordner |
 | Rechte | Ändern auf Daten/Sicherung für alle Benutzer | Schreibrecht in `C:\PDF2E` (nicht unter `C:\Programme` ablegen) |
 | ACE | nötig | nötig (wegen Backend) |
 | Backup-Ordner | `\\SERVER\PDF2E\Sicherung` | besser anderes Laufwerk, NAS oder synchronisierter Ordner |
@@ -136,7 +137,7 @@ Später von Einzelplatz auf Mehrplatz: `Programm`, `Daten`, `Sicherung` ins Netz
 | „Smart-Tools-Lizenzdatei nicht gefunden“ | Lizenz im Profil eines anderen Windows-Benutzers | Lizenzdatei in `%APPDATA%` des aktuellen Benutzers |
 | Starter: „Update-Ordner nicht erreichbar“ | Netz weg | startet mit lokaler Kopie weiter |
 | „Backend hat die Schema-Version x, dieses Programm kennt nur y“ | Platz läuft mit alter lokaler Kopie | über den Starter neu starten |
-| Neues Backend enthält fremde Daten | Mastermappe nicht neutralisiert | Backend löschen, Mastermappe bereinigen, neu starten (nur direkt nach der Installation) |
+| Neues Backend enthält fremde Daten | Mastermappe aus einer Arbeitsmappe mit Daten statt aus der neutralen ZIP-Mappe gebaut | Backend löschen, Mastermappe bereinigen, neu starten (nur direkt nach der Installation) |
 
 Starter selbst ändern: beim Öffnen Strg oder Umschalt gedrückt halten, dann startet nichts automatisch.
 
@@ -154,7 +155,7 @@ Starter selbst ändern: beim Öffnen Strg oder Umschalt gedrückt halten, dann s
 ### Vorbereitung im Büro
 
 - [ ] Mastermappe aus aktueller Version gebaut, Smart-Tools-Verweis gesetzt, kompiliert, `PDF2E_Einrichten` ausgeführt
-- [ ] Krug-Daten entfernt bzw. Kundendaten eingetragen – oder fertiges Backend vorbereitet (Verarbeitung geleert, eigene Arbeitsplatzzeilen entfernt)
+- [ ] Mastermappe aus der neutralen ZIP-Mappe (ab 1.27.0), ggf. Kundendaten eingetragen – oder fertiges Backend vorbereitet (Verarbeitung geleert, eigene Arbeitsplatzzeilen entfernt)
 - [ ] Einstellungen vorbelegt: pdftotext-Pfad, Layout `BSI`, Layout-Variante, Adapter `SMARTTOOLS`, Backup-Ordner, Logo-Pfade
 - [ ] Starter-Vorlage `Start_PDF2E.xlsm` vorhanden (Schaltfläche „Jetzt starten“)
 - [ ] Dabei: Smart-Tools-Setup, Lizenzdatei(en), ACE/Runtime passend zur Bitness, `pdftotext.exe`, Logos, `pdf2e.ico`
