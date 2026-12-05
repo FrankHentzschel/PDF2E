@@ -1,4 +1,4 @@
-# XL2E 1.21.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.21.1 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
 
 > Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start_XL2E.xlsm` und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
 
@@ -111,7 +111,7 @@ Ist die Einstellung **Briefpapier-Vorlage** gesetzt, erzeugt XL2E das PDF aus ei
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
 | Briefpapier-Ränder (mm) | `25;20;25;31` | links;rechts;oben;unten. Links = Textkante des Briefpapiers (leere Spalte A ragt in den Rand), unten = über der Fußzeilenlinie (270 mm), oben = Beginn auf Folgeseiten |
-| Briefpapier-Anschrift ab (mm) | `52` | Oberkante der ersten Anschriftzeile auf Seite 1, unter der Rücksendezeile (49 mm). XL2E setzt dafür die Höhe von Zeile 1 |
+| Briefpapier-Anschrift ab (mm) | `57` | Oberkante der ersten Anschriftzeile auf Seite 1, unter der Rücksendezeile (Excel setzt das Bild rund 4 mm tiefer als entworfen). XL2E setzt dafür die Höhe von Zeile 1 und rückt die Anschrift an den linken Textrand |
 
 Fehlen die Zeilen, gelten die Vorgaben. Ist die Rechnung breiter als der Platz zwischen den Rändern, verkleinert XL2E sie (Info im Protokoll), vergrößert aber nie. Die Bildgröße der Folgeseiten setzt XL2E auf A4; das Bild skaliert nicht mehr mit der Rechnung mit.
 

@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.21.1 – 05.12.2026
+
+Anlass: Franks PDF RE 2602570 mit 1.21.0: Anschrift berührt die Rücksendezeile, steht eingerückt (Spalte D), € und Linien aus Spalte M wieder auf Seite 2.
+
+- Gemessen: Excel setzt das Briefpapier-Bild rund 4 mm tiefer als entworfen (Rücksendezeile 52,7 statt 48,9 mm). Vorgabe „Briefpapier-Anschrift ab (mm)“ jetzt 57.
+- Anschrift wird an den linken Textrand gerückt (Zellen der Anschriftzeilen von Spalte D in die erste Inhaltsspalte, linksbündig).
+- Breite: Die Rechnung war fast genau so breit wie der Platz (100 %), Excel druckt Spalten aber etwas breiter. Jetzt 3 % Reserve.
+
 ## XL2E 1.21.0 – 05.12.2026
 
 Anlass: Franks PDF RE 2602556 mit Vorlage (Briefpapier auf beiden Seiten da): Anschrift zu hoch (über der Rücksendezeile), Euro-Spalte M wieder auf Seite 2, rechter Rand unruhig.

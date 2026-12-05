@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.21.0"
+Public Const TOOL_VERSION As String = "1.21.1"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -196,9 +196,10 @@ End Sub
 
 ' Rechnung auf dem Briefpapier ausrichten (ab 1.21.0). Werte in mm aus den
 ' Einstellungen, leer = Vorgabe für das Briefpapier-Muster (Text ab 25 mm links,
-' Fußzeilenlinie bei 270 mm, Rücksendezeile bei 49 mm):
+' Fußzeilenlinie bei 270 mm, Rücksendezeile bei 49 mm; Excel setzt das Bild im
+' PDF rund 4 mm tiefer, daher Anschrift ab 57 mm):
 '   "Briefpapier-Ränder (mm)"       links;rechts;oben;unten  Vorgabe 25;20;25;31
-'   "Briefpapier-Anschrift ab (mm)" Oberkante der ersten Anschriftzeile, Vorgabe 52
+'   "Briefpapier-Anschrift ab (mm)" Oberkante der ersten Anschriftzeile, Vorgabe 57
 ' Leere Randspalten (BSI: Spalte A) ragen in den linken Rand. Die Breite wird
 ' auf den Platz zwischen den Rändern verkleinert (nie vergrößert), Zeile 1 so
 ' hoch gesetzt, dass die Anschrift im Fenster des Umschlags steht.
@@ -206,11 +207,11 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
     Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
     Dim c As Range, ersteSp As Long, letzteSp As Long, ersteZe As Long, letzteZe As Long
     Dim i As Long, breite As Double, vorne As Double, platz As Double, zoom As Long
-    Dim ueber As Double, soll As Double
+    Dim ueber As Double, soll As Double, adrSp As Long
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
     li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 25): un = MmWert(r(3), 31)
-    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 52)
+    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 57)
 
     ' sichtbarer Inhalt: erste/letzte Spalte und Zeile mit Text (" " zählt nicht)
     ersteSp = 0: letzteSp = 0: ersteZe = 0: letzteZe = 0
@@ -231,8 +232,10 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
         breite = breite + z.Columns(i).Width
     Next i
     platz = Application.CentimetersToPoints((210 - li - re) / 10)
+    ' 3 % Reserve: Excel druckt Spalten etwas breiter als Columns().Width angibt,
+    ' bei genau passender Breite rutschte Spalte M (€) sonst auf Seite 2 (1.21.1)
     zoom = 100
-    If breite > platz Then zoom = Int(platz / breite * 100)
+    If breite > platz * 0.97 Then zoom = Int(platz * 0.97 / breite * 100)
     If zoom < 10 Then zoom = 10
 
     On Error Resume Next
@@ -260,6 +263,25 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
             .CenterHeaderPicture.Width = Application.CentimetersToPoints(21)
         End If
     End With
+
+    ' Anschrift an den linken Textrand: BSI schreibt sie in Spalte D (eingerückt unter
+    ' "Bezeichnung"), das Briefpapier beginnt links mit der ersten Inhaltsspalte (1.21.1)
+    If ersteZe > 0 Then
+        For adrSp = 1 To letzteSp
+            If Len(Trim$(CStr(z.Cells(ersteZe, adrSp).Text))) > 0 Then Exit For
+        Next adrSp
+        If adrSp > ersteSp And adrSp <= letzteSp Then
+            i = ersteZe
+            Do While Len(Trim$(CStr(z.Cells(i, adrSp).Text))) > 0 And i < ersteZe + 8
+                If Len(Trim$(CStr(z.Cells(i, ersteSp).Text))) = 0 Then
+                    z.Cells(i, adrSp).Cut Destination:=z.Cells(i, ersteSp)
+                    z.Cells(i, ersteSp).HorizontalAlignment = xlLeft
+                    z.Cells(i, ersteSp).WrapText = False
+                End If
+                i = i + 1
+            Loop
+        End If
+    End If
 
     ' Zeile 1 so hoch, dass die erste Anschriftzeile bei "ans" mm beginnt
     If ersteZe > 1 Then
@@ -377,6 +399,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.21.1", "05.12.2026", "Fehlerbehebung", "Briefpapier: Anschrift beginnt am linken Textrand und 57 mm von oben (unter der Rücksendezeile), Euro-Spalte passt mit 3 % Reserve auf Seite 1")
     c.Add Array("1.21.0", "05.12.2026", "Funktion", "Briefpapier-Vorlage: Rechnung wird auf dem Briefpapier ausgerichtet (Ränder, Anschrift im Fensterbereich, Breite passend inkl. Euro-Spalte). Neue Einstellungen 'Briefpapier-Ränder (mm)' und 'Briefpapier-Anschrift ab (mm)' (leer = Vorgabe). Grafik der Folgeseiten wird genau auf A4 gesetzt, nicht mehr mit der Rechnung skaliert")
     c.Add Array("1.20.3", "05.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage: Standardschrift der neuen Mappe wird an die BSI-Datei angeglichen (Arial 10), sonst waren alle Spalten breiter und die Euro-Spalte rutschte auf eine zweite Seite. Passt die Breite trotzdem nicht, wird auf eine Seite Breite verkleinert")
     c.Add Array("1.20.2", "05.12.2026", "Fehlerbehebung", "PDF ohne Briefpapier-Vorlage (Briefkopf als Text): mittlere Kopfzeile der BSI-Datei mit dem Blattnamen PA400_00 wird geleert")
