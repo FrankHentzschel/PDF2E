@@ -67,6 +67,8 @@ Einzelplatz und Mehrplatz unterscheiden sich nur in den Pfaden. Beim Einzelplatz
 
 ### Einrichtung Mehrplatz (z. B. Krug)
 
+Ausführliche Anleitung mit Checkliste für neue Kunden (Mehrplatz und Einzelplatz): `doku/installation.md`.
+
 1. Ordner auf dem Netzlaufwerk anlegen, z. B. `\\SERVER\PDF2E\Programm`, `\\SERVER\PDF2E\Daten`, `\\SERVER\PDF2E\E-Rechnungen`, `\\SERVER\PDF2E\Sicherung`.
 2. Mastermappe `PDF2E.xlsm` (eingerichtet wie unten, Stammdaten gepflegt) nach `…\Programm` kopieren.
 3. Starter-Mappe einmalig bauen: `starter/Start_PDF2E.xlsx` öffnen, als `Start_PDF2E.xlsm` speichern, Module aus `starter/vba` importieren (`modStarter.bas`, Code von `DieseArbeitsmappe.doccls`), kompilieren, Alt+F8 > `StarterEinrichten` (Schaltfläche „Jetzt starten“). Im Blatt „Starter“ Pfade eintragen. Diese Datei dient als Vorlage für alle Plätze.
