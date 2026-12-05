@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.27.3"
+Public Const TOOL_VERSION As String = "1.27.4"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -83,6 +83,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.27.4", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt einer allgemeinen Fehlermeldung (gemeinsamer Code wie XL2E 1.16.8)")
     c.Add Array("1.27.3", "05.12.2026", "Wartung", "Gemeinsamer Code wie XL2E 1.16.5: neu angelegte Zahlungskondition mit Lastschrift im Text heißt SEPA-Lastschrift statt Zahlbar sofort (n)")
     c.Add Array("1.27.2", "05.12.2026", "Wartung", "Gemeinsamer Code wie XL2E 1.16.4: steht Lastschrift im Zahlungstext der Rechnung, bleibt die Standard-Kondition nicht stehen, sondern eine Kondition mit Lastschrift wird gesucht oder angelegt")
     c.Add Array("1.27.1", "05.12.2026", "Wartung", "Ablagefenster als gemeinsames Modul mit XL2E (Dateiart und Einstellung aus modProdukt). Für PDF2E keine Änderung im Ablauf")

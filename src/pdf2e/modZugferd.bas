@@ -12,7 +12,7 @@ Attribute VB_Name = "modZugferd"
 Option Explicit
 
 Public Sub ZugferdErzeugen()
-    Dim quelle As String, ziel As String, adapter As String, info As String
+    Dim quelle As String, ziel As String, adapter As String, info As String, ordner As String
     Dim nr As Long, txt As String
 
     If Not RechnungPruefen() Then
@@ -30,6 +30,19 @@ Public Sub ZugferdErzeugen()
 
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
     quelle = Feld("f_Quelldatei").Value
+    ' Fehlender Ausgabeordner: XL2E meldete sonst nur "Das Dokument wurde nicht gespeichert" (Excel-PDF-Export)
+    ordner = Einstellung("Ausgabeordner")
+    If Len(Dir$(ordner, vbDirectory)) = 0 Or Len(ordner) = 0 Then
+        If MsgBox("Der Ausgabeordner existiert nicht:" & vbLf & ordner & vbLf & vbLf & _
+                  "Jetzt anlegen? (Nein: Pfad im Blatt 'Einstellungen', Zeile 'Ausgabeordner', ändern.)", _
+                  vbYesNo + vbQuestion, TOOL_NAME) <> vbYes Then Exit Sub
+        If Not OrdnerAnlegen(ordner) Then
+            MsgBox "Der Ausgabeordner konnte nicht angelegt werden:" & vbLf & ordner & vbLf & vbLf & _
+                   "Laufwerk erreichbar, Schreibrechte vorhanden? Pfad im Blatt 'Einstellungen' prüfen.", vbExclamation, TOOL_NAME
+            Exit Sub
+        End If
+        Protokoll "Info", "Ausgabeordner angelegt: " & ordner
+    End If
     ziel = Einstellung("Ausgabeordner") & "\" & Feld("f_RechNr").Value & Einstellung("Dateinamenszusatz")
     If adapter = "STUB" Then ziel = ziel & "_STUB"
     ziel = ziel & ".pdf"

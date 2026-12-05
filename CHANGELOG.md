@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.8 und PDF2E 1.27.4 – 05.12.2026
+
+Anlass: Frank, „E-Rechnung erzeugen“ in XL2E meldet „PDF aus der Excel-Rechnung: Das Dokument wurde nicht gespeichert …“.
+
+- **Fehlender Ausgabeordner:** „E-Rechnung erzeugen“ prüft vorher, ob der Ausgabeordner existiert. Fehlt er, Rückfrage „Jetzt anlegen?“ (Ja legt ihn samt übergeordneter Ordner an, Nein bricht ab mit Hinweis auf das Blatt Einstellungen). Excels PDF-Export meldet bei fehlendem Ordner nur „Das Dokument wurde nicht gespeichert“; die neutrale Mappe hat als Vorgabe `C:\Rechnungen\ZUGFeRD`. Gemeinsamer Code (modZugferd, modDaten.OrdnerAnlegen jetzt öffentlich), daher PDF2E 1.27.4.
+- XL2E: Fehlermeldung des PDF-Exports nennt den Zielpfad.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.16.7 – 05.12.2026
 
 Anlass: Fiedler RE 2602572 (Pension Edelweiß, Gutschrift Kohlensäure-Restinhalt).

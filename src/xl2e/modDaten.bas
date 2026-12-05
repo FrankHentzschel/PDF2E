@@ -516,7 +516,7 @@ End Function
 
 ' Ordner samt fehlender übergeordneter Ordner anlegen (MkDir legt nur eine Ebene an).
 ' False, wenn das Laufwerk bzw. die Freigabe nicht erreichbar ist oder Rechte fehlen.
-Private Function OrdnerAnlegen(ByVal ordner As String) As Boolean
+Public Function OrdnerAnlegen(ByVal ordner As String) As Boolean
     Dim fso As Object, eltern As String
     If Len(ordner) = 0 Then Exit Function
     Set fso = CreateObject("Scripting.FileSystemObject")
