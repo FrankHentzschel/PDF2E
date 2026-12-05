@@ -30,6 +30,17 @@ Private mWarnungen As Long
 
 ' Makro für die Schaltfläche "Einrichtung prüfen"
 Public Sub EinrichtungPruefen()
+    If Not AktionBeginnen("Einrichtung prüfen") Then Exit Sub
+    On Error GoTo Fehler
+    EinrichtungPruefenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Einrichtung prüfen"
+End Sub
+
+Private Sub EinrichtungPruefenAblauf()
     EinrichtungAusfuehren False
 End Sub
 

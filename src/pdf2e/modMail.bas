@@ -19,6 +19,17 @@ Public Const BLATT_MAILVORLAGE As String = "Mailvorlage"
 
 ' Makro für die Schaltfläche "E-Mail erstellen"
 Public Sub EMailErstellen()
+    If Not AktionBeginnen("E-Mail erstellen") Then Exit Sub
+    On Error GoTo Fehler
+    EMailErstellenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "E-Mail erstellen"
+End Sub
+
+Private Sub EMailErstellenAblauf()
     Dim t As String
     If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
         ' Eine einzige Rückfrage, auch wenn zusätzlich die E-Mail-Adresse fehlt

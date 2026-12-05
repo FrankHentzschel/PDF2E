@@ -37,6 +37,17 @@ Private Const FELDER_LEEREN As String = _
     "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz"
 
 Public Sub RechnungEinlesen()
+    If Not AktionBeginnen("Einlesen") Then Exit Sub
+    On Error GoTo Fehler
+    RechnungEinlesenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Einlesen"
+End Sub
+
+Private Sub RechnungEinlesenAblauf()
     Dim pfad As String
     pfad = PfadBereinigt(QuelleAuswaehlen())
     If Len(pfad) = 0 Then Exit Sub

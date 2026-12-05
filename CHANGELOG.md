@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.19.0 und PDF2E 1.30.0 – 05.12.2026
+
+Anlass: Frank, Robustheit Punkte 2, 3 und 4.
+
+- **Hülle je Schaltfläche** (modHilfen: `AktionBeginnen`, `AktionBeenden`, `AktionFehler`, `ExcelZuruecksetzen`): Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen und Einrichtung prüfen rufen ihren Ablauf (`…Ablauf`, privat) über eine öffentliche Hülle mit gleichem Makronamen auf. Die Schaltflächen bleiben unverändert.
+  - Punkt 3: Läuft schon eine Aktion, wird ein zweiter Start (Doppelklick, PDF/Excel ins Ablagefenster während des Laufs) mit „… läuft noch“ abgewiesen. Eine Sperre, die älter als 10 Minuten ist, gilt als hängengeblieben.
+  - Punkt 2: Nach jeder Aktion und nach unerwarteten Fehlern wird Excel zurückgesetzt (ScreenUpdating, EnableEvents, Berechnung automatisch, Statusleiste, Mauszeiger, Kopiermodus). Unerwartete Fehler kommen als Meldung mit Klartext und Protokolleintrag statt im Debugger.
+- **Punkt 4, keine halbfertige E-Rechnung:** Die E-Rechnung entsteht zuerst als `~<Rechnungsnr><Zusatz>_in_Arbeit.pdf` im Ausgabeordner und wird erst nach Smart-Tools-Prüfung, PDF/A-Korrektur und Existenzkontrolle in den endgültigen Namen umbenannt (`DateiUmbenennen`: bis 10 s Wiederholung, sonst Kopie). Bei einem Fehler wird nur die Arbeitsdatei gelöscht; eine schon fertig umbenannte E-Rechnung bleibt erhalten (bisher wurde bei einem späteren Fehler auch die fertige Datei gelöscht). STUB: `.daten.xml` wird mit umbenannt.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.18.0 und PDF2E 1.29.0 – 05.12.2026
 
 Anlass: Frank, Robustheit Punkt 1 „Einrichtung beim Start prüfen“.

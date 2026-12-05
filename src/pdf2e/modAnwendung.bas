@@ -96,6 +96,17 @@ End Sub
 
 ' Makro für die Schaltfläche "Prüfen"
 Public Sub PruefenStarten()
+    If Not AktionBeginnen("Prüfen") Then Exit Sub
+    On Error GoTo Fehler
+    PruefenStartenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Prüfen"
+End Sub
+
+Private Sub PruefenStartenAblauf()
     If RechnungPruefen() Then
         If KleinbetragOhneKaeufer() Then
             MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
