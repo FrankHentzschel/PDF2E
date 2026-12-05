@@ -271,15 +271,14 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
             If Len(Trim$(CStr(z.Cells(ersteZe, adrSp).Text))) > 0 Then Exit For
         Next adrSp
         If adrSp > ersteSp And adrSp <= letzteSp Then
-            i = ersteZe
-            Do While Len(Trim$(CStr(z.Cells(i, adrSp).Text))) > 0 And i < ersteZe + 8
-                If Len(Trim$(CStr(z.Cells(i, ersteSp).Text))) = 0 Then
+            ' bis 6 Zeilen ab der ersten Anschriftzeile, Leerzeilen dazwischen erlaubt
+            For i = ersteZe To ersteZe + 5
+                If Len(Trim$(CStr(z.Cells(i, adrSp).Text))) > 0 And Len(Trim$(CStr(z.Cells(i, ersteSp).Text))) = 0 Then
                     z.Cells(i, adrSp).Cut Destination:=z.Cells(i, ersteSp)
                     z.Cells(i, ersteSp).HorizontalAlignment = xlLeft
                     z.Cells(i, ersteSp).WrapText = False
                 End If
-                i = i + 1
-            Loop
+            Next i
         End If
     End If
 
