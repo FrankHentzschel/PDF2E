@@ -13,6 +13,12 @@ Attribute VB_Name = "modParserXL"
 '                RECHNUNGSBETRAG bzw. "G U T - S C H R I F T" (negative Beträge,
 '                ab 1.16.1; bleibt Rechnungsart 380 mit negativen Beträgen wie die
 '                Minus-Rechnung in PDF2E)
+'   Zwischen WARENWERT und Leergut (ab 1.16.2): Nachlasszeilen wie
+'                "Skontoabzug 14 Tage | Vergütungssortiment | 470,00 | EU | 2,00 | -9,40"
+'                (D Text, F Zusatz, I Basis, K Prozent, L Betrag) als Nachlass auf
+'                Belegebene, "NETTOWERT:" ersetzt den Warenwert für den Abgleich.
+'   Zahlungsfrist: "Zahlbar innerhalb 14 Tagen ...", "Zahlbar sofort", "... nach
+'                n Tagen ... fällig" -> ZielTageRechnung (Zahlungskondition wie PDF2E)
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -70,6 +76,12 @@ Public Sub ParseXL(ByVal ws As Worksheet)
             Set m = Treffer(reSatz, g)
             If Not m Is Nothing Then steuerSaetze.Add CDbl(ZahlDE(m.SubMatches(0)))
             mwstSumme = mwstSumme + ZahlDE(l)
+        ElseIf ZahlungszielZeile(d) Then
+            ' Zahlungsfrist erkannt (Text ist der Zahlungshinweis)
+        ElseIf modus = abSummen And d = "NETTOWERT:" Then
+            Feld("f_PDF_Warenwert").Value = ZahlDE(l)     ' Warenwert nach Nachlässen, ersetzt WARENWERT für den Abgleich
+        ElseIf modus = abSummen And Len(d) > 0 And Len(k) > 0 And Len(l) > 0 Then
+            NachlassLesen ws, z
         ElseIf gKurz = "RECHNUNGSBETRAG" Or gKurz = "MINUSRECHNUNGSBETRAG" Or gKurz = "GUTSCHRIFT" Then
             Feld("f_PDF_Brutto").Value = ZahlDE(l)
         ElseIf modus = abPositionen Or modus = abLeergutInfo Then
@@ -205,6 +217,58 @@ Private Sub PfandLesen(ByVal ws As Worksheet, ByVal z As Long)
         If zur <> 0 Then PositionAnhaengen "Pfand", artNr, bez & " Rücknahme", -zur, einheit, satz, RundenKfm(CCur(-zur) * satz), ""
     End If
 End Sub
+
+' Nachlass unter WARENWERT, z. B. "Skontoabzug 14 Tage", Zusatz "Vergütungssortiment",
+' Basis 470,00, "EU", 2,00 %, -9,40. Negativ = Nachlass auf Belegebene (BG-20),
+' positiv = Position (die E-Rechnung kennt Abschläge nur mit positivem Betrag).
+Private Sub NachlassLesen(ByVal ws As Worksheet, ByVal z As Long)
+    Dim bez As String, zusatz As String, basis As Currency, prozent As Currency, wert As Currency
+    bez = Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
+    zusatz = Application.WorksheetFunction.Trim(ZellText(ws, z, 6))
+    basis = ZahlDE(ZellText(ws, z, 9))
+    prozent = ZahlDE(ZellText(ws, z, 11))
+    wert = ZahlDE(ZellText(ws, z, 12))
+    If basis <> 0 And prozent <> 0 Then
+        bez = bez & " " & Format$(prozent, "0.00") & " % auf " & Format$(basis, "#,##0.00") & " EUR"
+        If RundenKfm(Abs(basis) * prozent / 100) <> Abs(wert) Then
+            Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(Abs(basis) * prozent / 100), "#,##0.00") & _
+                                 ", laut Rechnung " & Format$(wert, "#,##0.00") & "."
+        End If
+        If Len(CStr(Feld("f_PDF_Warenwert").Value)) > 0 Then
+            If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
+                Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
+            End If
+        End If
+    End If
+    If Len(zusatz) > 0 Then bez = bez & " (" & zusatz & ")"
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    ElseIf wert > 0 Then
+        PositionAnhaengen "Ware", "", bez, 1, "LS", wert, wert, ""
+        Protokoll "Info", bez & " als Position übernommen (erhöht den Betrag): " & Format$(wert, "#,##0.00")
+    End If
+End Sub
+
+' Zahlungsfrist aus einer Textzeile (Spalte D): setzt ZielTageRechnung und
+' ZahlungstextRechnung (modEinlesen), die Zahlungskondition folgt daraus wie in PDF2E.
+Private Function ZahlungszielZeile(ByVal d As String) As Boolean
+    Dim m As Object, l As String
+    l = Application.WorksheetFunction.Trim(d)
+    If Len(l) = 0 Or ZielTageRechnung >= 0 Then Exit Function
+    Set m = Treffer(NeuesRegex("^[Zz]ahlbar\s+innerhalb\s+(?:von\s+)?(\d{1,3})\s+Tag"), l)
+    If m Is Nothing Then Set m = Treffer(NeuesRegex("nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|" & ChrW(228) & ")llig"), l)
+    If Not m Is Nothing Then
+        ZielTageRechnung = CLng(m.SubMatches(0))
+    ElseIf NeuesRegex("^[Zz]ahlbar\s+sofort\b").Test(l) Then
+        ZielTageRechnung = 0
+    Else
+        Exit Function
+    End If
+    ZahlungstextRechnung = l
+    Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & l & "')."
+    ZahlungszielZeile = True
+End Function
 
 Private Function ZellText(ByVal ws As Worksheet, ByVal z As Long, ByVal sp As Long) As String
     ZellText = Trim$(CStr(ws.Cells(z, sp).Value))

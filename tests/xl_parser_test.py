@@ -29,6 +29,26 @@ def zahl(s):
     return -v if neg else v
 
 
+RE_INNERHALB = re.compile(r"^[Zz]ahlbar\s+innerhalb\s+(?:von\s+)?(\d{1,3})\s+Tag")
+RE_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
+RE_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
+
+
+def zahlungsziel(d, r):
+    """Wie modParserXL.ZahlungszielZeile: erste Fristangabe gilt."""
+    l = " ".join(d.split())
+    if not l or "ziel" in r["kopf"]:
+        return False
+    m = RE_INNERHALB.search(l) or RE_NACH.search(l)
+    if m:
+        r["kopf"]["ziel"] = int(m[1])
+    elif RE_SOFORT.search(l):
+        r["kopf"]["ziel"] = 0
+    else:
+        return False
+    return True
+
+
 def txt(ws, r, c):
     v = ws.cell(r, c).value
     return "" if v is None else str(v).strip()
@@ -67,6 +87,13 @@ def parse(pfad):
         elif G.startswith("+") and "MwSt" in G:
             r["satz"] = zahl(RE_SATZ.search(G)[1])
             r["mwst"] += zahl(L)
+        elif zahlungsziel(D, r):
+            pass
+        elif modus == "nach" and D == "NETTOWERT:":
+            r["warenwert"] = zahl(L)
+        elif modus == "nach" and D and K and L:
+            betrag = zahl(L)
+            r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
         elif G.replace(" ", "").replace("-", "").upper() in ("RECHNUNGSBETRAG", "MINUSRECHNUNGSBETRAG", "GUTSCHRIFT"):
             r["brutto"] = zahl(L)
         elif modus in ("pos", "lginfo"):

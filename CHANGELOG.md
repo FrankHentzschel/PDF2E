@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.2 – 05.12.2026
+
+Anlass: Fiedler RE 2602557 (Muldentaler Getränke, Skontoabzug).
+
+- **Nachlass unter WARENWERT:** Zeile wie „Skontoabzug 14 Tage | Vergütungssortiment | 470,00 | EU | 2,00 | -9,40“ wird Nachlass auf Belegebene (BG-20), wie Skonto/Vergütung in PDF2E; Prüfung von Basis × Prozent und Basis = Warenwert (Warnung bei Abweichung). „NETTOWERT:“ ersetzt den Warenwert für den Abgleich.
+- **Zahlungsfrist:** „Zahlbar innerhalb 14 Tagen nach Rechnungsdatum“, „Zahlbar sofort …“ und „… nach n Tagen … fällig“ ergeben die Zahlungskondition wie in PDF2E 1.26.0 (Standard passt → bleibt, sonst Kondition suchen/anlegen und beim Empfänger hinterlegen).
+- Python-Nachbau: RE 2602557 stimmt (Warenwert 470,00 − 9,40 = 460,60, Pfand 124,00, Netto 584,60, MwSt 111,07, Betrag 695,67), die übrigen vier Muster weiter OK.
+- Änderungen an der Mappe: keine (VbaSync „Alle importieren“).
+
 ## XL2E 1.16.1 – 05.12.2026
 
 Anlass: erster Excel-Test mit Fiedler RE 2602556 (Gutschrift FFW Kaufungen), Protokoll: Warenwert 0,00, Pfand und Rechnungsbetrag „fehlt“.
