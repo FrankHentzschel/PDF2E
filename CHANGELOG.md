@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.18.0 und PDF2E 1.29.0 – 05.12.2026
+
+Anlass: Frank, Robustheit Punkt 1 „Einrichtung beim Start prüfen“.
+
+- **Neues gemeinsames Modul `modEinrichtung`** (in `src/gemeinsam.txt`): Schaltfläche **Einrichtung prüfen** im Blatt Start (fehlt sie, legt der Start sie an, ohne die Mappe als geändert zu markieren), Makros `PDF2E_EinrichtungPruefen` / `XL2E_EinrichtungPruefen`. Ergebnis im Blatt **Einrichtung** (wird angelegt): Bereich, Prüfung, Ergebnis (OK/Hinweis/Warnung/Fehler, farbig), Wert, Abhilfe.
+- Geprüft: Version, Excel-Version/Bitness, Speicherort, Dezimaltrennzeichen; VBA-Verweise „NICHT VORHANDEN“ (braucht Vertrauen in das VBA-Projektobjektmodell, sonst Hinweis); Ausgabeordner (gültig, Laufwerk erreichbar, vorhanden, Schreibprobe), Eingangsordner; Backend (Pfad, Laufwerk, Ordner, Schreibrechte für die Sperrdatei, ACE installiert, Datei öffnen, Schema-Version), Backup-Ordner; E-Rechnung-Adapter (STUB = Warnung), Smart-Tools-Lizenz (`SmartToolsEinrichtung`, Aufruf per Application.Run); klassisches Outlook (nur Registry, Outlook wird nicht gestartet); Ablagefenster (MSCOMCTL); Logos; Stammdaten (Anschrift, USt-IdNr./Steuernummer, Standard-Bankkonto mit IBAN, Standard-Zahlungskondition, Sammelkundennummern, Gläubiger-ID). PDF2E zusätzlich pdftotext und Layout, XL2E Briefpapier-Vorlage, Briefkopf-Logo, Quellblatt (`modProdukt.EinrichtungProdukt`).
+- **Beim Start** (nach dem Splash) läuft die Prüfung still; nur bei Fehlern eine Meldung mit „Blatt anzeigen?“. Abschalten: Einstellung „Einrichtung beim Start prüfen“ = Nein (fehlt die Zeile, gilt Ja).
+- Die Prüfung ändert nichts außer dem Blatt Einrichtung; Schreibproben werden sofort gelöscht.
+- Anwenderhilfe: Abschnitt „Einrichtung prüfen“.
+- Änderungen an der Mappe: keine nötig. Blatt „Einrichtung“ und die Schaltfläche legt der Code selbst an. Optional Zeile „Einrichtung beim Start prüfen“ im Blatt Einstellungen (Ja/Nein).
+
 ## XL2E 1.17.0 und PDF2E 1.28.0 – 05.12.2026
 
 Anlass: Frank, beide Anwendungen sollen bei allen Pfadzugriffen vorher prüfen und verständliche Meldungen ausgeben statt Excel-/VBA-Fehlern.

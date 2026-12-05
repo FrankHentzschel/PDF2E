@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.17.0"
+Public Const TOOL_VERSION As String = "1.18.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -39,6 +39,23 @@ End Sub
 ' Ablagefenster fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
 Public Sub XL2E_AblageDiagnose()
     AblageDiagnose
+End Sub
+
+' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
+Public Sub XL2E_EinrichtungPruefen()
+    EinrichtungPruefen
+End Sub
+
+' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
+Public Sub EinrichtungProdukt()
+    Dim blatt As String
+    EinrichtungDatei "PDF-Ausgabe", "Briefpapier-Vorlage", False, "Briefpapier (Excel-Vorlage .xltx)"
+    If Len(PfadEinstellung("Briefpapier-Vorlage")) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then
+        If Len(PfadEinstellung("Briefkopf-Logo")) > 0 Then EinrichtungDatei "PDF-Ausgabe", "Briefkopf-Logo", False, "Logo im Text-Briefkopf"
+    End If
+    blatt = EinstellungOderLeer("Quellblatt")
+    If Len(blatt) = 0 Then blatt = "PA400_00"
+    EinrichtungZeile "Excel lesen", "Quellblatt", "Hinweis", blatt, "Blatt der BSI-Excel-Rechnung; fehlt es, gilt das erste Blatt."
 End Sub
 
 Public Sub XL2E_Exportieren()
@@ -262,6 +279,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.18.0", "05.12.2026", "Neue Funktion", "Einrichtung prüfen: neue Schaltfläche im Blatt Start (wird bei älteren Mappen beim Start ergänzt) und Makro XL2E_EinrichtungPruefen. Prüft Ordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende VBA-Verweise, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos, Stammdaten, Briefpapier-Vorlage. Ergebnis im neuen Blatt Einrichtung mit Abhilfe je Zeile. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern (Einstellung Einrichtung beim Start prüfen, leer = Ja)")
     c.Add Array("1.17.0", "05.12.2026", "Neue Funktion", "Robuste Pfadprüfung in allen Datei- und Ordnerzugriffen: Ausgabeordner wird vor dem Erzeugen geprüft (fehlt: Rückfrage und Anlegen; Laufwerk/Netzwerkfreigabe nicht erreichbar, ungültiger Pfad oder keine Schreibrechte: eigene Meldung). Eingelesene Rechnung, Eingangsordner, Briefpapier-Vorlage (OK/Abbrechen), Backend, Sicherung, Smart-Tools-Ordner, E-Mail-Anhang und Doppelklick-Dateien werden geprüft; Pfade ohne Anführungszeichen und Backslash am Ende; unzulässige Zeichen im Dateinamen werden ersetzt; Meldungen zu Dateifehlern mit Klartext (Fehler 52, 53, 68, 70, 75, 76 usw.); Excel-Rechnung, die in Excel schon geöffnet ist, wird gemeldet")
     c.Add Array("1.16.9", "05.12.2026", "Fehlerbehebung", "Ausgabeordner mit Backslash am Ende ergab einen doppelten Backslash im Dateinamen, Excel meldete beim PDF-Export Das Dokument wurde nicht gespeichert")
     c.Add Array("1.16.8", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt der Excel-Meldung Das Dokument wurde nicht gespeichert; Fehlermeldung des PDF-Exports nennt den Zielpfad")

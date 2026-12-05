@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.28.0"
+Public Const TOOL_VERSION As String = "1.29.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -29,6 +29,21 @@ End Sub
 ' Ablagefeld fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
 Public Sub PDF2E_AblageDiagnose()
     AblageDiagnose
+End Sub
+
+' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
+Public Sub PDF2E_EinrichtungPruefen()
+    EinrichtungPruefen
+End Sub
+
+' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
+Public Sub EinrichtungProdukt()
+    EinrichtungDatei "PDF lesen", "pdftotext-Pfad", True, "pdftotext.exe liest den Text der BSI-PDF"
+    If UCase$(Trim$(EinstellungOderLeer("Layout"))) = "BSI" Then
+        EinrichtungZeile "PDF lesen", "Layout", "OK", "BSI", ""
+    Else
+        EinrichtungZeile "PDF lesen", "Layout", "Fehler", EinstellungOderLeer("Layout"), "Im Blatt 'Einstellungen' BSI eintragen."
+    End If
 End Sub
 
 Public Sub PDF2E_Exportieren()
@@ -94,6 +109,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.29.0", "05.12.2026", "Neue Funktion", "Einrichtung prüfen: neue Schaltfläche im Blatt Start (wird bei älteren Mappen beim Start ergänzt) und Makro PDF2E_EinrichtungPruefen. Prüft Ordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende VBA-Verweise, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos, Stammdaten, pdftotext. Ergebnis im neuen Blatt Einrichtung mit Abhilfe je Zeile. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern (Einstellung Einrichtung beim Start prüfen, leer = Ja)")
     c.Add Array("1.28.0", "05.12.2026", "Neue Funktion", "Robuste Pfadprüfung in allen Datei- und Ordnerzugriffen: Ausgabeordner wird vor dem Erzeugen geprüft (fehlt: Rückfrage und Anlegen; Laufwerk/Netzwerkfreigabe nicht erreichbar, ungültiger Pfad oder keine Schreibrechte: eigene Meldung). Eingelesene Rechnung, Eingangsordner, Briefpapier-Vorlage (OK/Abbrechen), Backend, Sicherung, Smart-Tools-Ordner, E-Mail-Anhang und Doppelklick-Dateien werden geprüft; Pfade ohne Anführungszeichen und Backslash am Ende; unzulässige Zeichen im Dateinamen werden ersetzt; Meldungen zu Dateifehlern mit Klartext (Fehler 52, 53, 68, 70, 75, 76 usw.); pdftotext-Pfad leer oder falsch: Meldung mit Hinweis auf die Einstellung")
     c.Add Array("1.27.5", "05.12.2026", "Fehlerbehebung", "Gemeinsamer Code wie XL2E 1.16.9: Ausgabeordner mit Backslash am Ende ergibt keinen doppelten Backslash mehr im Dateinamen")
     c.Add Array("1.27.4", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt einer allgemeinen Fehlermeldung (gemeinsamer Code wie XL2E 1.16.8)")

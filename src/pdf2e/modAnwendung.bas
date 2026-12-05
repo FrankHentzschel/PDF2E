@@ -25,6 +25,7 @@ Public Sub AnwendungStart()
     On Error Resume Next            ' Ein fehlender Splash darf den Start nie verhindern
     StartblattAktualisieren
     VersionshistorieAktualisieren
+    EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
@@ -35,6 +36,7 @@ End Sub
 ' modAblage). Getrennt vom Start, weil das Anlegen eines ActiveX-Felds den
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
+    EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
 End Sub
 
@@ -192,6 +194,7 @@ End Function
 Public Sub Einrichten()
     SchaltflaechenAnlegen ThisWorkbook.Worksheets("Start"), "B2"
     SchaltflaechenAnlegen ThisWorkbook.Worksheets(BLATT_RECHNUNG), "E2"
+    EinrichtungSchaltflaeche
     StartblattAktualisieren
     MailvorlageSicherstellen
     MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME

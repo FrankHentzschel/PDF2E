@@ -77,6 +77,15 @@ End Sub
 '------------------------------------------------------------------------------
 ' Lizenz (nach modLizenzCheck der Musterlösung)
 '------------------------------------------------------------------------------
+' Für modEinrichtung (Aufruf über Application.Run): leer = Lizenz gültig, sonst Grund
+Public Function SmartToolsEinrichtung() As String
+    On Error GoTo Fehler
+    LizenzPruefen
+    Exit Function
+Fehler:
+    SmartToolsEinrichtung = Err.Description
+End Function
+
 Private Sub LizenzPruefen()
     Dim ordner As String, schluessel As String, grund As String
 

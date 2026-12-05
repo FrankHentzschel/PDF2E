@@ -159,6 +159,10 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
 
+### Einrichtung prüfen
+
+Die Schaltfläche **Einrichtung prüfen** im Blatt Start prüft alles, was außerhalb der Mappe stimmen muss: Ausgabe- und Eingangsordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende Verweise im VBA-Projekt, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos und die wichtigsten Stammdaten (Anschrift, USt-IdNr., Standard-Bankkonto, Standard-Zahlungskondition). Das Ergebnis steht im Blatt **Einrichtung**, je Zeile mit OK, Hinweis, Warnung oder Fehler und der Abhilfe. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern. Bei Problemen nach einem Update, einem neuen PC oder einem neuen Windows-Benutzer zuerst diese Prüfung ausführen und das Blatt an den Betreuer schicken.
+
 ## Was braucht welcher Empfänger?
 
 Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` an der Mitgliedsnummer in der Anschrift („Mitgl. Nr: 270 0040“). `GLN` und `G5` ohne Mitgliedsnummer trägt man von Hand ein.
