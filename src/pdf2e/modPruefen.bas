@@ -37,10 +37,16 @@ Public Function RechnungPruefen() As Boolean
         If Not IsDate(Feld("f_Einzug").Value) Then Fehler "SEPA-Lastschrift: Einzugsdatum fehlt."
         Pflicht "f_GlaeubigerId", "SEPA-Lastschrift: Gläubiger-ID"
     ElseIf KonditionLastschrift() Then
-        ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0)
-        Protokoll "Warnung", "Zahlungskondition '" & Feld("f_Kondition").Value & "' ist eine Lastschrift: Zahlungsart in der " & _
-                             "E-Rechnung 59 (SEPA-Lastschrift), ohne Mandatsreferenz und ohne Bankkonto der Brauerei. " & _
-                             "Zahlt der Kunde per Überweisung, beim Empfänger eine andere Kondition hinterlegen."
+        ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0).
+        ' Steht die Lastschrift selbst im Rechnungstext, ist sie gewollt: nur Info (ab 1.31.1 / 1.20.1)
+        If InStr(1, ZahlungstextRechnung, "Lastschrift", vbTextCompare) > 0 Then
+            Protokoll "Info", "SEPA-Lastschrift laut Rechnung ('" & ZahlungstextRechnung & "'): Zahlungsart in der E-Rechnung 59, " & _
+                              "ohne Bankkonto der Brauerei. Die Mandatsreferenz steht nicht auf der Rechnung."
+        Else
+            Protokoll "Warnung", "Zahlungskondition '" & Feld("f_Kondition").Value & "' ist eine Lastschrift: Zahlungsart in der " & _
+                                 "E-Rechnung 59 (SEPA-Lastschrift), ohne Mandatsreferenz und ohne Bankkonto der Brauerei. " & _
+                                 "Zahlt der Kunde per Überweisung, beim Empfänger eine andere Kondition hinterlegen."
+        End If
         If Len(GlaeubigerId()) = 0 Then
             Protokoll "Warnung", "Gläubiger-ID fehlt (Blatt 'Brauerei', Zeile 'Gläubiger-ID'). Für die Lastschrift empfohlen (BT-90)."
         End If

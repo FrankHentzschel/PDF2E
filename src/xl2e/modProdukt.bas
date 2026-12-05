@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.20.0"
+Public Const TOOL_VERSION As String = "1.20.1"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -279,6 +279,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.20.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
     c.Add Array("1.20.0", "05.12.2026", "Neue Funktion", "Robustheit: Zeilen der Rechnung, die nicht zugeordnet werden konnten, werden nach dem Einlesen gezählt; enthält eine davon einen Betrag, wird sie als Warnung markiert und am Ende zusammengefasst. Der Prüfstatus zeigt die Anzahl der Warnungen seit dem Einlesen (OK - bereit zum Erzeugen (n Warnungen im Protokoll)). XL2E: Beträge in Leergut-, CO2- und Summenzeilen, die keiner Regel entsprechen, werden nicht mehr still übergangen")
     c.Add Array("1.19.0", "05.12.2026", "Neue Funktion", "Robustheit: Schaltflächen (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen, Einrichtung prüfen) laufen in einer Hülle. Ein zweiter Start während des Laufs (Doppelklick, Ablagefenster) wird mit Hinweis abgewiesen; nach einem unerwarteten Fehler wird Excel zurückgesetzt (Bildschirmaktualisierung, Ereignisse, Berechnung, Statusleiste) und es kommt eine Meldung statt des Debuggers. E-Rechnung wird zuerst als ~<Name>_in_Arbeit.pdf erzeugt und erst nach erfolgreicher Prüfung umbenannt; bei Abbruch bleibt keine halbfertige Datei unter dem richtigen Namen, eine fertige wird bei späteren Fehlern nicht mehr gelöscht")
     c.Add Array("1.18.0", "05.12.2026", "Neue Funktion", "Einrichtung prüfen: neue Schaltfläche im Blatt Start (wird bei älteren Mappen beim Start ergänzt) und Makro XL2E_EinrichtungPruefen. Prüft Ordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende VBA-Verweise, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos, Stammdaten, Briefpapier-Vorlage. Ergebnis im neuen Blatt Einrichtung mit Abhilfe je Zeile. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern (Einstellung Einrichtung beim Start prüfen, leer = Ja)")
