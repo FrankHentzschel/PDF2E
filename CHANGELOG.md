@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.20.3 – 05.12.2026
+
+Anlass: Franks erstes PDF mit Briefpapier-Vorlage (RE 2602556): Seite 1 ohne Briefpapier, Seite 2 mit Briefpapier und nur €-Zeichen und Linienresten.
+
+- **Spaltenbreiten:** Excel misst Spaltenbreiten in Zeichen der Standardschrift der Mappe. Die BSI-Datei hat Arial 10, eine neue Vorlage Aptos bzw. Calibri 11. Dadurch wurden alle Spalten breiter, Spalte M (€) und die Linien aus Spalte L rutschten auf eine zweite Seite. `InhaltUebertragen` setzt jetzt die Standardschrift der neuen Mappe auf die der BSI-Datei, bevor kopiert wird.
+- **Sicherheitsnetz:** Ist die Rechnung danach immer noch breiter als die nutzbare Seitenbreite der Vorlage, wird auf eine Seite Breite verkleinert (Info im Protokoll).
+- Seite 1 ohne Briefpapier liegt an der Vorlage: Bild in der normalen statt in der Kopfzeile „Erste Seite“ (siehe Anleitung).
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.20.2 – 05.12.2026
 
 - PDF ohne Briefpapier-Vorlage (Briefkopf als Text): Die mittlere Kopfzeile der BSI-Datei (`&A` = Blattname „PA400_00“) stand im PDF zwischen Absender und Logo. Sie wird jetzt geleert. Gefunden in Franks PDF 2602256_ZUGFeRD.pdf.

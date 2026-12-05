@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.20.2"
+Public Const TOOL_VERSION As String = "1.20.3"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -166,7 +166,16 @@ End Function
 ' Vorlage. Keine Application.PrintCommunication = False: darunter übernimmt Excel
 ' Kopfzeilen-Grafiken nicht zuverlässig.
 Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
-    Dim i As Long
+    Dim i As Long, breite As Double, nutzbar As Double, letzteSp As Long
+    ' Spaltenbreiten gelten in Zeichen der Standardschrift der Mappe. Die BSI-Datei
+    ' hat Arial 10, eine neue Excel-Vorlage meist Aptos/Calibri 11: ohne Angleichen
+    ' werden alle Spalten breiter und die letzte (€) rutscht auf eine 2. Seite (ab 1.20.3)
+    On Error Resume Next
+    With z.Parent.Styles("Normal").Font
+        .Name = q.Parent.Styles("Normal").Font.Name
+        .Size = q.Parent.Styles("Normal").Font.Size
+    End With
+    On Error GoTo 0
     q.Cells.Copy Destination:=z.Cells(1, 1)       ' ganzes Blatt: auch Spaltenbreiten und Zeilenhöhen
     Application.CutCopyMode = False
     For i = 1 To q.UsedRange.Column + q.UsedRange.Columns.Count     ' Sicherheitsnetz Spaltenbreiten
@@ -185,6 +194,21 @@ Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
         z.PageSetup.FitToPagesTall = q.PageSetup.FitToPagesTall
     Else
         z.PageSetup.Zoom = q.PageSetup.Zoom
+    End If
+    ' Sicherheitsnetz: passt die Breite trotzdem nicht auf die Seite (Ränder der
+    ' Vorlage), auf eine Seite Breite verkleinern statt Spalten auf eine 2. Seite
+    letzteSp = q.UsedRange.Column + q.UsedRange.Columns.Count - 1
+    For i = 1 To letzteSp
+        breite = breite + z.Columns(i).Width
+    Next i
+    nutzbar = Application.CentimetersToPoints(21) - z.PageSetup.LeftMargin - z.PageSetup.RightMargin
+    If z.PageSetup.Orientation = xlLandscape Then nutzbar = Application.CentimetersToPoints(29.7) - z.PageSetup.LeftMargin - z.PageSetup.RightMargin
+    If z.PageSetup.Zoom <> False And breite * z.PageSetup.Zoom / 100 > nutzbar + 1 Then
+        z.PageSetup.Zoom = False
+        z.PageSetup.FitToPagesWide = 1
+        z.PageSetup.FitToPagesTall = False
+        Protokoll "Info", "Briefpapier-Vorlage: Rechnung ist " & Format$(breite / 28.35, "0.0") & " cm breit, nutzbar " & _
+                          Format$(nutzbar / 28.35, "0.0") & " cm. Auf eine Seite Breite verkleinert."
     End If
     On Error GoTo 0
 End Sub
@@ -280,6 +304,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.20.3", "05.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage: Standardschrift der neuen Mappe wird an die BSI-Datei angeglichen (Arial 10), sonst waren alle Spalten breiter und die Euro-Spalte rutschte auf eine zweite Seite. Passt die Breite trotzdem nicht, wird auf eine Seite Breite verkleinert")
     c.Add Array("1.20.2", "05.12.2026", "Fehlerbehebung", "PDF ohne Briefpapier-Vorlage (Briefkopf als Text): mittlere Kopfzeile der BSI-Datei mit dem Blattnamen PA400_00 wird geleert")
     c.Add Array("1.20.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
     c.Add Array("1.20.0", "05.12.2026", "Neue Funktion", "Robustheit: Zeilen der Rechnung, die nicht zugeordnet werden konnten, werden nach dem Einlesen gezählt; enthält eine davon einen Betrag, wird sie als Warnung markiert und am Ende zusammengefasst. Der Prüfstatus zeigt die Anzahl der Warnungen seit dem Einlesen (OK - bereit zum Erzeugen (n Warnungen im Protokoll)). XL2E: Beträge in Leergut-, CO2- und Summenzeilen, die keiner Regel entsprechen, werden nicht mehr still übergangen")
