@@ -1,4 +1,10 @@
-# XL2E 1.6.7 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.16.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+
+> Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start_XL2E.xlsm` und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
+
+## Ablagefenster (ab 1.16.0)
+
+Wie in PDF2E: Excel-Rechnung aus dem Explorer in das schwebende Fenster **„XL2E - Excel ablegen“** ziehen (erscheint nur beim Blatt Rechnung). Einmalig nötig: Verweis **Microsoft Windows Common Controls 6.0 (SP6)** (*Extras > Verweise*). Abschalten: Einstellung **Excel-Ablagefeld** = `Nein`. Fehlt das Fenster: Alt+F8 > `XL2E_AblageDiagnose` und Blatt Protokoll („Ablagefeld: …“).
 
 Stand 17.11.2026. XL2E ist das Gegenstück zu PDF2E für Brauereien, deren BSI-Software die Rechnung als Excel-Datei ausgibt (Blatt `PA400_00`). Erster Kunde ist die Privatbrauerei Fiedler. Der Ablauf ist derselbe wie bei PDF2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, E-Mail-Entwurf.
 

@@ -1,7 +1,10 @@
 Attribute VB_Name = "modAblage"
 '==============================================================================
-' PDF2E: Ablagefenster - PDF aus dem Explorer hineinziehen, dann läuft derselbe
-' Ablauf wie mit der Schaltfläche "PDF einlesen" (einlesen, Vorgaben, prüfen).
+' Ablagefenster (PDF2E und XL2E): Rechnungsdatei aus dem Explorer hineinziehen,
+' dann läuft derselbe Ablauf wie mit der Schaltfläche QUELLE_SCHALTFLAECHE
+' ("PDF einlesen" bzw. "Excel einlesen": einlesen, Vorgaben, prüfen).
+' Welche Dateien angenommen werden, steht in modProdukt (ABLAGE_DATEIART,
+' ABLAGE_ENDUNGEN, ABLAGE_EINSTELLUNG). Gemeinsames Modul (src/gemeinsam.txt).
 '
 ' Excel liefert beim Ablegen einer Datei auf Zellen keinen Pfad. Deshalb ein
 ' ListView-Steuerelement (MSCOMCTL.OCX, "Microsoft Windows Common Controls 6.0")
@@ -19,15 +22,16 @@ Attribute VB_Name = "modAblage"
 ' - Ereigniscode (clsDateiAblage, WithEvents ... As MSComctlLib.ListView) braucht
 '   den Verweis "Microsoft Windows Common Controls 6.0 (SP6)". Dieses Modul ruft
 '   ihn nur über Application.Run auf (modAblageKlasse); fehlt das Steuerelement,
-'   wird er nie kompiliert. Fehlt nur der Verweis, setzt PDF2E ihn, wenn der Zugriff
+'   wird er nie kompiliert. Fehlt nur der Verweis, setzt das Programm ihn, wenn der Zugriff
 '   auf das VBA-Projektobjektmodell erlaubt ist.
-' - Abschalten je Platz oder für alle: Einstellung "PDF-Ablagefeld" = Nein.
+' - Abschalten je Platz oder für alle: Einstellung ABLAGE_EINSTELLUNG = Nein
+'   (PDF2E "PDF-Ablagefeld", XL2E "Excel-Ablagefeld").
 ' - Warum das Fenster fehlt: Blatt "Protokoll" (Einträge "Ablagefeld: ...") oder
-'   Makro PDF2E_AblageDiagnose (Alt+F8).
+'   Makro PDF2E_AblageDiagnose bzw. XL2E_AblageDiagnose (Alt+F8).
 '==============================================================================
 Option Explicit
 
-Private Const ABLAGE_NAME As String = "PDF2E_Ablage"           ' altes Feld im Blatt (1.20/1.21), wird entfernt
+Private Const ABLAGE_NAME As String = "PDF2E_Ablage"           ' altes Feld im Blatt (PDF2E 1.20/1.21), wird entfernt
 Private Const ABLAGE_PROGID As String = "MSComctlLib.ListViewCtrl.2"
 Private Const ABLAGE_VERWEIS As String = "MSComctlLib"
 Private Const ABLAGE_VERWEIS_GUID As String = "{831FDD16-0C5C-11D2-A9FC-0000F8754DA1}"
@@ -59,7 +63,7 @@ Public Sub AblageStart()
     On Error GoTo Ende
     AltesFeldEntfernen
     If Not AblageGewuenscht() Then
-        Meldung "aus, Einstellung PDF-Ablagefeld = " & EinstellungOderLeer("PDF-Ablagefeld") & "."
+        Meldung "aus, Einstellung " & ABLAGE_EINSTELLUNG & " = " & EinstellungOderLeer(ABLAGE_EINSTELLUNG) & "."
         Exit Sub
     End If
     If Not AblageRegistriert() Then
@@ -232,7 +236,7 @@ Private Function FensterAnlegen() As Object
     Dim f As Object, c As Object
     On Error GoTo Fehler
     Set f = VBA.UserForms.Add(FENSTER_NAME)
-    f.Caption = TOOL_NAME & " - PDF ablegen"
+    f.Caption = TOOL_NAME & " - " & ABLAGE_DATEIART & " ablegen"
     f.BackColor = vbWhite
     f.Width = FENSTER_BREITE
     f.Height = FENSTER_HOEHE
@@ -279,7 +283,7 @@ Private Function ListeVerbinden(ByVal f As Object) As Boolean
     lv.BorderStyle = 0                      ' ccNone, Rahmen hat das Fenster
     lv.Font.Size = 10
     lv.ListItems.Clear
-    lv.ListItems.Add , , "PDF hier"         ' kurze Zeilen: die Listenansicht kürzt längere
+    lv.ListItems.Add , , ABLAGE_DATEIART & " hier"  ' kurze Zeilen: die Listenansicht kürzt längere
     lv.ListItems.Add , , "ablegen:"
     lv.ListItems.Add , , "wird eingelesen"
     lv.ListItems.Add , , "und geprüft"
@@ -384,12 +388,12 @@ End Sub
 
 ' Genau eine Rechnung je Durchgang: Jedes Einlesen überschreibt die Blätter
 ' "Rechnung" und "Positionen", und jede Rechnung wird einzeln geprüft und erzeugt.
-' Mehrere PDFs nacheinander einzulesen hieße, dass nur die letzte sichtbar bliebe.
+' Mehrere Dateien nacheinander einzulesen hieße, dass nur die letzte sichtbar bliebe.
 Public Sub AblageVerarbeiten()
-    Dim pdfs As New Collection, v As Variant, n As Long, i As Long, liste As String
+    Dim dat As New Collection, v As Variant, n As Long, i As Long, liste As String
     If mDateien Is Nothing Then Exit Sub
     For Each v In mDateien
-        If IstPdfDatei(CStr(v)) Then pdfs.Add CStr(v) Else n = n + 1
+        If IstQuellDatei(CStr(v)) Then dat.Add CStr(v) Else n = n + 1
     Next v
     Set mDateien = Nothing
 
@@ -398,23 +402,24 @@ Public Sub AblageVerarbeiten()
     ThisWorkbook.Activate
     On Error GoTo 0
 
-    If pdfs.Count = 0 Then
-        MsgBox "Bitte eine PDF-Rechnung (*.pdf) ablegen." & IIf(n > 0, vbLf & "Abgelegt wurde keine PDF-Datei.", ""), _
+    If dat.Count = 0 Then
+        MsgBox "Bitte eine " & ABLAGE_DATEIART & "-Rechnung (" & EndungenText() & ") ablegen." & _
+            IIf(n > 0, vbLf & "Abgelegt wurde keine " & ABLAGE_DATEIART & "-Datei.", ""), _
             vbExclamation, TOOL_NAME
         Exit Sub
     End If
-    If pdfs.Count > 1 Then
-        For i = 2 To pdfs.Count
+    If dat.Count > 1 Then
+        For i = 2 To dat.Count
             If i > 6 Then liste = liste & vbLf & "  ...": Exit For
-            liste = liste & vbLf & "  " & Mid$(pdfs(i), InStrRev(pdfs(i), "\") + 1)
+            liste = liste & vbLf & "  " & Mid$(dat(i), InStrRev(dat(i), "\") + 1)
         Next i
-        If MsgBox(pdfs.Count & " PDF-Dateien abgelegt. " & TOOL_NAME & " liest eine Rechnung auf einmal ein, " & _
+        If MsgBox(dat.Count & " " & ABLAGE_DATEIART & "-Dateien abgelegt. " & TOOL_NAME & " liest eine Rechnung auf einmal ein, " & _
                   "denn jede wird einzeln geprüft und erzeugt." & vbLf & vbLf & _
-                  "Jetzt eingelesen wird:" & vbLf & "  " & Mid$(pdfs(1), InStrRev(pdfs(1), "\") + 1) & vbLf & vbLf & _
+                  "Jetzt eingelesen wird:" & vbLf & "  " & Mid$(dat(1), InStrRev(dat(1), "\") + 1) & vbLf & vbLf & _
                   "Danach bitte einzeln ablegen:" & liste, vbOKCancel + vbInformation, TOOL_NAME) <> vbOK Then Exit Sub
     End If
 
-    mVorgabe = pdfs(1)
+    mVorgabe = dat(1)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString
 End Sub
@@ -425,20 +430,36 @@ Public Function AblageVorgabeHolen() As String
     mVorgabe = vbNullString
 End Function
 
-Private Function IstPdfDatei(ByVal pfad As String) As Boolean
+' Endung aus ABLAGE_ENDUNGEN (z. B. ".pdf" oder ".xlsx;.xlsm;.xls"), kein Ordner,
+' keine Excel-Sperrdatei (~$Name.xlsx)
+Private Function IstQuellDatei(ByVal pfad As String) As Boolean
+    Dim datei As String, endung As String, e As Variant
     On Error Resume Next
-    If LCase$(Right$(pfad, 4)) <> ".pdf" Then Exit Function
-    IstPdfDatei = ((GetAttr(pfad) And vbDirectory) = 0)
+    datei = Mid$(pfad, InStrRev(pfad, "\") + 1)
+    If Left$(datei, 2) = "~$" Then Exit Function
+    If InStrRev(datei, ".") = 0 Then Exit Function
+    endung = LCase$(Mid$(datei, InStrRev(datei, ".")))
+    For Each e In Split(ABLAGE_ENDUNGEN, ";")
+        If endung = LCase$(Trim$(CStr(e))) Then
+            IstQuellDatei = ((GetAttr(pfad) And vbDirectory) = 0)
+            Exit Function
+        End If
+    Next e
+End Function
+
+' "*.pdf" bzw. "*.xlsx, *.xlsm, *.xls" für Meldungen
+Private Function EndungenText() As String
+    EndungenText = "*" & Replace(ABLAGE_ENDUNGEN, ";", ", *")
 End Function
 
 '------------------------------------------------------------------------------
-' Diagnose (Alt+F8 > PDF2E_AblageDiagnose): warum fehlt das Fenster?
+' Diagnose (Alt+F8 > PDF2E_AblageDiagnose bzw. XL2E_AblageDiagnose): warum fehlt das Fenster?
 '------------------------------------------------------------------------------
 Public Sub AblageDiagnose()
     Dim t As String, f As Object, vbaZugriff As String, wert As String, n As Long
-    wert = EinstellungOderLeer("PDF-Ablagefeld")
+    wert = EinstellungOderLeer(ABLAGE_EINSTELLUNG)
     t = TOOL_NAME & " " & TOOL_VERSION & ", " & SystemText() & vbLf & vbLf
-    t = t & "Einstellung PDF-Ablagefeld: " & IIf(Len(wert) = 0, "(keine Zeile = an)", wert) & _
+    t = t & "Einstellung " & ABLAGE_EINSTELLUNG & ": " & IIf(Len(wert) = 0, "(keine Zeile = an)", wert) & _
         IIf(AblageGewuenscht(), "  -> an", "  -> AUS") & vbLf
     t = t & "Steuerelement: " & RegistrierungText() & vbLf
     Set f = Fenster()
@@ -521,7 +542,7 @@ End Sub
 ' Hilfen
 '------------------------------------------------------------------------------
 Private Function AblageGewuenscht() As Boolean
-    Select Case UCase$(Trim$(EinstellungOderLeer("PDF-Ablagefeld")))
+    Select Case UCase$(Trim$(EinstellungOderLeer(ABLAGE_EINSTELLUNG)))
         Case "NEIN", "N", "AUS", "0", "FALSCH": AblageGewuenscht = False
         Case Else: AblageGewuenscht = True
     End Select

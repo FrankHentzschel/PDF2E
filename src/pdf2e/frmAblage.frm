@@ -15,7 +15,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
 '==============================================================================
-' PDF2E: schwebendes Fenster für das Ablagefeld (modAblage). Das ListView-
+' PDF2E/XL2E: schwebendes Fenster für das Ablagefeld (modAblage). Das ListView-
 ' Steuerelement wird zur Laufzeit angelegt; auf der Form selbst liegt nichts,
 ' damit sie auch ohne MSCOMCTL.OCX geladen und kompiliert werden kann.
 '

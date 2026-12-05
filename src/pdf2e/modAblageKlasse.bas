@@ -1,6 +1,6 @@
 Attribute VB_Name = "modAblageKlasse"
 '==============================================================================
-' PDF2E: hält das Ereignisobjekt des Ablagefelds (clsDateiAblage).
+' PDF2E/XL2E: hält das Ereignisobjekt des Ablagefelds (clsDateiAblage).
 ' Wird nur über Application.Run aus modAblage aufgerufen, damit dieses Modul und
 ' clsDateiAblage (Verweis auf MSComctlLib) nie kompiliert werden müssen, wenn
 ' das Steuerelement auf dem PC fehlt.

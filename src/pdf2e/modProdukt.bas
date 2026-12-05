@@ -8,10 +8,14 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.27.0"
+Public Const TOOL_VERSION As String = "1.27.1"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
+' Ablagefenster (modAblage, gemeinsam mit XL2E)
+Public Const ABLAGE_DATEIART As String = "PDF"
+Public Const ABLAGE_ENDUNGEN As String = ".pdf"
+Public Const ABLAGE_EINSTELLUNG As String = "PDF-Ablagefeld"
 
 ' Makros mit Produktnamen (bisherige Namen bleiben gültig)
 Public Sub PDF2E_Start()
@@ -79,6 +83,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.27.1", "05.12.2026", "Wartung", "Ablagefenster als gemeinsames Modul mit XL2E (Dateiart und Einstellung aus modProdukt). Für PDF2E keine Änderung im Ablauf")
     c.Add Array("1.27.0", "05.12.2026", "Neu", "Auslieferungsmappe kundenneutral (keine Stammdaten), Starter 1.1.0 nimmt auch relative Pfade")
     c.Add Array("1.26.4", "05.12.2026", "Wartung", "Anwenderhilfe: Abschnitt Noch offen (Klärungen mit Kunden) entfernt")
     c.Add Array("1.26.3", "05.12.2026", "Wartung", "Anwenderhilfe: Einstellung E-Rechnung-Adapter (nur für Entwicklung und Test) nicht mehr aufgeführt")

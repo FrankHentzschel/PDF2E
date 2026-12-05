@@ -19,10 +19,14 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.15.0"
+Public Const TOOL_VERSION As String = "1.16.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
+' Ablagefenster (modAblage, gemeinsam mit PDF2E)
+Public Const ABLAGE_DATEIART As String = "Excel"
+Public Const ABLAGE_ENDUNGEN As String = ".xlsx;.xlsm;.xls"
+Public Const ABLAGE_EINSTELLUNG As String = "Excel-Ablagefeld"
 
 Public Sub XL2E_Start()
     AnwendungStart
@@ -32,12 +36,20 @@ Public Sub XL2E_Einrichten()
     Einrichten
 End Sub
 
+' Ablagefenster fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
+Public Sub XL2E_AblageDiagnose()
+    AblageDiagnose
+End Sub
+
 Public Sub XL2E_Exportieren()
     Quellcode_Exportieren
 End Sub
 
-' Dateiauswahl für "Excel einlesen"
+' Dateiauswahl für "Excel einlesen". Wurde eine Excel-Datei ins Ablagefenster
+' gezogen (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
+    QuelleAuswaehlen = AblageVorgabeHolen()
+    If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
         .Title = "Excel-Rechnung auswählen"
         .AllowMultiSelect = False
@@ -219,6 +231,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.16.0", "05.12.2026", "Neue Funktion", "Ablagefenster wie in PDF2E: Excel-Rechnung (.xlsx, .xlsm, .xls) aus dem Explorer in das Fenster XL2E - Excel ablegen ziehen, dann einlesen und prüfen wie mit Excel einlesen. Braucht einmal den Verweis Microsoft Windows Common Controls 6.0 (SP6); abschaltbar mit Einstellung Excel-Ablagefeld = Nein. Diagnose: Makro XL2E_AblageDiagnose")
     c.Add Array("1.15.0", "05.12.2026", "Neu", "Auslieferungsmappe kundenneutral (keine Stammdaten), Starter 1.1.0 nimmt auch relative Pfade")
     c.Add Array("1.14.4", "05.12.2026", "Wartung", "Anwenderhilfe: Abschnitt Noch offen (Klärungen mit Kunden) entfernt")
     c.Add Array("1.14.3", "05.12.2026", "Wartung", "Anwenderhilfe: Einstellung E-Rechnung-Adapter (nur für Entwicklung und Test) nicht mehr aufgeführt")

@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.27.1 und XL2E 1.16.0 – 05.12.2026
+
+Wunsch Frank (Einrichtung XL2E für Fiedler).
+
+- **XL2E: Ablagefenster** wie in PDF2E. Excel-Rechnung (`.xlsx`, `.xlsm`, `.xls`) aus dem Explorer in das schwebende Fenster „XL2E - Excel ablegen“ ziehen, dann läuft derselbe Ablauf wie mit „Excel einlesen“ (einlesen, Vorgaben, prüfen). Excel-Sperrdateien (`~$…`) werden ignoriert. Abschalten mit Einstellung **Excel-Ablagefeld** = `Nein` (keine Zeile = an). Diagnose: Alt+F8 > `XL2E_AblageDiagnose`.
+- Die Ablage-Module (`modAblage`, `modAblageKlasse`, `clsDateiAblage`, `frmAblage`) sind jetzt gemeinsam (src/gemeinsam.txt). Dateiart, Endungen und Name der Einstellung stehen je Produkt in `modProdukt` (`ABLAGE_DATEIART`, `ABLAGE_ENDUNGEN`, `ABLAGE_EINSTELLUNG`). PDF2E 1.27.1: nur diese Umstellung, Ablauf und Einstellung „PDF-Ablagefeld“ unverändert.
+- **Änderungen an der Mappe:**
+  - XL2E: VbaSync „Alle importieren“ bringt vier neue Teile (`modAblage.bas`, `modAblageKlasse.bas`, `clsDateiAblage.cls`, `frmAblage.frm`/`.frx`). Danach im VBA-Editor einmal *Extras > Verweise* > **Microsoft Windows Common Controls 6.0 (SP6)** anhaken, sonst Kompilierfehler in `clsDateiAblage`. Speichern, schließen, neu öffnen. Trust Center ActiveX darf nicht auf „Alle Steuerelemente ohne Benachrichtigung deaktivieren“ stehen (wie PDF2E).
+  - PDF2E: VbaSync „Alle importieren“, sonst nichts.
+
 ## PDF2E 1.27.0 und XL2E 1.15.0 – 05.12.2026
 
 - Auslieferungsmappe kundenneutral (Wunsch Frank, für Erstinstallationen): `PDF2E.xlsx` und `XL2E.xlsx` im ZIP enthalten keine Krug- bzw. Fiedler-Daten mehr. Blatt Brauerei nur mit Angaben ohne Werte (Land = DE), Bankkonten und Empfaenger leer, Sammelkundennummern leer. Zahlungskonditionen (Sofort, 14/30 Tage) bleiben als allgemeine Vorgaben. pdftotext-Vorgabe jetzt `C:\PDF2E\xpdf\pdftotext.exe`.
