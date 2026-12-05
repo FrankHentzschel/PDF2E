@@ -99,7 +99,7 @@ Public Function DatenAktiv() As Boolean
 End Function
 
 Public Function BackendPfad() As String
-    BackendPfad = Trim$(EinstellungOderLeer("Backend-Pfad"))
+    BackendPfad = PfadBereinigt(EinstellungOderLeer("Backend-Pfad"))
 End Function
 
 Public Function Benutzer() As String
@@ -142,11 +142,19 @@ Public Sub DatenStart()
     On Error GoTo Fehler
 
     schritt = "Backend-Ordner prüfen"
+    If Not PfadGueltig(pfad) Then
+        Err.Raise vbObjectError + 61, , "Der Backend-Pfad ist kein gültiger Pfad (erwartet z. B. F:\PDF2E\Daten\PDF2E_Daten.accdb): " & pfad
+    End If
     If Not OrdnerExistiert(OrdnerVon(pfad)) Then
-        Err.Raise vbObjectError + 61, , "Der Ordner des Backends ist nicht erreichbar: " & OrdnerVon(pfad)
+        If Not LaufwerkErreichbar(pfad) Then
+            Err.Raise vbObjectError + 61, , "Das Laufwerk bzw. die Netzwerkfreigabe des Backends ist nicht erreichbar " & _
+                      "(Netzlaufwerk verbunden?): " & OrdnerVon(pfad)
+        End If
+        Err.Raise vbObjectError + 61, , "Der Ordner des Backends fehlt: " & OrdnerVon(pfad) & vbLf & _
+                  "Bitte den Ordner anlegen oder den Backend-Pfad (Starter-Mappe bzw. Blatt Arbeitsplatz) korrigieren."
     End If
 
-    If Len(Dir$(pfad)) = 0 Then
+    If Not DateiVorhanden(pfad) Then
         schritt = "Backend anlegen"
         BackendAnlegen
     Else
@@ -164,8 +172,7 @@ Public Sub DatenStart()
     Exit Sub
 
 Fehler:
-    txt = Err.Description
-    If Err.Number = 76 Then txt = txt & " (Fehler 76: ein Ordner fehlt oder ist nicht erreichbar)"
+    txt = FehlerMitHinweis(Err.Number, Err.Description)
     Protokoll "Fehler", "Backend (" & schritt & "): " & txt
     MsgBox "Problem mit dem Backend:" & vbLf & txt & vbLf & vbLf & _
            "Schritt: " & schritt & vbLf & _
@@ -215,7 +222,7 @@ Fehler:
     nr = Err.Number: txt = Err.Description
     If Not db Is Nothing Then db.Close
     ' Zwei Plätze starten gleichzeitig: der zweite findet die Datei schon vor
-    If Len(Dir$(BackendPfad())) > 0 And nr = 3204 Then Exit Sub
+    If DateiVorhanden(BackendPfad()) And nr = 3204 Then Exit Sub
     Err.Raise nr, , "Backend konnte nicht angelegt werden: " & txt
 End Sub
 
@@ -440,11 +447,10 @@ End Sub
 Public Sub BackendSichern(ByVal zusatz As String)
     Dim ordner As String, ziel As String, db As Object, fehlerText As String, rueckfall As String
     If Not DatenAktiv() Then Exit Sub
-    If Len(Dir$(BackendPfad())) = 0 Then Exit Sub
+    If Not DateiVorhanden(BackendPfad()) Then Exit Sub
     rueckfall = OrdnerVon(BackendPfad()) & "\Sicherung"
-    ordner = SicherungsEinstellung("Backup-Ordner")
+    ordner = PfadBereinigt(SicherungsEinstellung("Backup-Ordner"))
     If Len(ordner) = 0 Then ordner = rueckfall
-    If Right$(ordner, 1) = "\" Then ordner = Left$(ordner, Len(ordner) - 1)
 
     ziel = SicherungKopieren(ordner, zusatz, fehlerText)
     If Len(ziel) = 0 And Len(zusatz) > 0 And StrComp(ordner, rueckfall, vbTextCompare) <> 0 Then
@@ -499,7 +505,11 @@ End Function
 Private Function SicherungKopieren(ByVal ordner As String, ByVal zusatz As String, ByRef fehlerText As String) As String
     Dim ziel As String
     If Not OrdnerAnlegen(ordner) Then
-        fehlerText = "Der Sicherungsordner ist nicht erreichbar oder kann nicht angelegt werden: " & ordner
+        If LaufwerkErreichbar(ordner) Then
+            fehlerText = "Der Sicherungsordner kann nicht angelegt werden (Schreibrechte?): " & ordner
+        Else
+            fehlerText = "Das Laufwerk bzw. die Netzwerkfreigabe des Sicherungsordners ist nicht erreichbar: " & ordner
+        End If
         Exit Function
     End If
     ziel = ordner & "\" & DateiStamm(BackendPfad()) & "_" & Format$(Now, "yyyy-mm-dd_hhnnss") & _
@@ -518,7 +528,9 @@ End Function
 ' False, wenn das Laufwerk bzw. die Freigabe nicht erreichbar ist oder Rechte fehlen.
 Public Function OrdnerAnlegen(ByVal ordner As String) As Boolean
     Dim fso As Object, eltern As String
+    ordner = PfadBereinigt(ordner)
     If Len(ordner) = 0 Then Exit Function
+    On Error GoTo Ende                  ' z. B. ungültiger Pfad: False statt Laufzeitfehler
     Set fso = CreateObject("Scripting.FileSystemObject")
     If fso.FolderExists(ordner) Then OrdnerAnlegen = True: Exit Function
     eltern = fso.GetParentFolderName(ordner)
@@ -527,6 +539,7 @@ Public Function OrdnerAnlegen(ByVal ordner As String) As Boolean
     On Error Resume Next
     fso.CreateFolder ordner
     OrdnerAnlegen = fso.FolderExists(ordner)
+Ende:
 End Function
 
 Private Sub AlteSicherungenLoeschen(ByVal ordner As String, ByVal stamm As String)
@@ -1115,8 +1128,7 @@ Private Function FeldVorhanden(ByVal rs As Object, ByVal name As String) As Bool
 End Function
 
 Private Function OrdnerExistiert(ByVal ordner As String) As Boolean
-    If Len(ordner) = 0 Then Exit Function
-    OrdnerExistiert = CreateObject("Scripting.FileSystemObject").FolderExists(ordner)
+    OrdnerExistiert = OrdnerVorhanden(ordner)
 End Function
 
 ' Wert aus der Zelle für die Datenbank: leer = Null
@@ -1148,7 +1160,7 @@ Private Function Nz0(ByVal v As Variant) As Variant
 End Function
 
 Private Function OrdnerVon(ByVal pfad As String) As String
-    If InStrRev(pfad, "\") > 0 Then OrdnerVon = Left$(pfad, InStrRev(pfad, "\") - 1)
+    OrdnerVon = OrdnerVonPfad(pfad)
 End Function
 
 Private Function DateiStamm(ByVal pfad As String) As String

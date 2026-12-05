@@ -38,8 +38,13 @@ Private Const FELDER_LEEREN As String = _
 
 Public Sub RechnungEinlesen()
     Dim pfad As String
-    pfad = QuelleAuswaehlen()
+    pfad = PfadBereinigt(QuelleAuswaehlen())
     If Len(pfad) = 0 Then Exit Sub
+    If Not DateiVorhanden(pfad) Then
+        MsgBox "Die Rechnung wurde nicht gefunden:" & vbLf & pfad & vbLf & vbLf & _
+               "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
 
     Dim info As String
     On Error GoTo Fehler
@@ -88,8 +93,10 @@ Fehler:
     Application.EnableEvents = True
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
-    Protokoll "Fehler", Err.Description
-    MsgBox "Einlesen fehlgeschlagen:" & vbLf & Err.Description, vbExclamation
+    Dim txt As String
+    txt = FehlerMitHinweis(Err.Number, Err.Description)
+    Protokoll "Fehler", txt
+    MsgBox "Einlesen fehlgeschlagen:" & vbLf & txt, vbExclamation
 End Sub
 
 Private Sub ArbeitsblaetterLeeren()

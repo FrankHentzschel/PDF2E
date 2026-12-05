@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.27.5"
+Public Const TOOL_VERSION As String = "1.28.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -38,6 +38,7 @@ End Sub
 ' Dateiauswahl für "PDF einlesen". Wurde eine PDF ins Ablagefeld gezogen
 ' (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
+    Dim ordner As String
     QuelleAuswaehlen = AblageVorgabeHolen()
     If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
@@ -45,7 +46,17 @@ Public Function QuelleAuswaehlen() As String
         .AllowMultiSelect = False
         .Filters.Clear
         .Filters.Add "PDF-Dateien", "*.pdf"
-        If Len(Einstellung("Eingangsordner")) > 0 Then .InitialFileName = Einstellung("Eingangsordner") & IIf(Right$(Einstellung("Eingangsordner"), 1) = "\", "", "\")
+        ordner = PfadEinstellung("Eingangsordner")
+        If Len(ordner) > 0 Then
+            If OrdnerVorhanden(ordner) Then
+                .InitialFileName = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+            Else
+                Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
+                MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+                       "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
+                       "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
+            End If
+        End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
 End Function
@@ -83,6 +94,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.28.0", "05.12.2026", "Neue Funktion", "Robuste Pfadprüfung in allen Datei- und Ordnerzugriffen: Ausgabeordner wird vor dem Erzeugen geprüft (fehlt: Rückfrage und Anlegen; Laufwerk/Netzwerkfreigabe nicht erreichbar, ungültiger Pfad oder keine Schreibrechte: eigene Meldung). Eingelesene Rechnung, Eingangsordner, Briefpapier-Vorlage (OK/Abbrechen), Backend, Sicherung, Smart-Tools-Ordner, E-Mail-Anhang und Doppelklick-Dateien werden geprüft; Pfade ohne Anführungszeichen und Backslash am Ende; unzulässige Zeichen im Dateinamen werden ersetzt; Meldungen zu Dateifehlern mit Klartext (Fehler 52, 53, 68, 70, 75, 76 usw.); pdftotext-Pfad leer oder falsch: Meldung mit Hinweis auf die Einstellung")
     c.Add Array("1.27.5", "05.12.2026", "Fehlerbehebung", "Gemeinsamer Code wie XL2E 1.16.9: Ausgabeordner mit Backslash am Ende ergibt keinen doppelten Backslash mehr im Dateinamen")
     c.Add Array("1.27.4", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt einer allgemeinen Fehlermeldung (gemeinsamer Code wie XL2E 1.16.8)")
     c.Add Array("1.27.3", "05.12.2026", "Wartung", "Gemeinsamer Code wie XL2E 1.16.5: neu angelegte Zahlungskondition mit Lastschrift im Text heißt SEPA-Lastschrift statt Zahlbar sofort (n)")

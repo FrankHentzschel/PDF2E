@@ -54,10 +54,11 @@ Public Function DateifeldOeffnen(ByVal Sh As Object, ByVal Target As Range) As B
         If Not r Is Nothing Then
             If Not Intersect(r, Target) Is Nothing Then
                 DateifeldOeffnen = True
-                pfad = Trim$(CStr(r.Cells(1, 1).Value))
+                pfad = PfadBereinigt(CStr(r.Cells(1, 1).Value))
                 If Len(pfad) = 0 Then Exit Function
-                If Len(Dir$(pfad)) = 0 Then
-                    MsgBox "Datei nicht gefunden:" & vbLf & pfad, vbExclamation, TOOL_NAME
+                If Not DateiVorhanden(pfad) Then
+                    MsgBox "Datei nicht gefunden:" & vbLf & pfad & vbLf & vbLf & _
+                           "Wurde sie verschoben, umbenannt oder gelöscht, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
                 Else
                     CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
                 End If

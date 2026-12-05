@@ -413,7 +413,7 @@ End Sub
 Public Sub DateiLoeschen(ByVal pfad As String)
     Dim versuch As Long, nr As Long, txt As String, alt As String
     For versuch = 1 To 20
-        If Len(Dir$(pfad)) = 0 Then Exit Sub
+        If Not DateiVorhanden(pfad) Then Exit Sub
         On Error Resume Next
         SetAttr pfad, vbNormal
         alt = pfad & ".alt-" & Format$(Now, "yyyymmddhhnnss") & "-" & versuch
@@ -429,7 +429,7 @@ Public Sub DateiLoeschen(ByVal pfad As String)
         Kill pfad
         If Err.Number <> 0 Then nr = Err.Number: txt = Err.Description
         On Error GoTo 0
-        If Len(Dir$(pfad)) = 0 Then Exit Sub
+        If Not DateiVorhanden(pfad) Then Exit Sub
         Warten 0.5
     Next versuch
     Err.Raise vbObjectError + 40, , "Die Datei lässt sich nicht löschen oder wird noch gelöscht:" & vbLf & pfad & vbLf & _
@@ -437,3 +437,174 @@ Public Sub DateiLoeschen(ByVal pfad As String)
         "Vermutlich ist sie noch geöffnet (PDF-Anzeige, Explorer-Vorschau, Virenscanner, anderer Arbeitsplatz). " & _
         "Bitte schließen und in einigen Sekunden erneut versuchen."
 End Sub
+
+'------------------------------------------------------------------------------
+' Pfade (ab PDF2E 1.28.0 / XL2E 1.17.0): alle Datei- und Ordnerzugriffe prüfen
+' vorher mit diesen Funktionen, damit statt Excel-/VBA-Meldungen wie "Das
+' Dokument wurde nicht gespeichert" oder "Gerät nicht verfügbar" eine
+' verständliche Meldung mit Pfad und Einstellung kommt.
+'------------------------------------------------------------------------------
+' Pfad aus einer Einstellung oder Zelle bereinigen: Leerzeichen und
+' Anführungszeichen außen (Explorer "Als Pfad kopieren"), Backslash am Ende
+' (außer bei "D:\").
+Public Function PfadBereinigt(ByVal pfad As String) As String
+    pfad = Trim$(Replace(pfad, vbTab, " "))
+    If Len(pfad) >= 2 And Left$(pfad, 1) = """" And Right$(pfad, 1) = """" Then pfad = Trim$(Mid$(pfad, 2, Len(pfad) - 2))
+    Do While Len(pfad) > 3 And Right$(pfad, 1) = "\"
+        pfad = Left$(pfad, Len(pfad) - 1)
+    Loop
+    PfadBereinigt = pfad
+End Function
+
+' Pfad-Einstellung lesen und bereinigen; leer, wenn die Zeile fehlt
+Public Function PfadEinstellung(ByVal schluessel As String) As String
+    PfadEinstellung = PfadBereinigt(EinstellungOderLeer(schluessel))
+End Function
+
+' Datei vorhanden? Nie ein Laufzeitfehler (Dir$ meldet bei nicht erreichbarem
+' Laufwerk Fehler 52/68 und liefert bei leerem Pfad irgendeine Datei).
+Public Function DateiVorhanden(ByVal pfad As String) As Boolean
+    pfad = PfadBereinigt(pfad)
+    If Len(pfad) = 0 Then Exit Function
+    On Error Resume Next
+    DateiVorhanden = CreateObject("Scripting.FileSystemObject").FileExists(pfad)
+End Function
+
+' Ordner vorhanden und erreichbar? Nie ein Laufzeitfehler.
+Public Function OrdnerVorhanden(ByVal pfad As String) As Boolean
+    pfad = PfadBereinigt(pfad)
+    If Len(pfad) = 0 Then Exit Function
+    On Error Resume Next
+    OrdnerVorhanden = CreateObject("Scripting.FileSystemObject").FolderExists(pfad)
+End Function
+
+' Ordner, in dem eine Datei liegt (ohne Backslash am Ende)
+Public Function OrdnerVonPfad(ByVal pfad As String) As String
+    pfad = PfadBereinigt(pfad)
+    If InStrRev(pfad, "\") > 0 Then OrdnerVonPfad = Left$(pfad, InStrRev(pfad, "\") - 1)
+    If Len(OrdnerVonPfad) = 2 And Right$(OrdnerVonPfad, 1) = ":" Then OrdnerVonPfad = OrdnerVonPfad & "\"
+End Function
+
+' Zeichen, die Windows in Dateinamen nicht erlaubt (\ / : * ? " < > |), durch _ ersetzen
+Public Function DateinameBereinigt(ByVal s As String) As String
+    Dim z As Variant
+    s = Trim$(s)
+    For Each z In Array("\", "/", ":", "*", "?", """", "<", ">", "|", vbTab, vbCr, vbLf)
+        s = Replace(s, CStr(z), "_")
+    Next z
+    Do While Len(s) > 0 And (Right$(s, 1) = "." Or Right$(s, 1) = " ")
+        s = Left$(s, Len(s) - 1)
+    Loop
+    DateinameBereinigt = s
+End Function
+
+' Ordner zum Schreiben prüfen (Ausgabeordner usw.). Fehlt er, Rückfrage und
+' Anlegen; danach Probe, ob Schreiben möglich ist. False = Meldung kam schon,
+' der Aufrufer bricht still ab. bezeichnung: Name der Zeile im Blatt Einstellungen.
+Public Function OrdnerBereit(ByVal ordner As String, ByVal bezeichnung As String) As Boolean
+    Dim probe As String, f As Integer, nr As Long, txt As String
+    ordner = PfadBereinigt(ordner)
+    If Len(ordner) = 0 Then
+        MsgBox "Im Blatt 'Einstellungen' ist kein " & bezeichnung & " eingetragen." & vbLf & vbLf & _
+               "Bitte in der Zeile '" & bezeichnung & "' einen Ordner eintragen.", vbExclamation, TOOL_NAME
+        Exit Function
+    End If
+    If Not PfadGueltig(ordner) Then
+        MsgBox "Der " & bezeichnung & " ist kein gültiger Pfad:" & vbLf & ordner & vbLf & vbLf & _
+               "Erwartet wird z. B. D:\Rechnungen\E-Rechnungen oder \\SERVER\Freigabe\E-Rechnungen " & _
+               "(Blatt 'Einstellungen', Zeile '" & bezeichnung & "').", vbExclamation, TOOL_NAME
+        Exit Function
+    End If
+    If Not OrdnerVorhanden(ordner) Then
+        If Not LaufwerkErreichbar(ordner) Then
+            MsgBox "Das Laufwerk bzw. die Netzwerkfreigabe des " & bezeichnung & "s ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+                   "Ist das Netzlaufwerk verbunden (Explorer)? Sonst den Pfad im Blatt 'Einstellungen', Zeile '" & _
+                   bezeichnung & "', ändern.", vbExclamation, TOOL_NAME
+            Exit Function
+        End If
+        If MsgBox("Der " & bezeichnung & " existiert nicht:" & vbLf & ordner & vbLf & vbLf & _
+                  "Jetzt anlegen? (Nein: Pfad im Blatt 'Einstellungen', Zeile '" & bezeichnung & "', ändern.)", _
+                  vbYesNo + vbQuestion, TOOL_NAME) <> vbYes Then Exit Function
+        If Not OrdnerAnlegen(ordner) Then
+            MsgBox "Der " & bezeichnung & " konnte nicht angelegt werden:" & vbLf & ordner & vbLf & vbLf & _
+                   "Fehlen Schreibrechte? Pfad im Blatt 'Einstellungen' prüfen.", vbExclamation, TOOL_NAME
+            Exit Function
+        End If
+        Protokoll "Info", bezeichnung & " angelegt: " & ordner
+    End If
+    ' Schreibprobe: fehlende Rechte sonst erst beim Speichern als unklare Meldung
+    probe = ordner & IIf(Right$(ordner, 1) = "\", "", "\") & "~" & TOOL_NAME & "_Probe_" & Format$(Now, "hhnnss") & ".tmp"
+    On Error Resume Next
+    f = FreeFile
+    Open probe For Output As #f
+    nr = Err.Number: txt = Err.Description
+    Close #f
+    Kill probe
+    On Error GoTo 0
+    If nr <> 0 Then
+        MsgBox "In den " & bezeichnung & " kann nicht geschrieben werden:" & vbLf & ordner & vbLf & vbLf & _
+               "(" & txt & ", Fehler " & nr & ")" & vbLf & _
+               "Fehlen Schreibrechte oder ist der Ordner schreibgeschützt?", vbExclamation, TOOL_NAME
+        Exit Function
+    End If
+    OrdnerBereit = True
+End Function
+
+' Pfad formal gültig: Laufwerk (D:\...) oder UNC (\\SERVER\Freigabe...),
+' keine unerlaubten Zeichen
+Public Function PfadGueltig(ByVal pfad As String) As Boolean
+    Dim rest As String, z As Variant
+    pfad = PfadBereinigt(pfad)
+    If Len(pfad) < 3 Then Exit Function
+    If Mid$(pfad, 2, 2) = ":\" And UCase$(Left$(pfad, 1)) Like "[A-Z]" Then
+        rest = Mid$(pfad, 4)
+    ElseIf Left$(pfad, 2) = "\\" And Len(pfad) > 2 Then
+        rest = Mid$(pfad, 3)
+    Else
+        Exit Function
+    End If
+    For Each z In Array("/", ":", "*", "?", """", "<", ">", "|")
+        If InStr(rest, CStr(z)) > 0 Then Exit Function
+    Next z
+    PfadGueltig = True
+End Function
+
+' Laufwerk (D:\) bzw. Freigabe (\\SERVER\Freigabe) des Pfads erreichbar?
+Public Function LaufwerkErreichbar(ByVal pfad As String) As Boolean
+    Dim wurzel As String, teile() As String
+    pfad = PfadBereinigt(pfad)
+    If Mid$(pfad, 2, 1) = ":" Then
+        wurzel = Left$(pfad, 2) & "\"
+    ElseIf Left$(pfad, 2) = "\\" Then
+        teile = Split(Mid$(pfad, 3), "\")
+        If UBound(teile) < 1 Then Exit Function
+        wurzel = "\\" & teile(0) & "\" & teile(1)
+    Else
+        Exit Function
+    End If
+    LaufwerkErreichbar = OrdnerVorhanden(wurzel)
+End Function
+
+' Zusatztext zu typischen Datei-Fehlernummern von VBA/Excel für Meldungen
+Public Function PfadFehlerHinweis(ByVal nr As Long) As String
+    Select Case nr
+        Case 52: PfadFehlerHinweis = "Dateiname oder Pfad ungültig, oder das Laufwerk ist nicht erreichbar."
+        Case 53: PfadFehlerHinweis = "Die Datei wurde nicht gefunden (verschoben, umbenannt oder gelöscht?)."
+        Case 55: PfadFehlerHinweis = "Die Datei ist bereits geöffnet."
+        Case 57, 71: PfadFehlerHinweis = "Das Laufwerk ist nicht bereit oder meldet einen Lesefehler."
+        Case 61: PfadFehlerHinweis = "Der Datenträger ist voll."
+        Case 67: PfadFehlerHinweis = "Zu viele Dateien geöffnet."
+        Case 68: PfadFehlerHinweis = "Das Laufwerk bzw. die Netzwerkfreigabe ist nicht verfügbar (Netzlaufwerk verbunden?)."
+        Case 70: PfadFehlerHinweis = "Zugriff verweigert: Schreibrechte fehlen oder die Datei ist von einem anderen Programm geöffnet."
+        Case 75: PfadFehlerHinweis = "Zugriff auf Pfad/Datei nicht möglich: schreibgeschützt, geöffnet oder Ordner fehlt."
+        Case 76: PfadFehlerHinweis = "Ein Ordner im Pfad fehlt oder ist nicht erreichbar."
+    End Select
+End Function
+
+' Fehlertext für Meldungen: Beschreibung plus Hinweis zur Fehlernummer
+Public Function FehlerMitHinweis(ByVal nr As Long, ByVal beschreibung As String) As String
+    Dim h As String
+    h = PfadFehlerHinweis(nr)
+    FehlerMitHinweis = beschreibung
+    If Len(h) > 0 Then FehlerMitHinweis = beschreibung & " (Fehler " & nr & ")" & vbLf & h
+End Function

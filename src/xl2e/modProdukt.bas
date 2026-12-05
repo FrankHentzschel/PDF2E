@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.16.9"
+Public Const TOOL_VERSION As String = "1.17.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -48,6 +48,7 @@ End Sub
 ' Dateiauswahl für "Excel einlesen". Wurde eine Excel-Datei ins Ablagefenster
 ' gezogen (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
+    Dim ordner As String
     QuelleAuswaehlen = AblageVorgabeHolen()
     If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
@@ -55,7 +56,17 @@ Public Function QuelleAuswaehlen() As String
         .AllowMultiSelect = False
         .Filters.Clear
         .Filters.Add "Excel-Dateien", "*.xlsx;*.xlsm;*.xls"
-        If Len(Einstellung("Eingangsordner")) > 0 Then .InitialFileName = Einstellung("Eingangsordner") & IIf(Right$(Einstellung("Eingangsordner"), 1) = "\", "", "\")
+        ordner = PfadEinstellung("Eingangsordner")
+        If Len(ordner) > 0 Then
+            If OrdnerVorhanden(ordner) Then
+                .InitialFileName = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+            Else
+                Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
+                MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+                       "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
+                       "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
+            End If
+        End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
 End Function
@@ -115,10 +126,18 @@ End Sub
 ' nicht gefunden (dann Briefkopf als Text, mit Warnung im Protokoll)
 Private Function BriefpapierVorlage() As String
     Dim pfad As String
-    pfad = Trim$(EinstellungOderLeer("Briefpapier-Vorlage"))
+    pfad = PfadEinstellung("Briefpapier-Vorlage")
     If Len(pfad) = 0 Then Exit Function
-    If Len(Dir$(pfad)) = 0 Then
-        Protokoll "Warnung", "Briefpapier-Vorlage nicht gefunden: " & pfad & " - Briefkopf wird als Text gesetzt."
+    If Not DateiVorhanden(pfad) Then
+        Protokoll "Warnung", "Briefpapier-Vorlage nicht gefunden: " & pfad
+        Application.ScreenUpdating = True
+        If MsgBox("Die Briefpapier-Vorlage wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & pfad & vbLf & vbLf & _
+                  "OK: ohne Briefpapier weiter (Briefkopf als Text)." & vbLf & _
+                  "Abbrechen: abbrechen und die Zeile 'Briefpapier-Vorlage' im Blatt 'Einstellungen' prüfen.", _
+                  vbOKCancel + vbExclamation, TOOL_NAME) <> vbOK Then
+            Err.Raise vbObjectError + 44, , "Abgebrochen: Briefpapier-Vorlage nicht gefunden: " & pfad
+        End If
+        Protokoll "Warnung", "Briefkopf wird als Text gesetzt (Briefpapier-Vorlage fehlt)."
         Exit Function
     End If
     BriefpapierVorlage = pfad
@@ -154,7 +173,19 @@ Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
 End Sub
 
 Private Function QuelleOeffnen(ByVal pfad As String) As Workbook
-    If Len(Dir$(pfad)) = 0 Then Err.Raise vbObjectError + 43, , "Datei nicht gefunden: " & pfad
+    Dim wb As Workbook, datei As String
+    pfad = PfadBereinigt(pfad)
+    If Not DateiVorhanden(pfad) Then Err.Raise vbObjectError + 43, , "Datei nicht gefunden: " & pfad & vbLf & _
+        "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?"
+    ' Excel kann keine zweite Mappe mit gleichem Namen öffnen (Fehler 1004)
+    datei = Mid$(pfad, InStrRev(pfad, "\") + 1)
+    For Each wb In Application.Workbooks
+        If StrComp(wb.Name, datei, vbTextCompare) = 0 Then
+            Err.Raise vbObjectError + 45, , "Die Mappe '" & datei & "' ist in Excel bereits geöffnet" & _
+                IIf(StrComp(wb.FullName, pfad, vbTextCompare) = 0, "", " (" & wb.FullName & ")") & "." & vbLf & _
+                "Bitte schließen und erneut versuchen."
+        End If
+    Next wb
     Set QuelleOeffnen = Workbooks.Open(Filename:=pfad, ReadOnly:=True, UpdateLinks:=0, AddToMru:=False)
 End Function
 
@@ -193,8 +224,8 @@ Private Sub BriefkopfSetzen(ByVal ws As Worksheet)
     With ws.PageSetup
         .LeftHeader = "&B&12" & Stamm("Name") & "&B" & vbLf & _
                       "&8" & Stamm("Straße") & ", " & Stamm("PLZ") & " " & Stamm("Ort") & vbLf & kontakt
-        logo = EinstellungOderLeer("Briefkopf-Logo")
-        If Len(logo) > 0 And Len(Dir$(logo)) > 0 Then
+        logo = PfadEinstellung("Briefkopf-Logo")
+        If Len(logo) > 0 And DateiVorhanden(logo) Then
             .RightHeaderPicture.Filename = logo
             .RightHeaderPicture.LockAspectRatio = msoTrue
             .RightHeaderPicture.Height = Application.CentimetersToPoints(2.2)
@@ -231,6 +262,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.17.0", "05.12.2026", "Neue Funktion", "Robuste Pfadprüfung in allen Datei- und Ordnerzugriffen: Ausgabeordner wird vor dem Erzeugen geprüft (fehlt: Rückfrage und Anlegen; Laufwerk/Netzwerkfreigabe nicht erreichbar, ungültiger Pfad oder keine Schreibrechte: eigene Meldung). Eingelesene Rechnung, Eingangsordner, Briefpapier-Vorlage (OK/Abbrechen), Backend, Sicherung, Smart-Tools-Ordner, E-Mail-Anhang und Doppelklick-Dateien werden geprüft; Pfade ohne Anführungszeichen und Backslash am Ende; unzulässige Zeichen im Dateinamen werden ersetzt; Meldungen zu Dateifehlern mit Klartext (Fehler 52, 53, 68, 70, 75, 76 usw.); Excel-Rechnung, die in Excel schon geöffnet ist, wird gemeldet")
     c.Add Array("1.16.9", "05.12.2026", "Fehlerbehebung", "Ausgabeordner mit Backslash am Ende ergab einen doppelten Backslash im Dateinamen, Excel meldete beim PDF-Export Das Dokument wurde nicht gespeichert")
     c.Add Array("1.16.8", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt der Excel-Meldung Das Dokument wurde nicht gespeichert; Fehlermeldung des PDF-Exports nennt den Zielpfad")
     c.Add Array("1.16.7", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602572): Position mit Preis und Betrag direkt nach einem Block Leergutrückgabe wurde nicht gelesen")

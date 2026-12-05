@@ -70,7 +70,7 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Opti
         MsgBox "Bitte zuerst die E-Rechnung erzeugen.", vbExclamation, TOOL_NAME
         Exit Sub
     End If
-    If Len(Dir$(datei)) = 0 Then
+    If Not DateiVorhanden(datei) Then
         MsgBox IIf(original, "Die Original-PDF", "Die E-Rechnung") & " wurde nicht gefunden:" & vbLf & datei & vbLf & vbLf & _
                IIf(original, "Bitte neu einlesen.", "Bitte erneut erzeugen."), vbExclamation, TOOL_NAME
         Exit Sub
@@ -136,8 +136,10 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Opti
     Exit Sub
 
 Fehler:
-    Protokoll "Fehler", "E-Mail: " & Err.Description
-    MsgBox "E-Mail konnte nicht erstellt werden:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+    Dim fTxt As String
+    fTxt = FehlerMitHinweis(Err.Number, Err.Description)
+    Protokoll "Fehler", "E-Mail: " & fTxt
+    MsgBox "E-Mail konnte nicht erstellt werden:" & vbLf & fTxt, vbExclamation, TOOL_NAME
 End Sub
 
 ' Legt das Blatt "Mailvorlage" mit einer Standardvorlage an, falls es fehlt.

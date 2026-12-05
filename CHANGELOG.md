@@ -3,9 +3,23 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.17.0 und PDF2E 1.28.0 – 05.12.2026
+
+Anlass: Frank, beide Anwendungen sollen bei allen Pfadzugriffen vorher prüfen und verständliche Meldungen ausgeben statt Excel-/VBA-Fehlern.
+
+- **Neue gemeinsame Pfadfunktionen (modHilfen):** `PfadBereinigt` (Leerzeichen, Anführungszeichen aus „Als Pfad kopieren“, Backslash am Ende), `PfadEinstellung`, `DateiVorhanden`/`OrdnerVorhanden` (ohne Laufzeitfehler, auch bei nicht verbundenem Netzlaufwerk; `Dir$` meldete dort Fehler 52/68 und lieferte bei leerem Pfad irgendeine Datei), `PfadGueltig`, `LaufwerkErreichbar`, `DateinameBereinigt`, `OrdnerBereit`, `FehlerMitHinweis` (Klartext zu Fehler 52, 53, 55, 57, 61, 67, 68, 70, 71, 75, 76).
+- **E-Rechnung erzeugen:** Quelldatei noch vorhanden? Ausgabeordner: leer, ungültiger Pfad, Laufwerk/Freigabe nicht erreichbar, fehlt (Rückfrage und Anlegen), Schreibprobe (fehlende Rechte). Rechnungsnummer leer wird gemeldet, unzulässige Zeichen im Dateinamen (`/ : * ? " < > |`) werden durch `_` ersetzt. Fehlermeldung nennt die Datei.
+- **Einlesen:** gewählte Datei wird geprüft. Eingangsordner fehlt: Hinweis, Dateiauswahl öffnet im zuletzt benutzten Ordner. XL2E: Excel-Rechnung mit gleichem Namen bereits in Excel geöffnet wird gemeldet (sonst Excel-Fehler 1004). PDF2E: pdftotext-Pfad leer oder falsch mit Hinweis auf die Einstellung; TEMP-Ordner geprüft; Löschen der Textdatei bricht nie das Einlesen ab.
+- **XL2E Briefpapier-Vorlage nicht gefunden:** Meldung mit OK (ohne Briefpapier weiter) / Abbrechen. Bisher nur Warnung im Protokoll.
+- **Backend:** ungültiger Pfad, nicht erreichbares Laufwerk und fehlender Ordner werden unterschieden. Sicherung: nicht erreichbares Laufwerk vs. fehlende Rechte. `OrdnerAnlegen` liefert bei ungültigem Pfad False statt Laufzeitfehler.
+- **Smart Tools:** fehlender Lizenzordner in %APPDATA% wird klar gemeldet.
+- E-Mail-Anhang, Doppelklick auf Dateifelder, Logo im Info-Fenster: Prüfung ohne Laufzeitfehler.
+- **Starter 1.1.1** (`src/starter/modStarter.bas`): lokaler Programmordner, der nicht angelegt werden kann, wird gemeldet; Dateiprüfung ohne Laufzeitfehler; Klartext zu Fehler 52/53/68/70/75/76. Optional: nur nötig, wenn der Starter neu importiert wird.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.16.9 und PDF2E 1.27.5 – 05.12.2026
 
-- **Ursache des Fehlers „Das Dokument wurde nicht gespeichert“ bei Frank:** Ausgabeordner mit Backslash am Ende (`d:\PRJ\…\E-Rechnungen\`) ergab `…\E-Rechnungen\\2602256_ZUGFeRD.pdf`. Ein Backslash am Ende wird jetzt entfernt. Ebenso beim Eingangsordner für die Dateiauswahl. Gemeinsamer Code, daher PDF2E 1.27.5.
+- Ausgabeordner mit Backslash am Ende (`d:\PRJ\…\E-Rechnungen\`) ergab `…\E-Rechnungen\\2602256_ZUGFeRD.pdf`. Ein Backslash am Ende wird jetzt entfernt. (Korrektur: Die eigentliche Ursache bei Frank war der fehlende Ordner, siehe 1.16.8.) Ebenso beim Eingangsordner für die Dateiauswahl. Gemeinsamer Code, daher PDF2E 1.27.5.
 - Änderungen an der Mappe: keine.
 
 ## XL2E 1.16.8 und PDF2E 1.27.4 – 05.12.2026
