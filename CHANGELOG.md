@@ -3,6 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.26.1 und XL2E 1.14.1 – 05.12.2026
+
+- Gläubiger-ID von einer Rechnung mit SEPA-Lastschrift („… und mit der Gläubiger-ID DE31ZZZ… am … ein“) wird ins Blatt „Brauerei“, Zeile „Gläubiger-ID“, übernommen. Fehlt die Zeile, wird sie angelegt; steht dort eine andere ID, Warnung (die der Rechnung geht in die E-Rechnung). Damit ist sie auch für Kunden mit Lastschrift-Kondition ohne Mandat auf der Rechnung vorhanden. Hinweis Frank. Gemeinsamer Code (modEinlesen).
+
 ## PDF2E 1.26.0 und XL2E 1.14.0 – 05.12.2026
 
 Wunsch Frank nach der Proberechnung Saalfeld RE 2621941 (REWE Markt GmbH -Ost-).

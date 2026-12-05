@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.14.0"
+Public Const TOOL_VERSION As String = "1.14.1"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -219,6 +219,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.14.1", "05.12.2026", "Wartung", "Gemeinsamer Code wie PDF2E 1.26.1 (Gläubiger-ID von der Rechnung ins Blatt Brauerei)")
     c.Add Array("1.14.0", "05.12.2026", "Neue Funktion", "Gemeinsamer Code aus PDF2E 1.26.0: Zahlungskondition mit 'Lastschrift' ergibt Zahlungsart 59 (SEPA-Lastschrift) statt 58 (Überweisung), Gläubiger-ID optional aus Blatt Brauerei; Warnung bei Lastschrift ohne Mandat")
     c.Add Array("1.13.0", "04.12.2026", "Neue Funktion", "Gemeinsamer Code aus PDF2E 1.25.0: Warnung bei fehlendem Leistungsdatum für G5-Kunden; Mitgliedsnummer aus der Anschrift (Mitgl. Nr: ...) als ZR-Nummer ins Blatt Empfaenger, nicht mehr im Käufernamen; bei G5-Nummer und leerer Spalte Vorgaben wird G5 gesetzt")
     c.Add Array("1.12.3", "04.12.2026", "Fehlerbehebung", "G5: Lieferantennummer (BT-29, ram:ID) wird vor der GLN angelegt. Vorher lag ram:ID hinter ram:GlobalID, die Smart-Tools-Prüfung meldete einen xsd-Schema-Fehler bei SellerTradeParty und erzeugte keine Datei")

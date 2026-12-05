@@ -72,7 +72,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Sitz | Nur wenn der Sitz nicht der Ort der Anschrift ist | Nein |
 | Registerangaben | Ersetzt den ganzen Registertext. Leer: Text aus Name, Sitz, Registernummer und Geschäftsführer | Nein |
 | GLN | Eigene GLN der Brauerei (Lieferanten-GLN) | Für Hoffmann und REWE nötig, geht immer mit |
-| Gläubiger-ID | SEPA-Gläubiger-ID der Brauerei (BT-90), für Kunden mit Lastschrift-Kondition | Nein; Zeile bei Bedarf anlegen |
+| Gläubiger-ID | SEPA-Gläubiger-ID der Brauerei (BT-90), für Kunden mit Lastschrift-Kondition | Nein; wird von der ersten Rechnung mit SEPA-Lastschrift übernommen |
 | Kontakt Name, Telefon, E-Mail | Ansprechpartner für Rückfragen | Empfohlen; ohne Kontakt Name melden manche Prüfprogramme einen Hinweis |
 <!-- nur xl2e -->
 | Internet | Internetadresse für den Briefkopf | Nein |

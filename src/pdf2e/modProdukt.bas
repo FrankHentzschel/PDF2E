@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.26.0"
+Public Const TOOL_VERSION As String = "1.26.1"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -79,6 +79,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.26.1", "05.12.2026", "Fehlerbehebung", "Gläubiger-ID von einer Rechnung mit SEPA-Lastschrift wird ins Blatt Brauerei übernommen (Zeile Gläubiger-ID, wird bei Bedarf angelegt) und gilt dann auch für Kunden mit Lastschrift-Kondition ohne Mandat auf der Rechnung")
     c.Add Array("1.26.0", "05.12.2026", "Neue Funktion", "Zahlungsfrist von der Rechnung ('Rechnung wird nach 27 Tagen ... fällig', 'Zahlbar sofort') wird als Zahlungskondition übernommen: fehlt sie im Blatt Zahlungskonditionen, wird sie angelegt und beim Empfänger hinterlegt (Fälligkeit = Rechnungsdatum + n Tage, umstellbar mit Einstellung 'Zahlungsfrist Zusatztage'). Zahlungskondition mit 'Lastschrift' ergibt Zahlungsart 59 (SEPA-Lastschrift) statt 58 (Überweisung), Gläubiger-ID optional aus Blatt Brauerei")
     c.Add Array("1.25.0", "04.12.2026", "Neue Funktion", "G5: Mitgliedsnummer aus der Anschrift (Mitgl. Nr: ...) als ZR-Nummer ins Blatt Empfaenger, nicht mehr im Käufernamen; bei G5-Nummer und leerer Spalte Vorgaben wird G5 gesetzt. Warnung bei fehlendem Leistungsdatum für G5-Kunden")
     c.Add Array("1.24.3", "04.12.2026", "Fehlerbehebung", "G5: Lieferantennummer (BT-29, ram:ID) wird vor der GLN angelegt. Vorher lag ram:ID hinter ram:GlobalID, die Smart-Tools-Prüfung meldete einen xsd-Schema-Fehler bei SellerTradeParty und erzeugte keine Datei")

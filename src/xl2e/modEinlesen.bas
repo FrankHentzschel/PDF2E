@@ -255,6 +255,7 @@ Private Sub VorgabenSetzen()
 
     If TabellenZeile("Empfaenger", EmpfaengerSchluessel()) = 0 Then EmpfaengerAnlegen
     ZahlungszielUebernehmen
+    GlaeubigerIdUebernehmen
     ReweErkennen
     EdekaErkennen
     G5VorgabenSetzen
@@ -444,6 +445,34 @@ Private Sub ZahlungszielUebernehmen()
         Protokoll "Info", "Zahlungskondition '" & kond & "' (laut Rechnung) beim Empfänger " & EmpfaengerSchluessel() & " im Blatt 'Empfaenger' hinterlegt."
     Else
         Protokoll "Info", "Zahlungskondition '" & kond & "' laut Rechnung verwendet."
+    End If
+End Sub
+
+' Gläubiger-ID von der Rechnung (SEPA-Lastschrift, ab 1.26.1) ins Blatt "Brauerei",
+' Zeile "Gläubiger-ID": fehlt die Zeile, wird sie angelegt; ist sie leer, gefüllt.
+' Steht dort eine andere, gilt das Blatt nicht für diese Rechnung (die der Rechnung
+' geht in die E-Rechnung), Warnung im Protokoll.
+Private Sub GlaeubigerIdUebernehmen()
+    Dim ws As Worksheet, z As Long, id As String, blatt As String
+    If Not NameVorhanden("f_GlaeubigerId") Then Exit Sub
+    id = UCase$(Replace(Trim$(CStr(Feld("f_GlaeubigerId").Value)), " ", ""))
+    If Mid$(id, 5, 3) <> "ZZZ" Then Exit Sub            ' Form DEppZZZnnnnnnnnnnn
+    Set ws = ThisWorkbook.Worksheets("Brauerei")
+    z = TabellenZeile("Brauerei", "Gläubiger-ID")
+    If z = 0 Then
+        z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+        ws.Cells(z, 1).Value = "Gläubiger-ID"
+        ws.Cells(z, 3).Value = "BT-90, SEPA-Gläubiger-ID; automatisch aus RE " & Feld("f_RechNr").Value
+    End If
+    blatt = UCase$(Replace(Trim$(CStr(ws.Cells(z, 2).Value)), " ", ""))
+    If Len(blatt) = 0 Then
+        ws.Cells(z, 2).NumberFormat = "@"
+        ws.Cells(z, 2).Value = id
+        ZeileSpeichern "Brauerei", z
+        Protokoll "Info", "Gläubiger-ID " & id & " von der Rechnung ins Blatt 'Brauerei' übernommen."
+    ElseIf blatt <> id Then
+        Protokoll "Warnung", "Gläubiger-ID auf der Rechnung (" & id & ") weicht vom Blatt 'Brauerei' ab (" & blatt & _
+                             "). In die E-Rechnung geht die der Rechnung; bei Bedarf das Blatt korrigieren."
     End If
 End Sub
 
