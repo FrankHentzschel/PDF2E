@@ -162,7 +162,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 
 ## Was braucht welcher Empfänger?
 
-Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` und `GLN` trägt man von Hand ein.
+Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` an der Mitgliedsnummer in der Anschrift („Mitgl. Nr: 270 0040“). `GLN` und `G5` ohne Mitgliedsnummer trägt man von Hand ein.
 
 | Empfänger | Vorgaben | Blatt Empfaenger | Andere Blätter | Ohne die Angabe |
 | --- | --- | --- | --- | --- |
@@ -170,8 +170,8 @@ Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprü
 | Getränke Hoffmann | `GLN` | Käufer-GLN 4326325000003 bei **jeder** Hoffmann-Kundennummer (11392 und 10336) | Lieferorte: GLN und Name je Filiale. Brauerei: GLN | Warnung beim Prüfen; Hoffmann lehnt die Rechnung ab |
 | REWE | `REWE` (automatisch) | USt-IdNr. von REWE (DE812706034 bei REWE Markt GmbH) | Lieferorte: GLN, falls nicht auf der Rechnung. Brauerei: GLN. Mailvorlage: Text REWE, Absenderkonto | Fehler beim Prüfen |
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
-| G5-Händler | `G5` (von Hand) | ZR-Nummer des Händlers | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
-| Getränke Ziegler | leer | wie normaler Kunde | Brauerei: Registernummer, Geschäftsführer. Einstellung PDF/A-Korrektur = Ja | Warnung; Ziegler meldet Fehler |
+| G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
+| Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann
@@ -214,7 +214,7 @@ Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt 
 
 ### Getränke Ziegler
 
-Ziegler ist G5-Anschlusshaus (siehe oben, wird über die Mitgliedsnummer erkannt). Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
+Getränke Ziegler gehört zur G5 und ist selbst G5-Anschlusshaus: Es gilt alles aus dem Abschnitt G5 (Vorgaben `G5`, ZR-Nummer 2700040, Versand an die zentrale G5-Adresse), erkannt über die Mitgliedsnummer auf der Rechnung. Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
 
 ## Checkliste: neuer Kunde mit Vorgaben
 
