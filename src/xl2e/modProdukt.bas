@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.16.8"
+Public Const TOOL_VERSION As String = "1.16.9"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -55,7 +55,7 @@ Public Function QuelleAuswaehlen() As String
         .AllowMultiSelect = False
         .Filters.Clear
         .Filters.Add "Excel-Dateien", "*.xlsx;*.xlsm;*.xls"
-        If Len(Einstellung("Eingangsordner")) > 0 Then .InitialFileName = Einstellung("Eingangsordner") & "\"
+        If Len(Einstellung("Eingangsordner")) > 0 Then .InitialFileName = Einstellung("Eingangsordner") & IIf(Right$(Einstellung("Eingangsordner"), 1) = "\", "", "\")
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
 End Function
@@ -231,6 +231,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.16.9", "05.12.2026", "Fehlerbehebung", "Ausgabeordner mit Backslash am Ende ergab einen doppelten Backslash im Dateinamen, Excel meldete beim PDF-Export Das Dokument wurde nicht gespeichert")
     c.Add Array("1.16.8", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt der Excel-Meldung Das Dokument wurde nicht gespeichert; Fehlermeldung des PDF-Exports nennt den Zielpfad")
     c.Add Array("1.16.7", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602572): Position mit Preis und Betrag direkt nach einem Block Leergutrückgabe wurde nicht gelesen")
     c.Add Array("1.16.6", "05.12.2026", "Neue Funktion", "Excel-Rechnung (Fiedler RE 2602571): CO2-Mietabrechnung als Position (Tage x Satz, Einheit Tag), zählt wie in PDF2E zum Warenwert; Nachlass mit Zusatz (Vergütungssortiment) auf Teil der Ware nur noch als Info")

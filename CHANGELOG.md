@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.9 und PDF2E 1.27.5 – 05.12.2026
+
+- **Ursache des Fehlers „Das Dokument wurde nicht gespeichert“ bei Frank:** Ausgabeordner mit Backslash am Ende (`d:\PRJ\…\E-Rechnungen\`) ergab `…\E-Rechnungen\\2602256_ZUGFeRD.pdf`. Ein Backslash am Ende wird jetzt entfernt. Ebenso beim Eingangsordner für die Dateiauswahl. Gemeinsamer Code, daher PDF2E 1.27.5.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.16.8 und PDF2E 1.27.4 – 05.12.2026
 
 Anlass: Frank, „E-Rechnung erzeugen“ in XL2E meldet „PDF aus der Excel-Rechnung: Das Dokument wurde nicht gespeichert …“.

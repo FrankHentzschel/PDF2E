@@ -31,7 +31,10 @@ Public Sub ZugferdErzeugen()
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
     quelle = Feld("f_Quelldatei").Value
     ' Fehlender Ausgabeordner: XL2E meldete sonst nur "Das Dokument wurde nicht gespeichert" (Excel-PDF-Export)
-    ordner = Einstellung("Ausgabeordner")
+    ordner = Trim$(Einstellung("Ausgabeordner"))
+    Do While Len(ordner) > 3 And Right$(ordner, 1) = "\"      ' "D:\...\E-Rechnungen\" -> ohne "\" am Ende (sonst "\\" im Dateinamen)
+        ordner = Left$(ordner, Len(ordner) - 1)
+    Loop
     If Len(Dir$(ordner, vbDirectory)) = 0 Or Len(ordner) = 0 Then
         If MsgBox("Der Ausgabeordner existiert nicht:" & vbLf & ordner & vbLf & vbLf & _
                   "Jetzt anlegen? (Nein: Pfad im Blatt 'Einstellungen', Zeile 'Ausgabeordner', ändern.)", _
@@ -43,7 +46,7 @@ Public Sub ZugferdErzeugen()
         End If
         Protokoll "Info", "Ausgabeordner angelegt: " & ordner
     End If
-    ziel = Einstellung("Ausgabeordner") & "\" & Feld("f_RechNr").Value & Einstellung("Dateinamenszusatz")
+    ziel = ordner & "\" & Feld("f_RechNr").Value & Einstellung("Dateinamenszusatz")
     If adapter = "STUB" Then ziel = ziel & "_STUB"
     ziel = ziel & ".pdf"
     On Error GoTo Fehler
