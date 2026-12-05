@@ -163,6 +163,8 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 
 Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` an der Mitgliedsnummer in der Anschrift („Mitgl. Nr: 270 0040“). `GLN` und `G5` ohne Mitgliedsnummer trägt man von Hand ein.
 
+In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verlangt, gilt deshalb nur dann als GLN-Kunde, wenn bei ihm eine Warenempfänger- oder Käufer-GLN eingetragen ist.
+
 | Empfänger | Vorgaben | Blatt Empfaenger | Andere Blätter | Ohne die Angabe |
 | --- | --- | --- | --- | --- |
 | Normaler Kunde | leer | E-Mail; USt-IdNr. wenn bekannt; Konto und Kondition nur wenn abweichend | – | – |
@@ -183,7 +185,7 @@ Hoffmann verarbeitet Rechnungen automatisch und ordnet sie über drei GLNs zu.
 | Käufer-GLN (Rechnungsempfänger) | Empfaenger, Spalte Käufer-GLN | 4326325000003 |
 | Warenempfänger-GLN (Filiale) | Lieferorte, Spalte GLN, je Filiale | Helmbrechts: 4041875081103 |
 | Name des Warenempfängers | Lieferorte, Spalte Name | z. B. „Getränke Hoffmann“, ohne „Gruppe KG OT …“ |
-| Lieferanten-GLN (Brauerei) | Brauerei, Zeile GLN | 4399902610858 (noch mit Hoffmann zu klären) |
+| Lieferanten-GLN (Brauerei) | Brauerei, Zeile GLN | 4399902610858 |
 
 Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt das Programm die Filiale im Blatt Lieferorte an und warnt, dass die GLN fehlt. GLN und Namen dort eintragen und **Prüfen** drücken. Eine Ortsteil-Zeile wie „OT Groß Kienitz“ setzt das Programm selbst als Adresszusatz, nicht in den Namen.
 
@@ -224,11 +226,3 @@ Getränke Ziegler gehört zur G5 und ist selbst G5-Anschlusshaus: Es gilt alles 
 5. E-Mail-Adresse für Rechnungen eintragen (entfällt bei G5).
 6. **Prüfen** drücken. Der Status muss „OK“ zeigen.
 7. E-Rechnung erzeugen und den E-Mail-Entwurf vor dem Senden kontrollieren.
-
-## Noch offen
-
-- **Lieferanten-GLN Krug:** Hoffmann kennt 4399902610858 nicht (Ablehnung vom 30.11.2026). Welche GLN gilt, wird mit Krug und Hoffmann geklärt.
-- **Hoffmann-Filialen:** Ob die Warenempfänger-GLN 4041875081103 nur für Helmbrechts oder für alle Filialen gilt, ist offen.
-- **REWE:** Empfangsadresse und angemeldete Absenderadressen kommen erst mit dem REWE-Onboarding.
-- **EDEKA:** Die Vorgaben stammen aus einer Auskunft an die Brauerei und dem Leitfaden von EDEKA Nordwest. Ob für andere EDEKA-Regionen weitere Angaben gelten (z. B. Bestellnummer), ist nicht bekannt.
-- **Nur ein Wert in „Vorgaben“:** Ein G5-Händler, der zusätzlich GLNs verlangt, gilt nur dann als GLN-Kunde, wenn bei ihm eine Warenempfänger- oder Käufer-GLN eingetragen ist.

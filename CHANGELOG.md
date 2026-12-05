@@ -3,6 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.26.4 und XL2E 1.14.4 – 05.12.2026
+
+- Anwenderhilfe: Abschnitt „Noch offen“ entfernt (Klärungen mit Kunden gehören nicht in die Hilfe, Wunsch Frank), ebenso „noch mit Hoffmann zu klären“ bei der Lieferanten-GLN. Der Hinweis „nur ein Wert in Vorgaben“ steht jetzt bei „Was braucht welcher Empfänger?“.
+
 ## PDF2E 1.26.3 und XL2E 1.14.3 – 05.12.2026
 
 - Anwenderhilfe: Einstellung „E-Rechnung-Adapter“ (SMARTTOOLS/STUB) entfernt, sie dient nur Entwicklung und Test (Wunsch Frank). Bleibt in ANLEITUNG.md beschrieben; tests/anwenderhilfe_test.py führt sie unter TECHNISCH.
