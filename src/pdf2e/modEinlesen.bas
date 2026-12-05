@@ -503,6 +503,7 @@ Private Function KonditionAnlegen(ByVal text As String, ByVal tage As Long) As L
     Dim ws As Worksheet, z As Long, name As String, basis As String, i As Long
     Set ws = ThisWorkbook.Worksheets("Zahlungskonditionen")
     If ZielTageRechnung = 0 Then basis = "Zahlbar sofort" Else basis = "Fällig nach " & ZielTageRechnung & " Tagen"
+    If InStr(1, text, "Lastschrift", vbTextCompare) > 0 Then basis = "SEPA-Lastschrift"   ' XL2E 1.16.5 / PDF2E 1.27.3
     name = basis
     Do While TabellenZeile("Zahlungskonditionen", name) > 0
         i = i + 1

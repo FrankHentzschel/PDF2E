@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.16.4"
+Public Const TOOL_VERSION As String = "1.16.5"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -231,6 +231,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.16.5", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602562): mehrseitige Rechnung mit ÜBERTRAG (Folgeseite überspringt Anschrift und Kopf, Empfänger bleibt richtig), Rabattzeile ./. 2,00% Rabatt unter einer Position als Nachlass; neue Lastschrift-Kondition heißt SEPA-Lastschrift")
     c.Add Array("1.16.4", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602561): Positionen eines weiteren Lieferscheins nach einem Block Leergutrückgabe wurden nicht gelesen; Rückware (negativer Betrag) mit negativer Menge; Hinweis SEPA-Basislastschrift ergibt eine Zahlungskondition mit Lastschrift (Zahlungsart 59)")
     c.Add Array("1.16.3", "05.12.2026", "Neue Funktion", "Excel-Rechnung: Lieferort ohne Kennwort (Zeile wie GW 77 Eibenstock, Schneeberger Str. 13c unter WARENWERT) wird als Lieferort übernommen; Ort aus dem letzten Wort des Namens, PLZ steht nicht auf der Rechnung")
     c.Add Array("1.16.2", "05.12.2026", "Neue Funktion", "Excel-Rechnung (Fiedler RE 2602557): Skonto-/Nachlasszeile unter WARENWERT als Nachlass auf Belegebene, NETTOWERT als Warenwert für den Abgleich, Zahlungsfrist (Zahlbar innerhalb n Tagen / sofort / nach n Tagen fällig) ergibt die Zahlungskondition wie in PDF2E")

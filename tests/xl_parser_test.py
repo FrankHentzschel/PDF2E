@@ -62,10 +62,31 @@ def parse(pfad):
     ws = openpyxl.load_workbook(pfad).worksheets[0]
     r = {"pos": [], "pfand": [], "info": [], "mwst": 0.0, "kopf": {}}
     modus = "kopf"
+    seitenende = neueseite = False
     letzte = ws.max_row
     zeile = 1
     while zeile <= letzte:
         A, B, D, G, I, K, L = (txt(ws, zeile, c) for c in (1, 2, 4, 7, 9, 11, 12))
+        if seitenende:
+            if "Kun-Nr" in I:
+                seitenende, neueseite = False, True
+                zeile += 1
+            zeile += 1
+            continue
+        if D.upper() == "ÜBERTRAG":
+            if neueseite:
+                neueseite = False
+            else:
+                seitenende = True
+            zeile += 1
+            continue
+        if neueseite and B == "Art-Nr":
+            zeile += 1
+            continue
+        if "Kun-Nr" in I and r["kopf"].get("rechnr"):
+            neueseite = True
+            zeile += 2
+            continue
         if "Kun-Nr" in I:
             nr = txt(ws, zeile + 1, 9).split()
             r["kopf"].update(kundennr=nr[0], rechnr=nr[1], datum=txt(ws, zeile + 1, 11))
@@ -121,6 +142,9 @@ def parse(pfad):
                     r["pos"].append(("Ware hl", (-1 if betrag < 0 else 1) * abs(liter) / 100, preis, betrag))
                 else:
                     r["pos"].append(("Ware ?", ka, preis, betrag))
+            elif modus == "pos" and not B and not K and L and D:
+                betrag = zahl(L)   # "./. 2,00% Rabatt" unter einer Position
+                r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
             elif B or D:
                 r["info"].append((modus, B, D))
         elif modus == "nach" and D and "lieferort" not in r["kopf"] and RE_LORT.match(" ".join(D.split())):

@@ -27,6 +27,10 @@ Attribute VB_Name = "modParserXL"
 '                -> negative Menge; jede "Lieferschein:"-Zeile beendet einen
 '                vorherigen Block "Leergutrückgabe:"; "SEPA-Basislastschrift" im
 '                Hinweistext -> Zahlungskondition mit Lastschrift (Zahlungsart 59)
+'   Ab 1.16.5: Mehrseitige Rechnung: "ÜBERTRAG" am Seitenende, Folgeseite mit
+'                Anschrift, Kopf (Kun-Nr), "Art-Nr" und "ÜBERTRAG" wird übersprungen,
+'                der Abschnitt läuft weiter. Rabattzeile unter einer Position
+'                ("./. 2,00% Rabatt", nur Betrag in L) als Nachlass auf Belegebene.
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -46,6 +50,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
     Dim a As String, b As String, d As String, g As String, i As String, k As String, l As String
     Dim reLS As Object, reInkl As Object, reSatz As Object, gKurz As String
     Dim steuerSaetze As New Collection, mwstSumme As Currency
+    Dim seitenEnde As Boolean, neueSeite As Boolean, letzteBez As String
 
     Set reLS = NeuesRegex("Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
     Set reInkl = NeuesRegex("\(incl\.\s+(-?[\d.,]+-?)\s+Pfand\)")
@@ -57,7 +62,26 @@ Public Sub ParseXL(ByVal ws As Worksheet)
         a = ZellText(ws, z, 1): b = ZellText(ws, z, 2): d = ZellText(ws, z, 4)
         g = ZellText(ws, z, 7): gKurz = UCase$(Replace(Replace(g, " ", ""), "-", "")): i = ZellText(ws, z, 9): k = ZellText(ws, z, 11): l = ZellText(ws, z, 12)
 
-        If InStr(i, "Kun-Nr") > 0 Then
+        ' Mehrseitig: von "ÜBERTRAG" bis zum Kopf der nächsten Seite nichts auswerten
+        If seitenEnde Then
+            If InStr(i, "Kun-Nr") > 0 Then
+                seitenEnde = False
+                neueSeite = True
+                z = z + 1
+            End If
+            GoTo naechste
+        End If
+        If UCase$(d) = "ÜBERTRAG" Then
+            If neueSeite Then neueSeite = False Else seitenEnde = True
+            GoTo naechste
+        End If
+        If neueSeite And b = "Art-Nr" Then GoTo naechste      ' Abschnitt der Vorseite läuft weiter
+
+        If InStr(i, "Kun-Nr") > 0 And kopfZeile > 0 Then
+            z = z + 1                                    ' Kopf einer Folgeseite ohne ÜBERTRAG: nur überspringen
+            neueSeite = True
+            GoTo naechste
+        ElseIf InStr(i, "Kun-Nr") > 0 Then
             KopfLesen ws, z
             kopfZeile = z
             z = z + 1                                    ' Wertezeile überspringen (bis 1.16.0: + 2, dann fehlte "Art-Nr" direkt darunter)
@@ -108,6 +132,10 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 modus = abLeergutInfo
             ElseIf modus = abPositionen And Len(k) > 0 And Len(l) > 0 Then
                 PositionLesen ws, z
+                letzteBez = Application.WorksheetFunction.Trim(ZellText(ws, z, 2) & " " & d)
+            ElseIf modus = abPositionen And Len(b) = 0 And Len(k) = 0 And Len(l) > 0 And Len(d) > 0 Then
+                ' "./.    2,00% Rabatt" unter einer Position, nur Betrag: Nachlass auf Belegebene
+                RabattLesen Application.WorksheetFunction.Trim(Replace(d, "./.", "")), ZahlDE(l), letzteBez
             ElseIf InStr(1, d, "Rückware", vbTextCompare) > 0 Then
                 Protokoll "Info", "Rückware: die Position darüber geht mit negativer Menge in die E-Rechnung."
             ElseIf Len(b) > 0 Or Len(d) > 0 Then
@@ -227,6 +255,20 @@ Private Sub PfandLesen(ByVal ws As Worksheet, ByVal z As Long)
     Else
         If lief <> 0 Then PositionAnhaengen "Pfand", artNr, bez & " Lieferung", lief, einheit, satz, RundenKfm(CCur(lief) * satz), ""
         If zur <> 0 Then PositionAnhaengen "Pfand", artNr, bez & " Rücknahme", -zur, einheit, satz, RundenKfm(CCur(-zur) * satz), ""
+    End If
+End Sub
+
+' Rabatt auf die Position darüber ("./. 2,00% Rabatt", -3,70). Ist im WARENWERT
+' schon abgezogen; in der E-Rechnung als Nachlass auf Belegebene (BG-20).
+Private Sub RabattLesen(ByVal text As String, ByVal wert As Currency, ByVal artikel As String)
+    Dim bez As String
+    bez = text & IIf(Len(artikel) > 0, " auf " & artikel, "")
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    ElseIf wert > 0 Then
+        PositionAnhaengen "Ware", "", bez, 1, "LS", wert, wert, ""
+        Protokoll "Info", bez & " als Position übernommen (erhöht den Betrag): " & Format$(wert, "#,##0.00")
     End If
 End Sub
 

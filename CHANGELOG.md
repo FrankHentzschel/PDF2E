@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.5 und PDF2E 1.27.3 – 05.12.2026
+
+Anlass: Fiedler RE 2602562 (Getränke Fischer GmbH, zwei Seiten, Rabattzeilen, Lastschrift).
+
+- **Mehrseitige Rechnung:** Von „ÜBERTRAG“ am Seitenende bis zum Kopf der nächsten Seite wird nichts ausgewertet; auf der Folgeseite werden „Art-Nr“ und „ÜBERTRAG“ übersprungen, der Abschnitt der Vorseite läuft weiter. Die Anschrift kommt nur von Seite 1 (bisher hätte XL2E alle Texte der Spalte D bis zum Kopf von Seite 2 als Anschrift gelesen).
+- **Rabattzeile unter einer Position** („./. 2,00% Rabatt“, nur Betrag −3,70): Nachlass auf Belegebene mit Bezug auf den Artikel darüber; im WARENWERT ist er schon abgezogen.
+- Neu angelegte Zahlungskondition mit „Lastschrift“ im Text heißt „SEPA-Lastschrift“ statt „Zahlbar sofort (2)“ (gemeinsamer Code, daher PDF2E 1.27.3). Bereits angelegte Konditionen bleiben, wie sie sind.
+- Python-Nachbau: RE 2602562 stimmt (Warenwert 3.068,51 − 61,37 = 3.007,14, Pfand −394,00, Netto 2.613,14, MwSt 496,50, Betrag 3.109,64), die übrigen sechs Muster weiter OK.
+- Änderungen an der Mappe: keine. Optional im Blatt „Zahlungskonditionen“ die Zeile „Zahlbar sofort (2)“ (Text SEPA-Basislastschrift) in „SEPA-Lastschrift“ umbenennen; dann auch im Blatt „Empfaenger“ bei den betroffenen Kunden.
+
 ## XL2E 1.16.4 und PDF2E 1.27.2 – 05.12.2026
 
 Anlass: Fiedler RE 2602561 (Deutsches Eck Thalheim, drei Lieferscheine, Rückware, Lastschrift).
