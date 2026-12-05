@@ -12,7 +12,7 @@ Private mFehler As Long
 Public Function RechnungPruefen() As Boolean
     Dim ws As Worksheet, z As Long, letzte As Long
     Dim ware As Currency, pfand As Currency, typ As String, erwartet As Currency
-    Dim wareB As Currency, pfandB As Currency, brutto As Currency, toleranz As Currency
+    Dim wareB As Currency, pfandB As Currency, brutto As Currency, toleranz As Currency, n As Long
 
     Application.Calculate
     mFehler = 0
@@ -37,10 +37,16 @@ Public Function RechnungPruefen() As Boolean
         If Not IsDate(Feld("f_Einzug").Value) Then Fehler "SEPA-Lastschrift: Einzugsdatum fehlt."
         Pflicht "f_GlaeubigerId", "SEPA-Lastschrift: Gläubiger-ID"
     ElseIf KonditionLastschrift() Then
-        ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0)
-        Protokoll "Warnung", "Zahlungskondition '" & Feld("f_Kondition").Value & "' ist eine Lastschrift: Zahlungsart in der " & _
-                             "E-Rechnung 59 (SEPA-Lastschrift), ohne Mandatsreferenz und ohne Bankkonto der Brauerei. " & _
-                             "Zahlt der Kunde per Überweisung, beim Empfänger eine andere Kondition hinterlegen."
+        ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0).
+        ' Steht die Lastschrift selbst im Rechnungstext, ist sie gewollt: nur Info (ab 1.31.1 / 1.20.1)
+        If InStr(1, ZahlungstextRechnung, "Lastschrift", vbTextCompare) > 0 Then
+            Protokoll "Info", "SEPA-Lastschrift laut Rechnung ('" & ZahlungstextRechnung & "'): Zahlungsart in der E-Rechnung 59, " & _
+                              "ohne Bankkonto der Brauerei. Die Mandatsreferenz steht nicht auf der Rechnung."
+        Else
+            Protokoll "Warnung", "Zahlungskondition '" & Feld("f_Kondition").Value & "' ist eine Lastschrift: Zahlungsart in der " & _
+                                 "E-Rechnung 59 (SEPA-Lastschrift), ohne Mandatsreferenz und ohne Bankkonto der Brauerei. " & _
+                                 "Zahlt der Kunde per Überweisung, beim Empfänger eine andere Kondition hinterlegen."
+        End If
         If Len(GlaeubigerId()) = 0 Then
             Protokoll "Warnung", "Gläubiger-ID fehlt (Blatt 'Brauerei', Zeile 'Gläubiger-ID'). Für die Lastschrift empfohlen (BT-90)."
         End If
@@ -167,7 +173,8 @@ Public Function RechnungPruefen() As Boolean
     ElseIf KleinbetragOhneKaeufer() Then
         Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
     Else
-        Feld("f_Status").Value = "OK - bereit zum Erzeugen"
+        n = WarnungenSeitEinlesen()
+        Feld("f_Status").Value = "OK - bereit zum Erzeugen" & IIf(n > 0, " (" & n & " Warnung" & IIf(n > 1, "en", "") & " im Protokoll)", "")
     End If
     Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
 End Function
@@ -315,4 +322,23 @@ Private Function G5NummerOk(ByVal nr As String, ByVal endetAufNull As Boolean) A
     If Not (nr Like "27#####") Then Exit Function
     If endetAufNull And Right$(nr, 1) <> "0" Then Exit Function
     G5NummerOk = True
+End Function
+
+' Warnungen im Protokoll seit dem letzten Einlesen (Eintrag "Einlesen: <Datei>"),
+' damit der Status sie sichtbar macht. Wiederholte Prüfungen zählen gleiche
+' Meldungen nur einmal.
+Private Function WarnungenSeitEinlesen() As Long
+    Dim ws As Worksheet, z As Long, gesehen As Object, txt As String
+    On Error GoTo Ende
+    Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
+    Set gesehen = CreateObject("Scripting.Dictionary")
+    For z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row To 2 Step -1
+        txt = CStr(ws.Cells(z, 3).Value)
+        If CStr(ws.Cells(z, 2).Value) = "Info" And Left$(txt, 10) = "Einlesen: " Then Exit For
+        If CStr(ws.Cells(z, 2).Value) = "Warnung" Then
+            If Not gesehen.Exists(txt) Then gesehen.Add txt, True
+        End If
+    Next z
+    WarnungenSeitEinlesen = gesehen.Count
+Ende:
 End Function

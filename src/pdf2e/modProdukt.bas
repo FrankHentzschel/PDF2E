@@ -8,10 +8,14 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.27.0"
+Public Const TOOL_VERSION As String = "1.32.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
+' Ablagefenster (modAblage, gemeinsam mit XL2E)
+Public Const ABLAGE_DATEIART As String = "PDF"
+Public Const ABLAGE_ENDUNGEN As String = ".pdf"
+Public Const ABLAGE_EINSTELLUNG As String = "PDF-Ablagefeld"
 
 ' Makros mit Produktnamen (bisherige Namen bleiben gültig)
 Public Sub PDF2E_Start()
@@ -27,6 +31,29 @@ Public Sub PDF2E_AblageDiagnose()
     AblageDiagnose
 End Sub
 
+' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
+Public Sub PDF2E_DiagnoseExportieren()
+    DiagnoseExportieren
+End Sub
+
+Public Sub PDF2E_Selbsttest()
+    Selbsttest
+End Sub
+
+Public Sub PDF2E_EinrichtungPruefen()
+    EinrichtungPruefen
+End Sub
+
+' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
+Public Sub EinrichtungProdukt()
+    EinrichtungDatei "PDF lesen", "pdftotext-Pfad", True, "pdftotext.exe liest den Text der BSI-PDF"
+    If UCase$(Trim$(EinstellungOderLeer("Layout"))) = "BSI" Then
+        EinrichtungZeile "PDF lesen", "Layout", "OK", "BSI", ""
+    Else
+        EinrichtungZeile "PDF lesen", "Layout", "Fehler", EinstellungOderLeer("Layout"), "Im Blatt 'Einstellungen' BSI eintragen."
+    End If
+End Sub
+
 Public Sub PDF2E_Exportieren()
     Quellcode_Exportieren
 End Sub
@@ -34,6 +61,7 @@ End Sub
 ' Dateiauswahl für "PDF einlesen". Wurde eine PDF ins Ablagefeld gezogen
 ' (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
+    Dim ordner As String
     QuelleAuswaehlen = AblageVorgabeHolen()
     If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
@@ -41,7 +69,17 @@ Public Function QuelleAuswaehlen() As String
         .AllowMultiSelect = False
         .Filters.Clear
         .Filters.Add "PDF-Dateien", "*.pdf"
-        If Len(Einstellung("Eingangsordner")) > 0 Then .InitialFileName = Einstellung("Eingangsordner") & "\"
+        ordner = PfadEinstellung("Eingangsordner")
+        If Len(ordner) > 0 Then
+            If OrdnerVorhanden(ordner) Then
+                .InitialFileName = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+            Else
+                Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
+                MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+                       "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
+                       "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
+            End If
+        End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
 End Function
@@ -79,6 +117,17 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.32.0", "05.12.2026", "Neue Funktion", "Diagnose exportieren (Schaltfläche im Blatt Start, Makro PDF2E_DiagnoseExportieren): Version, Excel, Rechner, Einrichtung, Einstellungen, Verweise, letzte Rechnung und Protokoll in eine Textdatei für den Betreuer. Selbsttest (Makro PDF2E_Selbsttest): alle Rechnungen im Musterrechnungen-Ordner einlesen und prüfen, Vergleich mit Erwartung.csv. Einrichtung prüfen meldet Internet-Markierung (Mark of the Web), Backend-Sperre durch Access mit klarer Meldung")
+    c.Add Array("1.31.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
+    c.Add Array("1.31.0", "05.12.2026", "Neue Funktion", "Robustheit: Zeilen der Rechnung, die nicht zugeordnet werden konnten, werden nach dem Einlesen gezählt; enthält eine davon einen Betrag, wird sie als Warnung markiert und am Ende zusammengefasst. Der Prüfstatus zeigt die Anzahl der Warnungen seit dem Einlesen (OK - bereit zum Erzeugen (n Warnungen im Protokoll))")
+    c.Add Array("1.30.0", "05.12.2026", "Neue Funktion", "Robustheit: Schaltflächen (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen, Einrichtung prüfen) laufen in einer Hülle. Ein zweiter Start während des Laufs (Doppelklick, Ablagefenster) wird mit Hinweis abgewiesen; nach einem unerwarteten Fehler wird Excel zurückgesetzt (Bildschirmaktualisierung, Ereignisse, Berechnung, Statusleiste) und es kommt eine Meldung statt des Debuggers. E-Rechnung wird zuerst als ~<Name>_in_Arbeit.pdf erzeugt und erst nach erfolgreicher Prüfung umbenannt; bei Abbruch bleibt keine halbfertige Datei unter dem richtigen Namen, eine fertige wird bei späteren Fehlern nicht mehr gelöscht")
+    c.Add Array("1.29.0", "05.12.2026", "Neue Funktion", "Einrichtung prüfen: neue Schaltfläche im Blatt Start (wird bei älteren Mappen beim Start ergänzt) und Makro PDF2E_EinrichtungPruefen. Prüft Ordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende VBA-Verweise, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos, Stammdaten, pdftotext. Ergebnis im neuen Blatt Einrichtung mit Abhilfe je Zeile. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern (Einstellung Einrichtung beim Start prüfen, leer = Ja)")
+    c.Add Array("1.28.0", "05.12.2026", "Neue Funktion", "Robuste Pfadprüfung in allen Datei- und Ordnerzugriffen: Ausgabeordner wird vor dem Erzeugen geprüft (fehlt: Rückfrage und Anlegen; Laufwerk/Netzwerkfreigabe nicht erreichbar, ungültiger Pfad oder keine Schreibrechte: eigene Meldung). Eingelesene Rechnung, Eingangsordner, Briefpapier-Vorlage (OK/Abbrechen), Backend, Sicherung, Smart-Tools-Ordner, E-Mail-Anhang und Doppelklick-Dateien werden geprüft; Pfade ohne Anführungszeichen und Backslash am Ende; unzulässige Zeichen im Dateinamen werden ersetzt; Meldungen zu Dateifehlern mit Klartext (Fehler 52, 53, 68, 70, 75, 76 usw.); pdftotext-Pfad leer oder falsch: Meldung mit Hinweis auf die Einstellung")
+    c.Add Array("1.27.5", "05.12.2026", "Fehlerbehebung", "Gemeinsamer Code wie XL2E 1.16.9: Ausgabeordner mit Backslash am Ende ergibt keinen doppelten Backslash mehr im Dateinamen")
+    c.Add Array("1.27.4", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt einer allgemeinen Fehlermeldung (gemeinsamer Code wie XL2E 1.16.8)")
+    c.Add Array("1.27.3", "05.12.2026", "Wartung", "Gemeinsamer Code wie XL2E 1.16.5: neu angelegte Zahlungskondition mit Lastschrift im Text heißt SEPA-Lastschrift statt Zahlbar sofort (n)")
+    c.Add Array("1.27.2", "05.12.2026", "Wartung", "Gemeinsamer Code wie XL2E 1.16.4: steht Lastschrift im Zahlungstext der Rechnung, bleibt die Standard-Kondition nicht stehen, sondern eine Kondition mit Lastschrift wird gesucht oder angelegt")
+    c.Add Array("1.27.1", "05.12.2026", "Wartung", "Ablagefenster als gemeinsames Modul mit XL2E (Dateiart und Einstellung aus modProdukt). Für PDF2E keine Änderung im Ablauf")
     c.Add Array("1.27.0", "05.12.2026", "Neu", "Auslieferungsmappe kundenneutral (keine Stammdaten), Starter 1.1.0 nimmt auch relative Pfade")
     c.Add Array("1.26.4", "05.12.2026", "Wartung", "Anwenderhilfe: Abschnitt Noch offen (Klärungen mit Kunden) entfernt")
     c.Add Array("1.26.3", "05.12.2026", "Wartung", "Anwenderhilfe: Einstellung E-Rechnung-Adapter (nur für Entwicklung und Test) nicht mehr aufgeführt")

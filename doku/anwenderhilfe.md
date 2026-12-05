@@ -23,7 +23,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das kleine Fenster **„PDF2E - PDF ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest PDF2E sie genauso ein und prüft sie. Bitte immer nur eine PDF ablegen; bei mehreren liest PDF2E die erste ein und nennt die übrigen. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 <!-- nur xl2e -->
-1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen.
+1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen. Schneller: die Excel-Datei aus dem Explorer in das kleine Fenster **„XL2E - Excel ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest XL2E sie genauso ein und prüft sie. Bitte immer nur eine Datei ablegen; bei mehreren liest XL2E die erste ein und nennt die übrigen. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 2. Blätter Rechnung und Positionen ansehen. Ein Doppelklick auf **Quelldatei** oder **Ausgabedatei** öffnet die Datei. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
 3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
@@ -158,6 +158,16 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
+
+### Einrichtung prüfen
+
+Die Schaltfläche **Einrichtung prüfen** im Blatt Start prüft alles, was außerhalb der Mappe stimmen muss: Ausgabe- und Eingangsordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende Verweise im VBA-Projekt, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos und die wichtigsten Stammdaten (Anschrift, USt-IdNr., Standard-Bankkonto, Standard-Zahlungskondition). Das Ergebnis steht im Blatt **Einrichtung**, je Zeile mit OK, Hinweis, Warnung oder Fehler und der Abhilfe. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern. Bei Problemen nach einem Update, einem neuen PC oder einem neuen Windows-Benutzer zuerst diese Prüfung ausführen und danach **Diagnose exportieren**.
+
+Meldet die Prüfung eine **Internet-Markierung**, hat Windows die Datei als „aus dem Internet“ gekennzeichnet (Download, Mail-Anhang, Kopie per TeamViewer). Abhilfe: Rechtsklick auf die Datei, *Eigenschaften*, „Zulassen“ anhaken, OK.
+
+### Diagnose exportieren
+
+Die Schaltfläche **Diagnose exportieren** im Blatt Start schreibt alles, was der Betreuer zur Fehlersuche braucht, in eine Textdatei: Programm- und Excel-Version, Rechner, Benutzer, das Ergebnis von „Einrichtung prüfen“, die Einstellungen, die VBA-Verweise, die Kopfdaten der zuletzt eingelesenen Rechnung und die letzten 300 Einträge des Protokolls. Stammdaten wie Bankverbindungen und Kunden sind nicht enthalten. Den Speicherort schlägt das Programm vor (Ausgabeordner, sonst „Dokumente“). Diese Datei bei Problemen per E-Mail an den Betreuer schicken.
 
 ## Was braucht welcher Empfänger?
 

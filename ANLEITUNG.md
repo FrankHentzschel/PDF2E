@@ -1,4 +1,4 @@
-# PDF2E 1.25.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.32.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -157,6 +157,20 @@ Dauerhaft besser wäre, das Briefpapier in BSI als RGB-PDF ohne Überdrucken zu 
 ## Registerangaben (ab 1.14.0)
 
 Die E-Rechnung enthält die Registerangaben der Brauerei zusätzlich als Freitext mit Code REG (BT-22), z. B. „Konrad Krug Brauerei und Tanzsaal GmbH; Sitz: Waischenfeld; Handelsregister: HRB 1273, Amtsgericht Bayreuth; Geschäftsführer: Konrad Krug“. Die Registernummer allein (BT-30) reicht manchen Validatoren nicht (Hinweis VD-Valitool-71). Fehlen Registernummer und Geschäftsführer, meldet „Prüfen“ eine Warnung.
+
+## Diagnose und Selbsttest (ab 1.32.0)
+
+**Diagnose exportieren** (Schaltfläche im Blatt Start, wird bei älteren Mappen beim Start ergänzt; Makro `PDF2E_DiagnoseExportieren`): schreibt eine Textdatei mit Version, Excel, Bitness, Rechner, Benutzer, Ergebnis von „Einrichtung prüfen“, Einstellungen, VBA-Verweisen, Kopfdaten der letzten Rechnung und den letzten 300 Protokolleinträgen. Ohne Bank- und Kundenstammdaten. Der Kunde schickt sie per Mail.
+
+**Selbsttest** (nur Betreuung, Makro `PDF2E_Selbsttest`, keine Schaltfläche):
+1. Ordner anlegen, z. B. `Musterrechnungen` im Kundenordner, und dort alle Rechnungen ablegen, an denen etwas behoben oder eingebaut wurde (PDF).
+2. Im Blatt Einstellungen die Zeile **Musterrechnungen-Ordner** mit dem Pfad füllen (fehlt sie, in Spalte A `Musterrechnungen-Ordner` und in Spalte B den Pfad eintragen).
+3. Alt+F8 > `PDF2E_Selbsttest`. Jede Datei wird mit dem echten Code eingelesen und geprüft (Summenabgleich mit der Rechnung), **ohne** E-Rechnung zu erzeugen. Ergebnis im Blatt **Selbsttest**.
+4. Beim ersten Lauf fragt das Makro, ob die Ergebnisse als `Erwartung.csv` (im selben Ordner) gespeichert werden sollen. Nur mit Ja antworten, wenn alle Zeilen „OK“ sind. Ab dann meldet jeder Lauf Abweichungen bei RechNr, Netto, MwSt, Brutto, Positionenzahl und Prüfergebnis. Neue Dateien werden beim nächsten Lauf angehängt. Zum Neuaufbau `Erwartung.csv` löschen.
+
+Wie beim normalen Einlesen legt der Selbsttest neue Empfänger, Pfandartikel und Zahlungskonditionen an (bei Mehrplatz im Backend). Deshalb nur Musterrechnungen desselben Kunden verwenden.
+
+**Einrichtung prüfen** meldet außerdem eine Internet-Markierung (Mark of the Web) der Mappe und der eingestellten Dateien, z. B. nach Kopie per TeamViewer. Ein von Access gesperrtes Backend wird mit klarer Meldung benannt (DAO-Fehler 3006, 3045, 3050, 3051, 3734 usw.). Unsicher: Ob VBA den Datenstrom `Zone.Identifier` auf jedem System lesen kann, ist nicht in Excel getestet; geht es nicht, entfällt der Hinweis still.
 
 ## Anwenderhilfe (ab 1.16.1)
 

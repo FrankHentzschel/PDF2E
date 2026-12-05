@@ -25,7 +25,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.1.0"
+Private Const STARTER_VERSION As String = "1.1.1"
 
 #If VBA7 Then
     Private Declare PtrSafe Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
@@ -65,28 +65,34 @@ Public Sub Starten()
         Exit Sub
     End If
 
-    If Not OrdnerExistiert(lokal) Then OrdnerAnlegen lokal
+    If Not OrdnerExistiert(lokal) Then
+        On Error Resume Next
+        OrdnerAnlegen lokal
+        On Error GoTo Fehler
+        If Not OrdnerExistiert(lokal) Then Abbruch "Der lokale Programmordner fehlt und kann nicht angelegt werden:" & vbLf & lokal & vbLf & _
+            "Laufwerk vorhanden, Schreibrechte? Bitte 'Programmordner lokal' prüfen."
+    End If
     If Len(netz) > 0 Then
         If Not OrdnerExistiert(quelle) Then
-            If Len(Dir$(lok)) = 0 Then Abbruch "Der Update-Ordner ist nicht erreichbar und lokal gibt es noch keine Programmmappe:" & vbLf & quelle
+            If Not DateiDa(lok) Then Abbruch "Der Update-Ordner ist nicht erreichbar und lokal gibt es noch keine Programmmappe:" & vbLf & quelle
             MsgBox "Der Update-Ordner ist nicht erreichbar:" & vbLf & quelle & vbLf & vbLf & _
                    "Es wird ohne Update-Prüfung gestartet.", vbExclamation, "Starter"
             netz = ""
-        ElseIf Len(Dir$(netz)) = 0 Then
-            If Len(Dir$(lok)) = 0 Then Abbruch "Im Update-Ordner liegt keine " & mappe & ":" & vbLf & quelle
+        ElseIf Not DateiDa(netz) Then
+            If Not DateiDa(lok) Then Abbruch "Im Update-Ordner liegt keine " & mappe & ":" & vbLf & quelle
             netz = ""
         End If
     End If
-    If Len(netz) = 0 And Len(Dir$(lok)) = 0 Then Abbruch "Keine Programmmappe gefunden:" & vbLf & lok
+    If Len(netz) = 0 And Not DateiDa(lok) Then Abbruch "Keine Programmmappe gefunden:" & vbLf & lok
 
     ' Version vergleichen und ggf. kopieren
     If Len(netz) > 0 Then
         vNetz = VersionLesen(netz)
-        If Len(Dir$(lok)) > 0 Then vLok = VersionLesen(lok)
-        If Len(Dir$(lok)) = 0 Or VersionVergleich(vNetz, vLok) > 0 Then
+        If DateiDa(lok) Then vLok = VersionLesen(lok)
+        If Not DateiDa(lok) Or VersionVergleich(vNetz, vLok) > 0 Then
             Application.StatusBar = "Starter: neue Version " & vNetz & " wird geladen ..."
             ' FileSystemObject statt FileCopy: kopiert auch, wenn die Quelle anderswo geöffnet ist
-            If Len(Dir$(lok)) > 0 Then CreateObject("Scripting.FileSystemObject").CopyFile lok, lokal & "\" & produkt & "_alt.xlsm", True
+            If DateiDa(lok) Then CreateObject("Scripting.FileSystemObject").CopyFile lok, lokal & "\" & produkt & "_alt.xlsm", True
             CreateObject("Scripting.FileSystemObject").CopyFile netz, lok, True
             kopiert = True
         End If
@@ -114,7 +120,7 @@ Fehler:
     Application.EnableEvents = True
     Application.StatusBar = False
     ThisWorkbook.Worksheets(BLATT).Activate
-    MsgBox "Start nicht möglich:" & vbLf & Err.Description & vbLf & vbLf & _
+    MsgBox "Start nicht möglich:" & vbLf & Err.Description & FehlerHinweis(Err.Number) & vbLf & vbLf & _
            "Einstellungen im Blatt '" & BLATT & "' prüfen und 'Jetzt starten' wählen.", vbExclamation, "Starter " & STARTER_VERSION
 End Sub
 
@@ -290,3 +296,19 @@ Private Sub OrdnerAnlegen(ByVal ordner As String)
     If Len(eltern) > 0 And Not fso.FolderExists(eltern) Then OrdnerAnlegen eltern
     fso.CreateFolder ordner
 End Sub
+
+' Datei vorhanden? Ohne Laufzeitfehler bei nicht erreichbarem Laufwerk
+Private Function DateiDa(ByVal pfad As String) As Boolean
+    If Len(pfad) = 0 Then Exit Function
+    On Error Resume Next
+    DateiDa = CreateObject("Scripting.FileSystemObject").FileExists(pfad)
+End Function
+
+Private Function FehlerHinweis(ByVal nr As Long) As String
+    Select Case nr
+        Case 52, 68: FehlerHinweis = vbLf & "(Fehler " & nr & ": Laufwerk bzw. Netzwerkfreigabe nicht erreichbar oder Pfad ungültig)"
+        Case 53: FehlerHinweis = vbLf & "(Fehler 53: Datei nicht gefunden)"
+        Case 70, 75: FehlerHinweis = vbLf & "(Fehler " & nr & ": Zugriff verweigert, Datei geöffnet oder schreibgeschützt)"
+        Case 76: FehlerHinweis = vbLf & "(Fehler 76: ein Ordner im Pfad fehlt oder ist nicht erreichbar)"
+    End Select
+End Function

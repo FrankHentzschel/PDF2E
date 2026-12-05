@@ -37,11 +37,33 @@ Private Const FELDER_LEEREN As String = _
     "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz"
 
 Public Sub RechnungEinlesen()
-    Dim pfad As String
-    pfad = QuelleAuswaehlen()
-    If Len(pfad) = 0 Then Exit Sub
+    If Not AktionBeginnen("Einlesen") Then Exit Sub
+    On Error GoTo Fehler
+    RechnungEinlesenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Einlesen"
+End Sub
 
-    Dim info As String
+Private Sub RechnungEinlesenAblauf()
+    Dim pfad As String
+    pfad = PfadBereinigt(QuelleAuswaehlen())
+    If Len(pfad) = 0 Then Exit Sub
+    If Not DateiVorhanden(pfad) Then
+        MsgBox "Die Rechnung wurde nicht gefunden:" & vbLf & pfad & vbLf & vbLf & _
+               "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
+    RechnungEinlesenPfad pfad, False
+End Sub
+
+' Rechnung aus einer Datei einlesen und prüfen. selbsttest = True (modSelbsttest):
+' keine Rückfrage "schon erzeugt", Blatt Rechnung nicht aktivieren, Fehler
+' an den Aufrufer weitergeben statt MsgBox (ab PDF2E 1.32.0 / XL2E 1.23.0)
+Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolean)
+    Dim info As String, protStart As Long
     On Error GoTo Fehler
     Application.ScreenUpdating = False
     Application.Calculation = xlCalculationManual
@@ -58,10 +80,12 @@ Public Sub RechnungEinlesen()
     ZRNummerRechnung = ""
     ZielTageRechnung = -1
     ZahlungstextRechnung = ""
+    protStart = ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Cells(ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Rows.Count, 1).End(xlUp).Row
     QuelleEinlesen pfad
+    NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
-    info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))
+    If Not selbsttest Then info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))
     If Len(info) > 0 Then
         Application.ScreenUpdating = True
         If MsgBox(info & vbLf & vbLf & "Trotzdem fortfahren?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then
@@ -81,15 +105,49 @@ Public Sub RechnungEinlesen()
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
     RechnungPruefen
-    ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+    If Not selbsttest Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
     Exit Sub
 
 Fehler:
     Application.EnableEvents = True
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
-    Protokoll "Fehler", Err.Description
-    MsgBox "Einlesen fehlgeschlagen:" & vbLf & Err.Description, vbExclamation
+    Dim txt As String
+    txt = FehlerMitHinweis(Err.Number, Err.Description)
+    Protokoll "Fehler", txt
+    If selbsttest Then Err.Raise vbObjectError + 60, , txt
+    MsgBox "Einlesen fehlgeschlagen:" & vbLf & txt, vbExclamation
+End Sub
+
+' Ab PDF2E 1.31.0 / XL2E 1.20.0: Zeilen der Rechnung, die der Parser nicht
+' zuordnen konnte ("Nicht übernommen: ..."), zählen. Steht darin ein Betrag
+' (z. B. 12,50), wird aus dem Info-Eintrag eine Warnung: dann fehlt evtl. etwas
+' in der E-Rechnung (der Summenabgleich meldet das zusätzlich als Fehler, wenn
+' es die Summen betrifft). Am Ende eine Zusammenfassung im Protokoll.
+Private Sub NichtUebernommenAuswerten(ByVal abZeile As Long)
+    Dim ws As Worksheet, z As Long, letzte As Long, n As Long, nBetrag As Long, txt As String, re As Object
+    On Error GoTo Ende
+    Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
+    Set re = NeuesRegex("(^|[^\d,.])-?\d{1,3}(\.\d{3})*,\d{2}-?($|[^\d])")
+    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = abZeile + 1 To letzte
+        txt = CStr(ws.Cells(z, 3).Value)
+        If CStr(ws.Cells(z, 2).Value) = "Info" And Left$(txt, 16) = "Nicht übernommen" Then
+            n = n + 1
+            If re.Test(txt) Then
+                nBetrag = nBetrag + 1
+                ws.Cells(z, 2).Value = "Warnung"
+                ws.Cells(z, 3).Value = txt & "  [enthält einen Betrag: bitte prüfen, ob er in der E-Rechnung fehlt]"
+            End If
+        End If
+    Next z
+    If nBetrag > 0 Then
+        Protokoll "Warnung", n & " Zeile(n) der Rechnung nicht zugeordnet, davon " & nBetrag & " mit Betrag (oben als Warnung markiert). " & _
+                             "Bitte mit der Rechnung vergleichen; bei neuen Zeilenarten Betreuer informieren."
+    ElseIf n > 0 Then
+        Protokoll "Info", n & " Zeile(n) der Rechnung ohne Betrag nicht zugeordnet (Texte, oben im Protokoll)."
+    End If
+Ende:
 End Sub
 
 Private Sub ArbeitsblaetterLeeren()
@@ -432,7 +490,8 @@ Private Sub ZahlungszielUebernehmen()
     zK = StandardZeile("Zahlungskonditionen", 4)
     If zK > 0 Then
         If CLng(Val(CStr(wsK.Cells(zK, 3).Value))) = tage And _
-           InStr(1, wsK.Cells(zK, 1).Value & " " & wsK.Cells(zK, 2).Value, "Lastschrift", vbTextCompare) = 0 Then Exit Sub
+           InStr(1, wsK.Cells(zK, 1).Value & " " & wsK.Cells(zK, 2).Value, "Lastschrift", vbTextCompare) = 0 And _
+           InStr(1, ZahlungstextRechnung, "Lastschrift", vbTextCompare) = 0 Then Exit Sub   ' Lastschrift laut Rechnung: eigene Kondition (XL2E 1.16.4)
     End If
 
     zK = KonditionSuchen(ZahlungstextRechnung, tage)
@@ -502,6 +561,7 @@ Private Function KonditionAnlegen(ByVal text As String, ByVal tage As Long) As L
     Dim ws As Worksheet, z As Long, name As String, basis As String, i As Long
     Set ws = ThisWorkbook.Worksheets("Zahlungskonditionen")
     If ZielTageRechnung = 0 Then basis = "Zahlbar sofort" Else basis = "Fällig nach " & ZielTageRechnung & " Tagen"
+    If InStr(1, text, "Lastschrift", vbTextCompare) > 0 Then basis = "SEPA-Lastschrift"   ' XL2E 1.16.5 / PDF2E 1.27.3
     name = basis
     Do While TabellenZeile("Zahlungskonditionen", name) > 0
         i = i + 1

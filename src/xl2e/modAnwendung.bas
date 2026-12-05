@@ -25,6 +25,7 @@ Public Sub AnwendungStart()
     On Error Resume Next            ' Ein fehlender Splash darf den Start nie verhindern
     StartblattAktualisieren
     VersionshistorieAktualisieren
+    EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
@@ -35,6 +36,7 @@ End Sub
 ' modAblage). Getrennt vom Start, weil das Anlegen eines ActiveX-Felds den
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
+    EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
 End Sub
 
@@ -54,10 +56,11 @@ Public Function DateifeldOeffnen(ByVal Sh As Object, ByVal Target As Range) As B
         If Not r Is Nothing Then
             If Not Intersect(r, Target) Is Nothing Then
                 DateifeldOeffnen = True
-                pfad = Trim$(CStr(r.Cells(1, 1).Value))
+                pfad = PfadBereinigt(CStr(r.Cells(1, 1).Value))
                 If Len(pfad) = 0 Then Exit Function
-                If Len(Dir$(pfad)) = 0 Then
-                    MsgBox "Datei nicht gefunden:" & vbLf & pfad, vbExclamation, TOOL_NAME
+                If Not DateiVorhanden(pfad) Then
+                    MsgBox "Datei nicht gefunden:" & vbLf & pfad & vbLf & vbLf & _
+                           "Wurde sie verschoben, umbenannt oder gelöscht, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
                 Else
                     CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
                 End If
@@ -93,6 +96,17 @@ End Sub
 
 ' Makro für die Schaltfläche "Prüfen"
 Public Sub PruefenStarten()
+    If Not AktionBeginnen("Prüfen") Then Exit Sub
+    On Error GoTo Fehler
+    PruefenStartenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Prüfen"
+End Sub
+
+Private Sub PruefenStartenAblauf()
     If RechnungPruefen() Then
         If KleinbetragOhneKaeufer() Then
             MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
@@ -191,6 +205,7 @@ End Function
 Public Sub Einrichten()
     SchaltflaechenAnlegen ThisWorkbook.Worksheets("Start"), "B2"
     SchaltflaechenAnlegen ThisWorkbook.Worksheets(BLATT_RECHNUNG), "E2"
+    EinrichtungSchaltflaeche
     StartblattAktualisieren
     MailvorlageSicherstellen
     MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME

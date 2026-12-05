@@ -8,7 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 '==============================================================================
-' PDF2E: Ereignisse des Ablagefelds (ListView aus MSCOMCTL.OCX, siehe modAblage).
+' PDF2E/XL2E: Ereignisse des Ablagefelds (ListView aus MSCOMCTL.OCX, siehe modAblage).
 ' Braucht den Verweis "Microsoft Windows Common Controls 6.0 (SP6)" (MSComctlLib);
 ' Excel setzt ihn beim Anlegen des Felds.
 '==============================================================================

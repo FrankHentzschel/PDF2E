@@ -3,6 +3,196 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.32.0 / XL2E 1.23.0 – 05.12.2026
+
+Robustheit Punkte 6, 7 und 8 (Franks OK 05.12.2026).
+
+- **Diagnose exportieren** (neues gemeinsames Modul `modDiagnose`): Schaltfläche im Blatt Start (bei älteren Mappen beim Start ergänzt) und Makro `<Produkt>_DiagnoseExportieren`. Textdatei mit Programm, Excel, Rechner, Benutzer, Ergebnis von „Einrichtung prüfen“ (still neu ausgeführt), Einstellungen, VBA-Verweisen, Kopfdaten der letzten Rechnung, letzten 300 Protokolleinträgen. Keine Bank- und Kundenstammdaten.
+- **Selbsttest** (neues gemeinsames Modul `modSelbsttest`): Makro `<Produkt>_Selbsttest`. Liest alle Dateien im Ordner der neuen Einstellung „Musterrechnungen-Ordner“ mit dem echten VBA-Code ein und prüft sie, ohne E-Rechnung. Ergebnis im Blatt „Selbsttest“, Vergleich mit `Erwartung.csv` (wird beim ersten Lauf nach Rückfrage angelegt, neue Dateien werden angehängt). Schließt die Lücke zwischen Python-Nachbau und VBA (siehe XL2E 1.16.1).
+- `modEinlesen`: Einlesen aufgeteilt in Dateiauswahl und `RechnungEinlesenPfad(pfad, selbsttest)`; im Selbsttest ohne Rückfrage „schon erzeugt“ und ohne MsgBox (Fehler gehen an den Aufrufer).
+- **Einrichtung prüfen:** Warnung bei Internet-Markierung (Mark of the Web, `InternetMarkierung` in `modHilfen`) der Mappe und aller per `EinrichtungDatei` geprüften Dateien. Unsicher, ob VBA den Datenstrom überall lesen kann (sonst kein Hinweis).
+- **Backend-Sperre:** `PfadFehlerHinweis` erklärt DAO-Fehler 3006/3008/3045/3734 (in Access gesperrt), 3050/3051 (Sperrdatei, Rechte), 3188/3197/3218/3260 (Datensatz an anderem Platz gesperrt), 3043/3044 (Netzwerk). Auch in den Meldungen „Daten konnten nicht geladen werden“, „Löschen/Übernahme fehlgeschlagen“.
+- Änderungen an der Mappe: keine Pflicht. Neue Einstellung „Musterrechnungen-Ordner“ nur für den Selbsttest (Zeile von Hand ergänzen). Schaltfläche „Diagnose exportieren“ legt der Code selbst an. Neue Module `modDiagnose`, `modSelbsttest` kommen mit „Alle importieren“.
+
+## XL2E 1.22.0 – 05.12.2026
+
+Anlass: Franks PDF RE 2602571 (Kaiserhof Neudorf, zwei BSI-Seiten mit ÜBERTRAG): drei Seiten, Seite 2 nur mit dem Rest von BSI-Seite 1 und dem Übertrag, Seite 3 mit wiederholter Anschrift mitten auf der Folgeseite.
+
+- Ursache: BSI-Seite 1 (Zeilen 1–52) ist ohne Verkleinerung rund 26 cm hoch. Mit dem Briefpapier (Anschrift ab 57 mm, Fußzeile ab 271 mm) passt das nicht, Excel brach zusätzlich vor dem manuellen Umbruch um.
+- Jetzt: Höhe jeder BSI-Seite (zwischen den manuellen Umbrüchen) wird gemessen, der Zoom so gewählt, dass jede auf eine Seite passt (2 % Reserve, kleinster Zoom aus Breite und Höhe, Warnung unter 50 %). Bei 2602571 rechnerisch 80 %.
+- Auf Folgeseiten werden die Zeilen zwischen Umbruch und Kun-Nr-Kasten ausgeblendet (Anschrift, RECHNUNG), außer der Zeile mit „Blatt“.
+- Vorgabe Ränder 25;20;30;29: oben 30 mm, damit Folgeseiten unter der Kopflinie (im PDF bei 24 mm) beginnen, unten 29 mm (Fußzeilenlinie im PDF bei 271 mm). Seite 1 ändert sich dadurch nicht, sie beginnt mit der Anschrift.
+
+## XL2E 1.21.1 – 05.12.2026
+
+Anlass: Franks PDF RE 2602570 mit 1.21.0: Anschrift berührt die Rücksendezeile, steht eingerückt (Spalte D), € und Linien aus Spalte M wieder auf Seite 2.
+
+- Gemessen: Excel setzt das Briefpapier-Bild rund 4 mm tiefer als entworfen (Rücksendezeile 52,7 statt 48,9 mm). Vorgabe „Briefpapier-Anschrift ab (mm)“ jetzt 57.
+- Anschrift wird an den linken Textrand gerückt (Zellen der Anschriftzeilen von Spalte D in die erste Inhaltsspalte, linksbündig).
+- Breite: Die Rechnung war fast genau so breit wie der Platz (100 %), Excel druckt Spalten aber etwas breiter. Jetzt 3 % Reserve.
+
+## XL2E 1.21.0 – 05.12.2026
+
+Anlass: Franks PDF RE 2602556 mit Vorlage (Briefpapier auf beiden Seiten da): Anschrift zu hoch (über der Rücksendezeile), Euro-Spalte M wieder auf Seite 2, rechter Rand unruhig.
+
+- **Neu `BriefpapierLayout`:** Ränder kommen nicht mehr aus der Vorlage, sondern aus der Einstellung „Briefpapier-Ränder (mm)“ (Vorgabe 25;20;25;31). Leere Randspalten (Spalte A) ragen in den linken Rand, sodass der Text bei 25 mm beginnt wie im Briefpapier. Zoom = Platz zwischen den Rändern / Breite der Spalten mit Inhalt (höchstens 100 %), damit auch Spalte M (€) auf die Seite passt.
+- **Anschrift:** Zeile 1 wird so hoch gesetzt, dass die erste Anschriftzeile bei „Briefpapier-Anschrift ab (mm)“ beginnt (Vorgabe 52 mm, unter der Rücksendezeile).
+- **Grafik:** `ScaleWithDocHeaderFooter` und `AlignMarginsHeaderFooter` aus, Bild der Folgeseiten per Code auf 21 × 29,7 cm. Im PDF von Frank waren beide Bilder 21,5 × 31,2 cm groß (unterste Fußzeilenzeile abgeschnitten).
+- **Standardschrift:** Angleichen über das Format einer leeren Zelle statt `Styles("Normal")` (im PDF war die Anschrift noch in Aptos).
+- Druckbereich ohne Vorgabe in der BSI-Datei: bis zur letzten Spalte/Zeile mit sichtbarem Inhalt.
+
+## XL2E 1.20.3 – 05.12.2026
+
+Anlass: Franks erstes PDF mit Briefpapier-Vorlage (RE 2602556): Seite 1 ohne Briefpapier, Seite 2 mit Briefpapier und nur €-Zeichen und Linienresten.
+
+- **Spaltenbreiten:** Excel misst Spaltenbreiten in Zeichen der Standardschrift der Mappe. Die BSI-Datei hat Arial 10, eine neue Vorlage Aptos bzw. Calibri 11. Dadurch wurden alle Spalten breiter, Spalte M (€) und die Linien aus Spalte L rutschten auf eine zweite Seite. `InhaltUebertragen` setzt jetzt die Standardschrift der neuen Mappe auf die der BSI-Datei, bevor kopiert wird.
+- **Sicherheitsnetz:** Ist die Rechnung danach immer noch breiter als die nutzbare Seitenbreite der Vorlage, wird auf eine Seite Breite verkleinert (Info im Protokoll).
+- Seite 1 ohne Briefpapier liegt an der Vorlage: Bild in der normalen statt in der Kopfzeile „Erste Seite“ (siehe Anleitung).
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.20.2 – 05.12.2026
+
+- PDF ohne Briefpapier-Vorlage (Briefkopf als Text): Die mittlere Kopfzeile der BSI-Datei (`&A` = Blattname „PA400_00“) stand im PDF zwischen Absender und Logo. Sie wird jetzt geleert. Gefunden in Franks PDF 2602256_ZUGFeRD.pdf.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.20.1 und PDF2E 1.31.1 – 05.12.2026
+
+Anlass: Frank, Warnung „Zahlungskondition … ist eine Lastschrift … ohne Bankkonto der Brauerei“ bei Fiedler-Rechnungen mit „Betrag wird durch SEPA-Basislastschrift erhoben“.
+
+- Steht die Lastschrift im Zahlungstext der Rechnung, ist sie gewollt: nur noch **Info** (Zahlungsart 59, ohne Bankkonto der Brauerei, Mandatsreferenz nicht auf der Rechnung). Die Warnung bleibt, wenn die Lastschrift nur aus der beim Empfänger hinterlegten Kondition kommt. „Gläubiger-ID fehlt“ bleibt Warnung.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.20.0 und PDF2E 1.31.0 – 05.12.2026
+
+Anlass: Frank, Robustheit Punkt 5 (unbekannte Rechnungszeilen deutlicher melden).
+
+- Ausgangslage: Fehlende oder falsch gelesene Beträge fängt der Summenabgleich schon ab (Warenwert, Pfand, Netto, MwSt, Rechnungsbetrag; fehlt ein Wert der Rechnung, ist das ein Fehler). Nicht zugeordnete Zeilen standen aber nur als „Info“ im Protokoll.
+- **Nach dem Einlesen** (`modEinlesen.NichtUebernommenAuswerten`, gemeinsam): Alle Einträge „Nicht übernommen: …“ dieses Einlesens werden gezählt. Enthält einer einen Betrag (z. B. `12,50`, `1.234,56-`), wird er zur **Warnung** mit Hinweis „bitte prüfen, ob er in der E-Rechnung fehlt“, dazu eine Zusammenfassung. Ohne Betrag nur eine Info-Zusammenfassung.
+- **Prüfstatus:** „OK - bereit zum Erzeugen (n Warnungen im Protokoll)“, wenn seit dem Einlesen Warnungen anfielen (gleiche Meldungen einmal gezählt).
+- **XL2E-Parser:** Beträge in Spalte L, die bisher still übergangen wurden, erzeugen jetzt „Nicht übernommen: Zeile n (Leergut | CO2-Miete | Summenblock) … | Betrag …“; Meldungen nennen die Excel-Zeile. Trennlinien in Spalte L zählen nicht als Betrag (`HatZahl`). Python-Nachbau zieht mit; alle 9 Excel-Muster weiter OK und ohne neue Warnung. PDF2E: 144 nicht übernommene Zeilen der Testtexte, keine mit Betrag, also keine neuen Warnungen.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.19.0 und PDF2E 1.30.0 – 05.12.2026
+
+Anlass: Frank, Robustheit Punkte 2, 3 und 4.
+
+- **Hülle je Schaltfläche** (modHilfen: `AktionBeginnen`, `AktionBeenden`, `AktionFehler`, `ExcelZuruecksetzen`): Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen und Einrichtung prüfen rufen ihren Ablauf (`…Ablauf`, privat) über eine öffentliche Hülle mit gleichem Makronamen auf. Die Schaltflächen bleiben unverändert.
+  - Punkt 3: Läuft schon eine Aktion, wird ein zweiter Start (Doppelklick, PDF/Excel ins Ablagefenster während des Laufs) mit „… läuft noch“ abgewiesen. Eine Sperre, die älter als 10 Minuten ist, gilt als hängengeblieben.
+  - Punkt 2: Nach jeder Aktion und nach unerwarteten Fehlern wird Excel zurückgesetzt (ScreenUpdating, EnableEvents, Berechnung automatisch, Statusleiste, Mauszeiger, Kopiermodus). Unerwartete Fehler kommen als Meldung mit Klartext und Protokolleintrag statt im Debugger.
+- **Punkt 4, keine halbfertige E-Rechnung:** Die E-Rechnung entsteht zuerst als `~<Rechnungsnr><Zusatz>_in_Arbeit.pdf` im Ausgabeordner und wird erst nach Smart-Tools-Prüfung, PDF/A-Korrektur und Existenzkontrolle in den endgültigen Namen umbenannt (`DateiUmbenennen`: bis 10 s Wiederholung, sonst Kopie). Bei einem Fehler wird nur die Arbeitsdatei gelöscht; eine schon fertig umbenannte E-Rechnung bleibt erhalten (bisher wurde bei einem späteren Fehler auch die fertige Datei gelöscht). STUB: `.daten.xml` wird mit umbenannt.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.18.0 und PDF2E 1.29.0 – 05.12.2026
+
+Anlass: Frank, Robustheit Punkt 1 „Einrichtung beim Start prüfen“.
+
+- **Neues gemeinsames Modul `modEinrichtung`** (in `src/gemeinsam.txt`): Schaltfläche **Einrichtung prüfen** im Blatt Start (fehlt sie, legt der Start sie an, ohne die Mappe als geändert zu markieren), Makros `PDF2E_EinrichtungPruefen` / `XL2E_EinrichtungPruefen`. Ergebnis im Blatt **Einrichtung** (wird angelegt): Bereich, Prüfung, Ergebnis (OK/Hinweis/Warnung/Fehler, farbig), Wert, Abhilfe.
+- Geprüft: Version, Excel-Version/Bitness, Speicherort, Dezimaltrennzeichen; VBA-Verweise „NICHT VORHANDEN“ (braucht Vertrauen in das VBA-Projektobjektmodell, sonst Hinweis); Ausgabeordner (gültig, Laufwerk erreichbar, vorhanden, Schreibprobe), Eingangsordner; Backend (Pfad, Laufwerk, Ordner, Schreibrechte für die Sperrdatei, ACE installiert, Datei öffnen, Schema-Version), Backup-Ordner; E-Rechnung-Adapter (STUB = Warnung), Smart-Tools-Lizenz (`SmartToolsEinrichtung`, Aufruf per Application.Run); klassisches Outlook (nur Registry, Outlook wird nicht gestartet); Ablagefenster (MSCOMCTL); Logos; Stammdaten (Anschrift, USt-IdNr./Steuernummer, Standard-Bankkonto mit IBAN, Standard-Zahlungskondition, Sammelkundennummern, Gläubiger-ID). PDF2E zusätzlich pdftotext und Layout, XL2E Briefpapier-Vorlage, Briefkopf-Logo, Quellblatt (`modProdukt.EinrichtungProdukt`).
+- **Beim Start** (nach dem Splash) läuft die Prüfung still; nur bei Fehlern eine Meldung mit „Blatt anzeigen?“. Abschalten: Einstellung „Einrichtung beim Start prüfen“ = Nein (fehlt die Zeile, gilt Ja).
+- Die Prüfung ändert nichts außer dem Blatt Einrichtung; Schreibproben werden sofort gelöscht.
+- Anwenderhilfe: Abschnitt „Einrichtung prüfen“.
+- Änderungen an der Mappe: keine nötig. Blatt „Einrichtung“ und die Schaltfläche legt der Code selbst an. Optional Zeile „Einrichtung beim Start prüfen“ im Blatt Einstellungen (Ja/Nein).
+
+## XL2E 1.17.0 und PDF2E 1.28.0 – 05.12.2026
+
+Anlass: Frank, beide Anwendungen sollen bei allen Pfadzugriffen vorher prüfen und verständliche Meldungen ausgeben statt Excel-/VBA-Fehlern.
+
+- **Neue gemeinsame Pfadfunktionen (modHilfen):** `PfadBereinigt` (Leerzeichen, Anführungszeichen aus „Als Pfad kopieren“, Backslash am Ende), `PfadEinstellung`, `DateiVorhanden`/`OrdnerVorhanden` (ohne Laufzeitfehler, auch bei nicht verbundenem Netzlaufwerk; `Dir$` meldete dort Fehler 52/68 und lieferte bei leerem Pfad irgendeine Datei), `PfadGueltig`, `LaufwerkErreichbar`, `DateinameBereinigt`, `OrdnerBereit`, `FehlerMitHinweis` (Klartext zu Fehler 52, 53, 55, 57, 61, 67, 68, 70, 71, 75, 76).
+- **E-Rechnung erzeugen:** Quelldatei noch vorhanden? Ausgabeordner: leer, ungültiger Pfad, Laufwerk/Freigabe nicht erreichbar, fehlt (Rückfrage und Anlegen), Schreibprobe (fehlende Rechte). Rechnungsnummer leer wird gemeldet, unzulässige Zeichen im Dateinamen (`/ : * ? " < > |`) werden durch `_` ersetzt. Fehlermeldung nennt die Datei.
+- **Einlesen:** gewählte Datei wird geprüft. Eingangsordner fehlt: Hinweis, Dateiauswahl öffnet im zuletzt benutzten Ordner. XL2E: Excel-Rechnung mit gleichem Namen bereits in Excel geöffnet wird gemeldet (sonst Excel-Fehler 1004). PDF2E: pdftotext-Pfad leer oder falsch mit Hinweis auf die Einstellung; TEMP-Ordner geprüft; Löschen der Textdatei bricht nie das Einlesen ab.
+- **XL2E Briefpapier-Vorlage nicht gefunden:** Meldung mit OK (ohne Briefpapier weiter) / Abbrechen. Bisher nur Warnung im Protokoll.
+- **Backend:** ungültiger Pfad, nicht erreichbares Laufwerk und fehlender Ordner werden unterschieden. Sicherung: nicht erreichbares Laufwerk vs. fehlende Rechte. `OrdnerAnlegen` liefert bei ungültigem Pfad False statt Laufzeitfehler.
+- **Smart Tools:** fehlender Lizenzordner in %APPDATA% wird klar gemeldet.
+- E-Mail-Anhang, Doppelklick auf Dateifelder, Logo im Info-Fenster: Prüfung ohne Laufzeitfehler.
+- **Starter 1.1.1** (`src/starter/modStarter.bas`): lokaler Programmordner, der nicht angelegt werden kann, wird gemeldet; Dateiprüfung ohne Laufzeitfehler; Klartext zu Fehler 52/53/68/70/75/76. Optional: nur nötig, wenn der Starter neu importiert wird.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.16.9 und PDF2E 1.27.5 – 05.12.2026
+
+- Ausgabeordner mit Backslash am Ende (`d:\PRJ\…\E-Rechnungen\`) ergab `…\E-Rechnungen\\2602256_ZUGFeRD.pdf`. Ein Backslash am Ende wird jetzt entfernt. (Korrektur: Die eigentliche Ursache bei Frank war der fehlende Ordner, siehe 1.16.8.) Ebenso beim Eingangsordner für die Dateiauswahl. Gemeinsamer Code, daher PDF2E 1.27.5.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.16.8 und PDF2E 1.27.4 – 05.12.2026
+
+Anlass: Frank, „E-Rechnung erzeugen“ in XL2E meldet „PDF aus der Excel-Rechnung: Das Dokument wurde nicht gespeichert …“.
+
+- **Fehlender Ausgabeordner:** „E-Rechnung erzeugen“ prüft vorher, ob der Ausgabeordner existiert. Fehlt er, Rückfrage „Jetzt anlegen?“ (Ja legt ihn samt übergeordneter Ordner an, Nein bricht ab mit Hinweis auf das Blatt Einstellungen). Excels PDF-Export meldet bei fehlendem Ordner nur „Das Dokument wurde nicht gespeichert“; die neutrale Mappe hat als Vorgabe `C:\Rechnungen\ZUGFeRD`. Gemeinsamer Code (modZugferd, modDaten.OrdnerAnlegen jetzt öffentlich), daher PDF2E 1.27.4.
+- XL2E: Fehlermeldung des PDF-Exports nennt den Zielpfad.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.16.7 – 05.12.2026
+
+Anlass: Fiedler RE 2602572 (Pension Edelweiß, Gutschrift Kohlensäure-Restinhalt).
+
+- Eine Zeile mit Preis und Betrag direkt nach einem Block „Leergutrückgabe:“ (ohne neue Lieferschein-Zeile) ist eine Ware und beendet den Leergut-Block. Bisher galt sie als Leergut-Information (hier „501 Kohlensäure - Co2, −1 × 25,97 = −25,97“, Gutschrift für Restinhalt 5,4 kg). Negative Menge bleibt negativ.
+- Python-Nachbau: RE 2602572 stimmt (Warenwert −25,97, Pfand −30,00, Netto −55,97, MwSt −10,63, Gutschrift −66,60), die übrigen acht Muster weiter OK.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.16.6 – 05.12.2026
+
+Anlass: Fiedler RE 2602571 (Gaststätte Kaiserhof, zwei Seiten, sieben Lieferscheine, CO2-Miete).
+
+- **CO2-Mietabrechnung** nach NETTOWERT („Nr | geliefert am | zurück | … | Tage | Satz | Betrag“): je Flasche eine Position „CO2-Miete Flasche 22008523, 31.07.2026-30.11.2026“, Menge = Tage, Einheit DAY, wie in PDF2E. Sie steht nach NETTOWERT und wird für den Abgleich zum Warenwert addiert. Bisher wurde die Zeile als Skonto missverstanden (Basis −30.112.026).
+- Nachlass mit Zusatz wie „Vergütungssortiment“, dessen Basis kleiner als der Warenwert ist (hier ohne Reinigung, CO2 und Fassbrause), meldet die Abweichung nur noch als Info statt Warnung.
+- Python-Nachbau: RE 2602571 stimmt (Netto 1.330,66 inkl. Pfand 6,20 und CO2-Miete 0,66, MwSt 252,83, Betrag 1.583,49), die übrigen sieben Muster weiter OK.
+- Änderungen an der Mappe: keine.
+
+## XL2E 1.16.5 und PDF2E 1.27.3 – 05.12.2026
+
+Anlass: Fiedler RE 2602562 (Getränke Fischer GmbH, zwei Seiten, Rabattzeilen, Lastschrift).
+
+- **Mehrseitige Rechnung:** Von „ÜBERTRAG“ am Seitenende bis zum Kopf der nächsten Seite wird nichts ausgewertet; auf der Folgeseite werden „Art-Nr“ und „ÜBERTRAG“ übersprungen, der Abschnitt der Vorseite läuft weiter. Die Anschrift kommt nur von Seite 1 (bisher hätte XL2E alle Texte der Spalte D bis zum Kopf von Seite 2 als Anschrift gelesen).
+- **Rabattzeile unter einer Position** („./. 2,00% Rabatt“, nur Betrag −3,70): Nachlass auf Belegebene mit Bezug auf den Artikel darüber; im WARENWERT ist er schon abgezogen.
+- Neu angelegte Zahlungskondition mit „Lastschrift“ im Text heißt „SEPA-Lastschrift“ statt „Zahlbar sofort (2)“ (gemeinsamer Code, daher PDF2E 1.27.3). Bereits angelegte Konditionen bleiben, wie sie sind.
+- Python-Nachbau: RE 2602562 stimmt (Warenwert 3.068,51 − 61,37 = 3.007,14, Pfand −394,00, Netto 2.613,14, MwSt 496,50, Betrag 3.109,64), die übrigen sechs Muster weiter OK.
+- Änderungen an der Mappe: keine. Optional im Blatt „Zahlungskonditionen“ die Zeile „Zahlbar sofort (2)“ (Text SEPA-Basislastschrift) in „SEPA-Lastschrift“ umbenennen; dann auch im Blatt „Empfaenger“ bei den betroffenen Kunden.
+
+## XL2E 1.16.4 und PDF2E 1.27.2 – 05.12.2026
+
+Anlass: Fiedler RE 2602561 (Deutsches Eck Thalheim, drei Lieferscheine, Rückware, Lastschrift).
+
+- **Positionen nach „Leergutrückgabe:“ fehlten:** Eine neue Zeile „Lieferschein: …“ beendet jetzt den Block „Leergutrückgabe:“. Bisher galten die Fässer des dritten Lieferscheins (5 × Orgelpfeifenbräu, 4 × Magisterbräu) als reine Leergut-Information.
+- **Rückware:** Position mit negativem Betrag und Artikelnummer (Menge positiv gedruckt, Zeile „** Rückware **“ darunter) geht mit negativer Menge in die E-Rechnung, auch bei Fassbier je hl (−0,3 hl × 184,00 = −55,20).
+- **Lastschrift:** Hinweis wie „Betrag wird durch SEPA-Basislastschrift erhoben“ ergibt eine Zahlungskondition mit diesem Text (fällig sofort), damit Zahlungsart 59 (SEPA-Lastschrift). Die Standard-Kondition „Sofort“ bleibt dann nicht stehen (gemeinsamer Code modEinlesen, daher PDF2E 1.27.2; in PDF2E ohne Wirkung, solange der Zahlungstext kein „Lastschrift“ enthält). Gläubiger-ID aus Blatt „Brauerei“, Zeile „Gläubiger-ID“ (Prüfung warnt, wenn sie fehlt); eine Mandatsreferenz steht nicht auf der Rechnung.
+- Zahlungsfrist-Erkennung nur in Zeilen ohne Betrag (sonst hätte „Lastschriftvergütung … -8,83“ gegriffen).
+- Python-Nachbau: RE 2602561 stimmt (Warenwert 441,60 − 8,83 = 432,77, Pfand 0,00, MwSt 82,23, Betrag 515,00), die übrigen fünf Muster weiter OK.
+- Änderungen an der Mappe: keine. Für Lastschrift-Rechnungen im Blatt „Brauerei“ die Zeile „Gläubiger-ID“ füllen (wird bei Bedarf angelegt).
+
+## XL2E 1.16.3 – 05.12.2026
+
+- **Lieferort ohne Kennwort:** Zeile wie „GW 77 Eibenstock, Schneeberger Str. 13c“ (Spalte D zwischen WARENWERT und Leergutkonto, RE 2602557: Filiale 77 der Getränkewelt, Rechnungsempfänger Muldentaler Getränke GmbH) wird Lieferort: Name, Straße, Ort = letztes Wort des Namens (Eibenstock). Die Rechnung nennt keine PLZ. Nur wenn kein „Lieferort:“ gelesen wurde und der Teil nach dem Komma eine Hausnummer enthält. Bei Fiedler noch zu bestätigen.
+- Änderungen an der Mappe: keine (VbaSync „Alle importieren“).
+
+## XL2E 1.16.2 – 05.12.2026
+
+Anlass: Fiedler RE 2602557 (Muldentaler Getränke, Skontoabzug).
+
+- **Nachlass unter WARENWERT:** Zeile wie „Skontoabzug 14 Tage | Vergütungssortiment | 470,00 | EU | 2,00 | -9,40“ wird Nachlass auf Belegebene (BG-20), wie Skonto/Vergütung in PDF2E; Prüfung von Basis × Prozent und Basis = Warenwert (Warnung bei Abweichung). „NETTOWERT:“ ersetzt den Warenwert für den Abgleich.
+- **Zahlungsfrist:** „Zahlbar innerhalb 14 Tagen nach Rechnungsdatum“, „Zahlbar sofort …“ und „… nach n Tagen … fällig“ ergeben die Zahlungskondition wie in PDF2E 1.26.0 (Standard passt → bleibt, sonst Kondition suchen/anlegen und beim Empfänger hinterlegen).
+- Python-Nachbau: RE 2602557 stimmt (Warenwert 470,00 − 9,40 = 460,60, Pfand 124,00, Netto 584,60, MwSt 111,07, Betrag 695,67), die übrigen vier Muster weiter OK.
+- Änderungen an der Mappe: keine (VbaSync „Alle importieren“).
+
+## XL2E 1.16.1 – 05.12.2026
+
+Anlass: erster Excel-Test mit Fiedler RE 2602556 (Gutschrift FFW Kaufungen), Protokoll: Warenwert 0,00, Pfand und Rechnungsbetrag „fehlt“.
+
+- **Positionen fehlten:** Nach der Zeile „Kun-Nr. RechNr“ sprang der Code drei statt zwei Zeilen weiter und übersprang die Kopfzeile „Art-Nr“, die bei allen bisherigen Mustern direkt darunter steht. Ohne sie wurde keine Warenposition gelesen.
+- **Erste Leergutzeile fehlte:** Nach „LEERGUT-KONTO:“ ebenso eine Zeile zu weit (dadurch Netto −160,00 statt −110,60).
+- Ursache beider Fehler: Der VBA-Code wich vom Python-Nachbau (tests/xl_parser_test.py) ab, `GoTo naechste` zählt selbst eine Zeile weiter. XL2E war bisher noch nie mit echten Dateien in Excel gelaufen.
+- **Gutschrift:** Summenzeile „G U T - S C H R I F T“ (auch „MINUS-RECHNUNGSBETRAG“) wird wie „RECHNUNGSBETRAG“ gelesen. Negative Pfandsumme „(incl. -197,50 Pfand)“ wird erkannt. Die E-Rechnung bleibt Rechnungsart 380 mit negativen Beträgen, wie die Minus-Rechnung in PDF2E.
+- Python-Nachbau: gleiche Erkennung; RE 2602556 und die drei bisherigen Muster stimmen (Warenwert 86,90, Pfand −197,50, Netto −110,60, MwSt −21,01, Gutschrift −131,61).
+- Änderungen an der Mappe: keine (VbaSync „Alle importieren“).
+
+## PDF2E 1.27.1 und XL2E 1.16.0 – 05.12.2026
+
+Wunsch Frank (Einrichtung XL2E für Fiedler).
+
+- **XL2E: Ablagefenster** wie in PDF2E. Excel-Rechnung (`.xlsx`, `.xlsm`, `.xls`) aus dem Explorer in das schwebende Fenster „XL2E - Excel ablegen“ ziehen, dann läuft derselbe Ablauf wie mit „Excel einlesen“ (einlesen, Vorgaben, prüfen). Excel-Sperrdateien (`~$…`) werden ignoriert. Abschalten mit Einstellung **Excel-Ablagefeld** = `Nein` (keine Zeile = an). Diagnose: Alt+F8 > `XL2E_AblageDiagnose`.
+- Die Ablage-Module (`modAblage`, `modAblageKlasse`, `clsDateiAblage`, `frmAblage`) sind jetzt gemeinsam (src/gemeinsam.txt). Dateiart, Endungen und Name der Einstellung stehen je Produkt in `modProdukt` (`ABLAGE_DATEIART`, `ABLAGE_ENDUNGEN`, `ABLAGE_EINSTELLUNG`). PDF2E 1.27.1: nur diese Umstellung, Ablauf und Einstellung „PDF-Ablagefeld“ unverändert.
+- **Änderungen an der Mappe:**
+  - XL2E: VbaSync „Alle importieren“ bringt vier neue Teile (`modAblage.bas`, `modAblageKlasse.bas`, `clsDateiAblage.cls`, `frmAblage.frm`/`.frx`). Danach im VBA-Editor einmal *Extras > Verweise* > **Microsoft Windows Common Controls 6.0 (SP6)** anhaken, sonst Kompilierfehler in `clsDateiAblage`. Speichern, schließen, neu öffnen. Trust Center ActiveX darf nicht auf „Alle Steuerelemente ohne Benachrichtigung deaktivieren“ stehen (wie PDF2E).
+  - PDF2E: VbaSync „Alle importieren“, sonst nichts.
+
 ## PDF2E 1.27.0 und XL2E 1.15.0 – 05.12.2026
 
 - Auslieferungsmappe kundenneutral (Wunsch Frank, für Erstinstallationen): `PDF2E.xlsx` und `XL2E.xlsx` im ZIP enthalten keine Krug- bzw. Fiedler-Daten mehr. Blatt Brauerei nur mit Angaben ohne Werte (Land = DE), Bankkonten und Empfaenger leer, Sammelkundennummern leer. Zahlungskonditionen (Sofort, 14/30 Tage) bleiben als allgemeine Vorgaben. pdftotext-Vorgabe jetzt `C:\PDF2E\xpdf\pdftotext.exe`.

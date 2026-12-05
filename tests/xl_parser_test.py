@@ -16,7 +16,7 @@ import sys
 import openpyxl
 
 RE_LS = re.compile(r"Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
-RE_INKL = re.compile(r"\(incl\.\s+([\d.,]+-?)\s+Pfand\)")
+RE_INKL = re.compile(r"\(incl\.\s+(-?[\d.,]+-?)\s+Pfand\)")
 RE_SATZ = re.compile(r"([\d,]+)\s*%\s*MwSt")
 
 
@@ -29,29 +29,78 @@ def zahl(s):
     return -v if neg else v
 
 
+RE_INNERHALB = re.compile(r"^[Zz]ahlbar\s+innerhalb\s+(?:von\s+)?(\d{1,3})\s+Tag")
+RE_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
+RE_LORT = re.compile(r"^([^,]+),\s*([^,]*[A-Za-zßäöü][^,]*\d[^,]*)$")
+RE_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
+
+
+def zahlungsziel(d, r):
+    """Wie modParserXL.ZahlungszielZeile: erste Fristangabe gilt."""
+    l = " ".join(d.split())
+    if not l or "ziel" in r["kopf"]:
+        return False
+    m = RE_INNERHALB.search(l) or RE_NACH.search(l)
+    if m:
+        r["kopf"]["ziel"] = int(m[1])
+    elif RE_SOFORT.search(l):
+        r["kopf"]["ziel"] = 0
+    elif re.search(r"SEPA.*[Ll]astschrift|[Ll]astschrift.*(erhoben|eingezogen|abgebucht)", l):
+        r["kopf"]["ziel"] = 0
+        r["kopf"]["lastschrift"] = True
+    else:
+        return False
+    return True
+
+
 def txt(ws, r, c):
     v = ws.cell(r, c).value
     return "" if v is None else str(v).strip()
+
+
+def hatzahl(s):
+    return any(ch.isdigit() for ch in s)   # VBA HatZahl: Trennlinien in Spalte L sind kein Betrag
 
 
 def parse(pfad):
     ws = openpyxl.load_workbook(pfad).worksheets[0]
     r = {"pos": [], "pfand": [], "info": [], "mwst": 0.0, "kopf": {}}
     modus = "kopf"
+    seitenende = neueseite = False
     letzte = ws.max_row
     zeile = 1
     while zeile <= letzte:
         A, B, D, G, I, K, L = (txt(ws, zeile, c) for c in (1, 2, 4, 7, 9, 11, 12))
+        if seitenende:
+            if "Kun-Nr" in I:
+                seitenende, neueseite = False, True
+                zeile += 1
+            zeile += 1
+            continue
+        if D.upper() == "ÜBERTRAG":
+            if neueseite:
+                neueseite = False
+            else:
+                seitenende = True
+            zeile += 1
+            continue
+        if neueseite and B == "Art-Nr":
+            zeile += 1
+            continue
+        if "Kun-Nr" in I and r["kopf"].get("rechnr"):
+            neueseite = True
+            zeile += 2
+            continue
         if "Kun-Nr" in I:
             nr = txt(ws, zeile + 1, 9).split()
             r["kopf"].update(kundennr=nr[0], rechnr=nr[1], datum=txt(ws, zeile + 1, 11))
-            zeile += 2
+            zeile += 2          # VBA: z = z + 1, GoTo naechste (+1)
             continue
         if B == "Art-Nr":
             modus = "pos"
         elif B.startswith("LEERGUT-KONTO"):
             modus = "lg"
-            zeile += 2          # zweite Überschriftenzeile überspringen
+            zeile += 2          # zweite Überschriftenzeile überspringen; VBA: z = z + 1, GoTo naechste (+1)
             continue
         elif B.startswith("─"):
             if modus == "lg":
@@ -67,29 +116,56 @@ def parse(pfad):
         elif G.startswith("+") and "MwSt" in G:
             r["satz"] = zahl(RE_SATZ.search(G)[1])
             r["mwst"] += zahl(L)
-        elif G == "RECHNUNGSBETRAG":
+        elif not L and zahlungsziel(D, r):
+            pass
+        elif modus == "nach" and D == "NETTOWERT:":
+            r["warenwert"] = zahl(L)
+        elif modus == "nach" and D and K and L:
+            betrag = zahl(L)
+            r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
+        elif G.replace(" ", "").replace("-", "").upper() in ("RECHNUNGSBETRAG", "MINUSRECHNUNGSBETRAG", "GUTSCHRIFT"):
             r["brutto"] = zahl(L)
         elif modus in ("pos", "lginfo"):
             m = RE_LS.search(D)
             if m:
-                r["kopf"].update(ls=m[1], lsdatum=m[2])
+                modus = "pos"   # neuer Lieferschein beendet "Leergutrückgabe:"
+                if "ls" not in r["kopf"]:
+                    r["kopf"].update(ls=m[1], lsdatum=m[2])
             elif D.startswith("Lieferort:"):
                 r["kopf"]["lieferort"] = D[10:].strip()
             elif D == "Leergutrückgabe:":
                 modus = "lginfo"
-            elif modus == "pos" and K and L:
+            elif K and L:
+                modus = "pos"   # Ware mit Preis/Betrag beendet "Leergutrückgabe:"
                 ka, fl, liter = zahl(txt(ws, zeile, 8)), zahl(I), zahl(txt(ws, zeile, 10))
                 preis, betrag = zahl(K), zahl(L)
                 if betrag < 0 and not B:
                     r["pos"].append(("Nachlass", 1, preis, betrag))
-                elif ka and abs(round(ka * preis, 2) - betrag) < 0.005:
-                    r["pos"].append(("Ware", ka, preis, betrag))
-                elif liter and abs(round(liter / 100 * preis, 2) - betrag) < 0.005:
-                    r["pos"].append(("Ware hl", liter / 100, preis, betrag))
+                elif ka and abs(round(abs(ka) * preis, 2) - abs(betrag)) < 0.005:
+                    r["pos"].append(("Ware", (-1 if betrag < 0 else 1) * abs(ka), preis, betrag))
+                elif liter and abs(round(abs(liter) / 100 * preis, 2) - abs(betrag)) < 0.005:
+                    r["pos"].append(("Ware hl", (-1 if betrag < 0 else 1) * abs(liter) / 100, preis, betrag))
                 else:
                     r["pos"].append(("Ware ?", ka, preis, betrag))
-            elif B or D:
+            elif modus == "pos" and not B and not K and L and D:
+                betrag = zahl(L)   # "./. 2,00% Rabatt" unter einer Position
+                r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
+            elif B or D or hatzahl(L):
                 r["info"].append((modus, B, D))
+                if hatzahl(L):
+                    r.setdefault("nicht", []).append((zeile, B, D, L))
+        elif modus == "nach" and D and "lieferort" not in r["kopf"] and RE_LORT.match(" ".join(D.split())):
+            m = RE_LORT.match(" ".join(D.split()))
+            r["kopf"].update(lieferort=m[1].strip(), lstrasse=m[2].strip(), lort=m[1].split()[-1])
+        elif modus == "nach" and D.startswith("CO2-Mietabrechnung"):
+            modus = "co2"
+        elif modus == "co2":
+            if K and L and B != "Nr":
+                tage, satz, betrag = zahl(txt(ws, zeile, 10)) or 1, zahl(K), zahl(L)
+                r["pos"].append(("CO2", tage, satz, betrag) if abs(round(tage * satz, 2) - betrag) < 0.005 else ("CO2 ?", tage, satz, betrag))
+                r["warenwert"] = r.get("warenwert", 0) + betrag
+            elif hatzahl(L) and B != "Nr":
+                r.setdefault("nicht", []).append((zeile, B, D, L))
         elif modus == "lg":
             satz = zahl(K)
             if satz:
@@ -100,6 +176,10 @@ def parse(pfad):
                 for mg in (lief, -zur):
                     if mg:
                         r["pfand"].append((A, B, mg, satz, round(mg * satz, 2)))
+            elif hatzahl(L):
+                r.setdefault("nicht", []).append((zeile, B, D, L))
+        elif modus in ("nach", "summen") and hatzahl(L):
+            r.setdefault("nicht", []).append((zeile, B, D, L))   # VBA: abSummen, Betrag ohne Zuordnung
         zeile += 1
     return r
 
@@ -121,6 +201,8 @@ def pruefe(pfad):
         print(f"        {p[0]:8} {p[1]:g} x {p[2]:.2f} = {p[3]:.2f}")
     for p in r["pfand"]:
         print(f"        Pfand {p[0]} {p[1]}: {p[2]:+g} x {p[3]:.2f} = {p[4]:.2f}")
+    for n in r.get("nicht", []):
+        print(f"        NICHT ZUGEORDNET (Warnung in VBA): Zeile {n[0]} {n[1]} {n[2]} | Betrag {n[3]}")
     for f in fehler:
         print("        " + f)
     return not fehler

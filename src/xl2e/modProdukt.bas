@@ -19,10 +19,14 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.15.0"
+Public Const TOOL_VERSION As String = "1.23.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
+' Ablagefenster (modAblage, gemeinsam mit PDF2E)
+Public Const ABLAGE_DATEIART As String = "Excel"
+Public Const ABLAGE_ENDUNGEN As String = ".xlsx;.xlsm;.xls"
+Public Const ABLAGE_EINSTELLUNG As String = "Excel-Ablagefeld"
 
 Public Sub XL2E_Start()
     AnwendungStart
@@ -32,18 +36,62 @@ Public Sub XL2E_Einrichten()
     Einrichten
 End Sub
 
+' Ablagefenster fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
+Public Sub XL2E_AblageDiagnose()
+    AblageDiagnose
+End Sub
+
+' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
+Public Sub XL2E_DiagnoseExportieren()
+    DiagnoseExportieren
+End Sub
+
+Public Sub XL2E_Selbsttest()
+    Selbsttest
+End Sub
+
+Public Sub XL2E_EinrichtungPruefen()
+    EinrichtungPruefen
+End Sub
+
+' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
+Public Sub EinrichtungProdukt()
+    Dim blatt As String
+    EinrichtungDatei "PDF-Ausgabe", "Briefpapier-Vorlage", False, "Briefpapier (Excel-Vorlage .xltx)"
+    If Len(PfadEinstellung("Briefpapier-Vorlage")) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then
+        If Len(PfadEinstellung("Briefkopf-Logo")) > 0 Then EinrichtungDatei "PDF-Ausgabe", "Briefkopf-Logo", False, "Logo im Text-Briefkopf"
+    End If
+    blatt = EinstellungOderLeer("Quellblatt")
+    If Len(blatt) = 0 Then blatt = "PA400_00"
+    EinrichtungZeile "Excel lesen", "Quellblatt", "Hinweis", blatt, "Blatt der BSI-Excel-Rechnung; fehlt es, gilt das erste Blatt."
+End Sub
+
 Public Sub XL2E_Exportieren()
     Quellcode_Exportieren
 End Sub
 
-' Dateiauswahl für "Excel einlesen"
+' Dateiauswahl für "Excel einlesen". Wurde eine Excel-Datei ins Ablagefenster
+' gezogen (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
+    Dim ordner As String
+    QuelleAuswaehlen = AblageVorgabeHolen()
+    If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
         .Title = "Excel-Rechnung auswählen"
         .AllowMultiSelect = False
         .Filters.Clear
         .Filters.Add "Excel-Dateien", "*.xlsx;*.xlsm;*.xls"
-        If Len(Einstellung("Eingangsordner")) > 0 Then .InitialFileName = Einstellung("Eingangsordner") & "\"
+        ordner = PfadEinstellung("Eingangsordner")
+        If Len(ordner) > 0 Then
+            If OrdnerVorhanden(ordner) Then
+                .InitialFileName = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+            Else
+                Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
+                MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+                       "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
+                       "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
+            End If
+        End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
 End Function
@@ -96,17 +144,25 @@ Fehler:
     wbQ.Close SaveChanges:=False
     Application.CutCopyMode = False
     Application.ScreenUpdating = True
-    Err.Raise nr, , "PDF aus der Excel-Rechnung: " & txt
+    Err.Raise nr, , "PDF aus der Excel-Rechnung (" & ziel & "): " & txt
 End Sub
 
 ' Pfad der Briefpapier-Vorlage (.xltx) aus der Einstellung, leer = keine oder
 ' nicht gefunden (dann Briefkopf als Text, mit Warnung im Protokoll)
 Private Function BriefpapierVorlage() As String
     Dim pfad As String
-    pfad = Trim$(EinstellungOderLeer("Briefpapier-Vorlage"))
+    pfad = PfadEinstellung("Briefpapier-Vorlage")
     If Len(pfad) = 0 Then Exit Function
-    If Len(Dir$(pfad)) = 0 Then
-        Protokoll "Warnung", "Briefpapier-Vorlage nicht gefunden: " & pfad & " - Briefkopf wird als Text gesetzt."
+    If Not DateiVorhanden(pfad) Then
+        Protokoll "Warnung", "Briefpapier-Vorlage nicht gefunden: " & pfad
+        Application.ScreenUpdating = True
+        If MsgBox("Die Briefpapier-Vorlage wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & pfad & vbLf & vbLf & _
+                  "OK: ohne Briefpapier weiter (Briefkopf als Text)." & vbLf & _
+                  "Abbrechen: abbrechen und die Zeile 'Briefpapier-Vorlage' im Blatt 'Einstellungen' prüfen.", _
+                  vbOKCancel + vbExclamation, TOOL_NAME) <> vbOK Then
+            Err.Raise vbObjectError + 44, , "Abgebrochen: Briefpapier-Vorlage nicht gefunden: " & pfad
+        End If
+        Protokoll "Warnung", "Briefkopf wird als Text gesetzt (Briefpapier-Vorlage fehlt)."
         Exit Function
     End If
     BriefpapierVorlage = pfad
@@ -114,11 +170,22 @@ End Function
 
 ' Inhalt des BSI-Rechnungsblatts in das Blatt aus der Briefpapier-Vorlage übertragen:
 ' Werte, Formate, Spaltenbreiten, Zeilenhöhen, Druckbereich, manuelle Seitenumbrüche
-' und Skalierung. Ränder, Papier und Kopf-/Fußzeile (Briefpapier) kommen aus der
-' Vorlage. Keine Application.PrintCommunication = False: darunter übernimmt Excel
+' und Druckbereich. Kopf-/Fußzeile (Briefpapier) kommt aus der Vorlage, Ränder,
+' Größe und Lage der Rechnung setzt BriefpapierLayout. Keine Application.PrintCommunication = False: darunter übernimmt Excel
 ' Kopfzeilen-Grafiken nicht zuverlässig.
 Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
     Dim i As Long
+    ' Spaltenbreiten gelten in Zeichen der Standardschrift der Mappe. Die BSI-Datei
+    ' hat Arial 10, eine neue Excel-Vorlage meist Aptos/Calibri 11: ohne Angleichen
+    ' werden alle Spalten breiter und die letzte (€) rutscht auf eine 2. Seite (ab 1.20.3)
+    ' Standardformat über eine unbenutzte Zelle holen: der Name "Normal" heißt in
+    ' deutschem Excel "Standard" (ab 1.21.0)
+    On Error Resume Next
+    With z.Cells(z.Rows.Count, z.Columns.Count).Style.Font
+        .Name = q.Cells(q.Rows.Count, q.Columns.Count).Style.Font.Name
+        .Size = q.Cells(q.Rows.Count, q.Columns.Count).Style.Font.Size
+    End With
+    On Error GoTo 0
     q.Cells.Copy Destination:=z.Cells(1, 1)       ' ganzes Blatt: auch Spaltenbreiten und Zeilenhöhen
     Application.CutCopyMode = False
     For i = 1 To q.UsedRange.Column + q.UsedRange.Columns.Count     ' Sicherheitsnetz Spaltenbreiten
@@ -131,18 +198,201 @@ Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
     For i = 1 To q.HPageBreaks.Count
         If q.HPageBreaks(i).Type = xlPageBreakManual Then z.HPageBreaks.Add Before:=z.Rows(q.HPageBreaks(i).Location.Row)
     Next i
-    If q.PageSetup.Zoom = False Then
-        z.PageSetup.Zoom = False
-        z.PageSetup.FitToPagesWide = q.PageSetup.FitToPagesWide
-        z.PageSetup.FitToPagesTall = q.PageSetup.FitToPagesTall
-    Else
-        z.PageSetup.Zoom = q.PageSetup.Zoom
-    End If
+    BriefpapierLayout q, z
     On Error GoTo 0
 End Sub
 
+' Rechnung auf dem Briefpapier ausrichten (ab 1.21.0). Werte in mm aus den
+' Einstellungen, leer = Vorgabe für das Briefpapier-Muster (Text ab 25 mm links,
+' Fußzeilenlinie bei 270 mm, Rücksendezeile bei 49 mm; Excel setzt das Bild im
+' PDF rund 4 mm tiefer, daher Anschrift ab 57 mm):
+'   "Briefpapier-Ränder (mm)"       links;rechts;oben;unten  Vorgabe 25;20;30;29
+'   "Briefpapier-Anschrift ab (mm)" Oberkante der ersten Anschriftzeile, Vorgabe 57
+' Leere Randspalten (BSI: Spalte A) ragen in den linken Rand. Die Breite wird
+' auf den Platz zwischen den Rändern verkleinert (nie vergrößert), Zeile 1 so
+' hoch gesetzt, dass die Anschrift im Fenster des Umschlags steht.
+Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
+    Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
+    Dim c As Range, ersteSp As Long, letzteSp As Long, ersteZe As Long, letzteZe As Long
+    Dim i As Long, breite As Double, vorne As Double, platz As Double, zoom As Long
+    Dim ueber As Double, soll As Double, adrSp As Long
+    Dim umbruch() As Long, nU As Long, s As Long, e As Long, k As Long, j As Long
+    Dim hoehe As Double, verfuegbar As Double, zoomH As Long
+
+    r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
+    li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
+    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 57)
+
+    ' sichtbarer Inhalt: erste/letzte Spalte und Zeile mit Text (" " zählt nicht)
+    ersteSp = 0: letzteSp = 0: ersteZe = 0: letzteZe = 0
+    For Each c In q.UsedRange.Cells
+        If Len(Trim$(CStr(c.Text))) > 0 Then
+            If ersteSp = 0 Or c.Column < ersteSp Then ersteSp = c.Column
+            If c.Column > letzteSp Then letzteSp = c.Column
+            If ersteZe = 0 Or c.Row < ersteZe Then ersteZe = c.Row
+            If c.Row > letzteZe Then letzteZe = c.Row
+        End If
+    Next c
+    If letzteSp = 0 Then Exit Sub
+
+    For i = 1 To ersteSp - 1
+        vorne = vorne + z.Columns(i).Width
+    Next i
+    For i = ersteSp To letzteSp
+        breite = breite + z.Columns(i).Width
+    Next i
+    platz = Application.CentimetersToPoints((210 - li - re) / 10)
+    ' 3 % Reserve: Excel druckt Spalten etwas breiter als Columns().Width angibt,
+    ' bei genau passender Breite rutschte Spalte M (€) sonst auf Seite 2 (1.21.1)
+    zoom = 100
+    If breite > platz * 0.97 Then zoom = Int(platz * 0.97 / breite * 100)
+    If zoom < 10 Then zoom = 10
+
+    ' Seiten der BSI-Datei (manuelle Umbrüche, dazwischen ÜBERTRAG) müssen je auf
+    ' eine Seite passen, sonst bricht Excel zusätzlich um und der Übertrag steht
+    ' allein auf einer Seite (1.22.0). Auf Folgeseiten wiederholt BSI Anschrift und
+    ' "RECHNUNG": diese Zeilen ausblenden, "Blatt", Kun-Nr-Kasten und Spaltenköpfe bleiben.
+    ReDim umbruch(0 To 0)
+    On Error Resume Next
+    For i = 1 To q.HPageBreaks.Count
+        If q.HPageBreaks(i).Type = xlPageBreakManual Then
+            nU = nU + 1
+            ReDim Preserve umbruch(0 To nU)
+            umbruch(nU) = q.HPageBreaks(i).Location.Row
+        End If
+    Next i
+    On Error GoTo 0
+    For k = 1 To nU
+        s = umbruch(k)
+        For e = s To s + 20                       ' Zeile mit dem Kun-Nr-Kasten suchen
+            If InStr(1, ZeilenText(z, e, letzteSp), "Kun-Nr", vbTextCompare) > 0 Then Exit For
+        Next e
+        If e <= s + 20 Then
+            For j = s To e - 1
+                If InStr(1, ZeilenText(z, j, letzteSp), "Blatt", vbTextCompare) = 0 Then z.Rows(j).Hidden = True
+            Next j
+        End If
+    Next k
+    ' Höhe je BSI-Seite; Seite 1 erst ab der Anschrift (darüber fest "ans" mm)
+    verfuegbar = Application.CentimetersToPoints((297 - ob - un) / 10)
+    zoomH = 100
+    For k = 0 To nU
+        If k = 0 Then s = IIf(ersteZe > 1, ersteZe, 1) Else s = umbruch(k)
+        If k < nU Then e = umbruch(k + 1) - 1 Else e = letzteZe
+        hoehe = 0
+        For j = s To e
+            If Not z.Rows(j).Hidden Then hoehe = hoehe + z.Rows(j).RowHeight
+        Next j
+        If k = 0 And ersteZe > 1 Then
+            soll = Application.CentimetersToPoints((297 - ans - un) / 10)
+        Else
+            soll = verfuegbar
+        End If
+        ' nur bei vorgegebenen Seiten einpassen; ohne Umbrüche bricht Excel selbst um
+        If nU > 0 And hoehe > 0 Then
+            If hoehe > soll * 0.98 Then
+                If Int(soll * 0.98 / hoehe * 100) < zoomH Then zoomH = Int(soll * 0.98 / hoehe * 100)
+            End If
+        End If
+    Next k
+    If zoomH < 50 Then
+        Protokoll "Warnung", "Briefpapier: Eine Seite der BSI-Datei passt erst bei " & zoomH & _
+                  " % auf eine Seite. Bitte Ränder prüfen (Einstellung 'Briefpapier-Ränder (mm)')."
+        zoomH = 50
+    End If
+    If zoomH < zoom Then zoom = zoomH
+
+    On Error Resume Next
+    If Len(q.PageSetup.PrintArea) = 0 Then
+        z.PageSetup.PrintArea = z.Range(z.Cells(1, 1), z.Cells(letzteZe, letzteSp)).Address
+    End If
+    With z.PageSetup
+        .Orientation = xlPortrait
+        .PaperSize = xlPaperA4
+        .Zoom = zoom
+        .LeftMargin = Application.CentimetersToPoints(li / 10) - vorne * zoom / 100
+        If .LeftMargin < 0 Then .LeftMargin = 0
+        .RightMargin = Application.CentimetersToPoints(re / 10)
+        .TopMargin = Application.CentimetersToPoints(ob / 10)
+        .BottomMargin = Application.CentimetersToPoints(un / 10)
+        .CenterHorizontally = False
+        ' Briefpapier-Grafik nicht mit der Rechnung verkleinern, nicht an den Rändern ausrichten
+        .ScaleWithDocHeaderFooter = False
+        .AlignMarginsHeaderFooter = False
+        ' Grafik der Folgeseiten genau auf A4 (Seite 1 bleibt, wie in der Vorlage gesetzt:
+        ' per Code gesetzte Bilder der ersten Seite zeigt Excel nicht an)
+        If InStr(1, .CenterHeader, "&G", vbTextCompare) > 0 Then
+            .CenterHeaderPicture.LockAspectRatio = msoFalse
+            .CenterHeaderPicture.Height = Application.CentimetersToPoints(29.7)
+            .CenterHeaderPicture.Width = Application.CentimetersToPoints(21)
+        End If
+    End With
+
+    ' Anschrift an den linken Textrand: BSI schreibt sie in Spalte D (eingerückt unter
+    ' "Bezeichnung"), das Briefpapier beginnt links mit der ersten Inhaltsspalte (1.21.1)
+    If ersteZe > 0 Then
+        For adrSp = 1 To letzteSp
+            If Len(Trim$(CStr(z.Cells(ersteZe, adrSp).Text))) > 0 Then Exit For
+        Next adrSp
+        If adrSp > ersteSp And adrSp <= letzteSp Then
+            ' bis 6 Zeilen ab der ersten Anschriftzeile, Leerzeilen dazwischen erlaubt
+            For i = ersteZe To ersteZe + 5
+                If Len(Trim$(CStr(z.Cells(i, adrSp).Text))) > 0 And Len(Trim$(CStr(z.Cells(i, ersteSp).Text))) = 0 Then
+                    z.Cells(i, adrSp).Cut Destination:=z.Cells(i, ersteSp)
+                    z.Cells(i, ersteSp).HorizontalAlignment = xlLeft
+                    z.Cells(i, ersteSp).WrapText = False
+                End If
+            Next i
+        End If
+    End If
+
+    ' Zeile 1 so hoch, dass die erste Anschriftzeile bei "ans" mm beginnt
+    If ersteZe > 1 Then
+        soll = Application.CentimetersToPoints((ans - ob) / 10) / (zoom / 100)
+        For i = 2 To ersteZe - 1
+            ueber = ueber + z.Rows(i).RowHeight
+        Next i
+        If soll - ueber > 0 And soll - ueber <= 409 Then
+            z.Rows(1).RowHeight = soll - ueber
+        Else
+            Protokoll "Info", "Briefpapier: Anschrift lässt sich nicht auf " & ans & " mm setzen (Zeilen 1-" & ersteZe - 1 & " zu hoch)."
+        End If
+    End If
+    If zoom < 100 Then Protokoll "Info", "Briefpapier: Rechnung auf " & zoom & " % verkleinert (Breite " & _
+        Format$(breite / 28.35, "0.0") & " cm, Platz " & Format$(platz / 28.35, "0.0") & " cm)."
+    On Error GoTo 0
+End Sub
+
+' Text einer Zeile (Spalten 1 bis bisSp) zum Suchen von Kennwörtern
+Private Function ZeilenText(ByVal ws As Worksheet, ByVal zeile As Long, ByVal bisSp As Long) As String
+    Dim i As Long
+    For i = 1 To bisSp
+        ZeilenText = ZeilenText & " " & CStr(ws.Cells(zeile, i).Text)
+    Next i
+End Function
+
+' Zahl in mm aus einer Einstellung, Komma oder Punkt; leer/ungültig = Vorgabe
+Private Function MmWert(ByVal s As String, ByVal vorgabe As Double) As Double
+    s = Trim$(Replace(s, ",", "."))
+    If Len(s) = 0 Or Not IsNumeric(Replace(s, ".", "")) Then MmWert = vorgabe: Exit Function
+    MmWert = Val(s)
+    If MmWert < 0 Or MmWert > 297 Then MmWert = vorgabe
+End Function
+
 Private Function QuelleOeffnen(ByVal pfad As String) As Workbook
-    If Len(Dir$(pfad)) = 0 Then Err.Raise vbObjectError + 43, , "Datei nicht gefunden: " & pfad
+    Dim wb As Workbook, datei As String
+    pfad = PfadBereinigt(pfad)
+    If Not DateiVorhanden(pfad) Then Err.Raise vbObjectError + 43, , "Datei nicht gefunden: " & pfad & vbLf & _
+        "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?"
+    ' Excel kann keine zweite Mappe mit gleichem Namen öffnen (Fehler 1004)
+    datei = Mid$(pfad, InStrRev(pfad, "\") + 1)
+    For Each wb In Application.Workbooks
+        If StrComp(wb.Name, datei, vbTextCompare) = 0 Then
+            Err.Raise vbObjectError + 45, , "Die Mappe '" & datei & "' ist in Excel bereits geöffnet" & _
+                IIf(StrComp(wb.FullName, pfad, vbTextCompare) = 0, "", " (" & wb.FullName & ")") & "." & vbLf & _
+                "Bitte schließen und erneut versuchen."
+        End If
+    Next wb
     Set QuelleOeffnen = Workbooks.Open(Filename:=pfad, ReadOnly:=True, UpdateLinks:=0, AddToMru:=False)
 End Function
 
@@ -179,10 +429,11 @@ Private Sub BriefkopfSetzen(ByVal ws As Worksheet)
 
     Application.PrintCommunication = False
     With ws.PageSetup
+        .CenterHeader = ""          ' BSI-Datei hat dort den Blattnamen (&A = "PA400_00")
         .LeftHeader = "&B&12" & Stamm("Name") & "&B" & vbLf & _
                       "&8" & Stamm("Straße") & ", " & Stamm("PLZ") & " " & Stamm("Ort") & vbLf & kontakt
-        logo = EinstellungOderLeer("Briefkopf-Logo")
-        If Len(logo) > 0 And Len(Dir$(logo)) > 0 Then
+        logo = PfadEinstellung("Briefkopf-Logo")
+        If Len(logo) > 0 And DateiVorhanden(logo) Then
             .RightHeaderPicture.Filename = logo
             .RightHeaderPicture.LockAspectRatio = msoTrue
             .RightHeaderPicture.Height = Application.CentimetersToPoints(2.2)
@@ -219,6 +470,27 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.23.0", "05.12.2026", "Neue Funktion", "Diagnose exportieren (Schaltfläche im Blatt Start, Makro XL2E_DiagnoseExportieren): Version, Excel, Rechner, Einrichtung, Einstellungen, Verweise, letzte Rechnung und Protokoll in eine Textdatei für den Betreuer. Selbsttest (Makro XL2E_Selbsttest): alle Rechnungen im Musterrechnungen-Ordner einlesen und prüfen, Vergleich mit Erwartung.csv. Einrichtung prüfen meldet Internet-Markierung (Mark of the Web), Backend-Sperre durch Access mit klarer Meldung")
+    c.Add Array("1.22.0", "05.12.2026", "Funktion", "Briefpapier: mehrseitige BSI-Rechnungen behalten ihre Seiten (ÜBERTRAG), jede Seite wird passend verkleinert; auf Folgeseiten entfallen die wiederholte Anschrift und RECHNUNG. Ränder-Vorgabe 25;20;30;29")
+    c.Add Array("1.21.1", "05.12.2026", "Fehlerbehebung", "Briefpapier: Anschrift beginnt am linken Textrand und 57 mm von oben (unter der Rücksendezeile), Euro-Spalte passt mit 3 % Reserve auf Seite 1")
+    c.Add Array("1.21.0", "05.12.2026", "Funktion", "Briefpapier-Vorlage: Rechnung wird auf dem Briefpapier ausgerichtet (Ränder, Anschrift im Fensterbereich, Breite passend inkl. Euro-Spalte). Neue Einstellungen 'Briefpapier-Ränder (mm)' und 'Briefpapier-Anschrift ab (mm)' (leer = Vorgabe). Grafik der Folgeseiten wird genau auf A4 gesetzt, nicht mehr mit der Rechnung skaliert")
+    c.Add Array("1.20.3", "05.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage: Standardschrift der neuen Mappe wird an die BSI-Datei angeglichen (Arial 10), sonst waren alle Spalten breiter und die Euro-Spalte rutschte auf eine zweite Seite. Passt die Breite trotzdem nicht, wird auf eine Seite Breite verkleinert")
+    c.Add Array("1.20.2", "05.12.2026", "Fehlerbehebung", "PDF ohne Briefpapier-Vorlage (Briefkopf als Text): mittlere Kopfzeile der BSI-Datei mit dem Blattnamen PA400_00 wird geleert")
+    c.Add Array("1.20.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
+    c.Add Array("1.20.0", "05.12.2026", "Neue Funktion", "Robustheit: Zeilen der Rechnung, die nicht zugeordnet werden konnten, werden nach dem Einlesen gezählt; enthält eine davon einen Betrag, wird sie als Warnung markiert und am Ende zusammengefasst. Der Prüfstatus zeigt die Anzahl der Warnungen seit dem Einlesen (OK - bereit zum Erzeugen (n Warnungen im Protokoll)). XL2E: Beträge in Leergut-, CO2- und Summenzeilen, die keiner Regel entsprechen, werden nicht mehr still übergangen")
+    c.Add Array("1.19.0", "05.12.2026", "Neue Funktion", "Robustheit: Schaltflächen (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen, Einrichtung prüfen) laufen in einer Hülle. Ein zweiter Start während des Laufs (Doppelklick, Ablagefenster) wird mit Hinweis abgewiesen; nach einem unerwarteten Fehler wird Excel zurückgesetzt (Bildschirmaktualisierung, Ereignisse, Berechnung, Statusleiste) und es kommt eine Meldung statt des Debuggers. E-Rechnung wird zuerst als ~<Name>_in_Arbeit.pdf erzeugt und erst nach erfolgreicher Prüfung umbenannt; bei Abbruch bleibt keine halbfertige Datei unter dem richtigen Namen, eine fertige wird bei späteren Fehlern nicht mehr gelöscht")
+    c.Add Array("1.18.0", "05.12.2026", "Neue Funktion", "Einrichtung prüfen: neue Schaltfläche im Blatt Start (wird bei älteren Mappen beim Start ergänzt) und Makro XL2E_EinrichtungPruefen. Prüft Ordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende VBA-Verweise, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos, Stammdaten, Briefpapier-Vorlage. Ergebnis im neuen Blatt Einrichtung mit Abhilfe je Zeile. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern (Einstellung Einrichtung beim Start prüfen, leer = Ja)")
+    c.Add Array("1.17.0", "05.12.2026", "Neue Funktion", "Robuste Pfadprüfung in allen Datei- und Ordnerzugriffen: Ausgabeordner wird vor dem Erzeugen geprüft (fehlt: Rückfrage und Anlegen; Laufwerk/Netzwerkfreigabe nicht erreichbar, ungültiger Pfad oder keine Schreibrechte: eigene Meldung). Eingelesene Rechnung, Eingangsordner, Briefpapier-Vorlage (OK/Abbrechen), Backend, Sicherung, Smart-Tools-Ordner, E-Mail-Anhang und Doppelklick-Dateien werden geprüft; Pfade ohne Anführungszeichen und Backslash am Ende; unzulässige Zeichen im Dateinamen werden ersetzt; Meldungen zu Dateifehlern mit Klartext (Fehler 52, 53, 68, 70, 75, 76 usw.); Excel-Rechnung, die in Excel schon geöffnet ist, wird gemeldet")
+    c.Add Array("1.16.9", "05.12.2026", "Fehlerbehebung", "Ausgabeordner mit Backslash am Ende ergab einen doppelten Backslash im Dateinamen, Excel meldete beim PDF-Export Das Dokument wurde nicht gespeichert")
+    c.Add Array("1.16.8", "05.12.2026", "Fehlerbehebung", "E-Rechnung erzeugen: fehlt der Ausgabeordner, Rückfrage und Anlegen statt der Excel-Meldung Das Dokument wurde nicht gespeichert; Fehlermeldung des PDF-Exports nennt den Zielpfad")
+    c.Add Array("1.16.7", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602572): Position mit Preis und Betrag direkt nach einem Block Leergutrückgabe wurde nicht gelesen")
+    c.Add Array("1.16.6", "05.12.2026", "Neue Funktion", "Excel-Rechnung (Fiedler RE 2602571): CO2-Mietabrechnung als Position (Tage x Satz, Einheit Tag), zählt wie in PDF2E zum Warenwert; Nachlass mit Zusatz (Vergütungssortiment) auf Teil der Ware nur noch als Info")
+    c.Add Array("1.16.5", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602562): mehrseitige Rechnung mit ÜBERTRAG (Folgeseite überspringt Anschrift und Kopf, Empfänger bleibt richtig), Rabattzeile ./. 2,00% Rabatt unter einer Position als Nachlass; neue Lastschrift-Kondition heißt SEPA-Lastschrift")
+    c.Add Array("1.16.4", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602561): Positionen eines weiteren Lieferscheins nach einem Block Leergutrückgabe wurden nicht gelesen; Rückware (negativer Betrag) mit negativer Menge; Hinweis SEPA-Basislastschrift ergibt eine Zahlungskondition mit Lastschrift (Zahlungsart 59)")
+    c.Add Array("1.16.3", "05.12.2026", "Neue Funktion", "Excel-Rechnung: Lieferort ohne Kennwort (Zeile wie GW 77 Eibenstock, Schneeberger Str. 13c unter WARENWERT) wird als Lieferort übernommen; Ort aus dem letzten Wort des Namens, PLZ steht nicht auf der Rechnung")
+    c.Add Array("1.16.2", "05.12.2026", "Neue Funktion", "Excel-Rechnung (Fiedler RE 2602557): Skonto-/Nachlasszeile unter WARENWERT als Nachlass auf Belegebene, NETTOWERT als Warenwert für den Abgleich, Zahlungsfrist (Zahlbar innerhalb n Tagen / sofort / nach n Tagen fällig) ergibt die Zahlungskondition wie in PDF2E")
+    c.Add Array("1.16.1", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602556): Steht Art-Nr direkt unter der Zeile mit Kundennummer/Rechnungsnummer, wurden keine Positionen gelesen; die erste Zeile des Leergutkontos fehlte immer. Gutschrift (G U T - S C H R I F T) und negativer Pfand in der Zwischensumme werden erkannt")
+    c.Add Array("1.16.0", "05.12.2026", "Neue Funktion", "Ablagefenster wie in PDF2E: Excel-Rechnung (.xlsx, .xlsm, .xls) aus dem Explorer in das Fenster XL2E - Excel ablegen ziehen, dann einlesen und prüfen wie mit Excel einlesen. Braucht einmal den Verweis Microsoft Windows Common Controls 6.0 (SP6); abschaltbar mit Einstellung Excel-Ablagefeld = Nein. Diagnose: Makro XL2E_AblageDiagnose")
     c.Add Array("1.15.0", "05.12.2026", "Neu", "Auslieferungsmappe kundenneutral (keine Stammdaten), Starter 1.1.0 nimmt auch relative Pfade")
     c.Add Array("1.14.4", "05.12.2026", "Wartung", "Anwenderhilfe: Abschnitt Noch offen (Klärungen mit Kunden) entfernt")
     c.Add Array("1.14.3", "05.12.2026", "Wartung", "Anwenderhilfe: Einstellung E-Rechnung-Adapter (nur für Entwicklung und Test) nicht mehr aufgeführt")

@@ -155,7 +155,7 @@ Private Function BildEinfuegen(ByVal name As String, ByVal pfad As String, ByVal
                                ByVal w As Single, ByVal h As Single) As Boolean
     Dim Fehler As String
     If Len(pfad) = 0 Then Exit Function
-    If Len(Dir$(pfad)) = 0 Then Exit Function
+    If Not DateiVorhanden(pfad) Then Exit Function
     BildEinfuegen = True
     On Error Resume Next
     With Me.Controls.Add("Forms.Image.1", name)

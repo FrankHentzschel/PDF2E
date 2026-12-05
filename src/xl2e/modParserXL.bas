@@ -10,7 +10,34 @@ Attribute VB_Name = "modParserXL"
 '   "LEERGUT-KONTO:": A Stock-Nr, B Bezeichnung, F alter Saldo, G geliefert,
 '                H zurück, I neuer Saldo, J Differenz, K Pfandsatz, L Betrag
 '   Summen in G/I/L: Zwischensumme (incl. ... Pfand), "+ 19,00 % MwSt",
-'                RECHNUNGSBETRAG
+'                RECHNUNGSBETRAG bzw. "G U T - S C H R I F T" (negative Beträge,
+'                ab 1.16.1; bleibt Rechnungsart 380 mit negativen Beträgen wie die
+'                Minus-Rechnung in PDF2E)
+'   Zwischen WARENWERT und Leergut (ab 1.16.2): Nachlasszeilen wie
+'                "Skontoabzug 14 Tage | Vergütungssortiment | 470,00 | EU | 2,00 | -9,40"
+'                (D Text, F Zusatz, I Basis, K Prozent, L Betrag) als Nachlass auf
+'                Belegebene, "NETTOWERT:" ersetzt den Warenwert für den Abgleich.
+'   Zahlungsfrist: "Zahlbar innerhalb 14 Tagen ...", "Zahlbar sofort", "... nach
+'                n Tagen ... fällig" -> ZielTageRechnung (Zahlungskondition wie PDF2E)
+'   Lieferort ohne "Lieferort:" (ab 1.16.3): Zeile "GW 77 Eibenstock, Schneeberger
+'                Str. 13c" in Spalte D zwischen WARENWERT und Leergut (Filiale des
+'                Rechnungsempfängers, RE 2602557) -> Name, Straße, Ort = letztes Wort
+'                des Namens (keine PLZ auf der Rechnung)
+'   Ab 1.16.4: Rückware (Betrag negativ, Menge positiv, danach "** Rückware **")
+'                -> negative Menge; jede "Lieferschein:"-Zeile beendet einen
+'                vorherigen Block "Leergutrückgabe:"; "SEPA-Basislastschrift" im
+'                Hinweistext -> Zahlungskondition mit Lastschrift (Zahlungsart 59)
+'   Ab 1.16.5: Mehrseitige Rechnung: "ÜBERTRAG" am Seitenende, Folgeseite mit
+'                Anschrift, Kopf (Kun-Nr), "Art-Nr" und "ÜBERTRAG" wird übersprungen,
+'                der Abschnitt läuft weiter. Rabattzeile unter einer Position
+'                ("./. 2,00% Rabatt", nur Betrag in L) als Nachlass auf Belegebene.
+'   Ab 1.16.6: "CO2-Mietabrechnung:" nach NETTOWERT: Zeilen B Flaschen-Nr, D
+'                geliefert am, G zurück, J Tage, K Satz, L Betrag -> Position (Einheit
+'                DAY), erhöht den Warenwert für den Abgleich (wie PDF2E)
+'   Ab 1.16.7: Zeile mit Preis und Betrag nach "Leergutrückgabe:" ist eine Ware
+'                und beendet den Leergut-Block.
+' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
+' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
 '==============================================================================
 Option Explicit
@@ -21,28 +48,49 @@ Private Enum Abschnitt
     abLeergutInfo = 2
     abLeergut = 3
     abSummen = 4
+    abCO2 = 5
 End Enum
 
 Public Sub ParseXL(ByVal ws As Worksheet)
     Dim z As Long, letzte As Long, modus As Abschnitt, m As Object, kopfZeile As Long
     Dim a As String, b As String, d As String, g As String, i As String, k As String, l As String
-    Dim reLS As Object, reInkl As Object, reSatz As Object
+    Dim reLS As Object, reInkl As Object, reSatz As Object, gKurz As String
     Dim steuerSaetze As New Collection, mwstSumme As Currency
+    Dim seitenEnde As Boolean, neueSeite As Boolean, letzteBez As String
 
     Set reLS = NeuesRegex("Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
-    Set reInkl = NeuesRegex("\(incl\.\s+([\d.,]+-?)\s+Pfand\)")
+    Set reInkl = NeuesRegex("\(incl\.\s+(-?[\d.,]+-?)\s+Pfand\)")
     Set reSatz = NeuesRegex("([\d,]+)\s*%\s*MwSt")
 
     letzte = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
     z = 1
     Do While z <= letzte
         a = ZellText(ws, z, 1): b = ZellText(ws, z, 2): d = ZellText(ws, z, 4)
-        g = ZellText(ws, z, 7): i = ZellText(ws, z, 9): k = ZellText(ws, z, 11): l = ZellText(ws, z, 12)
+        g = ZellText(ws, z, 7): gKurz = UCase$(Replace(Replace(g, " ", ""), "-", "")): i = ZellText(ws, z, 9): k = ZellText(ws, z, 11): l = ZellText(ws, z, 12)
 
-        If InStr(i, "Kun-Nr") > 0 Then
+        ' Mehrseitig: von "ÜBERTRAG" bis zum Kopf der nächsten Seite nichts auswerten
+        If seitenEnde Then
+            If InStr(i, "Kun-Nr") > 0 Then
+                seitenEnde = False
+                neueSeite = True
+                z = z + 1
+            End If
+            GoTo naechste
+        End If
+        If UCase$(d) = "ÜBERTRAG" Then
+            If neueSeite Then neueSeite = False Else seitenEnde = True
+            GoTo naechste
+        End If
+        If neueSeite And b = "Art-Nr" Then GoTo naechste      ' Abschnitt der Vorseite läuft weiter
+
+        If InStr(i, "Kun-Nr") > 0 And kopfZeile > 0 Then
+            z = z + 1                                    ' Kopf einer Folgeseite ohne ÜBERTRAG: nur überspringen
+            neueSeite = True
+            GoTo naechste
+        ElseIf InStr(i, "Kun-Nr") > 0 Then
             KopfLesen ws, z
             kopfZeile = z
-            z = z + 2
+            z = z + 1                                    ' Wertezeile überspringen (bis 1.16.0: + 2, dann fehlte "Art-Nr" direkt darunter)
             GoTo naechste
         End If
 
@@ -50,7 +98,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
             modus = abPositionen
         ElseIf Left$(b, 13) = "LEERGUT-KONTO" Then
             modus = abLeergut
-            z = z + 2                                    ' zweite Überschriftenzeile überspringen
+            z = z + 1                                    ' zweite Überschriftenzeile überspringen (bis 1.16.0: + 2, dann fehlte die erste Leergutzeile)
             GoTo naechste
         ElseIf Left$(b, 1) = ChrW(&H2500) Then          ' Trennlinie
             If modus = abLeergut Then modus = abSummen
@@ -66,11 +114,18 @@ Public Sub ParseXL(ByVal ws As Worksheet)
             Set m = Treffer(reSatz, g)
             If Not m Is Nothing Then steuerSaetze.Add CDbl(ZahlDE(m.SubMatches(0)))
             mwstSumme = mwstSumme + ZahlDE(l)
-        ElseIf g = "RECHNUNGSBETRAG" Then
+        ElseIf Len(l) = 0 And ZahlungszielZeile(d) Then
+            ' Zahlungsfrist erkannt (Text ist der Zahlungshinweis)
+        ElseIf modus = abSummen And d = "NETTOWERT:" Then
+            Feld("f_PDF_Warenwert").Value = ZahlDE(l)     ' Warenwert nach Nachlässen, ersetzt WARENWERT für den Abgleich
+        ElseIf modus = abSummen And Len(d) > 0 And Len(k) > 0 And Len(l) > 0 Then
+            NachlassLesen ws, z
+        ElseIf gKurz = "RECHNUNGSBETRAG" Or gKurz = "MINUSRECHNUNGSBETRAG" Or gKurz = "GUTSCHRIFT" Then
             Feld("f_PDF_Brutto").Value = ZahlDE(l)
         ElseIf modus = abPositionen Or modus = abLeergutInfo Then
             Set m = Treffer(reLS, d)
             If Not m Is Nothing Then
+                modus = abPositionen                     ' neuer Lieferschein: "Leergutrückgabe:" davor ist zu Ende
                 If Len(Feld("f_LSNr").Value) = 0 Then
                     Feld("f_LSNr").Value = "'" & m.SubMatches(0)
                     Feld("f_LSDatum").Value = DatumDE(m.SubMatches(1))
@@ -81,16 +136,39 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 Feld("f_LName").Value = Trim$(Mid$(d, 11))
             ElseIf d = "Leergutrückgabe:" Then
                 modus = abLeergutInfo
-            ElseIf modus = abPositionen And Len(k) > 0 And Len(l) > 0 Then
+            ElseIf Len(k) > 0 And Len(l) > 0 Then
+                ' Mit Preis und Betrag ist es eine Ware, auch direkt nach "Leergutrückgabe:"
+                ' (dort stehen nur Mengen; RE 2602572: Kohlensäure-Gutschrift ohne neuen Lieferschein)
+                modus = abPositionen
                 PositionLesen ws, z
-            ElseIf Len(b) > 0 Or Len(d) > 0 Then
-                Protokoll "Info", IIf(modus = abLeergutInfo, "Leergutrückgabe (nur Information): ", "Nicht übernommen: ") & _
-                                  b & " " & Application.WorksheetFunction.Trim(d)
+                letzteBez = Application.WorksheetFunction.Trim(ZellText(ws, z, 2) & " " & d)
+            ElseIf modus = abPositionen And Len(b) = 0 And Len(k) = 0 And Len(l) > 0 And Len(d) > 0 Then
+                ' "./.    2,00% Rabatt" unter einer Position, nur Betrag: Nachlass auf Belegebene
+                RabattLesen Application.WorksheetFunction.Trim(Replace(d, "./.", "")), ZahlDE(l), letzteBez
+            ElseIf InStr(1, d, "Rückware", vbTextCompare) > 0 Then
+                Protokoll "Info", "Rückware: die Position darüber geht mit negativer Menge in die E-Rechnung."
+            ElseIf Len(b) > 0 Or Len(d) > 0 Or HatZahl(l) Then
+                Protokoll "Info", IIf(modus = abLeergutInfo And Not HatZahl(l), "Leergutrückgabe (nur Information): ", "Nicht übernommen: ") & _
+                                  "Zeile " & z & ": " & Application.WorksheetFunction.Trim(b & " " & d) & IIf(HatZahl(l), " | Betrag " & l, "")
+            End If
+        ElseIf modus = abSummen And Left$(d, 18) = "CO2-Mietabrechnung" Then
+            modus = abCO2
+        ElseIf modus = abCO2 Then
+            If Len(k) > 0 And Len(l) > 0 And b <> "Nr" Then
+                CO2Lesen ws, z
+            ElseIf HatZahl(l) And b <> "Nr" Then
+                Protokoll "Info", "Nicht übernommen: Zeile " & z & " (CO2-Miete): " & Application.WorksheetFunction.Trim(b & " " & d) & " | Betrag " & l
             End If
         ElseIf modus = abLeergut Then
-            If Len(k) > 0 Then PfandLesen ws, z
+            If Len(k) > 0 Then
+                PfandLesen ws, z
+            ElseIf HatZahl(l) Then
+                Protokoll "Info", "Nicht übernommen: Zeile " & z & " (Leergut): " & Application.WorksheetFunction.Trim(b & " " & d) & " | Betrag " & l
+            End If
+        ElseIf modus = abSummen And HatZahl(l) Then
+            Protokoll "Info", "Nicht übernommen: Zeile " & z & " (Summenblock): " & Application.WorksheetFunction.Trim(b & " " & d & " " & g) & " | Betrag " & l
         ElseIf modus = abSummen And Len(d) > 0 Then
-            Protokoll "Info", "Hinweis auf der Rechnung: " & d
+            If Not LieferortZeile(d) Then Protokoll "Info", "Hinweis auf der Rechnung: " & d
         End If
 naechste:
         z = z + 1
@@ -154,7 +232,7 @@ End Sub
 ' Hektoliter (Liter / 100), weil Fassbier je 100 Liter berechnet wird.
 Private Sub PositionLesen(ByVal ws As Worksheet, ByVal z As Long)
     Dim artNr As String, bez As String, ka As Double, liter As Double, fl As String
-    Dim preis As Currency, betrag As Currency
+    Dim preis As Currency, betrag As Currency, vz As Long
 
     artNr = ZellText(ws, z, 2)
     bez = Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
@@ -164,12 +242,13 @@ Private Sub PositionLesen(ByVal ws As Worksheet, ByVal z As Long)
     preis = ZahlDE(ZellText(ws, z, 11))
     betrag = ZahlDE(ZellText(ws, z, 12))
 
+    vz = IIf(betrag < 0, -1, 1)                  ' Rückware: Betrag negativ, Mengen positiv gedruckt
     If betrag < 0 And Len(artNr) = 0 Then
         PositionAnhaengen "Nachlass", "", bez, 1, "", -betrag, betrag, ""
-    ElseIf ka <> 0 And RundenKfm(CCur(ka) * preis) = betrag Then
-        PositionAnhaengen "Ware", artNr, bez, ka, Einstellung("Einheit Ware"), preis, betrag, IIf(Len(fl) > 0, fl & " Fl.", "")
-    ElseIf liter <> 0 And RundenKfm(CCur(liter) / 100 * preis) = betrag Then
-        PositionAnhaengen "Ware", artNr, bez, liter / 100, "HLT", preis, betrag, ka & " Fass, Preis je hl"
+    ElseIf ka <> 0 And RundenKfm(CCur(Abs(ka)) * preis) = Abs(betrag) Then
+        PositionAnhaengen "Ware", artNr, bez, vz * Abs(ka), Einstellung("Einheit Ware"), preis, betrag, IIf(Len(fl) > 0, fl & " Fl.", "") & IIf(vz < 0, IIf(Len(fl) > 0, ", ", "") & "Rückware", "")
+    ElseIf liter <> 0 And RundenKfm(CCur(Abs(liter)) / 100 * preis) = Abs(betrag) Then
+        PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter) / 100, "HLT", preis, betrag, Abs(ka) & " Fass, Preis je hl" & IIf(vz < 0, ", Rückware", "")
     Else
         PositionAnhaengen "Ware", artNr, bez, ka, Einstellung("Einheit Ware"), preis, betrag, "Menge prüfen"
         Protokoll "Warnung", "Position " & artNr & " " & bez & ": Weder Ka/Fa noch Liter ergeben mit dem Preis den Betrag."
@@ -202,6 +281,128 @@ Private Sub PfandLesen(ByVal ws As Worksheet, ByVal z As Long)
     End If
 End Sub
 
+' CO2-Mietabrechnung: "22008523 | 31.07.2026 | 30.11.2026 | ... | 1 | 0,66 | 0,66"
+' (B Nr, D geliefert am, G zurück, J Tage, K Satz je Tag, L Betrag). Steht nach
+' NETTOWERT, zählt also nicht zum Warenwert laut Rechnung: dort für den Abgleich addieren.
+Private Sub CO2Lesen(ByVal ws As Worksheet, ByVal z As Long)
+    Dim nr As String, von As String, bis As String, tage As Double, satz As Currency, betrag As Currency, bez As String
+    nr = ZellText(ws, z, 2)
+    If IsDate(ws.Cells(z, 4).Value) Then von = Format$(ws.Cells(z, 4).Value, "dd.mm.yyyy") Else von = ZellText(ws, z, 4)
+    bis = ZellText(ws, z, 7)
+    tage = CDbl(ZahlDE(ZellText(ws, z, 10)))
+    satz = ZahlDE(ZellText(ws, z, 11))
+    betrag = ZahlDE(ZellText(ws, z, 12))
+    bez = "CO2-Miete Flasche " & nr & ", " & von & IIf(Len(bis) > 0, "-" & bis, "")
+    If tage = 0 Then tage = 1
+    If RundenKfm(CCur(tage) * satz) <> betrag Then
+        Protokoll "Warnung", bez & ": " & tage & " Tage x " & Format$(satz, "#,##0.00") & " ergibt nicht den Betrag " & Format$(betrag, "#,##0.00") & "."
+        PositionAnhaengen "Ware", "", bez, 1, "LS", betrag, betrag, tage & " Tage"
+    Else
+        PositionAnhaengen "Ware", "", bez, tage, "DAY", satz, betrag, ""
+    End If
+    If Len(CStr(Feld("f_PDF_Warenwert").Value)) > 0 Then Feld("f_PDF_Warenwert").Value = CCur(Feld("f_PDF_Warenwert").Value) + betrag
+    Protokoll "Info", bez & " als Position übernommen: " & tage & " Tage x " & Format$(satz, "#,##0.00") & " = " & Format$(betrag, "#,##0.00")
+End Sub
+
+' Rabatt auf die Position darüber ("./. 2,00% Rabatt", -3,70). Ist im WARENWERT
+' schon abgezogen; in der E-Rechnung als Nachlass auf Belegebene (BG-20).
+Private Sub RabattLesen(ByVal text As String, ByVal wert As Currency, ByVal artikel As String)
+    Dim bez As String
+    bez = text & IIf(Len(artikel) > 0, " auf " & artikel, "")
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    ElseIf wert > 0 Then
+        PositionAnhaengen "Ware", "", bez, 1, "LS", wert, wert, ""
+        Protokoll "Info", bez & " als Position übernommen (erhöht den Betrag): " & Format$(wert, "#,##0.00")
+    End If
+End Sub
+
+' Nachlass unter WARENWERT, z. B. "Skontoabzug 14 Tage", Zusatz "Vergütungssortiment",
+' Basis 470,00, "EU", 2,00 %, -9,40. Negativ = Nachlass auf Belegebene (BG-20),
+' positiv = Position (die E-Rechnung kennt Abschläge nur mit positivem Betrag).
+Private Sub NachlassLesen(ByVal ws As Worksheet, ByVal z As Long)
+    Dim bez As String, zusatz As String, basis As Currency, prozent As Currency, wert As Currency
+    bez = Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
+    zusatz = Application.WorksheetFunction.Trim(ZellText(ws, z, 6))
+    basis = ZahlDE(ZellText(ws, z, 9))
+    prozent = ZahlDE(ZellText(ws, z, 11))
+    wert = ZahlDE(ZellText(ws, z, 12))
+    If basis <> 0 And prozent <> 0 Then
+        bez = bez & " " & Format$(prozent, "0.00") & " % auf " & Format$(basis, "#,##0.00") & " EUR"
+        If RundenKfm(Abs(basis) * prozent / 100) <> Abs(wert) Then
+            Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(Abs(basis) * prozent / 100), "#,##0.00") & _
+                                 ", laut Rechnung " & Format$(wert, "#,##0.00") & "."
+        End If
+        If Len(CStr(Feld("f_PDF_Warenwert").Value)) > 0 Then
+            If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
+                ' mit Zusatz (z. B. "Vergütungssortiment") gilt der Nachlass nur für einen Teil der Ware
+                Protokoll IIf(Len(zusatz) > 0, "Info", "Warnung"), bez & ": Basis weicht vom Warenwert " & _
+                          Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab" & IIf(Len(zusatz) > 0, " (gilt nur für " & zusatz & ").", ".")
+            End If
+        End If
+    End If
+    If Len(zusatz) > 0 Then bez = bez & " (" & zusatz & ")"
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    ElseIf wert > 0 Then
+        PositionAnhaengen "Ware", "", bez, 1, "LS", wert, wert, ""
+        Protokoll "Info", bez & " als Position übernommen (erhöht den Betrag): " & Format$(wert, "#,##0.00")
+    End If
+End Sub
+
+' Zahlungsfrist aus einer Textzeile (Spalte D): setzt ZielTageRechnung und
+' ZahlungstextRechnung (modEinlesen), die Zahlungskondition folgt daraus wie in PDF2E.
+Private Function ZahlungszielZeile(ByVal d As String) As Boolean
+    Dim m As Object, l As String
+    l = Application.WorksheetFunction.Trim(d)
+    If Len(l) = 0 Or ZielTageRechnung >= 0 Then Exit Function
+    Set m = Treffer(NeuesRegex("^[Zz]ahlbar\s+innerhalb\s+(?:von\s+)?(\d{1,3})\s+Tag"), l)
+    If m Is Nothing Then Set m = Treffer(NeuesRegex("nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|" & ChrW(228) & ")llig"), l)
+    If Not m Is Nothing Then
+        ZielTageRechnung = CLng(m.SubMatches(0))
+    ElseIf NeuesRegex("^[Zz]ahlbar\s+sofort\b").Test(l) Then
+        ZielTageRechnung = 0
+    ElseIf NeuesRegex("SEPA.*[Ll]astschrift|[Ll]astschrift.*(erhoben|eingezogen|abgebucht)").Test(l) Then
+        ZielTageRechnung = 0                    ' "Betrag wird durch SEPA-Basislastschrift erhoben": Kondition mit Lastschrift (Zahlungsart 59)
+    Else
+        Exit Function
+    End If
+    ZahlungstextRechnung = l
+    Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & l & "')."
+    ZahlungszielZeile = True
+End Function
+
+' "GW 77 Eibenstock, Schneeberger Str. 13c": Lieferort (Filiale) ohne Kennwort.
+' Nur wenn noch kein Lieferort gelesen ist und der Teil nach dem Komma eine
+' Hausnummer enthält. Die Rechnung nennt keine PLZ; als Ort gilt das letzte Wort
+' des Namens (Annahme, im Protokoll vermerkt).
+Private Function LieferortZeile(ByVal d As String) As Boolean
+    Dim m As Object, l As String, ort As String, teile() As String
+    If Len(Trim$(CStr(Feld("f_LName").Value))) > 0 Then Exit Function
+    l = Application.WorksheetFunction.Trim(d)
+    Set m = Treffer(NeuesRegex("^([^,]+),\s*([^,]*[A-Za-z" & ChrW(223) & ChrW(228) & ChrW(246) & ChrW(252) & "][^,]*\d[^,]*)$"), l)
+    If m Is Nothing Then Exit Function
+    Feld("f_LName").Value = Trim$(m.SubMatches(0))
+    Feld("f_LZeile2").Value = Trim$(m.SubMatches(1))
+    teile = Split(Trim$(m.SubMatches(0)), " ")
+    ort = teile(UBound(teile))
+    If UBound(teile) > 0 And Not ort Like "*#*" Then
+        Feld("f_LOrt").Value = ort
+        If Len(Trim$(CStr(Feld("f_LLand").Value))) = 0 Then Feld("f_LLand").Value = "DE"
+        Protokoll "Info", "Lieferort von der Rechnung: " & l & " (Ort '" & ort & "' aus dem Namen abgeleitet, PLZ steht nicht auf der Rechnung; bei Bedarf im Blatt Rechnung korrigieren)."
+    Else
+        Protokoll "Info", "Lieferort von der Rechnung: " & l & " (ohne Ort und PLZ)."
+    End If
+    LieferortZeile = True
+End Function
+
 Private Function ZellText(ByVal ws As Worksheet, ByVal z As Long, ByVal sp As Long) As String
     ZellText = Trim$(CStr(ws.Cells(z, sp).Value))
+End Function
+
+' Zelle enthält eine Ziffer (Trennlinien aus Strichzeichen in Spalte L sind kein Betrag)
+Private Function HatZahl(ByVal s As String) As Boolean
+    HatZahl = s Like "*#*"
 End Function

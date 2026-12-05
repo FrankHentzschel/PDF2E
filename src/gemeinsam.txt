@@ -15,3 +15,11 @@ modMail.bas
 modPdfA.bas
 modPruefen.bas
 modZugferd.bas
+clsDateiAblage.cls
+frmAblage.frm
+frmAblage.frx
+modAblage.bas
+modAblageKlasse.bas
+modEinrichtung.bas
+modDiagnose.bas
+modSelbsttest.bas

@@ -77,11 +77,24 @@ End Sub
 '------------------------------------------------------------------------------
 ' Lizenz (nach modLizenzCheck der Musterlösung)
 '------------------------------------------------------------------------------
+' Für modEinrichtung (Aufruf über Application.Run): leer = Lizenz gültig, sonst Grund
+Public Function SmartToolsEinrichtung() As String
+    On Error GoTo Fehler
+    LizenzPruefen
+    Exit Function
+Fehler:
+    SmartToolsEinrichtung = Err.Description
+End Function
+
 Private Sub LizenzPruefen()
     Dim ordner As String, schluessel As String, grund As String
 
     If mCore Is Nothing Then
         ordner = Environ$("AppData") & "\" & LIZENZ_ORDNER
+        If Not OrdnerVorhanden(ordner) Then
+            Err.Raise vbObjectError + 103, , "Der Smart-Tools-Ordner mit der Lizenzdatei fehlt auf diesem Rechner/Benutzer: " & ordner & vbLf & _
+                "Bitte den Ordner anlegen und die Lizenzdatei (Lizenz xl-e-rechnung-vba.txt) hineinkopieren."
+        End If
         Set mCore = New SmartTools_Invoicing_CoreSettings
         mCore.Init ordner
         schluessel = LizenzSchluessel(ordner)

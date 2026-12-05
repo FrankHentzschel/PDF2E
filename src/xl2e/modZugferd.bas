@@ -12,8 +12,19 @@ Attribute VB_Name = "modZugferd"
 Option Explicit
 
 Public Sub ZugferdErzeugen()
-    Dim quelle As String, ziel As String, adapter As String, info As String
-    Dim nr As Long, txt As String
+    If Not AktionBeginnen("E-Rechnung erzeugen") Then Exit Sub
+    On Error GoTo Fehler
+    ZugferdErzeugenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "E-Rechnung erzeugen"
+End Sub
+
+Private Sub ZugferdErzeugenAblauf()
+    Dim quelle As String, ziel As String, adapter As String, info As String, ordner As String, datei As String
+    Dim nr As Long, txt As String, arbeit As String
 
     If Not RechnungPruefen() Then
         MsgBox "Die Prüfung meldet Fehler. Bitte das Blatt 'Protokoll' ansehen.", vbExclamation
@@ -29,12 +40,30 @@ Public Sub ZugferdErzeugen()
     End If
 
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
-    quelle = Feld("f_Quelldatei").Value
-    ziel = Einstellung("Ausgabeordner") & "\" & Feld("f_RechNr").Value & Einstellung("Dateinamenszusatz")
+    quelle = PfadBereinigt(CStr(Feld("f_Quelldatei").Value))
+    If Not DateiVorhanden(quelle) Then
+        MsgBox "Die eingelesene Rechnung ist nicht mehr vorhanden:" & vbLf & IIf(Len(quelle) > 0, quelle, "(kein Pfad im Feld Quelldatei)") & vbLf & vbLf & _
+               "Wurde sie verschoben, umbenannt oder ist das Laufwerk nicht erreichbar? Bitte die Rechnung neu einlesen.", _
+               vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
+    ' Ausgabeordner vorab prüfen (fehlt, nicht erreichbar, keine Schreibrechte): XL2E meldete
+    ' sonst nur "Das Dokument wurde nicht gespeichert" (Excel-PDF-Export)
+    ordner = PfadEinstellung("Ausgabeordner")
+    If Not OrdnerBereit(ordner, "Ausgabeordner") Then Exit Sub
+    datei = DateinameBereinigt(CStr(Feld("f_RechNr").Value) & Einstellung("Dateinamenszusatz"))
+    If Len(DateinameBereinigt(CStr(Feld("f_RechNr").Value))) = 0 Then
+        MsgBox "Die Rechnung hat keine Rechnungsnummer (Blatt Rechnung). Ohne sie kann kein Dateiname gebildet werden.", vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
+    If datei <> Trim$(CStr(Feld("f_RechNr").Value) & Einstellung("Dateinamenszusatz")) Then
+        Protokoll "Info", "Dateiname ohne unzulässige Zeichen: " & datei
+    End If
+    ziel = ordner & IIf(Right$(ordner, 1) = "\", "", "\") & datei
     If adapter = "STUB" Then ziel = ziel & "_STUB"
     ziel = ziel & ".pdf"
     On Error GoTo Fehler
-    If Len(Dir$(ziel)) > 0 Then
+    If DateiVorhanden(ziel) Then
         info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))      ' Mehrplatz: wer hat sie erzeugt?
         If Len(info) = 0 And DatenAktiv() Then info = "Herkunft der Datei unbekannt."
         If MsgBox("Die Datei existiert bereits:" & vbLf & ziel & vbLf & vbLf & IIf(Len(info) > 0, info & vbLf & vbLf, "") & _
@@ -42,14 +71,28 @@ Public Sub ZugferdErzeugen()
         DateiLoeschen ziel          ' wartet, falls die Datei auf dem Netzlaufwerk noch gesperrt ist
     End If
 
-    QuellPdfErstellen quelle, ziel ' PDF2E: Kopie der Original-PDF, XL2E: PDF aus der Excel-Rechnung
+    ' Ab 1.30.0 / 1.19.0: erst unter einem Arbeitsnamen ("~<Name>_in_Arbeit.pdf")
+    ' erzeugen und erst nach erfolgreicher Prüfung umbenennen. Bricht etwas ab
+    ' (Fehler, Excel-Absturz), liegt nie eine halbfertige E-Rechnung unter dem
+    ' richtigen Namen im Ausgabeordner, die versehentlich verschickt werden könnte.
+    arbeit = OrdnerVonPfad(ziel) & IIf(Right$(OrdnerVonPfad(ziel), 1) = "\", "", "\") & "~" & _
+             Left$(Mid$(ziel, InStrRev(ziel, "\") + 1), Len(Mid$(ziel, InStrRev(ziel, "\") + 1)) - 4) & "_in_Arbeit.pdf"
+    If DateiVorhanden(arbeit) Then DateiLoeschen arbeit            ' Rest eines abgebrochenen Laufs
+    QuellPdfErstellen quelle, arbeit ' PDF2E: Kopie der Original-PDF, XL2E: PDF aus der Excel-Rechnung
     Select Case adapter
-        Case "STUB": StubEinbetten ziel
-        Case "SMARTTOOLS": SmartToolsEinbetten ziel
+        Case "STUB": StubEinbetten arbeit
+        Case "SMARTTOOLS": SmartToolsEinbetten arbeit
         Case Else: Err.Raise vbObjectError + 30, , "Unbekannter E-Rechnung-Adapter '" & adapter & "' (Blatt Einstellungen)."
     End Select
     ' Kontrolle: Datei muss danach noch da sein (Netzlaufwerk, Virenscanner)
-    If Len(Dir$(ziel)) = 0 Then Err.Raise vbObjectError + 31, , "Die E-Rechnung ist nach dem Speichern nicht mehr im Zielordner. " & _
+    If Not DateiVorhanden(arbeit) Then Err.Raise vbObjectError + 31, , "Die E-Rechnung ist nach dem Speichern nicht mehr im Zielordner. " & _
+        "Vermutlich hat ein anderes Programm (Virenscanner, Synchronisation) sie entfernt oder gesperrt."
+    DateiUmbenennen arbeit, ziel
+    If adapter = "STUB" Then
+        If DateiVorhanden(arbeit & ".daten.xml") Then DateiUmbenennen arbeit & ".daten.xml", ziel & ".daten.xml"
+    End If
+    arbeit = ""                     ' fertig: im Fehlerfall nichts mehr löschen
+    If Not DateiVorhanden(ziel) Then Err.Raise vbObjectError + 31, , "Die E-Rechnung ist nach dem Umbenennen nicht mehr im Zielordner. " & _
         "Vermutlich hat ein anderes Programm (Virenscanner, Synchronisation) sie entfernt oder gesperrt."
     Protokoll "Info", "Gespeichert: " & ziel & " (" & Format$(FileLen(ziel), "#,##0") & " Byte)"
     Feld("f_Ausgabedatei").Value = ziel
@@ -63,12 +106,22 @@ Fehler:
     nr = Err.Number: txt = Err.Description
     Resume Aufraeumen               ' Fehlerbehandlung beenden, damit Aufräumen keinen zweiten Laufzeitfehler auslöst
 Aufraeumen:
-    If nr = 70 Or nr = 75 Then txt = txt & " (Fehler " & nr & "). Die Datei ist vermutlich noch geöffnet oder wird gerade gelöscht " & _
-        "(PDF-Anzeige, Explorer-Vorschau, Virenscanner, Excel selbst). Bitte einige Sekunden warten und erneut versuchen; " & _
-        "hilft das nicht, Excel ganz schließen und neu starten."
+    If nr = 70 Or nr = 75 Then
+        txt = txt & " (Fehler " & nr & "). Die Datei ist vermutlich noch geöffnet oder wird gerade gelöscht " & _
+            "(PDF-Anzeige, Explorer-Vorschau, Virenscanner, Excel selbst). Bitte einige Sekunden warten und erneut versuchen; " & _
+            "hilft das nicht, Excel ganz schließen und neu starten."
+    Else
+        txt = FehlerMitHinweis(nr, txt)
+    End If
+    If Len(ziel) > 0 And InStr(txt, ziel) = 0 Then txt = txt & vbLf & "Datei: " & ziel
     Protokoll "Fehler", txt
     On Error Resume Next
-    If Len(ziel) > 0 Then DateiLoeschen ziel ' umbenennen und löschen, damit kein gesperrter Rest den Namen blockiert
+    ' Nur die unfertige Arbeitsdatei löschen. Ist die E-Rechnung schon fertig
+    ' umbenannt (arbeit leer), bleibt sie erhalten.
+    If Len(arbeit) > 0 Then
+        DateiLoeschen arbeit
+        DateiLoeschen arbeit & ".daten.xml"
+    End If
     On Error GoTo 0
     MsgBox "Erzeugen fehlgeschlagen:" & vbLf & txt, vbExclamation
 End Sub
