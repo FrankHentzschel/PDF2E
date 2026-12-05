@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.20.0 und PDF2E 1.31.0 – 05.12.2026
+
+Anlass: Frank, Robustheit Punkt 5 (unbekannte Rechnungszeilen deutlicher melden).
+
+- Ausgangslage: Fehlende oder falsch gelesene Beträge fängt der Summenabgleich schon ab (Warenwert, Pfand, Netto, MwSt, Rechnungsbetrag; fehlt ein Wert der Rechnung, ist das ein Fehler). Nicht zugeordnete Zeilen standen aber nur als „Info“ im Protokoll.
+- **Nach dem Einlesen** (`modEinlesen.NichtUebernommenAuswerten`, gemeinsam): Alle Einträge „Nicht übernommen: …“ dieses Einlesens werden gezählt. Enthält einer einen Betrag (z. B. `12,50`, `1.234,56-`), wird er zur **Warnung** mit Hinweis „bitte prüfen, ob er in der E-Rechnung fehlt“, dazu eine Zusammenfassung. Ohne Betrag nur eine Info-Zusammenfassung.
+- **Prüfstatus:** „OK - bereit zum Erzeugen (n Warnungen im Protokoll)“, wenn seit dem Einlesen Warnungen anfielen (gleiche Meldungen einmal gezählt).
+- **XL2E-Parser:** Beträge in Spalte L, die bisher still übergangen wurden, erzeugen jetzt „Nicht übernommen: Zeile n (Leergut | CO2-Miete | Summenblock) … | Betrag …“; Meldungen nennen die Excel-Zeile. Trennlinien in Spalte L zählen nicht als Betrag (`HatZahl`). Python-Nachbau zieht mit; alle 9 Excel-Muster weiter OK und ohne neue Warnung. PDF2E: 144 nicht übernommene Zeilen der Testtexte, keine mit Betrag, also keine neuen Warnungen.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.19.0 und PDF2E 1.30.0 – 05.12.2026
 
 Anlass: Frank, Robustheit Punkte 2, 3 und 4.

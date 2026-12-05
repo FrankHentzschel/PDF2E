@@ -147,16 +147,26 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 RabattLesen Application.WorksheetFunction.Trim(Replace(d, "./.", "")), ZahlDE(l), letzteBez
             ElseIf InStr(1, d, "Rückware", vbTextCompare) > 0 Then
                 Protokoll "Info", "Rückware: die Position darüber geht mit negativer Menge in die E-Rechnung."
-            ElseIf Len(b) > 0 Or Len(d) > 0 Then
-                Protokoll "Info", IIf(modus = abLeergutInfo, "Leergutrückgabe (nur Information): ", "Nicht übernommen: ") & _
-                                  b & " " & Application.WorksheetFunction.Trim(d)
+            ElseIf Len(b) > 0 Or Len(d) > 0 Or HatZahl(l) Then
+                Protokoll "Info", IIf(modus = abLeergutInfo And Not HatZahl(l), "Leergutrückgabe (nur Information): ", "Nicht übernommen: ") & _
+                                  "Zeile " & z & ": " & Application.WorksheetFunction.Trim(b & " " & d) & IIf(HatZahl(l), " | Betrag " & l, "")
             End If
         ElseIf modus = abSummen And Left$(d, 18) = "CO2-Mietabrechnung" Then
             modus = abCO2
         ElseIf modus = abCO2 Then
-            If Len(k) > 0 And Len(l) > 0 And b <> "Nr" Then CO2Lesen ws, z
+            If Len(k) > 0 And Len(l) > 0 And b <> "Nr" Then
+                CO2Lesen ws, z
+            ElseIf HatZahl(l) And b <> "Nr" Then
+                Protokoll "Info", "Nicht übernommen: Zeile " & z & " (CO2-Miete): " & Application.WorksheetFunction.Trim(b & " " & d) & " | Betrag " & l
+            End If
         ElseIf modus = abLeergut Then
-            If Len(k) > 0 Then PfandLesen ws, z
+            If Len(k) > 0 Then
+                PfandLesen ws, z
+            ElseIf HatZahl(l) Then
+                Protokoll "Info", "Nicht übernommen: Zeile " & z & " (Leergut): " & Application.WorksheetFunction.Trim(b & " " & d) & " | Betrag " & l
+            End If
+        ElseIf modus = abSummen And HatZahl(l) Then
+            Protokoll "Info", "Nicht übernommen: Zeile " & z & " (Summenblock): " & Application.WorksheetFunction.Trim(b & " " & d & " " & g) & " | Betrag " & l
         ElseIf modus = abSummen And Len(d) > 0 Then
             If Not LieferortZeile(d) Then Protokoll "Info", "Hinweis auf der Rechnung: " & d
         End If
@@ -390,4 +400,9 @@ End Function
 
 Private Function ZellText(ByVal ws As Worksheet, ByVal z As Long, ByVal sp As Long) As String
     ZellText = Trim$(CStr(ws.Cells(z, sp).Value))
+End Function
+
+' Zelle enthält eine Ziffer (Trennlinien aus Strichzeichen in Spalte L sind kein Betrag)
+Private Function HatZahl(ByVal s As String) As Boolean
+    HatZahl = s Like "*#*"
 End Function

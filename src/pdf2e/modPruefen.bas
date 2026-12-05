@@ -12,7 +12,7 @@ Private mFehler As Long
 Public Function RechnungPruefen() As Boolean
     Dim ws As Worksheet, z As Long, letzte As Long
     Dim ware As Currency, pfand As Currency, typ As String, erwartet As Currency
-    Dim wareB As Currency, pfandB As Currency, brutto As Currency, toleranz As Currency
+    Dim wareB As Currency, pfandB As Currency, brutto As Currency, toleranz As Currency, n As Long
 
     Application.Calculate
     mFehler = 0
@@ -167,7 +167,8 @@ Public Function RechnungPruefen() As Boolean
     ElseIf KleinbetragOhneKaeufer() Then
         Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
     Else
-        Feld("f_Status").Value = "OK - bereit zum Erzeugen"
+        n = WarnungenSeitEinlesen()
+        Feld("f_Status").Value = "OK - bereit zum Erzeugen" & IIf(n > 0, " (" & n & " Warnung" & IIf(n > 1, "en", "") & " im Protokoll)", "")
     End If
     Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
 End Function
@@ -315,4 +316,23 @@ Private Function G5NummerOk(ByVal nr As String, ByVal endetAufNull As Boolean) A
     If Not (nr Like "27#####") Then Exit Function
     If endetAufNull And Right$(nr, 1) <> "0" Then Exit Function
     G5NummerOk = True
+End Function
+
+' Warnungen im Protokoll seit dem letzten Einlesen (Eintrag "Einlesen: <Datei>"),
+' damit der Status sie sichtbar macht. Wiederholte Prüfungen zählen gleiche
+' Meldungen nur einmal.
+Private Function WarnungenSeitEinlesen() As Long
+    Dim ws As Worksheet, z As Long, gesehen As Object, txt As String
+    On Error GoTo Ende
+    Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
+    Set gesehen = CreateObject("Scripting.Dictionary")
+    For z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row To 2 Step -1
+        txt = CStr(ws.Cells(z, 3).Value)
+        If CStr(ws.Cells(z, 2).Value) = "Info" And Left$(txt, 10) = "Einlesen: " Then Exit For
+        If CStr(ws.Cells(z, 2).Value) = "Warnung" Then
+            If Not gesehen.Exists(txt) Then gesehen.Add txt, True
+        End If
+    Next z
+    WarnungenSeitEinlesen = gesehen.Count
+Ende:
 End Function

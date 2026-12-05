@@ -57,7 +57,7 @@ Private Sub RechnungEinlesenAblauf()
         Exit Sub
     End If
 
-    Dim info As String
+    Dim info As String, protStart As Long
     On Error GoTo Fehler
     Application.ScreenUpdating = False
     Application.Calculation = xlCalculationManual
@@ -74,7 +74,9 @@ Private Sub RechnungEinlesenAblauf()
     ZRNummerRechnung = ""
     ZielTageRechnung = -1
     ZahlungstextRechnung = ""
+    protStart = ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Cells(ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Rows.Count, 1).End(xlUp).Row
     QuelleEinlesen pfad
+    NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
     info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))
@@ -108,6 +110,37 @@ Fehler:
     txt = FehlerMitHinweis(Err.Number, Err.Description)
     Protokoll "Fehler", txt
     MsgBox "Einlesen fehlgeschlagen:" & vbLf & txt, vbExclamation
+End Sub
+
+' Ab PDF2E 1.31.0 / XL2E 1.20.0: Zeilen der Rechnung, die der Parser nicht
+' zuordnen konnte ("Nicht übernommen: ..."), zählen. Steht darin ein Betrag
+' (z. B. 12,50), wird aus dem Info-Eintrag eine Warnung: dann fehlt evtl. etwas
+' in der E-Rechnung (der Summenabgleich meldet das zusätzlich als Fehler, wenn
+' es die Summen betrifft). Am Ende eine Zusammenfassung im Protokoll.
+Private Sub NichtUebernommenAuswerten(ByVal abZeile As Long)
+    Dim ws As Worksheet, z As Long, letzte As Long, n As Long, nBetrag As Long, txt As String, re As Object
+    On Error GoTo Ende
+    Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
+    Set re = NeuesRegex("(^|[^\d,.])-?\d{1,3}(\.\d{3})*,\d{2}-?($|[^\d])")
+    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = abZeile + 1 To letzte
+        txt = CStr(ws.Cells(z, 3).Value)
+        If CStr(ws.Cells(z, 2).Value) = "Info" And Left$(txt, 16) = "Nicht übernommen" Then
+            n = n + 1
+            If re.Test(txt) Then
+                nBetrag = nBetrag + 1
+                ws.Cells(z, 2).Value = "Warnung"
+                ws.Cells(z, 3).Value = txt & "  [enthält einen Betrag: bitte prüfen, ob er in der E-Rechnung fehlt]"
+            End If
+        End If
+    Next z
+    If nBetrag > 0 Then
+        Protokoll "Warnung", n & " Zeile(n) der Rechnung nicht zugeordnet, davon " & nBetrag & " mit Betrag (oben als Warnung markiert). " & _
+                             "Bitte mit der Rechnung vergleichen; bei neuen Zeilenarten Betreuer informieren."
+    ElseIf n > 0 Then
+        Protokoll "Info", n & " Zeile(n) der Rechnung ohne Betrag nicht zugeordnet (Texte, oben im Protokoll)."
+    End If
+Ende:
 End Sub
 
 Private Sub ArbeitsblaetterLeeren()

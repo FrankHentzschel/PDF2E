@@ -58,6 +58,10 @@ def txt(ws, r, c):
     return "" if v is None else str(v).strip()
 
 
+def hatzahl(s):
+    return any(ch.isdigit() for ch in s)   # VBA HatZahl: Trennlinien in Spalte L sind kein Betrag
+
+
 def parse(pfad):
     ws = openpyxl.load_workbook(pfad).worksheets[0]
     r = {"pos": [], "pfand": [], "info": [], "mwst": 0.0, "kopf": {}}
@@ -146,8 +150,10 @@ def parse(pfad):
             elif modus == "pos" and not B and not K and L and D:
                 betrag = zahl(L)   # "./. 2,00% Rabatt" unter einer Position
                 r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
-            elif B or D:
+            elif B or D or hatzahl(L):
                 r["info"].append((modus, B, D))
+                if hatzahl(L):
+                    r.setdefault("nicht", []).append((zeile, B, D, L))
         elif modus == "nach" and D and "lieferort" not in r["kopf"] and RE_LORT.match(" ".join(D.split())):
             m = RE_LORT.match(" ".join(D.split()))
             r["kopf"].update(lieferort=m[1].strip(), lstrasse=m[2].strip(), lort=m[1].split()[-1])
@@ -158,6 +164,8 @@ def parse(pfad):
                 tage, satz, betrag = zahl(txt(ws, zeile, 10)) or 1, zahl(K), zahl(L)
                 r["pos"].append(("CO2", tage, satz, betrag) if abs(round(tage * satz, 2) - betrag) < 0.005 else ("CO2 ?", tage, satz, betrag))
                 r["warenwert"] = r.get("warenwert", 0) + betrag
+            elif hatzahl(L) and B != "Nr":
+                r.setdefault("nicht", []).append((zeile, B, D, L))
         elif modus == "lg":
             satz = zahl(K)
             if satz:
@@ -168,6 +176,10 @@ def parse(pfad):
                 for mg in (lief, -zur):
                     if mg:
                         r["pfand"].append((A, B, mg, satz, round(mg * satz, 2)))
+            elif hatzahl(L):
+                r.setdefault("nicht", []).append((zeile, B, D, L))
+        elif modus in ("nach", "summen") and hatzahl(L):
+            r.setdefault("nicht", []).append((zeile, B, D, L))   # VBA: abSummen, Betrag ohne Zuordnung
         zeile += 1
     return r
 
@@ -189,6 +201,8 @@ def pruefe(pfad):
         print(f"        {p[0]:8} {p[1]:g} x {p[2]:.2f} = {p[3]:.2f}")
     for p in r["pfand"]:
         print(f"        Pfand {p[0]} {p[1]}: {p[2]:+g} x {p[3]:.2f} = {p[4]:.2f}")
+    for n in r.get("nicht", []):
+        print(f"        NICHT ZUGEORDNET (Warnung in VBA): Zeile {n[0]} {n[1]} {n[2]} | Betrag {n[3]}")
     for f in fehler:
         print("        " + f)
     return not fehler
