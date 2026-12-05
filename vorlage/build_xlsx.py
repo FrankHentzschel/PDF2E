@@ -140,22 +140,21 @@ for i in range(2,501): ws[f"A{i}"].number_format="DD.MM.YYYY hh:mm:ss"
 # Brauerei
 ws=wb.create_sheet("Brauerei")
 header(ws,["Angabe","Wert","Hinweis"],[22,45,45])
-data=[("Name","Privatbrauerei Fiedler GmbH","BT-27"),("Straße","Hauptstraße 28","BT-35"),("PLZ","09481","BT-38"),("Ort","Scheibenberg/Oberscheibe","BT-37"),("Land","DE","BT-40"),
-("USt-IdNr","DE123456789","BT-31, PLATZHALTER"),("Steuernummer","123/456/78901","BT-32, PLATZHALTER"),("Registernummer","HRB 12345, Amtsgericht Chemnitz","BT-30, PLATZHALTER"),
-("Geschäftsführer","Thomas Fiedler","für Registerangaben (BT-22, Code REG)"),("Sitz","","Sitz der Gesellschaft, leer = Ort"),("Registerangaben","","optional: ganzer Text für BT-22 REG, leer = aus Name, Sitz, Registernummer, Geschäftsführer"),("Kontakt Name","","BT-41"),("Telefon","037349 8249","BT-42"),("E-Mail","info@brauerei-fiedler.de","BT-43"),
-("Internet","www.brauerei-fiedler.de","nur Briefkopf"),("GLN","","BT-29, Schema 0088; leer = keine")] if XL else [("Name","Konrad Krug Brauerei und Tanzsaal GmbH","BT-27"),("Straße","Breitenlesau 1b","BT-35"),("PLZ","91344","BT-38"),("Ort","Waischenfeld","BT-37"),("Land","DE","BT-40"),
-("USt-IdNr","DE132316559","BT-31, von Frank bestätigt"),("Steuernummer","208/130/70031","BT-32"),("Registernummer","HRB 1273, Amtsgericht Bayreuth","BT-30"),
-("Geschäftsführer","Konrad Krug","für Registerangaben (BT-22, Code REG)"),("Sitz","","Sitz der Gesellschaft, leer = Ort"),("Registerangaben","","optional: ganzer Text für BT-22 REG, leer = aus Name, Sitz, Registernummer, Geschäftsführer"),("GLN","","BT-29, Schema 0088; eigene GLN der Brauerei (von REWE und Getränke Hoffmann verlangt), leer = keine"),("Kontakt Name","","BT-41, bitte ergänzen"),("Telefon","09202/535","BT-42"),("E-Mail","info@krug-braeu.de","BT-43")]
+# Kundenneutral (ab PDF2E 1.27.0 / XL2E 1.15.0): Werte leer, beim ersten Start beim Kunden eintragen
+data=[("Name","","BT-27"),("Straße","","BT-35"),("PLZ","","BT-38"),("Ort","","BT-37"),("Land","DE","BT-40"),
+("USt-IdNr","","BT-31"),("Steuernummer","","BT-32"),("Registernummer","","BT-30, z. B. HRB 1234, Amtsgericht Musterstadt"),
+("Geschäftsführer","","für Registerangaben (BT-22, Code REG)"),("Sitz","","Sitz der Gesellschaft, leer = Ort"),("Registerangaben","","optional: ganzer Text für BT-22 REG, leer = aus Name, Sitz, Registernummer, Geschäftsführer"),("Kontakt Name","","BT-41"),("Telefon","","BT-42"),("E-Mail","","BT-43"),
+("Internet","","nur Briefkopf"),("GLN","","BT-29, Schema 0088; leer = keine")] if XL else [("Name","","BT-27"),("Straße","","BT-35"),("PLZ","","BT-38"),("Ort","","BT-37"),("Land","DE","BT-40"),
+("USt-IdNr","","BT-31"),("Steuernummer","","BT-32"),("Registernummer","","BT-30, z. B. HRB 1234, Amtsgericht Musterstadt"),
+("Geschäftsführer","","für Registerangaben (BT-22, Code REG)"),("Sitz","","Sitz der Gesellschaft, leer = Ort"),("Registerangaben","","optional: ganzer Text für BT-22 REG, leer = aus Name, Sitz, Registernummer, Geschäftsführer"),("GLN","","BT-29, Schema 0088; eigene GLN der Brauerei (z. B. von REWE und Getränke Hoffmann verlangt), leer = keine"),("Kontakt Name","","BT-41"),("Telefon","","BT-42"),("E-Mail","","BT-43")]
+
 for i,(a,b,c) in enumerate(data,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; x.number_format='@'; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 
 # Bankkonten
 ws=wb.create_sheet("Bankkonten")
 header(ws,["Bezeichnung","Kontoinhaber","IBAN","BIC","Standard (x)"],[24,40,28,16,13])
-for i,row in enumerate([("Volksbank Chemnitz eG","Privatbrauerei Fiedler GmbH","DE87123456781234567890","TESTDEFFXXX","x"),
-                        ("Erzgebirgssparkasse","Privatbrauerei Fiedler GmbH","DE58876543211234567890","TESTDEFFXXX","")] if XL else
-                       [("Sparkasse Bayreuth","Konrad Krug Brauerei und Tanzsaal GmbH","DE58773501100000311274","BYLADEM1SBT","x"),
-                        ("Raiffeisenbank Waischenfeld","Konrad Krug Brauerei und Tanzsaal GmbH","DE49773657920000212997","GENODEF1HWA","")],2):
+for i,row in enumerate([],2):   # kundenneutral: Bankkonten beim Kunden eintragen
     for j,v in enumerate(row,1): ws.cell(i,j,v).fill=INP
 
 # Zahlungskonditionen
@@ -173,7 +172,7 @@ ws["H1"].comment=Comment("Sondervorgaben des Empfängers: REWE, EDEKA, G5 (G5-Ze
 ws["I1"].comment=Comment("Nur bei Vorgaben = G5: ZR-Nummer (Mitgliedsnummer) des Händlers bei der G5, 7 Ziffern, beginnt mit 27. Wird als Käuferreferenz (BT-10) übergeben.","PDF2E")
 ws["J1"].comment=Comment("Optional: GLN des Warenempfängers für alle Lieferungen an diesen Kunden (BT-71). Eine GLN im Blatt 'Lieferorte' für den einzelnen Lieferort hat Vorrang.","PDF2E")
 ws["K1"].comment=Comment("Optional: GLN des Rechnungsempfängers (Käufer, BT-46, Schema 0088), wenn sie nicht auf der Rechnung steht, z. B. Getränke Hoffmann. Eine RE-GLN auf der Rechnung hat Vorrang.","PDF2E")
-for j,v in enumerate([] if XL else ["11770","Markgrafen Getränkevertrieb GmbH","gam406@markgrafen.com","","","","Beispiel aus Muster RE 2603976; E-Mail bitte bestätigen"],1):
+for j,v in enumerate([],1):   # kundenneutral: keine Beispiel-Empfänger
     c=ws.cell(2,j,v); c.fill=INP
 ws["A2"].number_format='@'
 dv=DataValidation(type="list",formula1="=Bankkonten!$A$2:$A$20",allow_blank=True); ws.add_data_validation(dv); dv.add("E2:E500")
@@ -184,12 +183,12 @@ ws=wb.create_sheet("Einstellungen")
 header(ws,["Einstellung","Wert","Hinweis","Arbeitsplatz"],[22,50,60,16])
 from openpyxl.comments import Comment
 ws["D1"].comment=Comment("Leer = gilt für alle Plätze. Computername eintragen (siehe Info-Fenster), wenn ein Platz einen abweichenden Wert braucht: dann dieselbe Einstellung in einer weiteren Zeile mit dem Computernamen.","PDF2E")
-EINST=[("pdftotext-Pfad",r"C:\Tools\xpdf\pdftotext.exe","Xpdf command line tools, 64-Bit-Version"),
+EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools, 64-Bit-Version"),
 ("Eingangsordner",r"C:\Rechnungen\BSI","Ordner mit den BSI-PDFs"),
 ("Ausgabeordner",r"C:\Rechnungen\ZUGFeRD","Hier werden die ZUGFeRD-PDFs abgelegt"),
 ("Dateinamenszusatz","_ZUGFeRD","Dateiname = Rechnungsnummer + Zusatz + .pdf"),
 ("Layout","BSI","Einlese-Vorlage: BSI = Rechnungen aus der BSI-Software"),
-("Layout-Variante","STANDARD","Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD = wie Muster Krug-Bräu"),
+("Layout-Variante","STANDARD","Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD passt für die bisher bekannten BSI-Layouts"),
 ("Einheit Ware","C62","UN/ECE-Code; C62 = Stück (Kasten/Fass)"),
 ("Einheit Pfand","C62",""),
 ("Pfand aufteilen","Ja","Ja = Leergut-Lieferung und -Rücknahme als getrennte Positionen (REWE-Pflicht), Nein = nur die Differenz"),
@@ -206,7 +205,7 @@ EINST=[("pdftotext-Pfad",r"C:\Tools\xpdf\pdftotext.exe","Xpdf command line tools
 ("Firmenlogo","","Logo des Entwicklers unten im Info-Fenster (BMP, JPG oder GIF, kein PNG)"),
 ("Firmenlogo-Position","LINKS","LINKS (Standard) oder RECHTS neben den Entwicklerangaben"),
 ("E-Rechnung-Adapter","STUB","STUB = Testlauf ohne Smart Tools (keine gültige E-Rechnung), SMARTTOOLS = echte Erzeugung"),
-("Sammelkundennummern","12100" if XL else "","Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"),
+("Sammelkundennummern","","Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"),
 ("Backup-Ordner","","Tägliche Kopie des Backends (beim ersten Start des Tages) mit Datum und Uhrzeit, darf auf einem anderen Rechner liegen. Leer = keine Tagessicherung"),
 ("Backup behalten","30","Anzahl Tagessicherungen, ältere werden gelöscht")]
 if XL:
@@ -214,8 +213,8 @@ if XL:
     EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Excel"}.get(a,b),{"Eingangsordner":"Ordner mit den BSI-Excel-Rechnungen"}.get(a,c)) for a,b,c in EINST]
     EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt"),
             ("Briefkopf","Ja","Ja = Absender, Logo, Register und Bank aus den Stammdaten in Kopf- und Fußzeile des PDF"),
-            ("Briefkopf-Logo","","Logo für die Kopfzeile, z. B. C:\\XL2E\\fiedler_logo_hoch.png (PNG oder JPG)"),
-            ("Briefpapier-Vorlage","","Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\\\server\\XL2E\\Briefpapier_Fiedler.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt")]
+            ("Briefkopf-Logo","","Logo für die Kopfzeile, z. B. C:\\XL2E\\logo_hoch.png (PNG oder JPG)"),
+            ("Briefpapier-Vorlage","","Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\\\server\\XL2E\\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt")]
 for i,(a,b,c) in enumerate(EINST,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 # Arbeitsplatz: platzbezogene Werte, setzt die Starter-Mappe bei jedem Start

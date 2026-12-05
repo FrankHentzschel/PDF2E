@@ -13,6 +13,11 @@ Attribute VB_Name = "modStarter"
 '      Einstellungen abgleichen (nur Abweichungen schreiben und speichern)
 '   5. Programm starten (AnwendungStart), Starter schließt sich
 '
+' Pfade dürfen absolut (C:\..., \\SERVER\...) oder relativ zum Ordner dieser
+' Starter-Mappe angegeben werden (z. B. Programm, .\Daten\PDF2E_Daten.accdb,
+' ..\Update). Relative Pfade werden beim Start in absolute umgerechnet, auch
+' die Pfade aus Bereich 2 (Einträge mit "Pfad" oder "Ordner" im Namen).
+'
 ' Zum Bearbeiten der Einstellungen die Mappe mit gedrückter Umschalttaste
 ' öffnen oder beim Start Strg gedrückt halten: dann startet nichts automatisch.
 '==============================================================================
@@ -20,7 +25,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.0.0"
+Private Const STARTER_VERSION As String = "1.1.0"
 
 #If VBA7 Then
     Private Declare PtrSafe Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
@@ -45,8 +50,8 @@ Public Sub Starten()
 
     On Error GoTo Fehler
     produkt = UCase$(Wert("Produkt"))
-    quelle = OhneBackslash(Wert("Update-Ordner"))
-    lokal = OhneBackslash(Wert("Programmordner lokal"))
+    quelle = PfadAbsolut(OhneBackslash(Wert("Update-Ordner")))
+    lokal = PfadAbsolut(OhneBackslash(Wert("Programmordner lokal")))
     If produkt <> "PDF2E" And produkt <> "XL2E" Then Abbruch "Produkt muss PDF2E oder XL2E sein."
     If Len(lokal) = 0 Then Abbruch "Bitte 'Programmordner lokal' eintragen."
     mappe = produkt & ".xlsm"
@@ -198,6 +203,7 @@ Private Function EinstellungenAbgleichen(ByVal wb As Workbook) As Long
     Do While Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0
         k = Trim$(CStr(ws.Cells(z, 1).Value))
         v = Trim$(CStr(ws.Cells(z, 2).Value))
+        If InStr(1, k, "Pfad", vbTextCompare) > 0 Or InStr(1, k, "Ordner", vbTextCompare) > 0 Then v = PfadAbsolut(v)
         Set c = wsE.Columns(1).Find(What:=k, LookIn:=xlValues, LookAt:=xlWhole)
         If c Is Nothing Then
             Set c = wsE.Cells(wsE.Rows.Count, 1).End(xlUp).Offset(1, 0)
@@ -238,6 +244,21 @@ Private Function Wert(ByVal schluessel As String) As String
     Set c = ThisWorkbook.Worksheets(BLATT).Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
     If c Is Nothing Then Err.Raise vbObjectError + 2, , "Eintrag '" & schluessel & "' fehlt im Blatt '" & BLATT & "'."
     Wert = Trim$(CStr(c.Offset(0, 1).Value))
+End Function
+
+'------------------------------------------------------------------------------
+' Relativen Pfad auf den Ordner der Starter-Mappe beziehen. Absolut ist ein
+' Pfad mit Laufwerk (C:\...) oder UNC (\\SERVER\...); leer bleibt leer.
+' . und .. werden aufgelöst.
+'------------------------------------------------------------------------------
+Private Function PfadAbsolut(ByVal pfad As String) As String
+    pfad = Trim$(pfad)
+    If Len(pfad) = 0 Or Left$(pfad, 2) = "\\" Or Mid$(pfad, 2, 1) = ":" Then
+        PfadAbsolut = pfad
+        Exit Function
+    End If
+    If Left$(pfad, 1) = "\" Then pfad = Mid$(pfad, 2)          ' "\Daten" wie "Daten" behandeln
+    PfadAbsolut = CreateObject("Scripting.FileSystemObject").GetAbsolutePathName(ThisWorkbook.Path & "\" & pfad)
 End Function
 
 Private Function OhneBackslash(ByVal s As String) As String

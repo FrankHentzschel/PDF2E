@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.27.0 und XL2E 1.15.0 – 05.12.2026
+
+- Auslieferungsmappe kundenneutral (Wunsch Frank, für Erstinstallationen): `PDF2E.xlsx` und `XL2E.xlsx` im ZIP enthalten keine Krug- bzw. Fiedler-Daten mehr. Blatt Brauerei nur mit Angaben ohne Werte (Land = DE), Bankkonten und Empfaenger leer, Sammelkundennummern leer. Zahlungskonditionen (Sofort, 14/30 Tage) bleiben als allgemeine Vorgaben. pdftotext-Vorgabe jetzt `C:\PDF2E\xpdf\pdftotext.exe`.
+- Starter 1.1.0: Update-Ordner, Programmordner lokal und Pfade aus Bereich 2 (Einträge mit „Pfad“ oder „Ordner“) dürfen relativ zum Ordner der Starter-Mappe angegeben werden, z. B. `Programm`, `Daten\PDF2E_Daten.accdb`, `..\Update`. Absolute Pfade (`C:\…`, `\\SERVER\…`) gehen weiter.
+- Neu: `doku/installation.md`, Installationsanleitung mit Checkliste für Entwickler (nicht im ZIP).
+- Änderungen an der Mappe: keine. Bestehende Kundenmappen und Backends bleiben unberührt; die neutrale Mappe betrifft nur Neuinstallationen. Den Starter bei Bedarf neu importieren (`modStarter.bas`), alte Starter 1.0.0 laufen weiter mit absoluten Pfaden.
+
 ## PDF2E 1.26.4 und XL2E 1.14.4 – 05.12.2026
 
 - Anwenderhilfe: Abschnitt „Noch offen“ entfernt (Klärungen mit Kunden gehören nicht in die Hilfe, Wunsch Frank), ebenso „noch mit Hoffmann zu klären“ bei der Lieferanten-GLN. Der Hinweis „nur ein Wert in Vorgaben“ steht jetzt bei „Was braucht welcher Empfänger?“.
