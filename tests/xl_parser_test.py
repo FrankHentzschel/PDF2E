@@ -16,7 +16,7 @@ import sys
 import openpyxl
 
 RE_LS = re.compile(r"Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
-RE_INKL = re.compile(r"\(incl\.\s+([\d.,]+-?)\s+Pfand\)")
+RE_INKL = re.compile(r"\(incl\.\s+(-?[\d.,]+-?)\s+Pfand\)")
 RE_SATZ = re.compile(r"([\d,]+)\s*%\s*MwSt")
 
 
@@ -45,13 +45,13 @@ def parse(pfad):
         if "Kun-Nr" in I:
             nr = txt(ws, zeile + 1, 9).split()
             r["kopf"].update(kundennr=nr[0], rechnr=nr[1], datum=txt(ws, zeile + 1, 11))
-            zeile += 2
+            zeile += 2          # VBA: z = z + 1, GoTo naechste (+1)
             continue
         if B == "Art-Nr":
             modus = "pos"
         elif B.startswith("LEERGUT-KONTO"):
             modus = "lg"
-            zeile += 2          # zweite Überschriftenzeile überspringen
+            zeile += 2          # zweite Überschriftenzeile überspringen; VBA: z = z + 1, GoTo naechste (+1)
             continue
         elif B.startswith("─"):
             if modus == "lg":
@@ -67,7 +67,7 @@ def parse(pfad):
         elif G.startswith("+") and "MwSt" in G:
             r["satz"] = zahl(RE_SATZ.search(G)[1])
             r["mwst"] += zahl(L)
-        elif G == "RECHNUNGSBETRAG":
+        elif G.replace(" ", "").replace("-", "").upper() in ("RECHNUNGSBETRAG", "MINUSRECHNUNGSBETRAG", "GUTSCHRIFT"):
             r["brutto"] = zahl(L)
         elif modus in ("pos", "lginfo"):
             m = RE_LS.search(D)

@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.1 – 05.12.2026
+
+Anlass: erster Excel-Test mit Fiedler RE 2602556 (Gutschrift FFW Kaufungen), Protokoll: Warenwert 0,00, Pfand und Rechnungsbetrag „fehlt“.
+
+- **Positionen fehlten:** Nach der Zeile „Kun-Nr. RechNr“ sprang der Code drei statt zwei Zeilen weiter und übersprang die Kopfzeile „Art-Nr“, die bei allen bisherigen Mustern direkt darunter steht. Ohne sie wurde keine Warenposition gelesen.
+- **Erste Leergutzeile fehlte:** Nach „LEERGUT-KONTO:“ ebenso eine Zeile zu weit (dadurch Netto −160,00 statt −110,60).
+- Ursache beider Fehler: Der VBA-Code wich vom Python-Nachbau (tests/xl_parser_test.py) ab, `GoTo naechste` zählt selbst eine Zeile weiter. XL2E war bisher noch nie mit echten Dateien in Excel gelaufen.
+- **Gutschrift:** Summenzeile „G U T - S C H R I F T“ (auch „MINUS-RECHNUNGSBETRAG“) wird wie „RECHNUNGSBETRAG“ gelesen. Negative Pfandsumme „(incl. -197,50 Pfand)“ wird erkannt. Die E-Rechnung bleibt Rechnungsart 380 mit negativen Beträgen, wie die Minus-Rechnung in PDF2E.
+- Python-Nachbau: gleiche Erkennung; RE 2602556 und die drei bisherigen Muster stimmen (Warenwert 86,90, Pfand −197,50, Netto −110,60, MwSt −21,01, Gutschrift −131,61).
+- Änderungen an der Mappe: keine (VbaSync „Alle importieren“).
+
 ## PDF2E 1.27.1 und XL2E 1.16.0 – 05.12.2026
 
 Wunsch Frank (Einrichtung XL2E für Fiedler).

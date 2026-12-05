@@ -10,7 +10,11 @@ Attribute VB_Name = "modParserXL"
 '   "LEERGUT-KONTO:": A Stock-Nr, B Bezeichnung, F alter Saldo, G geliefert,
 '                H zurück, I neuer Saldo, J Differenz, K Pfandsatz, L Betrag
 '   Summen in G/I/L: Zwischensumme (incl. ... Pfand), "+ 19,00 % MwSt",
-'                RECHNUNGSBETRAG
+'                RECHNUNGSBETRAG bzw. "G U T - S C H R I F T" (negative Beträge,
+'                ab 1.16.1; bleibt Rechnungsart 380 mit negativen Beträgen wie die
+'                Minus-Rechnung in PDF2E)
+' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
+' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
 '==============================================================================
 Option Explicit
@@ -26,23 +30,23 @@ End Enum
 Public Sub ParseXL(ByVal ws As Worksheet)
     Dim z As Long, letzte As Long, modus As Abschnitt, m As Object, kopfZeile As Long
     Dim a As String, b As String, d As String, g As String, i As String, k As String, l As String
-    Dim reLS As Object, reInkl As Object, reSatz As Object
+    Dim reLS As Object, reInkl As Object, reSatz As Object, gKurz As String
     Dim steuerSaetze As New Collection, mwstSumme As Currency
 
     Set reLS = NeuesRegex("Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
-    Set reInkl = NeuesRegex("\(incl\.\s+([\d.,]+-?)\s+Pfand\)")
+    Set reInkl = NeuesRegex("\(incl\.\s+(-?[\d.,]+-?)\s+Pfand\)")
     Set reSatz = NeuesRegex("([\d,]+)\s*%\s*MwSt")
 
     letzte = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
     z = 1
     Do While z <= letzte
         a = ZellText(ws, z, 1): b = ZellText(ws, z, 2): d = ZellText(ws, z, 4)
-        g = ZellText(ws, z, 7): i = ZellText(ws, z, 9): k = ZellText(ws, z, 11): l = ZellText(ws, z, 12)
+        g = ZellText(ws, z, 7): gKurz = UCase$(Replace(Replace(g, " ", ""), "-", "")): i = ZellText(ws, z, 9): k = ZellText(ws, z, 11): l = ZellText(ws, z, 12)
 
         If InStr(i, "Kun-Nr") > 0 Then
             KopfLesen ws, z
             kopfZeile = z
-            z = z + 2
+            z = z + 1                                    ' Wertezeile überspringen (bis 1.16.0: + 2, dann fehlte "Art-Nr" direkt darunter)
             GoTo naechste
         End If
 
@@ -50,7 +54,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
             modus = abPositionen
         ElseIf Left$(b, 13) = "LEERGUT-KONTO" Then
             modus = abLeergut
-            z = z + 2                                    ' zweite Überschriftenzeile überspringen
+            z = z + 1                                    ' zweite Überschriftenzeile überspringen (bis 1.16.0: + 2, dann fehlte die erste Leergutzeile)
             GoTo naechste
         ElseIf Left$(b, 1) = ChrW(&H2500) Then          ' Trennlinie
             If modus = abLeergut Then modus = abSummen
@@ -66,7 +70,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
             Set m = Treffer(reSatz, g)
             If Not m Is Nothing Then steuerSaetze.Add CDbl(ZahlDE(m.SubMatches(0)))
             mwstSumme = mwstSumme + ZahlDE(l)
-        ElseIf g = "RECHNUNGSBETRAG" Then
+        ElseIf gKurz = "RECHNUNGSBETRAG" Or gKurz = "MINUSRECHNUNGSBETRAG" Or gKurz = "GUTSCHRIFT" Then
             Feld("f_PDF_Brutto").Value = ZahlDE(l)
         ElseIf modus = abPositionen Or modus = abLeergutInfo Then
             Set m = Treffer(reLS, d)
