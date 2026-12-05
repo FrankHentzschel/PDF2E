@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.6 – 05.12.2026
+
+Anlass: Fiedler RE 2602571 (Gaststätte Kaiserhof, zwei Seiten, sieben Lieferscheine, CO2-Miete).
+
+- **CO2-Mietabrechnung** nach NETTOWERT („Nr | geliefert am | zurück | … | Tage | Satz | Betrag“): je Flasche eine Position „CO2-Miete Flasche 22008523, 31.07.2026-30.11.2026“, Menge = Tage, Einheit DAY, wie in PDF2E. Sie steht nach NETTOWERT und wird für den Abgleich zum Warenwert addiert. Bisher wurde die Zeile als Skonto missverstanden (Basis −30.112.026).
+- Nachlass mit Zusatz wie „Vergütungssortiment“, dessen Basis kleiner als der Warenwert ist (hier ohne Reinigung, CO2 und Fassbrause), meldet die Abweichung nur noch als Info statt Warnung.
+- Python-Nachbau: RE 2602571 stimmt (Netto 1.330,66 inkl. Pfand 6,20 und CO2-Miete 0,66, MwSt 252,83, Betrag 1.583,49), die übrigen sieben Muster weiter OK.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.16.5 und PDF2E 1.27.3 – 05.12.2026
 
 Anlass: Fiedler RE 2602562 (Getränke Fischer GmbH, zwei Seiten, Rabattzeilen, Lastschrift).

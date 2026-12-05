@@ -150,6 +150,13 @@ def parse(pfad):
         elif modus == "nach" and D and "lieferort" not in r["kopf"] and RE_LORT.match(" ".join(D.split())):
             m = RE_LORT.match(" ".join(D.split()))
             r["kopf"].update(lieferort=m[1].strip(), lstrasse=m[2].strip(), lort=m[1].split()[-1])
+        elif modus == "nach" and D.startswith("CO2-Mietabrechnung"):
+            modus = "co2"
+        elif modus == "co2":
+            if K and L and B != "Nr":
+                tage, satz, betrag = zahl(txt(ws, zeile, 10)) or 1, zahl(K), zahl(L)
+                r["pos"].append(("CO2", tage, satz, betrag) if abs(round(tage * satz, 2) - betrag) < 0.005 else ("CO2 ?", tage, satz, betrag))
+                r["warenwert"] = r.get("warenwert", 0) + betrag
         elif modus == "lg":
             satz = zahl(K)
             if satz:

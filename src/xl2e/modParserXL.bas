@@ -31,6 +31,9 @@ Attribute VB_Name = "modParserXL"
 '                Anschrift, Kopf (Kun-Nr), "Art-Nr" und "ÜBERTRAG" wird übersprungen,
 '                der Abschnitt läuft weiter. Rabattzeile unter einer Position
 '                ("./. 2,00% Rabatt", nur Betrag in L) als Nachlass auf Belegebene.
+'   Ab 1.16.6: "CO2-Mietabrechnung:" nach NETTOWERT: Zeilen B Flaschen-Nr, D
+'                geliefert am, G zurück, J Tage, K Satz, L Betrag -> Position (Einheit
+'                DAY), erhöht den Warenwert für den Abgleich (wie PDF2E)
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -43,6 +46,7 @@ Private Enum Abschnitt
     abLeergutInfo = 2
     abLeergut = 3
     abSummen = 4
+    abCO2 = 5
 End Enum
 
 Public Sub ParseXL(ByVal ws As Worksheet)
@@ -142,6 +146,10 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 Protokoll "Info", IIf(modus = abLeergutInfo, "Leergutrückgabe (nur Information): ", "Nicht übernommen: ") & _
                                   b & " " & Application.WorksheetFunction.Trim(d)
             End If
+        ElseIf modus = abSummen And Left$(d, 18) = "CO2-Mietabrechnung" Then
+            modus = abCO2
+        ElseIf modus = abCO2 Then
+            If Len(k) > 0 And Len(l) > 0 And b <> "Nr" Then CO2Lesen ws, z
         ElseIf modus = abLeergut Then
             If Len(k) > 0 Then PfandLesen ws, z
         ElseIf modus = abSummen And Len(d) > 0 Then
@@ -258,6 +266,29 @@ Private Sub PfandLesen(ByVal ws As Worksheet, ByVal z As Long)
     End If
 End Sub
 
+' CO2-Mietabrechnung: "22008523 | 31.07.2026 | 30.11.2026 | ... | 1 | 0,66 | 0,66"
+' (B Nr, D geliefert am, G zurück, J Tage, K Satz je Tag, L Betrag). Steht nach
+' NETTOWERT, zählt also nicht zum Warenwert laut Rechnung: dort für den Abgleich addieren.
+Private Sub CO2Lesen(ByVal ws As Worksheet, ByVal z As Long)
+    Dim nr As String, von As String, bis As String, tage As Double, satz As Currency, betrag As Currency, bez As String
+    nr = ZellText(ws, z, 2)
+    If IsDate(ws.Cells(z, 4).Value) Then von = Format$(ws.Cells(z, 4).Value, "dd.mm.yyyy") Else von = ZellText(ws, z, 4)
+    bis = ZellText(ws, z, 7)
+    tage = CDbl(ZahlDE(ZellText(ws, z, 10)))
+    satz = ZahlDE(ZellText(ws, z, 11))
+    betrag = ZahlDE(ZellText(ws, z, 12))
+    bez = "CO2-Miete Flasche " & nr & ", " & von & IIf(Len(bis) > 0, "-" & bis, "")
+    If tage = 0 Then tage = 1
+    If RundenKfm(CCur(tage) * satz) <> betrag Then
+        Protokoll "Warnung", bez & ": " & tage & " Tage x " & Format$(satz, "#,##0.00") & " ergibt nicht den Betrag " & Format$(betrag, "#,##0.00") & "."
+        PositionAnhaengen "Ware", "", bez, 1, "LS", betrag, betrag, tage & " Tage"
+    Else
+        PositionAnhaengen "Ware", "", bez, tage, "DAY", satz, betrag, ""
+    End If
+    If Len(CStr(Feld("f_PDF_Warenwert").Value)) > 0 Then Feld("f_PDF_Warenwert").Value = CCur(Feld("f_PDF_Warenwert").Value) + betrag
+    Protokoll "Info", bez & " als Position übernommen: " & tage & " Tage x " & Format$(satz, "#,##0.00") & " = " & Format$(betrag, "#,##0.00")
+End Sub
+
 ' Rabatt auf die Position darüber ("./. 2,00% Rabatt", -3,70). Ist im WARENWERT
 ' schon abgezogen; in der E-Rechnung als Nachlass auf Belegebene (BG-20).
 Private Sub RabattLesen(ByVal text As String, ByVal wert As Currency, ByVal artikel As String)
@@ -290,7 +321,9 @@ Private Sub NachlassLesen(ByVal ws As Worksheet, ByVal z As Long)
         End If
         If Len(CStr(Feld("f_PDF_Warenwert").Value)) > 0 Then
             If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
-                Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
+                ' mit Zusatz (z. B. "Vergütungssortiment") gilt der Nachlass nur für einen Teil der Ware
+                Protokoll IIf(Len(zusatz) > 0, "Info", "Warnung"), bez & ": Basis weicht vom Warenwert " & _
+                          Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab" & IIf(Len(zusatz) > 0, " (gilt nur für " & zusatz & ").", ".")
             End If
         End If
     End If
