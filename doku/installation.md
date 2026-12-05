@@ -123,9 +123,47 @@ Variante ohne doppelte Datei: Update-Ordner leer, Programmordner lokal = `C:\PDF
 
 Später von Einzelplatz auf Mehrplatz: `Programm`, `Daten`, `Sicherung` ins Netz verschieben, im Starter Update-Ordner und Backend-Pfad umstellen, Backup-Ordner im Blatt Einstellungen anpassen. Die Daten bleiben erhalten.
 
-## Updates und Stolpersteine
+## Update auf eine neue Version
 
-**Update:** neue `PDF2E.xlsm` (mit Smart-Tools-Verweis kompiliert) in den Ordner `Programm` kopieren, Unblock-File ausführen. Jeder Platz holt sie beim nächsten Start über den Starter. Ändert eine Version das Datenmodell (Schema), vorher alle Plätze PDF2E schließen lassen; eine Sicherung legt PDF2E vorher selbst an.
+Ein Update tauscht nur die Programmmappe. Stammdaten, Einstellungen und Protokoll liegen im Backend und bleiben erhalten. Die ZIP-Mappe `PDF2E.xlsx` brauchst du dafür nicht, sie ist nur für Erstinstallationen.
+
+### 1. Im Büro: Mastermappe aktualisieren
+
+1. Deine Mastermappe `PDF2E.xlsm` (die Datei, die im Ordner `Programm` beim Kunden liegt) mit gedrückter Umschalttaste öffnen, damit der Programmstart nicht läuft und kein Backend angefasst wird.
+2. VbaSync „Alle importieren“ aus `vba\` des neuen ZIP.
+3. Verweis „SmartTools E-Rechnung-Bibliothek“ prüfen, *Debuggen > Kompilieren VBAProject*.
+4. Im CHANGELOG den Abschnitt „Änderungen an der Mappe“ lesen und umsetzen, falls dort etwas steht (meist legt der Code fehlende Blätter, Spalten und Einstellungen selbst an).
+5. Speichern. Beim Speichern schreibt PDF2E die neue Version nach `Start!Z1`; daran erkennt der Starter das Update. Prüfen: Zelle Z1 im Blatt Start zeigt die neue Versionsnummer.
+6. Schließen. Für XL2E genauso mit `XL2E.xlsm`.
+
+### 2. Beim Kunden: Update bereitstellen
+
+1. Steht im CHANGELOG eine Backend-Umstellung (Schema-Version), vorher alle Anwender PDF2E schließen lassen.
+2. Bisherige Datei sichern: `Programm\PDF2E.xlsm` nach `Programm\alt\PDF2E_<alte Version>.xlsm` kopieren.
+3. Neue `PDF2E.xlsm` per TeamViewer nach `Programm\` kopieren (überschreiben). Einzelplatz: nach `C:\PDF2E\Programm\`.
+4. Mark of the Web entfernen: `Unblock-File \\SERVER\PDF2E\Programm\PDF2E.xlsm`.
+
+### 3. Erster Start nach dem Update
+
+1. An einem Platz über die Desktop-Verknüpfung starten. Der Starter meldet „PDF2E wurde auf Version x aktualisiert (bisher y)“ und legt die bisherige lokale Mappe als `PDF2E_alt.xlsm` ab.
+2. PDF2E stellt bei Bedarf das Backend um (vorher automatische Sicherung) und übernimmt neue Einstellungen und Mailvorlage-Zeilen ins Backend. Vorhandene Werte bleiben.
+3. Info-Fenster: neue Version prüfen. Eine Rechnung einlesen, prüfen, E-Rechnung erzeugen.
+4. Die anderen Plätze holen die neue Version bei ihrem nächsten Start selbst. Ein Platz, der während des Updates offen war, arbeitet bis zum Neustart mit der alten Version; nach einer Backend-Umstellung meldet er, dass er über den Starter neu starten soll.
+
+### Zurück auf die alte Version
+
+Der Starter kopiert nur eine **neuere** Version. Eine ältere Datei im Ordner `Programm` wird nicht verteilt. Rückweg deshalb von Hand:
+
+1. Alte Version aus `Programm\alt\` wieder als `Programm\PDF2E.xlsm` ablegen.
+2. Auf jedem Platz PDF2E schließen, `C:\PDF2E\PDF2E.xlsm` löschen oder durch `PDF2E_alt.xlsm` ersetzen; der Starter holt dann die Datei aus `Programm`.
+3. Wurde das Backend schon umgestellt, startet die alte Version nicht („Backend hat die Schema-Version x“). Dann das Backend aus `Sicherung` zurückspielen (Datei vor dem Update), alle Plätze geschlossen. Eingaben seit dem Update gehen dabei verloren.
+
+### Starter und Smart Tools
+
+- Der Starter aktualisiert sich nicht selbst. Nur wenn eine Version einen neuen Starter bringt (z. B. Starter 1.1.0): auf jedem Platz `Start_PDF2E.xlsm` mit Umschalt öffnen, `modStarter.bas` neu importieren, kompilieren, speichern. Alte Starter laufen weiter.
+- Smart-Tools-Updates sind unabhängig von PDF2E: Setup auf jedem Platz ausführen, Lizenzdatei bleibt in `%APPDATA%`. Danach in der Mastermappe den Verweis prüfen und kompilieren.
+
+## Stolpersteine
 
 | Meldung / Symptom | Ursache | Abhilfe |
 | --- | --- | --- |
@@ -190,3 +228,14 @@ Starter selbst ändern: beim Öffnen Strg oder Umschalt gedrückt halten, dann s
 - [ ] E-Rechnung mit MustangCaller/veraPDF geprüft
 - [ ] Zweiter Platz gestartet, sieht dieselben Stammdaten; Änderung an Platz 1 erscheint an Platz 2
 - [ ] Am nächsten Tag: Tagessicherung im Backup-Ordner vorhanden
+
+### Update auf eine neue Version
+
+- [ ] CHANGELOG gelesen: Änderungen an der Mappe? Backend-Umstellung (alle Plätze schließen)?
+- [ ] Mastermappe mit Umschalt geöffnet, VbaSync „Alle importieren“, Verweis geprüft, kompiliert, gespeichert
+- [ ] `Start!Z1` zeigt die neue Version
+- [ ] Alte `PDF2E.xlsm` nach `Programm\alt\` gesichert
+- [ ] Neue `PDF2E.xlsm` nach `Programm\` kopiert, Unblock-File ausgeführt
+- [ ] Erster Platz gestartet: Meldung „aktualisiert auf Version …“, Info-Fenster zeigt neue Version
+- [ ] Testrechnung eingelesen, geprüft, E-Rechnung erzeugt
+- [ ] Neuer Starter nötig? Falls ja, auf jedem Platz `modStarter.bas` importiert
