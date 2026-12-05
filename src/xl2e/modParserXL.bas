@@ -34,6 +34,8 @@ Attribute VB_Name = "modParserXL"
 '   Ab 1.16.6: "CO2-Mietabrechnung:" nach NETTOWERT: Zeilen B Flaschen-Nr, D
 '                geliefert am, G zurück, J Tage, K Satz, L Betrag -> Position (Einheit
 '                DAY), erhöht den Warenwert für den Abgleich (wie PDF2E)
+'   Ab 1.16.7: Zeile mit Preis und Betrag nach "Leergutrückgabe:" ist eine Ware
+'                und beendet den Leergut-Block.
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -134,7 +136,10 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 Feld("f_LName").Value = Trim$(Mid$(d, 11))
             ElseIf d = "Leergutrückgabe:" Then
                 modus = abLeergutInfo
-            ElseIf modus = abPositionen And Len(k) > 0 And Len(l) > 0 Then
+            ElseIf Len(k) > 0 And Len(l) > 0 Then
+                ' Mit Preis und Betrag ist es eine Ware, auch direkt nach "Leergutrückgabe:"
+                ' (dort stehen nur Mengen; RE 2602572: Kohlensäure-Gutschrift ohne neuen Lieferschein)
+                modus = abPositionen
                 PositionLesen ws, z
                 letzteBez = Application.WorksheetFunction.Trim(ZellText(ws, z, 2) & " " & d)
             ElseIf modus = abPositionen And Len(b) = 0 And Len(k) = 0 And Len(l) > 0 And Len(d) > 0 Then

@@ -131,7 +131,8 @@ def parse(pfad):
                 r["kopf"]["lieferort"] = D[10:].strip()
             elif D == "Leergutrückgabe:":
                 modus = "lginfo"
-            elif modus == "pos" and K and L:
+            elif K and L:
+                modus = "pos"   # Ware mit Preis/Betrag beendet "Leergutrückgabe:"
                 ka, fl, liter = zahl(txt(ws, zeile, 8)), zahl(I), zahl(txt(ws, zeile, 10))
                 preis, betrag = zahl(K), zahl(L)
                 if betrag < 0 and not B:

@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.7 – 05.12.2026
+
+Anlass: Fiedler RE 2602572 (Pension Edelweiß, Gutschrift Kohlensäure-Restinhalt).
+
+- Eine Zeile mit Preis und Betrag direkt nach einem Block „Leergutrückgabe:“ (ohne neue Lieferschein-Zeile) ist eine Ware und beendet den Leergut-Block. Bisher galt sie als Leergut-Information (hier „501 Kohlensäure - Co2, −1 × 25,97 = −25,97“, Gutschrift für Restinhalt 5,4 kg). Negative Menge bleibt negativ.
+- Python-Nachbau: RE 2602572 stimmt (Warenwert −25,97, Pfand −30,00, Netto −55,97, MwSt −10,63, Gutschrift −66,60), die übrigen acht Muster weiter OK.
+- Änderungen an der Mappe: keine.
+
 ## XL2E 1.16.6 – 05.12.2026
 
 Anlass: Fiedler RE 2602571 (Gaststätte Kaiserhof, zwei Seiten, sieben Lieferscheine, CO2-Miete).

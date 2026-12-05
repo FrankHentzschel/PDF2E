@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.16.6"
+Public Const TOOL_VERSION As String = "1.16.7"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -231,6 +231,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.16.7", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602572): Position mit Preis und Betrag direkt nach einem Block Leergutrückgabe wurde nicht gelesen")
     c.Add Array("1.16.6", "05.12.2026", "Neue Funktion", "Excel-Rechnung (Fiedler RE 2602571): CO2-Mietabrechnung als Position (Tage x Satz, Einheit Tag), zählt wie in PDF2E zum Warenwert; Nachlass mit Zusatz (Vergütungssortiment) auf Teil der Ware nur noch als Info")
     c.Add Array("1.16.5", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602562): mehrseitige Rechnung mit ÜBERTRAG (Folgeseite überspringt Anschrift und Kopf, Empfänger bleibt richtig), Rabattzeile ./. 2,00% Rabatt unter einer Position als Nachlass; neue Lastschrift-Kondition heißt SEPA-Lastschrift")
     c.Add Array("1.16.4", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602561): Positionen eines weiteren Lieferscheins nach einem Block Leergutrückgabe wurden nicht gelesen; Rückware (negativer Betrag) mit negativer Menge; Hinweis SEPA-Basislastschrift ergibt eine Zahlungskondition mit Lastschrift (Zahlungsart 59)")
