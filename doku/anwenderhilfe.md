@@ -161,7 +161,13 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 
 ### Einrichtung prüfen
 
-Die Schaltfläche **Einrichtung prüfen** im Blatt Start prüft alles, was außerhalb der Mappe stimmen muss: Ausgabe- und Eingangsordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende Verweise im VBA-Projekt, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos und die wichtigsten Stammdaten (Anschrift, USt-IdNr., Standard-Bankkonto, Standard-Zahlungskondition). Das Ergebnis steht im Blatt **Einrichtung**, je Zeile mit OK, Hinweis, Warnung oder Fehler und der Abhilfe. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern. Bei Problemen nach einem Update, einem neuen PC oder einem neuen Windows-Benutzer zuerst diese Prüfung ausführen und das Blatt an den Betreuer schicken.
+Die Schaltfläche **Einrichtung prüfen** im Blatt Start prüft alles, was außerhalb der Mappe stimmen muss: Ausgabe- und Eingangsordner (erreichbar, beschreibbar), Backend und Access-Engine, fehlende Verweise im VBA-Projekt, Smart-Tools-Lizenz, Outlook, Ablagefenster, Logos und die wichtigsten Stammdaten (Anschrift, USt-IdNr., Standard-Bankkonto, Standard-Zahlungskondition). Das Ergebnis steht im Blatt **Einrichtung**, je Zeile mit OK, Hinweis, Warnung oder Fehler und der Abhilfe. Beim Start läuft die Prüfung still mit und meldet sich nur bei Fehlern. Bei Problemen nach einem Update, einem neuen PC oder einem neuen Windows-Benutzer zuerst diese Prüfung ausführen und danach **Diagnose exportieren**.
+
+Meldet die Prüfung eine **Internet-Markierung**, hat Windows die Datei als „aus dem Internet“ gekennzeichnet (Download, Mail-Anhang, Kopie per TeamViewer). Abhilfe: Rechtsklick auf die Datei, *Eigenschaften*, „Zulassen“ anhaken, OK.
+
+### Diagnose exportieren
+
+Die Schaltfläche **Diagnose exportieren** im Blatt Start schreibt alles, was der Betreuer zur Fehlersuche braucht, in eine Textdatei: Programm- und Excel-Version, Rechner, Benutzer, das Ergebnis von „Einrichtung prüfen“, die Einstellungen, die VBA-Verweise, die Kopfdaten der zuletzt eingelesenen Rechnung und die letzten 300 Einträge des Protokolls. Stammdaten wie Bankverbindungen und Kunden sind nicht enthalten. Den Speicherort schlägt das Programm vor (Ausgabeordner, sonst „Dokumente“). Diese Datei bei Problemen per E-Mail an den Betreuer schicken.
 
 ## Was braucht welcher Empfänger?
 

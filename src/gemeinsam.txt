@@ -21,3 +21,5 @@ frmAblage.frx
 modAblage.bas
 modAblageKlasse.bas
 modEinrichtung.bas
+modDiagnose.bas
+modSelbsttest.bas

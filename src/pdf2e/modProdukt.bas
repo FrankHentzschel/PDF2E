@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.31.1"
+Public Const TOOL_VERSION As String = "1.32.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -32,6 +32,14 @@ Public Sub PDF2E_AblageDiagnose()
 End Sub
 
 ' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
+Public Sub PDF2E_DiagnoseExportieren()
+    DiagnoseExportieren
+End Sub
+
+Public Sub PDF2E_Selbsttest()
+    Selbsttest
+End Sub
+
 Public Sub PDF2E_EinrichtungPruefen()
     EinrichtungPruefen
 End Sub
@@ -109,6 +117,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.32.0", "05.12.2026", "Neue Funktion", "Diagnose exportieren (Schaltfläche im Blatt Start, Makro PDF2E_DiagnoseExportieren): Version, Excel, Rechner, Einrichtung, Einstellungen, Verweise, letzte Rechnung und Protokoll in eine Textdatei für den Betreuer. Selbsttest (Makro PDF2E_Selbsttest): alle Rechnungen im Musterrechnungen-Ordner einlesen und prüfen, Vergleich mit Erwartung.csv. Einrichtung prüfen meldet Internet-Markierung (Mark of the Web), Backend-Sperre durch Access mit klarer Meldung")
     c.Add Array("1.31.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
     c.Add Array("1.31.0", "05.12.2026", "Neue Funktion", "Robustheit: Zeilen der Rechnung, die nicht zugeordnet werden konnten, werden nach dem Einlesen gezählt; enthält eine davon einen Betrag, wird sie als Warnung markiert und am Ende zusammengefasst. Der Prüfstatus zeigt die Anzahl der Warnungen seit dem Einlesen (OK - bereit zum Erzeugen (n Warnungen im Protokoll))")
     c.Add Array("1.30.0", "05.12.2026", "Neue Funktion", "Robustheit: Schaltflächen (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen, Einrichtung prüfen) laufen in einer Hülle. Ein zweiter Start während des Laufs (Doppelklick, Ablagefenster) wird mit Hinweis abgewiesen; nach einem unerwarteten Fehler wird Excel zurückgesetzt (Bildschirmaktualisierung, Ereignisse, Berechnung, Statusleiste) und es kommt eine Meldung statt des Debuggers. E-Rechnung wird zuerst als ~<Name>_in_Arbeit.pdf erzeugt und erst nach erfolgreicher Prüfung umbenannt; bei Abbruch bleibt keine halbfertige Datei unter dem richtigen Namen, eine fertige wird bei späteren Fehlern nicht mehr gelöscht")

@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.22.0"
+Public Const TOOL_VERSION As String = "1.23.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -42,6 +42,14 @@ Public Sub XL2E_AblageDiagnose()
 End Sub
 
 ' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
+Public Sub XL2E_DiagnoseExportieren()
+    DiagnoseExportieren
+End Sub
+
+Public Sub XL2E_Selbsttest()
+    Selbsttest
+End Sub
+
 Public Sub XL2E_EinrichtungPruefen()
     EinrichtungPruefen
 End Sub
@@ -462,6 +470,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.23.0", "05.12.2026", "Neue Funktion", "Diagnose exportieren (Schaltfläche im Blatt Start, Makro XL2E_DiagnoseExportieren): Version, Excel, Rechner, Einrichtung, Einstellungen, Verweise, letzte Rechnung und Protokoll in eine Textdatei für den Betreuer. Selbsttest (Makro XL2E_Selbsttest): alle Rechnungen im Musterrechnungen-Ordner einlesen und prüfen, Vergleich mit Erwartung.csv. Einrichtung prüfen meldet Internet-Markierung (Mark of the Web), Backend-Sperre durch Access mit klarer Meldung")
     c.Add Array("1.22.0", "05.12.2026", "Funktion", "Briefpapier: mehrseitige BSI-Rechnungen behalten ihre Seiten (ÜBERTRAG), jede Seite wird passend verkleinert; auf Folgeseiten entfallen die wiederholte Anschrift und RECHNUNG. Ränder-Vorgabe 25;20;30;29")
     c.Add Array("1.21.1", "05.12.2026", "Fehlerbehebung", "Briefpapier: Anschrift beginnt am linken Textrand und 57 mm von oben (unter der Rücksendezeile), Euro-Spalte passt mit 3 % Reserve auf Seite 1")
     c.Add Array("1.21.0", "05.12.2026", "Funktion", "Briefpapier-Vorlage: Rechnung wird auf dem Briefpapier ausgerichtet (Ränder, Anschrift im Fensterbereich, Breite passend inkl. Euro-Spalte). Neue Einstellungen 'Briefpapier-Ränder (mm)' und 'Briefpapier-Anschrift ab (mm)' (leer = Vorgabe). Grafik der Folgeseiten wird genau auf A4 gesetzt, nicht mehr mit der Rechnung skaliert")

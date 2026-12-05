@@ -22,11 +22,15 @@ Private Const E_OK As String = "OK"
 Private Const E_HINWEIS As String = "Hinweis"
 Private Const E_WARNUNG As String = "Warnung"
 Private Const E_FEHLER As String = "Fehler"
+Private Const MOTW_ABHILFE As String = "Windows hat die Datei als 'aus dem Internet' markiert (Download, Mail-Anhang, " & _
+    "TeamViewer). Excel sperrt dann ggf. Makros oder öffnet sie in der geschützten Ansicht. Abhilfe: Rechtsklick auf die " & _
+    "Datei > Eigenschaften > 'Zulassen' anhaken > OK, oder PowerShell: Unblock-File -Path ""<Datei>"""
 
 Private mWs As Worksheet
 Private mZeile As Long
 Private mFehler As Long
 Private mWarnungen As Long
+Private mOhneMeldung As Boolean
 
 ' Makro für die Schaltfläche "Einrichtung prüfen"
 Public Sub EinrichtungPruefen()
@@ -52,6 +56,13 @@ Public Sub EinrichtungBeimStart()
     End Select
     EinrichtungAusfuehren True
 Ende:
+End Sub
+
+' Nur das Blatt "Einrichtung" aktualisieren, ohne jede Meldung (Diagnose-Export)
+Public Sub EinrichtungOhneMeldung()
+    mOhneMeldung = True
+    EinrichtungAusfuehren True
+    mOhneMeldung = False
 End Sub
 
 Private Sub EinrichtungAusfuehren(ByVal still As Boolean)
@@ -83,7 +94,7 @@ Private Sub EinrichtungAusfuehren(ByVal still As Boolean)
     Application.EnableEvents = ereignisse
     If still Then
         ThisWorkbook.Saved = gespeichert        ' Mehrplatz: Mappe schreibgeschützt, keine Speicherfrage
-        If mFehler = 0 Then Exit Sub
+        If mFehler = 0 Or mOhneMeldung Then Exit Sub
         Protokoll "Warnung", "Einrichtung prüfen: " & mFehler & " Fehler, " & mWarnungen & " Warnungen (Blatt " & BLATT_EINRICHTUNG & ")"
         If MsgBox("Die Prüfung der Einrichtung meldet " & mFehler & " Fehler" & _
                   IIf(mWarnungen > 0, " und " & mWarnungen & " Warnung(en)", "") & "." & vbLf & vbLf & _
@@ -107,16 +118,22 @@ Fehler:
     Protokoll "Warnung", "Einrichtung prüfen abgebrochen: " & txt
 End Sub
 
-' Schaltfläche "Einrichtung prüfen" unter den Schaltflächen im Blatt Start,
-' falls sie fehlt (ältere Mappen). Ändert den Speicherstatus nicht.
+' Schaltflächen "Einrichtung prüfen" und "Diagnose exportieren" (ab 1.32.0 / 1.23.0)
+' unter den Schaltflächen im Blatt Start, falls sie fehlen (ältere Mappen).
+' Ändert den Speicherstatus nicht.
 Public Sub EinrichtungSchaltflaeche()
+    SchaltflaecheErgaenzen "EinrichtungPruefen", "Einrichtung prüfen"
+    SchaltflaecheErgaenzen "DiagnoseExportieren", "Diagnose exportieren"
+End Sub
+
+Private Sub SchaltflaecheErgaenzen(ByVal makro As String, ByVal beschriftung As String)
     Dim ws As Worksheet, shp As Shape, s As Shape, unten As Double, links As Double, gespeichert As Boolean
     On Error GoTo Ende
     gespeichert = ThisWorkbook.Saved
     Set ws = ThisWorkbook.Worksheets("Start")
     links = -1
     For Each s In ws.Shapes
-        If s.Name = TOOL_NAME & "_EinrichtungPruefen" Then Exit Sub
+        If s.Name = TOOL_NAME & "_" & makro Then Exit Sub
         If Left$(s.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" Then
             If s.Top + s.Height > unten Then unten = s.Top + s.Height
             If links < 0 Or s.Left < links Then links = s.Left
@@ -125,14 +142,14 @@ Public Sub EinrichtungSchaltflaeche()
     If links < 0 Then Exit Sub                  ' keine Schaltflächen: Einrichten legt sie an
     Set shp = ws.Shapes.AddShape(5, links, unten + 6, 160, 26)
     With shp
-        .Name = TOOL_NAME & "_EinrichtungPruefen"
-        .OnAction = "EinrichtungPruefen"
+        .Name = TOOL_NAME & "_" & makro
+        .OnAction = makro
         .Placement = xlFreeFloating
         .Fill.ForeColor.RGB = RGB(90, 90, 90)
         .Line.Visible = msoFalse
         With .TextFrame2
             .VerticalAnchor = 3
-            .TextRange.Text = "Einrichtung prüfen"
+            .TextRange.Text = beschriftung
             .TextRange.ParagraphFormat.Alignment = 2
             .TextRange.Font.Size = 10
             .TextRange.Font.Bold = msoTrue
@@ -167,6 +184,8 @@ Public Sub EinrichtungDatei(ByVal bereich As String, ByVal schluessel As String,
         Zeile bereich, schluessel, IIf(pflicht, E_FEHLER, E_WARNUNG), pfad, "Laufwerk bzw. Netzwerkfreigabe nicht erreichbar (Netzlaufwerk verbunden?)."
     ElseIf Not DateiVorhanden(pfad) Then
         Zeile bereich, schluessel, IIf(pflicht, E_FEHLER, E_WARNUNG), pfad, "Datei nicht gefunden. Pfad im Blatt 'Einstellungen' prüfen."
+    ElseIf InternetMarkierung(pfad) Then
+        Zeile bereich, schluessel, E_WARNUNG, pfad, MOTW_ABHILFE
     Else
         Zeile bereich, schluessel, E_OK, pfad, ""
     End If
@@ -238,6 +257,9 @@ Private Sub PruefeProgramm()
     Zeile "Programm", "Version", E_HINWEIS, TOOL_NAME & " " & TOOL_VERSION, ""
     Zeile "Programm", "Excel", E_HINWEIS, "Excel " & Application.Version & " (Build " & Application.Build & "), " & bit, ""
     Zeile "Programm", "Speicherort der Mappe", E_HINWEIS, ThisWorkbook.FullName & IIf(ThisWorkbook.ReadOnly, " (schreibgeschützt)", ""), ""
+    If InternetMarkierung(ThisWorkbook.FullName) Then
+        Zeile "Programm", "Internet-Markierung der Mappe", E_WARNUNG, ThisWorkbook.FullName, MOTW_ABHILFE
+    End If
     If Application.International(xlDecimalSeparator) <> "," Then
         Zeile "Programm", "Dezimaltrennzeichen", E_HINWEIS, Application.International(xlDecimalSeparator), _
               "Nicht deutsch eingestellt. Beträge bitte nach dem ersten Einlesen besonders prüfen."

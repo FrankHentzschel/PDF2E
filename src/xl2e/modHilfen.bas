@@ -603,7 +603,38 @@ Public Function PfadFehlerHinweis(ByVal nr As Long) As String
         Case 70: PfadFehlerHinweis = "Zugriff verweigert: Schreibrechte fehlen oder die Datei ist von einem anderen Programm geöffnet."
         Case 75: PfadFehlerHinweis = "Zugriff auf Pfad/Datei nicht möglich: schreibgeschützt, geöffnet oder Ordner fehlt."
         Case 76: PfadFehlerHinweis = "Ein Ordner im Pfad fehlt oder ist nicht erreichbar."
+        ' Access-Backend (DAO), ab PDF2E 1.32.0 / XL2E 1.23.0
+        Case 3006, 3008, 3045, 3734
+            PfadFehlerHinweis = "Das Backend ist gesperrt, vermutlich in Access geöffnet (exklusiv oder in der Entwurfsansicht). " & _
+                                "Access an allen Plätzen schließen und erneut versuchen."
+        Case 3050, 3051
+            PfadFehlerHinweis = "Auf das Backend bzw. seine Sperrdatei (.laccdb) kann nicht zugegriffen werden: Schreibrechte im " & _
+                                "Ordner fehlen, die Datei ist schreibgeschützt, oder Access hat sie gesperrt."
+        Case 3188, 3197, 3218, 3260
+            PfadFehlerHinweis = "Der Datensatz wird gerade an einem anderen Platz bearbeitet. Kurz warten und erneut versuchen."
+        Case 3043, 3044
+            PfadFehlerHinweis = "Netzwerk- oder Laufwerksfehler beim Zugriff auf das Backend (Netzlaufwerk verbunden?)."
     End Select
+End Function
+
+' True, wenn die Datei die Internet-Markierung von Windows trägt ("Mark of the Web",
+' Datenstrom Zone.Identifier mit ZoneId 3 oder 4), z. B. nach Download, Mail-Anhang
+' oder Kopie per TeamViewer. Excel öffnet solche Mappen/Vorlagen in der geschützten
+' Ansicht oder sperrt Makros. Ohne Lesezugriff auf den Datenstrom: False.
+Public Function InternetMarkierung(ByVal pfad As String) As Boolean
+    Dim f As Integer, s As String
+    On Error GoTo Ende
+    If Not DateiVorhanden(pfad) Then Exit Function
+    f = FreeFile
+    Open pfad & ":Zone.Identifier" For Input As #f
+    Do While Not EOF(f)
+        Line Input #f, s
+        s = Replace(LCase$(s), " ", "")
+        If s = "zoneid=3" Or s = "zoneid=4" Then InternetMarkierung = True
+    Loop
+Ende:
+    On Error Resume Next
+    If f > 0 Then Close #f
 End Function
 
 ' Fehlertext für Meldungen: Beschreibung plus Hinweis zur Fehlernummer

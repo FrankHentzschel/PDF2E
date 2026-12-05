@@ -1,4 +1,4 @@
-# XL2E 1.22.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.23.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
 
 > Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start_XL2E.xlsm` und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
 
@@ -19,6 +19,20 @@ Die Excel-Rechnung hat keinen Briefkopf, weil sie für vorgedrucktes Papier geda
 | `vba/modParserXL.bas` | **nur XL2E:** Einlese-Vorlage für das Blatt `PA400_00` |
 | übrige Dateien in `vba/` | gemeinsame Module, identisch mit PDF2E (Einlesen, Prüfen, Smart Tools, E-Mail, Info-Fenster `frmInfo.frm`/`.frx`, `DieseArbeitsmappe.doccls`) |
 | `logo/` | Logo der Brauerei für den Briefkopf, Entwicklerlogo für das Info-Fenster |
+
+## Diagnose und Selbsttest (ab 1.23.0)
+
+**Diagnose exportieren** (Schaltfläche im Blatt Start, wird bei älteren Mappen beim Start ergänzt; Makro `XL2E_DiagnoseExportieren`): schreibt eine Textdatei mit Version, Excel, Bitness, Rechner, Benutzer, Ergebnis von „Einrichtung prüfen“, Einstellungen, VBA-Verweisen, Kopfdaten der letzten Rechnung und den letzten 300 Protokolleinträgen. Ohne Bank- und Kundenstammdaten. Der Kunde schickt sie per Mail.
+
+**Selbsttest** (nur Betreuung, Makro `XL2E_Selbsttest`, keine Schaltfläche):
+1. Ordner anlegen, z. B. `Musterrechnungen` im Kundenordner, und dort alle Rechnungen ablegen, an denen etwas behoben oder eingebaut wurde (BSI-Excel-Dateien).
+2. Im Blatt Einstellungen die Zeile **Musterrechnungen-Ordner** mit dem Pfad füllen (fehlt sie, in Spalte A `Musterrechnungen-Ordner` und in Spalte B den Pfad eintragen).
+3. Alt+F8 > `XL2E_Selbsttest`. Jede Datei wird mit dem echten Code eingelesen und geprüft (Summenabgleich mit der Rechnung), **ohne** E-Rechnung zu erzeugen. Ergebnis im Blatt **Selbsttest**.
+4. Beim ersten Lauf fragt das Makro, ob die Ergebnisse als `Erwartung.csv` (im selben Ordner) gespeichert werden sollen. Nur mit Ja antworten, wenn alle Zeilen „OK“ sind. Ab dann meldet jeder Lauf Abweichungen bei RechNr, Netto, MwSt, Brutto, Positionenzahl und Prüfergebnis. Neue Dateien werden beim nächsten Lauf angehängt. Zum Neuaufbau `Erwartung.csv` löschen.
+
+Wie beim normalen Einlesen legt der Selbsttest neue Empfänger, Pfandartikel und Zahlungskonditionen an (bei Mehrplatz im Backend). Deshalb nur Musterrechnungen desselben Kunden verwenden.
+
+**Einrichtung prüfen** meldet außerdem eine Internet-Markierung (Mark of the Web) der Mappe und der eingestellten Dateien, z. B. nach Kopie per TeamViewer. Ein von Access gesperrtes Backend wird mit klarer Meldung benannt (DAO-Fehler 3006, 3045, 3050, 3051, 3734 usw.). Unsicher: Ob VBA den Datenstrom `Zone.Identifier` auf jedem System lesen kann, ist nicht in Excel getestet; geht es nicht, entfällt der Hinweis still.
 
 ## Anwenderhilfe (ab 1.8.1)
 

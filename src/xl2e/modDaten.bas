@@ -706,7 +706,7 @@ Public Sub DatenBlattAktiviert(ByVal sh As Object)
     KontextmenueAnlegen
     Exit Sub
 Fehler:
-    MsgBox "Die Daten konnten nicht aus dem Backend geladen werden:" & vbLf & Err.Description & vbLf & vbLf & _
+    MsgBox "Die Daten konnten nicht aus dem Backend geladen werden:" & vbLf & FehlerMitHinweis(Err.Number, Err.Description) & vbLf & vbLf & _
            "Angezeigt wird der zuletzt geladene Stand. Änderungen werden derzeit nicht gespeichert.", vbExclamation, TOOL_NAME
 End Sub
 
@@ -902,7 +902,7 @@ Public Sub DatensatzLoeschen()
     Exit Sub
 Fehler:
     If Not db Is Nothing Then db.Close
-    MsgBox "Löschen fehlgeschlagen:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+    MsgBox "Löschen fehlgeschlagen:" & vbLf & FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
 End Sub
 
 Private Sub KontextmenueAnlegen()
@@ -1041,7 +1041,7 @@ Public Sub StammdatenAusMappeUebernehmen()
 Fehler:
     Application.EnableEvents = ereignisse
     If Not wb Is Nothing Then wb.Close False
-    MsgBox "Übernahme fehlgeschlagen:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+    MsgBox "Übernahme fehlgeschlagen:" & vbLf & FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
 End Sub
 
 ' Blätter einer Mappe ins Backend übernehmen (nur fehlende Schlüssel).

@@ -56,7 +56,13 @@ Private Sub RechnungEinlesenAblauf()
                "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
         Exit Sub
     End If
+    RechnungEinlesenPfad pfad, False
+End Sub
 
+' Rechnung aus einer Datei einlesen und prüfen. selbsttest = True (modSelbsttest):
+' keine Rückfrage "schon erzeugt", Blatt Rechnung nicht aktivieren, Fehler
+' an den Aufrufer weitergeben statt MsgBox (ab PDF2E 1.32.0 / XL2E 1.23.0)
+Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolean)
     Dim info As String, protStart As Long
     On Error GoTo Fehler
     Application.ScreenUpdating = False
@@ -79,7 +85,7 @@ Private Sub RechnungEinlesenAblauf()
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
-    info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))
+    If Not selbsttest Then info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))
     If Len(info) > 0 Then
         Application.ScreenUpdating = True
         If MsgBox(info & vbLf & vbLf & "Trotzdem fortfahren?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then
@@ -99,7 +105,7 @@ Private Sub RechnungEinlesenAblauf()
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
     RechnungPruefen
-    ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+    If Not selbsttest Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
     Exit Sub
 
 Fehler:
@@ -109,6 +115,7 @@ Fehler:
     Dim txt As String
     txt = FehlerMitHinweis(Err.Number, Err.Description)
     Protokoll "Fehler", txt
+    If selbsttest Then Err.Raise vbObjectError + 60, , txt
     MsgBox "Einlesen fehlgeschlagen:" & vbLf & txt, vbExclamation
 End Sub
 

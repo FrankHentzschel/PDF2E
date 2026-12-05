@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.32.0 / XL2E 1.23.0 – 05.12.2026
+
+Robustheit Punkte 6, 7 und 8 (Franks OK 05.12.2026).
+
+- **Diagnose exportieren** (neues gemeinsames Modul `modDiagnose`): Schaltfläche im Blatt Start (bei älteren Mappen beim Start ergänzt) und Makro `<Produkt>_DiagnoseExportieren`. Textdatei mit Programm, Excel, Rechner, Benutzer, Ergebnis von „Einrichtung prüfen“ (still neu ausgeführt), Einstellungen, VBA-Verweisen, Kopfdaten der letzten Rechnung, letzten 300 Protokolleinträgen. Keine Bank- und Kundenstammdaten.
+- **Selbsttest** (neues gemeinsames Modul `modSelbsttest`): Makro `<Produkt>_Selbsttest`. Liest alle Dateien im Ordner der neuen Einstellung „Musterrechnungen-Ordner“ mit dem echten VBA-Code ein und prüft sie, ohne E-Rechnung. Ergebnis im Blatt „Selbsttest“, Vergleich mit `Erwartung.csv` (wird beim ersten Lauf nach Rückfrage angelegt, neue Dateien werden angehängt). Schließt die Lücke zwischen Python-Nachbau und VBA (siehe XL2E 1.16.1).
+- `modEinlesen`: Einlesen aufgeteilt in Dateiauswahl und `RechnungEinlesenPfad(pfad, selbsttest)`; im Selbsttest ohne Rückfrage „schon erzeugt“ und ohne MsgBox (Fehler gehen an den Aufrufer).
+- **Einrichtung prüfen:** Warnung bei Internet-Markierung (Mark of the Web, `InternetMarkierung` in `modHilfen`) der Mappe und aller per `EinrichtungDatei` geprüften Dateien. Unsicher, ob VBA den Datenstrom überall lesen kann (sonst kein Hinweis).
+- **Backend-Sperre:** `PfadFehlerHinweis` erklärt DAO-Fehler 3006/3008/3045/3734 (in Access gesperrt), 3050/3051 (Sperrdatei, Rechte), 3188/3197/3218/3260 (Datensatz an anderem Platz gesperrt), 3043/3044 (Netzwerk). Auch in den Meldungen „Daten konnten nicht geladen werden“, „Löschen/Übernahme fehlgeschlagen“.
+- Änderungen an der Mappe: keine Pflicht. Neue Einstellung „Musterrechnungen-Ordner“ nur für den Selbsttest (Zeile von Hand ergänzen). Schaltfläche „Diagnose exportieren“ legt der Code selbst an. Neue Module `modDiagnose`, `modSelbsttest` kommen mit „Alle importieren“.
+
 ## XL2E 1.22.0 – 05.12.2026
 
 Anlass: Franks PDF RE 2602571 (Kaiserhof Neudorf, zwei BSI-Seiten mit ÜBERTRAG): drei Seiten, Seite 2 nur mit dem Rest von BSI-Seite 1 und dem Übertrag, Seite 3 mit wiederholter Anschrift mitten auf der Folgeseite.
