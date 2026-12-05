@@ -1,4 +1,4 @@
-# XL2E 1.21.1 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.22.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
 
 > Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start_XL2E.xlsm` und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
 
@@ -110,10 +110,10 @@ Ist die Einstellung **Briefpapier-Vorlage** gesetzt, erzeugt XL2E das PDF aus ei
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
-| Briefpapier-Ränder (mm) | `25;20;25;31` | links;rechts;oben;unten. Links = Textkante des Briefpapiers (leere Spalte A ragt in den Rand), unten = über der Fußzeilenlinie (270 mm), oben = Beginn auf Folgeseiten |
+| Briefpapier-Ränder (mm) | `25;20;30;29` | links;rechts;oben;unten. Links = Textkante des Briefpapiers (leere Spalte A ragt in den Rand), unten = über der Fußzeilenlinie (im PDF bei 271 mm), oben = Beginn auf Folgeseiten unter deren Kopflinie |
 | Briefpapier-Anschrift ab (mm) | `57` | Oberkante der ersten Anschriftzeile auf Seite 1, unter der Rücksendezeile (Excel setzt das Bild rund 4 mm tiefer als entworfen). XL2E setzt dafür die Höhe von Zeile 1 und rückt die Anschrift an den linken Textrand |
 
-Fehlen die Zeilen, gelten die Vorgaben. Ist die Rechnung breiter als der Platz zwischen den Rändern, verkleinert XL2E sie (Info im Protokoll), vergrößert aber nie. Die Bildgröße der Folgeseiten setzt XL2E auf A4; das Bild skaliert nicht mehr mit der Rechnung mit.
+Fehlen die Zeilen, gelten die Vorgaben. **Mehrseitige Rechnungen (ab 1.22.0):** Die Seitenumbrüche der BSI-Datei bleiben (ÜBERTRAG am Seitenende und -anfang). Jede BSI-Seite wird so weit verkleinert, dass sie auf eine Briefpapier-Seite passt; alle Seiten haben dieselbe Größe. Die auf Folgeseiten wiederholte Anschrift und „RECHNUNG“ blendet XL2E aus, „Blatt“, Kun-Nr-Kasten und Spaltenköpfe bleiben. Ist die Rechnung breiter als der Platz zwischen den Rändern, verkleinert XL2E sie (Info im Protokoll), vergrößert aber nie. Die Bildgröße der Folgeseiten setzt XL2E auf A4; das Bild skaliert nicht mehr mit der Rechnung mit.
 
 ## Test mit den Mustern
 

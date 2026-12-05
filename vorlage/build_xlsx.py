@@ -216,7 +216,7 @@ if XL:
             ("Briefkopf","Ja","Ja = Absender, Logo, Register und Bank aus den Stammdaten in Kopf- und Fußzeile des PDF"),
             ("Briefkopf-Logo","","Logo für die Kopfzeile, z. B. C:\\XL2E\\logo_hoch.png (PNG oder JPG)"),
             ("Briefpapier-Vorlage","","Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\\\server\\XL2E\\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"),
-            ("Briefpapier-Ränder (mm)","","links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 25;20;25;31"),
+            ("Briefpapier-Ränder (mm)","","links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 25;20;30;29"),
             ("Briefpapier-Anschrift ab (mm)","","Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = 57")]
 for i,(a,b,c) in enumerate(EINST,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; ws.cell(i,3,c).font=Font(italic=True,color="777777")

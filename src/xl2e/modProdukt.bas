@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.21.1"
+Public Const TOOL_VERSION As String = "1.22.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -198,7 +198,7 @@ End Sub
 ' Einstellungen, leer = Vorgabe für das Briefpapier-Muster (Text ab 25 mm links,
 ' Fußzeilenlinie bei 270 mm, Rücksendezeile bei 49 mm; Excel setzt das Bild im
 ' PDF rund 4 mm tiefer, daher Anschrift ab 57 mm):
-'   "Briefpapier-Ränder (mm)"       links;rechts;oben;unten  Vorgabe 25;20;25;31
+'   "Briefpapier-Ränder (mm)"       links;rechts;oben;unten  Vorgabe 25;20;30;29
 '   "Briefpapier-Anschrift ab (mm)" Oberkante der ersten Anschriftzeile, Vorgabe 57
 ' Leere Randspalten (BSI: Spalte A) ragen in den linken Rand. Die Breite wird
 ' auf den Platz zwischen den Rändern verkleinert (nie vergrößert), Zeile 1 so
@@ -208,9 +208,11 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
     Dim c As Range, ersteSp As Long, letzteSp As Long, ersteZe As Long, letzteZe As Long
     Dim i As Long, breite As Double, vorne As Double, platz As Double, zoom As Long
     Dim ueber As Double, soll As Double, adrSp As Long
+    Dim umbruch() As Long, nU As Long, s As Long, e As Long, k As Long, j As Long
+    Dim hoehe As Double, verfuegbar As Double, zoomH As Long
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
-    li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 25): un = MmWert(r(3), 31)
+    li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
     ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 57)
 
     ' sichtbarer Inhalt: erste/letzte Spalte und Zeile mit Text (" " zählt nicht)
@@ -237,6 +239,60 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
     zoom = 100
     If breite > platz * 0.97 Then zoom = Int(platz * 0.97 / breite * 100)
     If zoom < 10 Then zoom = 10
+
+    ' Seiten der BSI-Datei (manuelle Umbrüche, dazwischen ÜBERTRAG) müssen je auf
+    ' eine Seite passen, sonst bricht Excel zusätzlich um und der Übertrag steht
+    ' allein auf einer Seite (1.22.0). Auf Folgeseiten wiederholt BSI Anschrift und
+    ' "RECHNUNG": diese Zeilen ausblenden, "Blatt", Kun-Nr-Kasten und Spaltenköpfe bleiben.
+    ReDim umbruch(0 To 0)
+    On Error Resume Next
+    For i = 1 To q.HPageBreaks.Count
+        If q.HPageBreaks(i).Type = xlPageBreakManual Then
+            nU = nU + 1
+            ReDim Preserve umbruch(0 To nU)
+            umbruch(nU) = q.HPageBreaks(i).Location.Row
+        End If
+    Next i
+    On Error GoTo 0
+    For k = 1 To nU
+        s = umbruch(k)
+        For e = s To s + 20                       ' Zeile mit dem Kun-Nr-Kasten suchen
+            If InStr(1, ZeilenText(z, e, letzteSp), "Kun-Nr", vbTextCompare) > 0 Then Exit For
+        Next e
+        If e <= s + 20 Then
+            For j = s To e - 1
+                If InStr(1, ZeilenText(z, j, letzteSp), "Blatt", vbTextCompare) = 0 Then z.Rows(j).Hidden = True
+            Next j
+        End If
+    Next k
+    ' Höhe je BSI-Seite; Seite 1 erst ab der Anschrift (darüber fest "ans" mm)
+    verfuegbar = Application.CentimetersToPoints((297 - ob - un) / 10)
+    zoomH = 100
+    For k = 0 To nU
+        If k = 0 Then s = IIf(ersteZe > 1, ersteZe, 1) Else s = umbruch(k)
+        If k < nU Then e = umbruch(k + 1) - 1 Else e = letzteZe
+        hoehe = 0
+        For j = s To e
+            If Not z.Rows(j).Hidden Then hoehe = hoehe + z.Rows(j).RowHeight
+        Next j
+        If k = 0 And ersteZe > 1 Then
+            soll = Application.CentimetersToPoints((297 - ans - un) / 10)
+        Else
+            soll = verfuegbar
+        End If
+        ' nur bei vorgegebenen Seiten einpassen; ohne Umbrüche bricht Excel selbst um
+        If nU > 0 And hoehe > 0 Then
+            If hoehe > soll * 0.98 Then
+                If Int(soll * 0.98 / hoehe * 100) < zoomH Then zoomH = Int(soll * 0.98 / hoehe * 100)
+            End If
+        End If
+    Next k
+    If zoomH < 50 Then
+        Protokoll "Warnung", "Briefpapier: Eine Seite der BSI-Datei passt erst bei " & zoomH & _
+                  " % auf eine Seite. Bitte Ränder prüfen (Einstellung 'Briefpapier-Ränder (mm)')."
+        zoomH = 50
+    End If
+    If zoomH < zoom Then zoom = zoomH
 
     On Error Resume Next
     If Len(q.PageSetup.PrintArea) = 0 Then
@@ -298,6 +354,14 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
         Format$(breite / 28.35, "0.0") & " cm, Platz " & Format$(platz / 28.35, "0.0") & " cm)."
     On Error GoTo 0
 End Sub
+
+' Text einer Zeile (Spalten 1 bis bisSp) zum Suchen von Kennwörtern
+Private Function ZeilenText(ByVal ws As Worksheet, ByVal zeile As Long, ByVal bisSp As Long) As String
+    Dim i As Long
+    For i = 1 To bisSp
+        ZeilenText = ZeilenText & " " & CStr(ws.Cells(zeile, i).Text)
+    Next i
+End Function
 
 ' Zahl in mm aus einer Einstellung, Komma oder Punkt; leer/ungültig = Vorgabe
 Private Function MmWert(ByVal s As String, ByVal vorgabe As Double) As Double
@@ -398,6 +462,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.22.0", "05.12.2026", "Funktion", "Briefpapier: mehrseitige BSI-Rechnungen behalten ihre Seiten (ÜBERTRAG), jede Seite wird passend verkleinert; auf Folgeseiten entfallen die wiederholte Anschrift und RECHNUNG. Ränder-Vorgabe 25;20;30;29")
     c.Add Array("1.21.1", "05.12.2026", "Fehlerbehebung", "Briefpapier: Anschrift beginnt am linken Textrand und 57 mm von oben (unter der Rücksendezeile), Euro-Spalte passt mit 3 % Reserve auf Seite 1")
     c.Add Array("1.21.0", "05.12.2026", "Funktion", "Briefpapier-Vorlage: Rechnung wird auf dem Briefpapier ausgerichtet (Ränder, Anschrift im Fensterbereich, Breite passend inkl. Euro-Spalte). Neue Einstellungen 'Briefpapier-Ränder (mm)' und 'Briefpapier-Anschrift ab (mm)' (leer = Vorgabe). Grafik der Folgeseiten wird genau auf A4 gesetzt, nicht mehr mit der Rechnung skaliert")
     c.Add Array("1.20.3", "05.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage: Standardschrift der neuen Mappe wird an die BSI-Datei angeglichen (Arial 10), sonst waren alle Spalten breiter und die Euro-Spalte rutschte auf eine zweite Seite. Passt die Breite trotzdem nicht, wird auf eine Seite Breite verkleinert")

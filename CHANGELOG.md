@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.22.0 – 05.12.2026
+
+Anlass: Franks PDF RE 2602571 (Kaiserhof Neudorf, zwei BSI-Seiten mit ÜBERTRAG): drei Seiten, Seite 2 nur mit dem Rest von BSI-Seite 1 und dem Übertrag, Seite 3 mit wiederholter Anschrift mitten auf der Folgeseite.
+
+- Ursache: BSI-Seite 1 (Zeilen 1–52) ist ohne Verkleinerung rund 26 cm hoch. Mit dem Briefpapier (Anschrift ab 57 mm, Fußzeile ab 271 mm) passt das nicht, Excel brach zusätzlich vor dem manuellen Umbruch um.
+- Jetzt: Höhe jeder BSI-Seite (zwischen den manuellen Umbrüchen) wird gemessen, der Zoom so gewählt, dass jede auf eine Seite passt (2 % Reserve, kleinster Zoom aus Breite und Höhe, Warnung unter 50 %). Bei 2602571 rechnerisch 80 %.
+- Auf Folgeseiten werden die Zeilen zwischen Umbruch und Kun-Nr-Kasten ausgeblendet (Anschrift, RECHNUNG), außer der Zeile mit „Blatt“.
+- Vorgabe Ränder 25;20;30;29: oben 30 mm, damit Folgeseiten unter der Kopflinie (im PDF bei 24 mm) beginnen, unten 29 mm (Fußzeilenlinie im PDF bei 271 mm). Seite 1 ändert sich dadurch nicht, sie beginnt mit der Anschrift.
+
 ## XL2E 1.21.1 – 05.12.2026
 
 Anlass: Franks PDF RE 2602570 mit 1.21.0: Anschrift berührt die Rücksendezeile, steht eingerückt (Spalte D), € und Linien aus Spalte M wieder auf Seite 2.
