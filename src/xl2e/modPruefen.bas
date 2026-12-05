@@ -36,6 +36,14 @@ Public Function RechnungPruefen() As Boolean
     If IstLastschrift() Then
         If Not IsDate(Feld("f_Einzug").Value) Then Fehler "SEPA-Lastschrift: Einzugsdatum fehlt."
         Pflicht "f_GlaeubigerId", "SEPA-Lastschrift: Gläubiger-ID"
+    ElseIf KonditionLastschrift() Then
+        ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0)
+        Protokoll "Warnung", "Zahlungskondition '" & Feld("f_Kondition").Value & "' ist eine Lastschrift: Zahlungsart in der " & _
+                             "E-Rechnung 59 (SEPA-Lastschrift), ohne Mandatsreferenz und ohne Bankkonto der Brauerei. " & _
+                             "Zahlt der Kunde per Überweisung, beim Empfänger eine andere Kondition hinterlegen."
+        If Len(GlaeubigerId()) = 0 Then
+            Protokoll "Warnung", "Gläubiger-ID fehlt (Blatt 'Brauerei', Zeile 'Gläubiger-ID'). Für die Lastschrift empfohlen (BT-90)."
+        End If
     End If
     If Len(Feld("f_Konto").Value) > 0 And TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value)) = 0 Then
         Fehler "Bankkonto '" & Feld("f_Konto").Value & "' gibt es im Blatt 'Bankkonten' nicht."

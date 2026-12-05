@@ -58,7 +58,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Lieferorte | Lieferorte (Filialen) von GLN-Kunden mit ihrer GLN, legt das Programm selbst an | Wenn eine Warenempfänger-GLN fehlt |
 | Pfandartikel | Alle Leergut-Nummern aus den Rechnungen, legt das Programm selbst an | GTIN eintragen, sobald ein EDEKA-Kunde beliefert wird |
 | Mailvorlage | Betreff, Mailtext, Text für REWE, CC, BCC, Signatur, Absenderkonto | Einmal; bei Änderungswunsch |
-| Einstellungen | Ordner, Adapter, Pfand aufteilen, G5-Lieferantennummer, REWE-Hinweistext u. a. | Einmal; meist durch den Betreuer |
+| Einstellungen | Ordner, Pfand aufteilen, G5-Lieferantennummer, REWE-Hinweistext u. a. | Einmal; meist durch den Betreuer |
 
 ### Brauerei
 
@@ -72,6 +72,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Sitz | Nur wenn der Sitz nicht der Ort der Anschrift ist | Nein |
 | Registerangaben | Ersetzt den ganzen Registertext. Leer: Text aus Name, Sitz, Registernummer und Geschäftsführer | Nein |
 | GLN | Eigene GLN der Brauerei (Lieferanten-GLN) | Für Hoffmann und REWE nötig, geht immer mit |
+| Gläubiger-ID | SEPA-Gläubiger-ID der Brauerei (BT-90), für Kunden mit Lastschrift-Kondition | Nein; wird von der ersten Rechnung mit SEPA-Lastschrift übernommen |
 | Kontakt Name, Telefon, E-Mail | Ansprechpartner für Rückfragen | Empfohlen; ohne Kontakt Name melden manche Prüfprogramme einen Hinweis |
 <!-- nur xl2e -->
 | Internet | Internetadresse für den Briefkopf | Nein |
@@ -85,6 +86,12 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung (BT-20), Zahlungsziel Tage, Standard (x) | Genau eine Kondition mit `x`. Abweichende Kondition je Kunde im Blatt Empfaenger |
 
 Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsreferenz, Gläubiger-ID und Einzugsdatum selbst. Dann entfällt die Bankverbindung in der E-Rechnung.
+
+Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**, steht in der E-Rechnung die Zahlungsart SEPA-Lastschrift (59) statt Überweisung (58), ohne Bankverbindung der Brauerei. Die Gläubiger-ID kommt dann aus dem Blatt Brauerei (Zeile Gläubiger-ID). Zahlt ein Kunde per Überweisung, beim Kunden im Blatt Empfaenger eine andere Kondition eintragen.
+
+<!-- nur pdf2e -->
+Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.).
+<!-- ende -->
 
 ### Empfaenger
 
@@ -150,11 +157,13 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
-| E-Rechnung-Adapter | `SMARTTOOLS` = echte E-Rechnung, `STUB` = nur Test ohne gültige E-Rechnung |
+| Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
 
 ## Was braucht welcher Empfänger?
 
-Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` und `GLN` trägt man von Hand ein.
+Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` an der Mitgliedsnummer in der Anschrift („Mitgl. Nr: 270 0040“). `GLN` und `G5` ohne Mitgliedsnummer trägt man von Hand ein.
+
+In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verlangt, gilt deshalb nur dann als GLN-Kunde, wenn bei ihm eine Warenempfänger- oder Käufer-GLN eingetragen ist.
 
 | Empfänger | Vorgaben | Blatt Empfaenger | Andere Blätter | Ohne die Angabe |
 | --- | --- | --- | --- | --- |
@@ -162,8 +171,8 @@ Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprü
 | Getränke Hoffmann | `GLN` | Käufer-GLN 4326325000003 bei **jeder** Hoffmann-Kundennummer (11392 und 10336) | Lieferorte: GLN und Name je Filiale. Brauerei: GLN | Warnung beim Prüfen; Hoffmann lehnt die Rechnung ab |
 | REWE | `REWE` (automatisch) | USt-IdNr. von REWE (DE812706034 bei REWE Markt GmbH) | Lieferorte: GLN, falls nicht auf der Rechnung. Brauerei: GLN. Mailvorlage: Text REWE, Absenderkonto | Fehler beim Prüfen |
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
-| G5-Händler | `G5` (von Hand) | ZR-Nummer des Händlers | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
-| Getränke Ziegler | leer | wie normaler Kunde | Brauerei: Registernummer, Geschäftsführer. Einstellung PDF/A-Korrektur = Ja | Warnung; Ziegler meldet Fehler |
+| G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
+| Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann
@@ -176,7 +185,7 @@ Hoffmann verarbeitet Rechnungen automatisch und ordnet sie über drei GLNs zu.
 | Käufer-GLN (Rechnungsempfänger) | Empfaenger, Spalte Käufer-GLN | 4326325000003 |
 | Warenempfänger-GLN (Filiale) | Lieferorte, Spalte GLN, je Filiale | Helmbrechts: 4041875081103 |
 | Name des Warenempfängers | Lieferorte, Spalte Name | z. B. „Getränke Hoffmann“, ohne „Gruppe KG OT …“ |
-| Lieferanten-GLN (Brauerei) | Brauerei, Zeile GLN | 4399902610858 (noch mit Hoffmann zu klären) |
+| Lieferanten-GLN (Brauerei) | Brauerei, Zeile GLN | 4399902610858 |
 
 Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt das Programm die Filiale im Blatt Lieferorte an und warnt, dass die GLN fehlt. GLN und Namen dort eintragen und **Prüfen** drücken. Eine Ortsteil-Zeile wie „OT Groß Kienitz“ setzt das Programm selbst als Adresszusatz, nicht in den Namen.
 
@@ -206,7 +215,7 @@ Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt 
 
 ### Getränke Ziegler
 
-Ziegler ist G5-Anschlusshaus (siehe oben, wird über die Mitgliedsnummer erkannt). Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
+Getränke Ziegler gehört zur G5 und ist selbst G5-Anschlusshaus: Es gilt alles aus dem Abschnitt G5 (Vorgaben `G5`, ZR-Nummer 2700040, Versand an die zentrale G5-Adresse), erkannt über die Mitgliedsnummer auf der Rechnung. Ziegler prüft das PDF streng (PDF/A) und verlangt die Registerangaben. Dafür im Blatt Brauerei **Registernummer** und **Geschäftsführer** füllen und die Einstellung **PDF/A-Korrektur** auf `Ja` lassen.
 
 ## Checkliste: neuer Kunde mit Vorgaben
 
@@ -217,11 +226,3 @@ Ziegler ist G5-Anschlusshaus (siehe oben, wird über die Mitgliedsnummer erkannt
 5. E-Mail-Adresse für Rechnungen eintragen (entfällt bei G5).
 6. **Prüfen** drücken. Der Status muss „OK“ zeigen.
 7. E-Rechnung erzeugen und den E-Mail-Entwurf vor dem Senden kontrollieren.
-
-## Noch offen
-
-- **Lieferanten-GLN Krug:** Hoffmann kennt 4399902610858 nicht (Ablehnung vom 30.11.2026). Welche GLN gilt, wird mit Krug und Hoffmann geklärt.
-- **Hoffmann-Filialen:** Ob die Warenempfänger-GLN 4041875081103 nur für Helmbrechts oder für alle Filialen gilt, ist offen.
-- **REWE:** Empfangsadresse und angemeldete Absenderadressen kommen erst mit dem REWE-Onboarding.
-- **EDEKA:** Die Vorgaben stammen aus einer Auskunft an die Brauerei und dem Leitfaden von EDEKA Nordwest. Ob für andere EDEKA-Regionen weitere Angaben gelten (z. B. Bestellnummer), ist nicht bekannt.
-- **Nur ein Wert in „Vorgaben“:** Ein G5-Händler, der zusätzlich GLNs verlangt, gilt nur dann als GLN-Kunde, wenn bei ihm eine Warenempfänger- oder Käufer-GLN eingetragen ist.

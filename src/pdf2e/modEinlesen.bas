@@ -20,6 +20,11 @@ Private Const G5_EMAIL_STANDARD As String = "g5.e-invoice@documents.sgh-net.de"
 ' Mitgliedsnummer aus der Anschrift der Rechnung ("Mitgl. Nr: 270 0040"), vom
 ' Parser gesetzt; wird beim Einlesen in die Spalte "ZR-Nummer" übernommen
 Public ZRNummerRechnung As String
+' Zahlungsfrist aus dem Rechnungstext ("Rechnung wird nach 27 Tagen auch ohne Mahnung
+' fällig" = 27, "Zahlbar sofort rein netto!" = 0), vom Parser gesetzt; -1 = nicht
+' gefunden. Wird beim Einlesen als Zahlungskondition übernommen (ZahlungszielUebernehmen)
+Public ZielTageRechnung As Long
+Public ZahlungstextRechnung As String
 Public Const BLATT_PFANDARTIKEL As String = "Pfandartikel"
 ' GLN je Lieferort (Warenempfänger), Schlüssel = Kunde / PLZ Ort, Straße
 Public Const BLATT_LIEFERORTE As String = "Lieferorte"
@@ -51,6 +56,8 @@ Public Sub RechnungEinlesen()
 
     StammdatenLaden                     ' Mehrplatz: aktueller Stand aus dem Backend (modDaten)
     ZRNummerRechnung = ""
+    ZielTageRechnung = -1
+    ZahlungstextRechnung = ""
     QuelleEinlesen pfad
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
@@ -247,6 +254,8 @@ Private Sub VorgabenSetzen()
     End If
 
     If TabellenZeile("Empfaenger", EmpfaengerSchluessel()) = 0 Then EmpfaengerAnlegen
+    ZahlungszielUebernehmen
+    GlaeubigerIdUebernehmen
     ReweErkennen
     EdekaErkennen
     G5VorgabenSetzen
@@ -390,6 +399,131 @@ Private Sub EmpfaengerAnlegen()
     Protokoll "Info", "Neuer Empfänger " & EmpfaengerSchluessel() & " (" & Feld("f_KName").Value & _
                       ") im Blatt 'Empfaenger' angelegt. Abweichendes Konto oder Kondition dort eintragen."
 End Sub
+
+' Zahlungsfrist von der Rechnung (ZielTageRechnung, ab 1.26.0) als Zahlungskondition:
+' - passt die Standard-Kondition (gleiches Zahlungsziel, keine Lastschrift), bleibt sie
+' - sonst Kondition mit gleichem Text und gleichem Zahlungsziel im Blatt
+'   "Zahlungskonditionen" suchen, fehlt sie, dort anlegen (ohne Standard-x)
+' - beim Empfänger hinterlegen, wenn dort keine Kondition steht
+' - steht dort schon eine, gilt das Blatt; weicht deren Zahlungsziel ab: Warnung
+' Bei SEPA-Lastschrift laut Rechnung (Mandat) bleibt alles wie bisher.
+Private Sub ZahlungszielUebernehmen()
+    Dim wsE As Worksheet, wsK As Worksheet, zE As Long, zK As Long, tage As Long
+    Dim blatt As String, kond As String
+    If ZielTageRechnung < 0 Or Len(ZahlungstextRechnung) = 0 Then Exit Sub
+    If IstLastschrift() Then Exit Sub
+    tage = ZielTageRechnung + FristZusatztage()
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    Set wsK = ThisWorkbook.Worksheets("Zahlungskonditionen")
+
+    zE = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    If zE > 0 Then blatt = Trim$(CStr(wsE.Cells(zE, 6).Value))
+    If Len(blatt) > 0 Then
+        zK = TabellenZeile("Zahlungskonditionen", blatt)
+        If zK > 0 Then
+            If CLng(Val(CStr(wsK.Cells(zK, 3).Value))) = tage Then Exit Sub
+        End If
+        Protokoll "Warnung", "Zahlungsfrist laut Rechnung ('" & ZahlungstextRechnung & "', " & tage & " Tage) passt nicht zur Kondition '" & _
+                             blatt & "' im Blatt 'Empfaenger'. Verwendet wird die Kondition aus dem Blatt; bei Bedarf dort ändern."
+        Exit Sub
+    End If
+
+    ' Standard-Kondition mit gleichem Zahlungsziel (keine Lastschrift): bleibt, nichts anlegen
+    zK = StandardZeile("Zahlungskonditionen", 4)
+    If zK > 0 Then
+        If CLng(Val(CStr(wsK.Cells(zK, 3).Value))) = tage And _
+           InStr(1, wsK.Cells(zK, 1).Value & " " & wsK.Cells(zK, 2).Value, "Lastschrift", vbTextCompare) = 0 Then Exit Sub
+    End If
+
+    zK = KonditionSuchen(ZahlungstextRechnung, tage)
+    If zK = 0 Then zK = KonditionAnlegen(ZahlungstextRechnung, tage)
+    kond = CStr(wsK.Cells(zK, 1).Value)
+    Feld("f_Kondition").Value = kond
+    If zE > 0 Then
+        wsE.Cells(zE, 6).Value = kond
+        ZeileSpeichern "Empfaenger", zE
+        Protokoll "Info", "Zahlungskondition '" & kond & "' (laut Rechnung) beim Empfänger " & EmpfaengerSchluessel() & " im Blatt 'Empfaenger' hinterlegt."
+    Else
+        Protokoll "Info", "Zahlungskondition '" & kond & "' laut Rechnung verwendet."
+    End If
+End Sub
+
+' Gläubiger-ID von der Rechnung (SEPA-Lastschrift, ab 1.26.1) ins Blatt "Brauerei",
+' Zeile "Gläubiger-ID": fehlt die Zeile, wird sie angelegt; ist sie leer, gefüllt.
+' Steht dort eine andere, gilt das Blatt nicht für diese Rechnung (die der Rechnung
+' geht in die E-Rechnung), Warnung im Protokoll.
+Private Sub GlaeubigerIdUebernehmen()
+    Dim ws As Worksheet, z As Long, id As String, blatt As String
+    If Not NameVorhanden("f_GlaeubigerId") Then Exit Sub
+    id = UCase$(Replace(Trim$(CStr(Feld("f_GlaeubigerId").Value)), " ", ""))
+    If Mid$(id, 5, 3) <> "ZZZ" Then Exit Sub            ' Form DEppZZZnnnnnnnnnnn
+    Set ws = ThisWorkbook.Worksheets("Brauerei")
+    z = TabellenZeile("Brauerei", "Gläubiger-ID")
+    If z = 0 Then
+        z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+        ws.Cells(z, 1).Value = "Gläubiger-ID"
+        ws.Cells(z, 3).Value = "BT-90, SEPA-Gläubiger-ID; automatisch aus RE " & Feld("f_RechNr").Value
+    End If
+    blatt = UCase$(Replace(Trim$(CStr(ws.Cells(z, 2).Value)), " ", ""))
+    If Len(blatt) = 0 Then
+        ws.Cells(z, 2).NumberFormat = "@"
+        ws.Cells(z, 2).Value = id
+        ZeileSpeichern "Brauerei", z
+        Protokoll "Info", "Gläubiger-ID " & id & " von der Rechnung ins Blatt 'Brauerei' übernommen."
+    ElseIf blatt <> id Then
+        Protokoll "Warnung", "Gläubiger-ID auf der Rechnung (" & id & ") weicht vom Blatt 'Brauerei' ab (" & blatt & _
+                             "). In die E-Rechnung geht die der Rechnung; bei Bedarf das Blatt korrigieren."
+    End If
+End Sub
+
+' Zusätzliche Tage zur Frist "nach n Tagen fällig": Einstellung "Zahlungsfrist Zusatztage"
+' (fehlt oder leer = 0, also Rechnungsdatum + n). Mit 1 wird Rechnungsdatum + n + 1 gerechnet.
+Private Function FristZusatztage() As Long
+    Dim v As String
+    v = Trim$(EinstellungOderLeer("Zahlungsfrist Zusatztage"))
+    If IsNumeric(v) Then FristZusatztage = CLng(v)
+End Function
+
+' Zeile im Blatt "Zahlungskonditionen" mit diesem Zahlungstext und Zahlungsziel, 0 = keine
+Private Function KonditionSuchen(ByVal text As String, ByVal tage As Long) As Long
+    Dim ws As Worksheet, z As Long
+    Set ws = ThisWorkbook.Worksheets("Zahlungskonditionen")
+    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+        If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
+            If StrComp(TextNormal(ws.Cells(z, 2).Value), TextNormal(text), vbTextCompare) = 0 And _
+               CLng(Val(CStr(ws.Cells(z, 3).Value))) = tage Then KonditionSuchen = z: Exit Function
+        End If
+    Next z
+End Function
+
+' Neue Zahlungskondition anlegen. Bezeichnung "Fällig nach n Tagen" bzw. "Zahlbar sofort",
+' bei Namensgleichheit mit Zusatz. Rückgabe: Zeile
+Private Function KonditionAnlegen(ByVal text As String, ByVal tage As Long) As Long
+    Dim ws As Worksheet, z As Long, name As String, basis As String, i As Long
+    Set ws = ThisWorkbook.Worksheets("Zahlungskonditionen")
+    If ZielTageRechnung = 0 Then basis = "Zahlbar sofort" Else basis = "Fällig nach " & ZielTageRechnung & " Tagen"
+    name = basis
+    Do While TabellenZeile("Zahlungskonditionen", name) > 0
+        i = i + 1
+        name = basis & " (" & i + 1 & ")"
+    Loop
+    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+    ws.Cells(z, 1).Value = name
+    ws.Cells(z, 2).Value = text
+    ws.Cells(z, 3).Value = tage
+    ZeileSpeichern "Zahlungskonditionen", z
+    Protokoll "Info", "Zahlungskondition '" & name & "' (" & tage & " Tage, Text '" & text & "') im Blatt 'Zahlungskonditionen' angelegt."
+    KonditionAnlegen = z
+End Function
+
+Private Function TextNormal(ByVal v As Variant) As String
+    Dim s As String
+    s = Trim$(CStr(v))
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    TextNormal = s
+End Function
 
 ' REWE-Zentralregulierung erkennen (Rechnungsempfänger mit RE-GLN, Name beginnt
 ' mit "REWE") und in der Spalte "Vorgaben" vermerken, sofern dort nichts steht.

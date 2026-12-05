@@ -968,6 +968,12 @@ def test_flaschen_liter():
                     ["Anlieferung am Samstag", "Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr",
                      "Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
                     ("Markus Truppel Florian Pischel Dreiklang Event GmbH", "", "Markt 25/26"), leer),
+        "2621941": ([("23627", "19.10.2026")], 7, 187.22, None,
+                    ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr",
+                     "Rechnung wird nach 27 Tagen auch ohne Mahnung fällig"],
+                    ("REWE Markt GmbH -Ost-", "", "Domstr. 20"),
+                    dict(leer, lname="REWE André Schneider oHG", lstrasse="Rathenaustraße 5-7", lort="Saalfeld",
+                         lgln="4388092593225")),
         "2615039": ([("14727", "28.07.2026")], 5, 5017.60, None,
                     ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr"],
                     ("DIFFUSION BEER S.R.L.", "", "Via per Vittorito"), leer),
@@ -1001,7 +1007,42 @@ def test_flaschen_liter():
     if ausland_raw(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2622627.txt"), encoding="utf-8").read())[2] != "DE":
         print("FEHLER  2622627: Land nicht DE")
         ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (14 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (15 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    return ok
+
+
+# Zahlungsfrist aus dem Rechnungstext (modParserBSI.ZahlungszielLesen, ab 1.26.0)
+RE_FRIST_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
+RE_FRIST_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
+
+
+def zahlungsziel(text):
+    """(Tage, Zeile) oder (-1, "")."""
+    for z in text.split("\n"):
+        l = z.replace("\r", "").strip()
+        while "  " in l:
+            l = l.replace("  ", " ")
+        m = RE_FRIST_NACH.search(l)
+        if m:
+            return int(m.group(1)), l
+        if RE_FRIST_SOFORT.search(l):
+            return 0, l
+    return -1, ""
+
+
+def test_zahlungsziel():
+    """Alle Muster in tests/pdftotext: Frist laut Rechnungstext, sonst -1."""
+    pfad = os.path.join(os.path.dirname(__file__), "pdftotext")
+    soll = {"2621941": 27, "2625058": 28, "2624214": 29, "2622627": 38, "2621600": 14, "2619917": 14,
+            "2623955": 14, "2624958": 14, "2625469": 14, "2604142": 0, "2604302": 0}
+    ok = True
+    for datei in sorted(glob.glob(os.path.join(pfad, "*.txt"))):
+        nr = os.path.basename(datei)[9:16]
+        tage, zeile = zahlungsziel(open(datei, encoding="utf-8").read())
+        if tage != soll.get(nr, -1):
+            print(f"FEHLER  Zahlungsfrist {os.path.basename(datei)}: erwartet {soll.get(nr, -1)}, gelesen {tage} ({zeile!r})")
+            ok = False
+    print(("OK    " if ok else "FEHLER") + "  Zahlungsfrist aus dem Rechnungstext (nach n Tagen fällig / Zahlbar sofort)")
     return ok
 
 
@@ -1014,4 +1055,5 @@ if __name__ == "__main__":
         ergebnisse.append(test_kopf())
         ergebnisse.append(test_empfaenger())
         ergebnisse.append(test_flaschen_liter())
+        ergebnisse.append(test_zahlungsziel())
     sys.exit(0 if all(ergebnisse) else 1)
