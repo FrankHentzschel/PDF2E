@@ -69,15 +69,15 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
     Wert grp, "BT-80", "Land", Feld("f_LLand").Value
 
     Set grp = Gruppe(root, "Zahlung")
-    If IstLastschrift() Then
+    If ZahlungPerLastschrift() Then
         Wert grp, "BT-81", "Zahlungsart", "59"
-        Wert grp, "BT-89", "Mandatsreferenz", Feld("f_Mandat").Value
-        Wert grp, "BT-90", "GlaeubigerID", Feld("f_GlaeubigerId").Value
+        Wert grp, "BT-89", "Mandatsreferenz", Mandatsreferenz()
+        Wert grp, "BT-90", "GlaeubigerID", GlaeubigerId()
     Else
         Wert grp, "BT-81", "Zahlungsart", "58"
     End If
     bz = TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value))
-    If bz > 0 And Not IstLastschrift() Then
+    If bz > 0 And Not ZahlungPerLastschrift() Then
         With ThisWorkbook.Worksheets("Bankkonten")
             Wert grp, "BT-84", "IBAN", .Cells(bz, 3).Value
             Wert grp, "BT-85", "Kontoinhaber", .Cells(bz, 2).Value

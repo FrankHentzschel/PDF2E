@@ -29,6 +29,7 @@ TECHNISCH = {
     "Einheit Ware", "Einheit Pfand", "Pfandart", "Profil", "Prüfbericht anzeigen", "Quellcode-Ordner",
     "Textdatei behalten", "Anwendungslogo", "Firmenlogo", "Firmenlogo-Position", "Backup-Ordner",
     "Backup behalten", "Quellblatt", "Briefkopf", "Briefkopf-Logo", "Briefpapier-Vorlage",
+    "E-Rechnung-Adapter",
 }
 
 

@@ -36,6 +36,34 @@ Private Enum Abschnitt
     abSummen = 3
 End Enum
 
+' Zahlungsfrist aus dem Rechnungstext (ab 1.26.0, RE 2621941):
+' "Rechnung wird nach 27 Tagen auch ohne Mahnung fällig" -> 27,
+' "Zahlbar sofort rein netto!" -> 0. Ergebnis in ZielTageRechnung und
+' ZahlungstextRechnung (modEinlesen), die Zeile selbst wird der Zahlungstext (BT-20).
+Public Sub ZahlungszielLesen(ByVal text As String)
+    Dim reNach As Object, reSofort As Object, z As Variant, l As String, m As Object
+    Set reNach = NeuesRegex("nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|" & ChrW(228) & ")llig")
+    Set reSofort = NeuesRegex("^[Zz]ahlbar\s+sofort\b")
+    For Each z In Split(text, vbLf)
+        l = Trim$(Replace(CStr(z), vbCr, ""))
+        Do While InStr(l, "  ") > 0
+            l = Replace(l, "  ", " ")
+        Loop
+        Set m = Treffer(reNach, l)
+        If Not m Is Nothing Then
+            ZielTageRechnung = CLng(m.SubMatches(0))
+            ZahlungstextRechnung = l
+            Exit For
+        End If
+        If reSofort.Test(l) Then
+            ZielTageRechnung = 0
+            ZahlungstextRechnung = l
+            Exit For
+        End If
+    Next z
+    If ZielTageRechnung >= 0 Then Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & ZahlungstextRechnung & "')."
+End Sub
+
 ' Layout mit Spalten Flaschen und Liter (z. B. RE 2625469): Positionen mit -raw lesen
 Public Function IstBSIFlaschenLiter(ByVal text As String) As Boolean
     Dim z As Variant
