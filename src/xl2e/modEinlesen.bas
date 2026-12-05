@@ -432,7 +432,8 @@ Private Sub ZahlungszielUebernehmen()
     zK = StandardZeile("Zahlungskonditionen", 4)
     If zK > 0 Then
         If CLng(Val(CStr(wsK.Cells(zK, 3).Value))) = tage And _
-           InStr(1, wsK.Cells(zK, 1).Value & " " & wsK.Cells(zK, 2).Value, "Lastschrift", vbTextCompare) = 0 Then Exit Sub
+           InStr(1, wsK.Cells(zK, 1).Value & " " & wsK.Cells(zK, 2).Value, "Lastschrift", vbTextCompare) = 0 And _
+           InStr(1, ZahlungstextRechnung, "Lastschrift", vbTextCompare) = 0 Then Exit Sub   ' Lastschrift laut Rechnung: eigene Kondition (XL2E 1.16.4)
     End If
 
     zK = KonditionSuchen(ZahlungstextRechnung, tage)

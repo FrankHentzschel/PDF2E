@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.4 und PDF2E 1.27.2 – 05.12.2026
+
+Anlass: Fiedler RE 2602561 (Deutsches Eck Thalheim, drei Lieferscheine, Rückware, Lastschrift).
+
+- **Positionen nach „Leergutrückgabe:“ fehlten:** Eine neue Zeile „Lieferschein: …“ beendet jetzt den Block „Leergutrückgabe:“. Bisher galten die Fässer des dritten Lieferscheins (5 × Orgelpfeifenbräu, 4 × Magisterbräu) als reine Leergut-Information.
+- **Rückware:** Position mit negativem Betrag und Artikelnummer (Menge positiv gedruckt, Zeile „** Rückware **“ darunter) geht mit negativer Menge in die E-Rechnung, auch bei Fassbier je hl (−0,3 hl × 184,00 = −55,20).
+- **Lastschrift:** Hinweis wie „Betrag wird durch SEPA-Basislastschrift erhoben“ ergibt eine Zahlungskondition mit diesem Text (fällig sofort), damit Zahlungsart 59 (SEPA-Lastschrift). Die Standard-Kondition „Sofort“ bleibt dann nicht stehen (gemeinsamer Code modEinlesen, daher PDF2E 1.27.2; in PDF2E ohne Wirkung, solange der Zahlungstext kein „Lastschrift“ enthält). Gläubiger-ID aus Blatt „Brauerei“, Zeile „Gläubiger-ID“ (Prüfung warnt, wenn sie fehlt); eine Mandatsreferenz steht nicht auf der Rechnung.
+- Zahlungsfrist-Erkennung nur in Zeilen ohne Betrag (sonst hätte „Lastschriftvergütung … -8,83“ gegriffen).
+- Python-Nachbau: RE 2602561 stimmt (Warenwert 441,60 − 8,83 = 432,77, Pfand 0,00, MwSt 82,23, Betrag 515,00), die übrigen fünf Muster weiter OK.
+- Änderungen an der Mappe: keine. Für Lastschrift-Rechnungen im Blatt „Brauerei“ die Zeile „Gläubiger-ID“ füllen (wird bei Bedarf angelegt).
+
 ## XL2E 1.16.3 – 05.12.2026
 
 - **Lieferort ohne Kennwort:** Zeile wie „GW 77 Eibenstock, Schneeberger Str. 13c“ (Spalte D zwischen WARENWERT und Leergutkonto, RE 2602557: Filiale 77 der Getränkewelt, Rechnungsempfänger Muldentaler Getränke GmbH) wird Lieferort: Name, Straße, Ort = letztes Wort des Namens (Eibenstock). Die Rechnung nennt keine PLZ. Nur wenn kein „Lieferort:“ gelesen wurde und der Teil nach dem Komma eine Hausnummer enthält. Bei Fiedler noch zu bestätigen.

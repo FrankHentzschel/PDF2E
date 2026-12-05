@@ -23,6 +23,10 @@ Attribute VB_Name = "modParserXL"
 '                Str. 13c" in Spalte D zwischen WARENWERT und Leergut (Filiale des
 '                Rechnungsempfängers, RE 2602557) -> Name, Straße, Ort = letztes Wort
 '                des Namens (keine PLZ auf der Rechnung)
+'   Ab 1.16.4: Rückware (Betrag negativ, Menge positiv, danach "** Rückware **")
+'                -> negative Menge; jede "Lieferschein:"-Zeile beendet einen
+'                vorherigen Block "Leergutrückgabe:"; "SEPA-Basislastschrift" im
+'                Hinweistext -> Zahlungskondition mit Lastschrift (Zahlungsart 59)
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -80,7 +84,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
             Set m = Treffer(reSatz, g)
             If Not m Is Nothing Then steuerSaetze.Add CDbl(ZahlDE(m.SubMatches(0)))
             mwstSumme = mwstSumme + ZahlDE(l)
-        ElseIf ZahlungszielZeile(d) Then
+        ElseIf Len(l) = 0 And ZahlungszielZeile(d) Then
             ' Zahlungsfrist erkannt (Text ist der Zahlungshinweis)
         ElseIf modus = abSummen And d = "NETTOWERT:" Then
             Feld("f_PDF_Warenwert").Value = ZahlDE(l)     ' Warenwert nach Nachlässen, ersetzt WARENWERT für den Abgleich
@@ -91,6 +95,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
         ElseIf modus = abPositionen Or modus = abLeergutInfo Then
             Set m = Treffer(reLS, d)
             If Not m Is Nothing Then
+                modus = abPositionen                     ' neuer Lieferschein: "Leergutrückgabe:" davor ist zu Ende
                 If Len(Feld("f_LSNr").Value) = 0 Then
                     Feld("f_LSNr").Value = "'" & m.SubMatches(0)
                     Feld("f_LSDatum").Value = DatumDE(m.SubMatches(1))
@@ -103,6 +108,8 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 modus = abLeergutInfo
             ElseIf modus = abPositionen And Len(k) > 0 And Len(l) > 0 Then
                 PositionLesen ws, z
+            ElseIf InStr(1, d, "Rückware", vbTextCompare) > 0 Then
+                Protokoll "Info", "Rückware: die Position darüber geht mit negativer Menge in die E-Rechnung."
             ElseIf Len(b) > 0 Or Len(d) > 0 Then
                 Protokoll "Info", IIf(modus = abLeergutInfo, "Leergutrückgabe (nur Information): ", "Nicht übernommen: ") & _
                                   b & " " & Application.WorksheetFunction.Trim(d)
@@ -174,7 +181,7 @@ End Sub
 ' Hektoliter (Liter / 100), weil Fassbier je 100 Liter berechnet wird.
 Private Sub PositionLesen(ByVal ws As Worksheet, ByVal z As Long)
     Dim artNr As String, bez As String, ka As Double, liter As Double, fl As String
-    Dim preis As Currency, betrag As Currency
+    Dim preis As Currency, betrag As Currency, vz As Long
 
     artNr = ZellText(ws, z, 2)
     bez = Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
@@ -184,12 +191,13 @@ Private Sub PositionLesen(ByVal ws As Worksheet, ByVal z As Long)
     preis = ZahlDE(ZellText(ws, z, 11))
     betrag = ZahlDE(ZellText(ws, z, 12))
 
+    vz = IIf(betrag < 0, -1, 1)                  ' Rückware: Betrag negativ, Mengen positiv gedruckt
     If betrag < 0 And Len(artNr) = 0 Then
         PositionAnhaengen "Nachlass", "", bez, 1, "", -betrag, betrag, ""
-    ElseIf ka <> 0 And RundenKfm(CCur(ka) * preis) = betrag Then
-        PositionAnhaengen "Ware", artNr, bez, ka, Einstellung("Einheit Ware"), preis, betrag, IIf(Len(fl) > 0, fl & " Fl.", "")
-    ElseIf liter <> 0 And RundenKfm(CCur(liter) / 100 * preis) = betrag Then
-        PositionAnhaengen "Ware", artNr, bez, liter / 100, "HLT", preis, betrag, ka & " Fass, Preis je hl"
+    ElseIf ka <> 0 And RundenKfm(CCur(Abs(ka)) * preis) = Abs(betrag) Then
+        PositionAnhaengen "Ware", artNr, bez, vz * Abs(ka), Einstellung("Einheit Ware"), preis, betrag, IIf(Len(fl) > 0, fl & " Fl.", "") & IIf(vz < 0, IIf(Len(fl) > 0, ", ", "") & "Rückware", "")
+    ElseIf liter <> 0 And RundenKfm(CCur(Abs(liter)) / 100 * preis) = Abs(betrag) Then
+        PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter) / 100, "HLT", preis, betrag, Abs(ka) & " Fass, Preis je hl" & IIf(vz < 0, ", Rückware", "")
     Else
         PositionAnhaengen "Ware", artNr, bez, ka, Einstellung("Einheit Ware"), preis, betrag, "Menge prüfen"
         Protokoll "Warnung", "Position " & artNr & " " & bez & ": Weder Ka/Fa noch Liter ergeben mit dem Preis den Betrag."
@@ -266,6 +274,8 @@ Private Function ZahlungszielZeile(ByVal d As String) As Boolean
         ZielTageRechnung = CLng(m.SubMatches(0))
     ElseIf NeuesRegex("^[Zz]ahlbar\s+sofort\b").Test(l) Then
         ZielTageRechnung = 0
+    ElseIf NeuesRegex("SEPA.*[Ll]astschrift|[Ll]astschrift.*(erhoben|eingezogen|abgebucht)").Test(l) Then
+        ZielTageRechnung = 0                    ' "Betrag wird durch SEPA-Basislastschrift erhoben": Kondition mit Lastschrift (Zahlungsart 59)
     Else
         Exit Function
     End If

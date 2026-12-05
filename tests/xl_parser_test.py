@@ -45,6 +45,9 @@ def zahlungsziel(d, r):
         r["kopf"]["ziel"] = int(m[1])
     elif RE_SOFORT.search(l):
         r["kopf"]["ziel"] = 0
+    elif re.search(r"SEPA.*[Ll]astschrift|[Ll]astschrift.*(erhoben|eingezogen|abgebucht)", l):
+        r["kopf"]["ziel"] = 0
+        r["kopf"]["lastschrift"] = True
     else:
         return False
     return True
@@ -88,7 +91,7 @@ def parse(pfad):
         elif G.startswith("+") and "MwSt" in G:
             r["satz"] = zahl(RE_SATZ.search(G)[1])
             r["mwst"] += zahl(L)
-        elif zahlungsziel(D, r):
+        elif not L and zahlungsziel(D, r):
             pass
         elif modus == "nach" and D == "NETTOWERT:":
             r["warenwert"] = zahl(L)
@@ -100,7 +103,9 @@ def parse(pfad):
         elif modus in ("pos", "lginfo"):
             m = RE_LS.search(D)
             if m:
-                r["kopf"].update(ls=m[1], lsdatum=m[2])
+                modus = "pos"   # neuer Lieferschein beendet "Leergutrückgabe:"
+                if "ls" not in r["kopf"]:
+                    r["kopf"].update(ls=m[1], lsdatum=m[2])
             elif D.startswith("Lieferort:"):
                 r["kopf"]["lieferort"] = D[10:].strip()
             elif D == "Leergutrückgabe:":
@@ -110,10 +115,10 @@ def parse(pfad):
                 preis, betrag = zahl(K), zahl(L)
                 if betrag < 0 and not B:
                     r["pos"].append(("Nachlass", 1, preis, betrag))
-                elif ka and abs(round(ka * preis, 2) - betrag) < 0.005:
-                    r["pos"].append(("Ware", ka, preis, betrag))
-                elif liter and abs(round(liter / 100 * preis, 2) - betrag) < 0.005:
-                    r["pos"].append(("Ware hl", liter / 100, preis, betrag))
+                elif ka and abs(round(abs(ka) * preis, 2) - abs(betrag)) < 0.005:
+                    r["pos"].append(("Ware", (-1 if betrag < 0 else 1) * abs(ka), preis, betrag))
+                elif liter and abs(round(abs(liter) / 100 * preis, 2) - abs(betrag)) < 0.005:
+                    r["pos"].append(("Ware hl", (-1 if betrag < 0 else 1) * abs(liter) / 100, preis, betrag))
                 else:
                     r["pos"].append(("Ware ?", ka, preis, betrag))
             elif B or D:
