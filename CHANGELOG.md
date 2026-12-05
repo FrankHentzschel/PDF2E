@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.21.0 – 05.12.2026
+
+Anlass: Franks PDF RE 2602556 mit Vorlage (Briefpapier auf beiden Seiten da): Anschrift zu hoch (über der Rücksendezeile), Euro-Spalte M wieder auf Seite 2, rechter Rand unruhig.
+
+- **Neu `BriefpapierLayout`:** Ränder kommen nicht mehr aus der Vorlage, sondern aus der Einstellung „Briefpapier-Ränder (mm)“ (Vorgabe 25;20;25;31). Leere Randspalten (Spalte A) ragen in den linken Rand, sodass der Text bei 25 mm beginnt wie im Briefpapier. Zoom = Platz zwischen den Rändern / Breite der Spalten mit Inhalt (höchstens 100 %), damit auch Spalte M (€) auf die Seite passt.
+- **Anschrift:** Zeile 1 wird so hoch gesetzt, dass die erste Anschriftzeile bei „Briefpapier-Anschrift ab (mm)“ beginnt (Vorgabe 52 mm, unter der Rücksendezeile).
+- **Grafik:** `ScaleWithDocHeaderFooter` und `AlignMarginsHeaderFooter` aus, Bild der Folgeseiten per Code auf 21 × 29,7 cm. Im PDF von Frank waren beide Bilder 21,5 × 31,2 cm groß (unterste Fußzeilenzeile abgeschnitten).
+- **Standardschrift:** Angleichen über das Format einer leeren Zelle statt `Styles("Normal")` (im PDF war die Anschrift noch in Aptos).
+- Druckbereich ohne Vorgabe in der BSI-Datei: bis zur letzten Spalte/Zeile mit sichtbarem Inhalt.
+
 ## XL2E 1.20.3 – 05.12.2026
 
 Anlass: Franks erstes PDF mit Briefpapier-Vorlage (RE 2602556): Seite 1 ohne Briefpapier, Seite 2 mit Briefpapier und nur €-Zeichen und Linienresten.

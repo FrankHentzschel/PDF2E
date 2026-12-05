@@ -1,4 +1,4 @@
-# XL2E 1.20.3 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.21.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
 
 > Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start_XL2E.xlsm` und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
 
@@ -95,18 +95,25 @@ Einstellung „Briefkopf“ = Nein lässt Kopf- und Fußzeile so, wie sie in der
 
 ## Briefpapier als Excel-Vorlage (ab 1.7.0)
 
-Ist die Einstellung **Briefpapier-Vorlage** gesetzt, erzeugt XL2E das PDF aus einer neuen Mappe nach dieser Vorlage. Die Mappe bekommt den Inhalt der BSI-Rechnung: Werte, Formate, Spaltenbreiten, Zeilenhöhen, Druckbereich, manuelle Seitenumbrüche und Skalierung. Ränder, Papier und das Briefpapier selbst kommen aus der Vorlage. Briefkopf und Briefkopf-Logo werden dann nicht genutzt. Fehlt die Datei, setzt XL2E den Briefkopf wie bisher als Text und schreibt eine Warnung ins Protokoll.
+Ist die Einstellung **Briefpapier-Vorlage** gesetzt, erzeugt XL2E das PDF aus einer neuen Mappe nach dieser Vorlage. Die Mappe bekommt den Inhalt der BSI-Rechnung: Werte, Formate, Spaltenbreiten, Zeilenhöhen, Druckbereich und manuelle Seitenumbrüche. Das Briefpapier kommt aus der Vorlage. Ab 1.21.0 richtet XL2E die Rechnung selbst auf dem Briefpapier aus: Ränder, Anschrift im Fensterbereich, Verkleinerung auf die Breite zwischen den Rändern (Euro-Spalte eingeschlossen). Die Ränder der Vorlage spielen keine Rolle mehr. Briefkopf und Briefkopf-Logo werden dann nicht genutzt. Fehlt die Datei, setzt XL2E den Briefkopf wie bisher als Text und schreibt eine Warnung ins Protokoll.
 
 **Vorlage einmalig von Hand anlegen.** Excel übernimmt das Bild der ersten Seite per VBA nicht (Test 27.11.2026), von Hand eingefügt aber schon.
 
-1. Neue leere Mappe, *Seitenlayout*: Ränder wie in der BSI-Datei (Fiedler: links 1,5, rechts 1,0, oben 1,0, unten 1,0 cm), Kopfzeilenrand 0.
+1. Neue leere Mappe, *Seitenlayout* → *Seite einrichten* → *Ränder*: **Kopfzeile 0**. Die übrigen Ränder setzt XL2E. In A1 und A100 ein x eintragen, damit es zwei Seiten gibt (am Ende wieder löschen).
 2. In die Kopfzeile klicken, im Register *Kopf- und Fußzeile* **Erste Seite anders** anhaken.
-3. Seite 1, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Seite1_v6.png`. *Grafik formatieren*: Seitenverhältnis sperren aus, Höhe 29,7 cm, Breite 21 cm.
-4. Seite 2, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Folgeseite_v6.png`, ebenso 29,7 × 21 cm. Als „Seite 2“ gilt jede weitere Seite der Seitenlayout-Ansicht, z. B. die leere Seite rechts daneben.
+3. Seite 1, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Seite1_v6.png`. *Grafik formatieren*: Seitenverhältnis sperren aus, Höhe 29,7 cm, Breite 21 cm (bei Zoll: 11,69 × 8,27), Skalierung danach prüfen. Ein zu großes Bild ragt über die Seite, die untere Zeile der Fußzeile fehlt dann.
+4. Seite mit Zeile 100, mittlere Kopfzeile: *Grafik* → `Briefpapier_Fiedler_Folgeseite_v6.png`. Die Größe dieses Bildes setzt XL2E beim Erzeugen selbst auf A4.
 5. *Speichern unter* → Dateityp **Excel-Vorlage (*.xltx)**, z. B. `Briefpapier_Fiedler.xltx`, bei mehreren Plätzen im Netzlaufwerk neben dem Backend.
 6. Im Blatt „Einstellungen“ die Zeile **Briefpapier-Vorlage** mit dem Pfad füllen. Fehlt die Zeile (Mappe aus einer Version vor 1.7.0), in Spalte A `Briefpapier-Vorlage` und in Spalte B den Pfad eintragen.
 
-Hinweise: Excel setzt das Bild im PDF rund 4 mm tiefer und etwas gestaucht (gemessen am Test-PDF), das ist im Briefpapier v5 berücksichtigt. Der untere Rand muss so groß sein, dass die Rechnung nicht in die Fußzeile des Briefpapiers läuft (offen, bis eine mehrseitige BSI-Rechnung vorliegt).
+**Lage der Rechnung (ab 1.21.0).** Zwei optionale Zeilen im Blatt „Einstellungen“, leer = Vorgabe für das Briefpapier-Muster:
+
+| Einstellung | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| Briefpapier-Ränder (mm) | `25;20;25;31` | links;rechts;oben;unten. Links = Textkante des Briefpapiers (leere Spalte A ragt in den Rand), unten = über der Fußzeilenlinie (270 mm), oben = Beginn auf Folgeseiten |
+| Briefpapier-Anschrift ab (mm) | `52` | Oberkante der ersten Anschriftzeile auf Seite 1, unter der Rücksendezeile (49 mm). XL2E setzt dafür die Höhe von Zeile 1 |
+
+Fehlen die Zeilen, gelten die Vorgaben. Ist die Rechnung breiter als der Platz zwischen den Rändern, verkleinert XL2E sie (Info im Protokoll), vergrößert aber nie. Die Bildgröße der Folgeseiten setzt XL2E auf A4; das Bild skaliert nicht mehr mit der Rechnung mit.
 
 ## Test mit den Mustern
 

@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.20.3"
+Public Const TOOL_VERSION As String = "1.21.0"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -162,18 +162,20 @@ End Function
 
 ' Inhalt des BSI-Rechnungsblatts in das Blatt aus der Briefpapier-Vorlage übertragen:
 ' Werte, Formate, Spaltenbreiten, Zeilenhöhen, Druckbereich, manuelle Seitenumbrüche
-' und Skalierung. Ränder, Papier und Kopf-/Fußzeile (Briefpapier) kommen aus der
-' Vorlage. Keine Application.PrintCommunication = False: darunter übernimmt Excel
+' und Druckbereich. Kopf-/Fußzeile (Briefpapier) kommt aus der Vorlage, Ränder,
+' Größe und Lage der Rechnung setzt BriefpapierLayout. Keine Application.PrintCommunication = False: darunter übernimmt Excel
 ' Kopfzeilen-Grafiken nicht zuverlässig.
 Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
-    Dim i As Long, breite As Double, nutzbar As Double, letzteSp As Long
+    Dim i As Long
     ' Spaltenbreiten gelten in Zeichen der Standardschrift der Mappe. Die BSI-Datei
     ' hat Arial 10, eine neue Excel-Vorlage meist Aptos/Calibri 11: ohne Angleichen
     ' werden alle Spalten breiter und die letzte (€) rutscht auf eine 2. Seite (ab 1.20.3)
+    ' Standardformat über eine unbenutzte Zelle holen: der Name "Normal" heißt in
+    ' deutschem Excel "Standard" (ab 1.21.0)
     On Error Resume Next
-    With z.Parent.Styles("Normal").Font
-        .Name = q.Parent.Styles("Normal").Font.Name
-        .Size = q.Parent.Styles("Normal").Font.Size
+    With z.Cells(z.Rows.Count, z.Columns.Count).Style.Font
+        .Name = q.Cells(q.Rows.Count, q.Columns.Count).Style.Font.Name
+        .Size = q.Cells(q.Rows.Count, q.Columns.Count).Style.Font.Size
     End With
     On Error GoTo 0
     q.Cells.Copy Destination:=z.Cells(1, 1)       ' ganzes Blatt: auch Spaltenbreiten und Zeilenhöhen
@@ -188,30 +190,101 @@ Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
     For i = 1 To q.HPageBreaks.Count
         If q.HPageBreaks(i).Type = xlPageBreakManual Then z.HPageBreaks.Add Before:=z.Rows(q.HPageBreaks(i).Location.Row)
     Next i
-    If q.PageSetup.Zoom = False Then
-        z.PageSetup.Zoom = False
-        z.PageSetup.FitToPagesWide = q.PageSetup.FitToPagesWide
-        z.PageSetup.FitToPagesTall = q.PageSetup.FitToPagesTall
-    Else
-        z.PageSetup.Zoom = q.PageSetup.Zoom
-    End If
-    ' Sicherheitsnetz: passt die Breite trotzdem nicht auf die Seite (Ränder der
-    ' Vorlage), auf eine Seite Breite verkleinern statt Spalten auf eine 2. Seite
-    letzteSp = q.UsedRange.Column + q.UsedRange.Columns.Count - 1
-    For i = 1 To letzteSp
-        breite = breite + z.Columns(i).Width
-    Next i
-    nutzbar = Application.CentimetersToPoints(21) - z.PageSetup.LeftMargin - z.PageSetup.RightMargin
-    If z.PageSetup.Orientation = xlLandscape Then nutzbar = Application.CentimetersToPoints(29.7) - z.PageSetup.LeftMargin - z.PageSetup.RightMargin
-    If z.PageSetup.Zoom <> False And breite * z.PageSetup.Zoom / 100 > nutzbar + 1 Then
-        z.PageSetup.Zoom = False
-        z.PageSetup.FitToPagesWide = 1
-        z.PageSetup.FitToPagesTall = False
-        Protokoll "Info", "Briefpapier-Vorlage: Rechnung ist " & Format$(breite / 28.35, "0.0") & " cm breit, nutzbar " & _
-                          Format$(nutzbar / 28.35, "0.0") & " cm. Auf eine Seite Breite verkleinert."
-    End If
+    BriefpapierLayout q, z
     On Error GoTo 0
 End Sub
+
+' Rechnung auf dem Briefpapier ausrichten (ab 1.21.0). Werte in mm aus den
+' Einstellungen, leer = Vorgabe für das Briefpapier-Muster (Text ab 25 mm links,
+' Fußzeilenlinie bei 270 mm, Rücksendezeile bei 49 mm):
+'   "Briefpapier-Ränder (mm)"       links;rechts;oben;unten  Vorgabe 25;20;25;31
+'   "Briefpapier-Anschrift ab (mm)" Oberkante der ersten Anschriftzeile, Vorgabe 52
+' Leere Randspalten (BSI: Spalte A) ragen in den linken Rand. Die Breite wird
+' auf den Platz zwischen den Rändern verkleinert (nie vergrößert), Zeile 1 so
+' hoch gesetzt, dass die Anschrift im Fenster des Umschlags steht.
+Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
+    Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
+    Dim c As Range, ersteSp As Long, letzteSp As Long, ersteZe As Long, letzteZe As Long
+    Dim i As Long, breite As Double, vorne As Double, platz As Double, zoom As Long
+    Dim ueber As Double, soll As Double
+
+    r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
+    li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 25): un = MmWert(r(3), 31)
+    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 52)
+
+    ' sichtbarer Inhalt: erste/letzte Spalte und Zeile mit Text (" " zählt nicht)
+    ersteSp = 0: letzteSp = 0: ersteZe = 0: letzteZe = 0
+    For Each c In q.UsedRange.Cells
+        If Len(Trim$(CStr(c.Text))) > 0 Then
+            If ersteSp = 0 Or c.Column < ersteSp Then ersteSp = c.Column
+            If c.Column > letzteSp Then letzteSp = c.Column
+            If ersteZe = 0 Or c.Row < ersteZe Then ersteZe = c.Row
+            If c.Row > letzteZe Then letzteZe = c.Row
+        End If
+    Next c
+    If letzteSp = 0 Then Exit Sub
+
+    For i = 1 To ersteSp - 1
+        vorne = vorne + z.Columns(i).Width
+    Next i
+    For i = ersteSp To letzteSp
+        breite = breite + z.Columns(i).Width
+    Next i
+    platz = Application.CentimetersToPoints((210 - li - re) / 10)
+    zoom = 100
+    If breite > platz Then zoom = Int(platz / breite * 100)
+    If zoom < 10 Then zoom = 10
+
+    On Error Resume Next
+    If Len(q.PageSetup.PrintArea) = 0 Then
+        z.PageSetup.PrintArea = z.Range(z.Cells(1, 1), z.Cells(letzteZe, letzteSp)).Address
+    End If
+    With z.PageSetup
+        .Orientation = xlPortrait
+        .PaperSize = xlPaperA4
+        .Zoom = zoom
+        .LeftMargin = Application.CentimetersToPoints(li / 10) - vorne * zoom / 100
+        If .LeftMargin < 0 Then .LeftMargin = 0
+        .RightMargin = Application.CentimetersToPoints(re / 10)
+        .TopMargin = Application.CentimetersToPoints(ob / 10)
+        .BottomMargin = Application.CentimetersToPoints(un / 10)
+        .CenterHorizontally = False
+        ' Briefpapier-Grafik nicht mit der Rechnung verkleinern, nicht an den Rändern ausrichten
+        .ScaleWithDocHeaderFooter = False
+        .AlignMarginsHeaderFooter = False
+        ' Grafik der Folgeseiten genau auf A4 (Seite 1 bleibt, wie in der Vorlage gesetzt:
+        ' per Code gesetzte Bilder der ersten Seite zeigt Excel nicht an)
+        If InStr(1, .CenterHeader, "&G", vbTextCompare) > 0 Then
+            .CenterHeaderPicture.LockAspectRatio = msoFalse
+            .CenterHeaderPicture.Height = Application.CentimetersToPoints(29.7)
+            .CenterHeaderPicture.Width = Application.CentimetersToPoints(21)
+        End If
+    End With
+
+    ' Zeile 1 so hoch, dass die erste Anschriftzeile bei "ans" mm beginnt
+    If ersteZe > 1 Then
+        soll = Application.CentimetersToPoints((ans - ob) / 10) / (zoom / 100)
+        For i = 2 To ersteZe - 1
+            ueber = ueber + z.Rows(i).RowHeight
+        Next i
+        If soll - ueber > 0 And soll - ueber <= 409 Then
+            z.Rows(1).RowHeight = soll - ueber
+        Else
+            Protokoll "Info", "Briefpapier: Anschrift lässt sich nicht auf " & ans & " mm setzen (Zeilen 1-" & ersteZe - 1 & " zu hoch)."
+        End If
+    End If
+    If zoom < 100 Then Protokoll "Info", "Briefpapier: Rechnung auf " & zoom & " % verkleinert (Breite " & _
+        Format$(breite / 28.35, "0.0") & " cm, Platz " & Format$(platz / 28.35, "0.0") & " cm)."
+    On Error GoTo 0
+End Sub
+
+' Zahl in mm aus einer Einstellung, Komma oder Punkt; leer/ungültig = Vorgabe
+Private Function MmWert(ByVal s As String, ByVal vorgabe As Double) As Double
+    s = Trim$(Replace(s, ",", "."))
+    If Len(s) = 0 Or Not IsNumeric(Replace(s, ".", "")) Then MmWert = vorgabe: Exit Function
+    MmWert = Val(s)
+    If MmWert < 0 Or MmWert > 297 Then MmWert = vorgabe
+End Function
 
 Private Function QuelleOeffnen(ByVal pfad As String) As Workbook
     Dim wb As Workbook, datei As String
@@ -304,6 +377,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.21.0", "05.12.2026", "Funktion", "Briefpapier-Vorlage: Rechnung wird auf dem Briefpapier ausgerichtet (Ränder, Anschrift im Fensterbereich, Breite passend inkl. Euro-Spalte). Neue Einstellungen 'Briefpapier-Ränder (mm)' und 'Briefpapier-Anschrift ab (mm)' (leer = Vorgabe). Grafik der Folgeseiten wird genau auf A4 gesetzt, nicht mehr mit der Rechnung skaliert")
     c.Add Array("1.20.3", "05.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage: Standardschrift der neuen Mappe wird an die BSI-Datei angeglichen (Arial 10), sonst waren alle Spalten breiter und die Euro-Spalte rutschte auf eine zweite Seite. Passt die Breite trotzdem nicht, wird auf eine Seite Breite verkleinert")
     c.Add Array("1.20.2", "05.12.2026", "Fehlerbehebung", "PDF ohne Briefpapier-Vorlage (Briefkopf als Text): mittlere Kopfzeile der BSI-Datei mit dem Blattnamen PA400_00 wird geleert")
     c.Add Array("1.20.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
