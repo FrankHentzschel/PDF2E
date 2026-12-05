@@ -31,6 +31,7 @@ def zahl(s):
 
 RE_INNERHALB = re.compile(r"^[Zz]ahlbar\s+innerhalb\s+(?:von\s+)?(\d{1,3})\s+Tag")
 RE_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
+RE_LORT = re.compile(r"^([^,]+),\s*([^,]*[A-Za-zßäöü][^,]*\d[^,]*)$")
 RE_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
 
 
@@ -117,6 +118,9 @@ def parse(pfad):
                     r["pos"].append(("Ware ?", ka, preis, betrag))
             elif B or D:
                 r["info"].append((modus, B, D))
+        elif modus == "nach" and D and "lieferort" not in r["kopf"] and RE_LORT.match(" ".join(D.split())):
+            m = RE_LORT.match(" ".join(D.split()))
+            r["kopf"].update(lieferort=m[1].strip(), lstrasse=m[2].strip(), lort=m[1].split()[-1])
         elif modus == "lg":
             satz = zahl(K)
             if satz:

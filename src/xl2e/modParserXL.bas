@@ -19,6 +19,10 @@ Attribute VB_Name = "modParserXL"
 '                Belegebene, "NETTOWERT:" ersetzt den Warenwert für den Abgleich.
 '   Zahlungsfrist: "Zahlbar innerhalb 14 Tagen ...", "Zahlbar sofort", "... nach
 '                n Tagen ... fällig" -> ZielTageRechnung (Zahlungskondition wie PDF2E)
+'   Lieferort ohne "Lieferort:" (ab 1.16.3): Zeile "GW 77 Eibenstock, Schneeberger
+'                Str. 13c" in Spalte D zwischen WARENWERT und Leergut (Filiale des
+'                Rechnungsempfängers, RE 2602557) -> Name, Straße, Ort = letztes Wort
+'                des Namens (keine PLZ auf der Rechnung)
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -106,7 +110,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
         ElseIf modus = abLeergut Then
             If Len(k) > 0 Then PfandLesen ws, z
         ElseIf modus = abSummen And Len(d) > 0 Then
-            Protokoll "Info", "Hinweis auf der Rechnung: " & d
+            If Not LieferortZeile(d) Then Protokoll "Info", "Hinweis auf der Rechnung: " & d
         End If
 naechste:
         z = z + 1
@@ -268,6 +272,30 @@ Private Function ZahlungszielZeile(ByVal d As String) As Boolean
     ZahlungstextRechnung = l
     Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & l & "')."
     ZahlungszielZeile = True
+End Function
+
+' "GW 77 Eibenstock, Schneeberger Str. 13c": Lieferort (Filiale) ohne Kennwort.
+' Nur wenn noch kein Lieferort gelesen ist und der Teil nach dem Komma eine
+' Hausnummer enthält. Die Rechnung nennt keine PLZ; als Ort gilt das letzte Wort
+' des Namens (Annahme, im Protokoll vermerkt).
+Private Function LieferortZeile(ByVal d As String) As Boolean
+    Dim m As Object, l As String, ort As String, teile() As String
+    If Len(Trim$(CStr(Feld("f_LName").Value))) > 0 Then Exit Function
+    l = Application.WorksheetFunction.Trim(d)
+    Set m = Treffer(NeuesRegex("^([^,]+),\s*([^,]*[A-Za-z" & ChrW(223) & ChrW(228) & ChrW(246) & ChrW(252) & "][^,]*\d[^,]*)$"), l)
+    If m Is Nothing Then Exit Function
+    Feld("f_LName").Value = Trim$(m.SubMatches(0))
+    Feld("f_LZeile2").Value = Trim$(m.SubMatches(1))
+    teile = Split(Trim$(m.SubMatches(0)), " ")
+    ort = teile(UBound(teile))
+    If UBound(teile) > 0 And Not ort Like "*#*" Then
+        Feld("f_LOrt").Value = ort
+        If Len(Trim$(CStr(Feld("f_LLand").Value))) = 0 Then Feld("f_LLand").Value = "DE"
+        Protokoll "Info", "Lieferort von der Rechnung: " & l & " (Ort '" & ort & "' aus dem Namen abgeleitet, PLZ steht nicht auf der Rechnung; bei Bedarf im Blatt Rechnung korrigieren)."
+    Else
+        Protokoll "Info", "Lieferort von der Rechnung: " & l & " (ohne Ort und PLZ)."
+    End If
+    LieferortZeile = True
 End Function
 
 Private Function ZellText(ByVal ws As Worksheet, ByVal z As Long, ByVal sp As Long) As String

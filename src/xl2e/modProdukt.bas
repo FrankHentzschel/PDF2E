@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.16.2"
+Public Const TOOL_VERSION As String = "1.16.3"
 Public Const TOOL_STAND As String = "05.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -231,6 +231,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.16.3", "05.12.2026", "Neue Funktion", "Excel-Rechnung: Lieferort ohne Kennwort (Zeile wie GW 77 Eibenstock, Schneeberger Str. 13c unter WARENWERT) wird als Lieferort übernommen; Ort aus dem letzten Wort des Namens, PLZ steht nicht auf der Rechnung")
     c.Add Array("1.16.2", "05.12.2026", "Neue Funktion", "Excel-Rechnung (Fiedler RE 2602557): Skonto-/Nachlasszeile unter WARENWERT als Nachlass auf Belegebene, NETTOWERT als Warenwert für den Abgleich, Zahlungsfrist (Zahlbar innerhalb n Tagen / sofort / nach n Tagen fällig) ergibt die Zahlungskondition wie in PDF2E")
     c.Add Array("1.16.1", "05.12.2026", "Fehlerbehebung", "Excel-Rechnung (Fiedler RE 2602556): Steht Art-Nr direkt unter der Zeile mit Kundennummer/Rechnungsnummer, wurden keine Positionen gelesen; die erste Zeile des Leergutkontos fehlte immer. Gutschrift (G U T - S C H R I F T) und negativer Pfand in der Zwischensumme werden erkannt")
     c.Add Array("1.16.0", "05.12.2026", "Neue Funktion", "Ablagefenster wie in PDF2E: Excel-Rechnung (.xlsx, .xlsm, .xls) aus dem Explorer in das Fenster XL2E - Excel ablegen ziehen, dann einlesen und prüfen wie mit Excel einlesen. Braucht einmal den Verweis Microsoft Windows Common Controls 6.0 (SP6); abschaltbar mit Einstellung Excel-Ablagefeld = Nein. Diagnose: Makro XL2E_AblageDiagnose")

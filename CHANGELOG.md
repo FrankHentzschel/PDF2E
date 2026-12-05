@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.16.3 – 05.12.2026
+
+- **Lieferort ohne Kennwort:** Zeile wie „GW 77 Eibenstock, Schneeberger Str. 13c“ (Spalte D zwischen WARENWERT und Leergutkonto, RE 2602557: Filiale 77 der Getränkewelt, Rechnungsempfänger Muldentaler Getränke GmbH) wird Lieferort: Name, Straße, Ort = letztes Wort des Namens (Eibenstock). Die Rechnung nennt keine PLZ. Nur wenn kein „Lieferort:“ gelesen wurde und der Teil nach dem Komma eine Hausnummer enthält. Bei Fiedler noch zu bestätigen.
+- Änderungen an der Mappe: keine (VbaSync „Alle importieren“).
+
 ## XL2E 1.16.2 – 05.12.2026
 
 Anlass: Fiedler RE 2602557 (Muldentaler Getränke, Skontoabzug).
