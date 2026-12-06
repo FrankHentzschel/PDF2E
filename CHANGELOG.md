@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.3.4 – 06.12.2026
+
+Franks Wunsch (RE 2603546, zwei Seiten mit viel Platz und Übertrag):
+
+- `modProdukt.SeitenZusammenfassen`: Endet eine Seite mit „ÜBERTRAG:“ und passt der Rest der Folgeseite (ab ihrer Übertrag-Zeile) noch auf die PDF-Seite, wird er angehängt; wiederholter Kopf, beide Übertrag-Zeilen und eine doppelte Trennlinie entfallen. Passt es nicht, bleibt der Seitenwechsel von BSI. Echte Spool-Datei (Nachbau): 10 von 11 mehrseitigen Rechnungen werden einseitig, die dreiseitige zweiseitig.
+- Vorgabe unterer Rand 45 statt 29 mm (Fußzeile des Gessner-Briefpapiers beginnt bei ca. 254 mm). Gilt nur bei leerer Einstellung „Briefpapier-Ränder (mm)“.
+- Nur das PDF-Bild ändert sich, die E-Rechnung (XML) nicht. Mappen-Änderungen: keine.
+
 ## TXT2E 1.3.3 / PDF2E 1.33.9 / XL2E 1.24.6 – 06.12.2026
 
 Franks Wunsch: Eine schon erzeugte Rechnung erneut einzulesen ist kein Datenproblem.

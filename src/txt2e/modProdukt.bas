@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.3.3"
+Public Const TOOL_VERSION As String = "1.3.4"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -214,8 +214,9 @@ End Function
 '   Zeilen (Leergut-Konto mit Spalte STOCK) blockweise kleiner, damit die
 '   Spalten untereinander bleiben.
 ' - Seite zu lang: Zeilenhöhe dieser Seite verkleinert (bis zur Schriftgröße).
-' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 12;20;30;29
-' (links 12: Text bündig mit der Absenderzeile des Briefpapiers, siehe TextEinzugEntfernen).
+' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 12;20;30;45
+' (links 12: Text bündig mit der Absenderzeile des Briefpapiers, siehe TextEinzugEntfernen;
+' unten 45: Fußzeile des Briefpapiers beginnt bei ca. 254 mm).
 Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVorlage As Boolean)
     Dim seiten() As String, zeilen() As String, p As Long, i As Long, j As Long, z As Long
     Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
@@ -224,7 +225,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
-    li = MmWert(r(0), 12): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
+    li = MmWert(r(0), 12): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
     ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 55)
     If Not mitVorlage Then ob = 36: un = 24     ' Text-Briefkopf braucht oben mehr Platz (BriefkopfSetzen)
     platz = Application.CentimetersToPoints((210 - li - re) / 10)
@@ -234,6 +235,11 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
 
     seiten = Split(Replace(text, vbCr, ""), Chr$(12))
     TextEinzugEntfernen seiten
+    ' BSI-Seitenwechsel mit ÜBERTRAG aufheben, wenn der Rest auf die Seite passt
+    ' (Zeilen dürfen dafür bis auf Schriftgröße x 1,05 zusammenrücken)
+    SeitenZusammenfassen seiten, _
+        Int(hoehe * 0.98 / (groesse * 1.05)) - IIf(ans > ob, Int(Application.CentimetersToPoints((ans - ob) / 10) / (groesse * 1.05)) + 1, 0), _
+        Int(hoehe * 0.98 / (groesse * 1.05))
 
     With ws
         .Cells.NumberFormat = "@"
@@ -406,6 +412,77 @@ Private Sub TextEinzugEntfernen(ByRef seiten() As String)
     Next p
 End Sub
 
+' Folgeseiten der Spool-Datei an die vorige Seite hängen, wenn die vorige Seite
+' mit "ÜBERTRAG:" endet und alles zusammen auf eine PDF-Seite passt. Von der
+' Folgeseite bleibt nur, was nach ihrer Zeile "ÜBERTRAG:" steht (wiederholter
+' Kopf entfällt); beide Übertrag-Zeilen entfallen. kapErste/kapFolge = Zeilen je Seite.
+Private Sub SeitenZusammenfassen(ByRef seiten() As String, ByVal kapErste As Long, ByVal kapFolge As Long)
+    Dim p As Long, q As Long, a() As String, b() As String, ia As Long, ib As Long
+    Dim neu As String, i As Long, k As Long
+    p = 0
+    Do While p < UBound(seiten)
+        a = Split(seiten(p), vbLf)
+        b = Split(seiten(p + 1), vbLf)
+        ia = LetzteTextzeile(a)
+        ib = -1
+        If ia >= 0 Then
+            If InStr(a(ia), "BERTRAG:") > 0 Then
+                For i = 0 To UBound(b)
+                    If InStr(b(i), "BERTRAG:") > 0 Then ib = i: Exit For
+                Next i
+            End If
+        End If
+        If ib < 0 Then
+            p = p + 1
+        Else
+            neu = vbNullString
+            For i = 0 To ia - 1
+                neu = neu & a(i) & vbLf
+            Next i
+            k = ib + 1
+            If ia > 0 And k <= UBound(b) Then           ' doppelte Trennlinie vermeiden
+                If IstTrennlinie(a(ia - 1)) And IstTrennlinie(b(k)) Then k = k + 1
+            End If
+            For i = k To UBound(b)
+                neu = neu & b(i) & IIf(i < UBound(b), vbLf, "")
+            Next i
+            If Textzeilen(neu) > IIf(p = 0, kapErste, kapFolge) Then
+                p = p + 1                               ' passt nicht: BSI-Seitenwechsel bleibt
+            Else
+                seiten(p) = neu
+                For q = p + 1 To UBound(seiten) - 1
+                    seiten(q) = seiten(q + 1)
+                Next q
+                ReDim Preserve seiten(0 To UBound(seiten) - 1)
+            End If
+        End If
+    Loop
+End Sub
+
+Private Function LetzteTextzeile(z() As String) As Long
+    Dim i As Long
+    LetzteTextzeile = -1
+    For i = UBound(z) To 0 Step -1
+        If Len(Trim$(z(i))) > 0 Then LetzteTextzeile = i: Exit Function
+    Next i
+End Function
+
+' Zeilen von der ersten bis zur letzten nicht leeren Zeile (wie TextSetzen sie setzt)
+Private Function Textzeilen(ByVal s As String) As Long
+    Dim z() As String, i As Long, von As Long
+    z = Split(s, vbLf)
+    von = -1
+    For i = 0 To UBound(z)
+        If Len(Trim$(z(i))) > 0 Then von = i: Exit For
+    Next i
+    If von >= 0 Then Textzeilen = LetzteTextzeile(z) - von + 1
+End Function
+
+Private Function IstTrennlinie(ByVal s As String) As Boolean
+    s = Trim$(s)
+    IstTrennlinie = Len(s) > 10 And Len(Replace(Replace(s, ChrW$(&H2500), ""), "-", "")) = 0
+End Function
+
 ' Zahl führender Leerzeichen; -1 bei leerer Zeile
 Private Function Einzug(ByVal s As String) As Long
     If Len(Trim$(s)) = 0 Then Einzug = -1 Else Einzug = Len(s) - Len(LTrim$(s))
@@ -473,6 +550,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.3.4", "06.12.2026", "Verbesserung", "PDF: Folgeseiten mit ÜBERTRAG werden an die vorige Seite gehängt, wenn alles auf eine Seite passt (wiederholter Kopf und Übertrag-Zeilen entfallen). Vorgabe unterer Rand 45 statt 29 mm, damit der Text nicht in die Fußzeile des Briefpapiers läuft")
     c.Add Array("1.3.3", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Hinweis als Info statt Warnung, im Stapelfenster bleibt Geprüft OK (die Daten sind unverändert)")
     c.Add Array("1.3.2", "06.12.2026", "Verbesserung", "PDF: Leerzeilen zwischen den Anschriftzeilen (aus der Spool-Datei) entfallen. Hinweistexte Quellcode-Ordner und Anwendungslogo nennen TXT2E")
     c.Add Array("1.3.1", "06.12.2026", "Verbesserung", "PDF auf dem Briefpapier: Zeile 'An' entfällt, der Einzug aus der Spool-Datei wird entfernt, Anschrift und Tabelle stehen bündig mit der Absenderzeile. Neue Vorgaben: linker Rand 12 mm, Anschrift ab 55 mm")

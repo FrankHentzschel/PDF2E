@@ -1,4 +1,4 @@
-# TXT2E 1.3.3 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
+# TXT2E 1.3.4 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
 
 Stand 06.12.2026. TXT2E ist das dritte Produkt neben PDF2E und XL2E, für Brauereien, deren BSI-Software Rechnungen nur auf einen Nadeldrucker ausgibt. Statt auf den Drucker schreibt BSI dann eine **Spool-Datei** (z. B. `L400_261127_09141191`, ohne Endung): Text in Codepage 437 mit Druckersteuerzeichen (ESC/P), Seiten durch Seitenvorschub getrennt, beliebig viele Rechnungen hintereinander.
 
@@ -30,7 +30,7 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
    - **Eingangsordner**: Ordner, in den BSI die Spool-Dateien schreibt.
    - **Ausgabeordner**, **E-Rechnung-Adapter** `SMARTTOOLS`.
    - **Briefpapier-Vorlage** (empfohlen): Excel-Vorlage `.xltx` mit dem Briefpapier als Kopfzeilen-Grafik, siehe unten. Leer = Briefkopf als Text aus den Stammdaten (Einstellungen **Briefkopf**, **Briefkopf-Logo**).
-   - **Briefpapier-Ränder (mm)** (leer = 12;20;30;29) und **Briefpapier-Anschrift ab (mm)** (leer = 55): Lage des Rechnungstexts auf dem Briefpapier.
+   - **Briefpapier-Ränder (mm)** (leer = 12;20;30;45) und **Briefpapier-Anschrift ab (mm)** (leer = 55): Lage des Rechnungstexts auf dem Briefpapier.
 6. Alt+F8 > `TXT2E_Einrichten`. Legt die Schaltflächen *Spool einlesen*, *Prüfen*, *E-Rechnung erzeugen*, *E-Mail erstellen*, *Info* und zusätzlich **Stapel anzeigen** an (im Blatt Start und Rechnung).
 7. Speichern, schließen, neu öffnen. *Einrichtung prüfen* ausführen.
 
@@ -47,7 +47,7 @@ Vorlage von Hand anlegen (einmalig):
 
 Die PNG-Dateien liegen im Projektordner `txt2e/briefpapier/` (nicht im Repo, weil Bankverbindung und Steuernummer darauf stehen).
 
-Seite 1: Die Zeile „An“ und die Leerzeilen in der Anschrift entfallen, der Einzug aus der Spool-Datei wird entfernt (Anschrift und Tabelle bündig am linken Rand); die erste Zeile der Anschrift steht bei „Briefpapier-Anschrift ab (mm)“. Folgeseiten: die Zeilen vor „Blatt:“ (wiederholte Anschrift) werden ausgeblendet. Zeilen, die breiter sind als der Platz, verkleinert TXT2E blockweise. Lage zuerst mit dem Adapter `STUB` prüfen.
+Seite 1: Die Zeile „An“ und die Leerzeilen in der Anschrift entfallen, der Einzug aus der Spool-Datei wird entfernt (Anschrift und Tabelle bündig am linken Rand); die erste Zeile der Anschrift steht bei „Briefpapier-Anschrift ab (mm)“. Folgeseiten: die Zeilen vor „Blatt:“ (wiederholte Anschrift) werden ausgeblendet. Zeilen, die breiter sind als der Platz, verkleinert TXT2E blockweise. Endet eine Seite mit „ÜBERTRAG:“ und passt der Rest der Folgeseite noch darauf, hängt TXT2E ihn an (ohne wiederholten Kopf und Übertrag). Lage zuerst mit dem Adapter `STUB` prüfen.
 
 ## Wie TXT2E die Spool-Datei aufteilt
 
