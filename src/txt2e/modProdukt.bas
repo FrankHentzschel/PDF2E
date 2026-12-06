@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.3.0"
+Public Const TOOL_VERSION As String = "1.3.1"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -208,13 +208,14 @@ End Function
 ' je Seite der Spool-Datei eine Seite im PDF:
 ' - Leerzeilen am Seitenanfang (Platz für das vorgedruckte Briefpapier) und am
 '   Seitenende entfallen; auf Seite 1 setzt eine Abstandszeile die Anschrift auf
-'   "Briefpapier-Anschrift ab (mm)" (Vorgabe 50).
+'   "Briefpapier-Anschrift ab (mm)" (Vorgabe 55).
 ' - Folgeseiten: Anschrift und "R E C H N U N G" bis vor die Zeile "Blatt:" ausgeblendet.
 ' - Schriftgröße so, dass ZEICHEN_NORMAL Zeichen in die Breite passen; längere
 '   Zeilen (Leergut-Konto mit Spalte STOCK) blockweise kleiner, damit die
 '   Spalten untereinander bleiben.
 ' - Seite zu lang: Zeilenhöhe dieser Seite verkleinert (bis zur Schriftgröße).
-' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 25;20;30;29.
+' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 12;20;30;29
+' (links 12: Text bündig mit der Absenderzeile des Briefpapiers, siehe TextEinzugEntfernen).
 Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVorlage As Boolean)
     Dim seiten() As String, zeilen() As String, p As Long, i As Long, j As Long, z As Long
     Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
@@ -223,8 +224,8 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
-    li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
-    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 50)
+    li = MmWert(r(0), 12): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
+    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 55)
     If Not mitVorlage Then ob = 36: un = 24     ' Text-Briefkopf braucht oben mehr Platz (BriefkopfSetzen)
     platz = Application.CentimetersToPoints((210 - li - re) / 10)
     hoehe = Application.CentimetersToPoints((297 - ob - un) / 10)
@@ -232,6 +233,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     If groesse > 10 Then groesse = 10
 
     seiten = Split(Replace(text, vbCr, ""), Chr$(12))
+    TextEinzugEntfernen seiten
 
     With ws
         .Cells.NumberFormat = "@"
@@ -346,6 +348,55 @@ naechsteSeite:
     On Error GoTo 0
 End Sub
 
+' Linken Rand des Spool-Texts an das Briefpapier anpassen (BSI rückt für das
+' vorgedruckte Papier ein):
+' - gemeinsamer Einzug aller Zeilen entfällt, die Tabelle beginnt am linken Rand;
+' - Seite 1: die Anschrift (Zeilen vor "R E C H N U N G") wird bündig nach links
+'   gerückt, eine Zeile nur mit "An" entfällt.
+Private Sub TextEinzugEntfernen(ByRef seiten() As String)
+    Dim p As Long, i As Long, zeilen() As String, n As Long, gemeinsam As Long, anschrift As Long
+    Dim rechnung As Long
+    gemeinsam = -1
+    For p = 0 To UBound(seiten)
+        zeilen = Split(seiten(p), vbLf)
+        For i = 0 To UBound(zeilen)
+            n = Einzug(zeilen(i))
+            If n >= 0 And (gemeinsam < 0 Or n < gemeinsam) Then gemeinsam = n
+        Next i
+    Next p
+    If gemeinsam < 0 Then Exit Sub
+    For p = 0 To UBound(seiten)
+        zeilen = Split(seiten(p), vbLf)
+        rechnung = -1: anschrift = -1
+        If p = 0 Then
+            For i = 0 To UBound(zeilen)
+                If InStr(zeilen(i), "R E C H N U N G") > 0 Or InStr(zeilen(i), "G U T - S C H R I F T") > 0 Then rechnung = i: Exit For
+            Next i
+            For i = 0 To rechnung - 1
+                If Trim$(zeilen(i)) = "An" Then
+                    zeilen(i) = ""
+                Else
+                    n = Einzug(zeilen(i))
+                    If n >= 0 And (anschrift < 0 Or n < anschrift) Then anschrift = n
+                End If
+            Next i
+        End If
+        For i = 0 To UBound(zeilen)
+            If i < rechnung And anschrift > gemeinsam Then
+                zeilen(i) = Mid$(zeilen(i), anschrift + 1)
+            Else
+                zeilen(i) = Mid$(zeilen(i), gemeinsam + 1)
+            End If
+        Next i
+        seiten(p) = Join(zeilen, vbLf)
+    Next p
+End Sub
+
+' Zahl führender Leerzeichen; -1 bei leerer Zeile
+Private Function Einzug(ByVal s As String) As Long
+    If Len(Trim$(s)) = 0 Then Einzug = -1 Else Einzug = Len(s) - Len(LTrim$(s))
+End Function
+
 ' Zahl in mm aus einer Einstellung, Komma oder Punkt; leer/ungültig = Vorgabe
 Private Function MmWert(ByVal s As String, ByVal vorgabe As Double) As Double
     s = Trim$(Replace(s, ",", "."))
@@ -408,6 +459,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.3.1", "06.12.2026", "Verbesserung", "PDF auf dem Briefpapier: Zeile 'An' entfällt, der Einzug aus der Spool-Datei wird entfernt, Anschrift und Tabelle stehen bündig mit der Absenderzeile. Neue Vorgaben: linker Rand 12 mm, Anschrift ab 55 mm")
     c.Add Array("1.3.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Klick auf eine Rechnung lädt sie ins Blatt Rechnung, Doppelklick oder Schaltfläche Datei anzeigen öffnet ihre Teildatei im Editor. Schaltflächen in zwei Reihen (Nächste Rechnung, Ausgewählte laden, Datei anzeigen, Zurückstellen, Schließen / Alle neu prüfen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen), damit die Rechnung im Fenster fertig bearbeitet werden kann")
     c.Add Array("1.2.6", "06.12.2026", "Fehlerbehebung", "Anschrift: gleiche Zeilen direkt hintereinander (z. B. zweimal 'Abteilung Streckenfaktura' bei EDEKA, RE 2603569) werden nur einmal übernommen")
     c.Add Array("1.2.5", "06.12.2026", "Fehlerbehebung", "Spool-/Layout-Kopf: Steht die Zeile mit Kunden-, Rechnungsnummer und Datum erst neben 'Wir lieferten an:' (z. B. EDEKA-Streckenrechnung RE 2603569), werden sie jetzt gelesen (bisher Fehler Rechnungsnummer/-datum fehlt). GLN ohne Beschriftung unter der Anschrift wird als GLN des Rechnungsempfängers bzw. Lieferorts übernommen")

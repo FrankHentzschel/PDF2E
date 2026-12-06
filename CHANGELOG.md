@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.3.1 – 06.12.2026
+
+Anlass: erste E-Rechnung auf Gessner-Briefpapier (RE 2603538, Mustang gültig): „An“ klebte an der Absenderzeile, Anschrift rund 3 cm eingerückt.
+
+- `modProdukt.TextEinzugEntfernen`: gemeinsamer Einzug aller Zeilen entfällt; auf Seite 1 wird die Anschrift (vor „R E C H N U N G“) bündig nach links gerückt, die Zeile „An“ entfällt.
+- Neue Vorgaben (nur bei leerer Einstellung): Briefpapier-Ränder 12;20;30;29 (links 12 statt 25 mm), Briefpapier-Anschrift ab 55 statt 50 mm.
+- Mappen-Änderungen: keine. Steht in den Einstellungen ein eigener Wert, gilt dieser.
+
 ## TXT2E 1.3.0 – 06.12.2026
 
 Franks Wunsch: im Stapelfenster alles erledigen, ohne das Fenster zu verlassen.
