@@ -11,12 +11,12 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
 | Datei | Zweck |
 | --- | --- |
 | `TXT2E.xlsx` | Arbeitsmappe ohne Makros, kundenneutral |
-| `vba/modProdukt.bas` | **nur TXT2E:** Name, Version, Dateiauswahl, PDF aus dem Rechnungstext |
-| `vba/modSpool.bas` | **nur TXT2E:** Spool-Datei lesen (CP437), Steuerzeichen entfernen, je Rechnung eine Textdatei |
-| `vba/modStapel.bas`, `vba/frmStapel.frm`/`.frx` | **nur TXT2E:** Stapel (verborgenes Blatt „Stapel“) und Stapelfenster |
-| `vba/clsStapelListe.cls`, `vba/modStapelKlasse.bas` | **nur TXT2E:** Doppelklick in der Liste (braucht den Verweis auf Common Controls; fehlt er, bleiben die Knöpfe) |
-| `vba/modParserBSI.bas` | Einlese-Vorlage, identisch mit PDF2E (Layout Flaschen/Liter) |
-| übrige Dateien in `vba/` | gemeinsame Module, identisch mit PDF2E und XL2E |
+| `src/modProdukt.bas` | **nur TXT2E:** Name, Version, Dateiauswahl, PDF aus dem Rechnungstext |
+| `src/modSpool.bas` | **nur TXT2E:** Spool-Datei lesen (CP437), Steuerzeichen entfernen, je Rechnung eine Textdatei |
+| `src/modStapel.bas`, `src/frmStapel.frm`/`.frx` | **nur TXT2E:** Stapel (verborgenes Blatt „Stapel“) und Stapelfenster |
+| `src/clsStapelListe.cls`, `src/modStapelKlasse.bas` | **nur TXT2E:** Doppelklick in der Liste (braucht den Verweis auf Common Controls; fehlt er, bleiben die Knöpfe) |
+| `src/modParserBSI.bas` | Einlese-Vorlage, identisch mit PDF2E (Layout Flaschen/Liter) |
+| übrige Dateien in `src/` | gemeinsame Module, identisch mit PDF2E und XL2E |
 | `logo/` | Entwicklerlogo für das Info-Fenster |
 | `starter/` | Starter-Mappe `Start_TXT2E.xlsx` mit Modulen |
 
@@ -24,7 +24,7 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
 
 1. `TXT2E.xlsx` öffnen und als **Excel-Arbeitsmappe mit Makros (.xlsm)** speichern.
 2. VBA-Editor (Alt+F11) > *Extras > Verweise*: **SmartTools E-Rechnung-Bibliothek** und **Microsoft Windows Common Controls 6.0 (SP6)** anhaken (Letzteres für Ablagefenster und farbige Liste im Stapelfenster).
-3. Mit VbaSync „Alle importieren“ aus `vba` (ohne VbaSync: alle `.bas` und die Formulare `frmInfo`, `frmAblage`, `frmStapel` über *Datei > Datei importieren*, `DieseArbeitsmappe.doccls` von Hand einfügen). *Debuggen > Kompilieren*.
+3. Mit VbaSync „Alle importieren“ aus `src` (ohne VbaSync: alle `.bas` und die Formulare `frmInfo`, `frmAblage`, `frmStapel` über *Datei > Datei importieren*, `DieseArbeitsmappe.doccls` von Hand einfügen). *Debuggen > Kompilieren*.
 4. Stammdaten wie bei XL2E: Brauerei (inkl. Internet für den Text-Briefkopf), Bankkonten, Zahlungskonditionen.
 5. Einstellungen:
    - **Eingangsordner**: Ordner, in den BSI die Spool-Dateien schreibt.

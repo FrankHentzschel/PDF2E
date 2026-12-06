@@ -3,6 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Paketaufbau (ab den nächsten Versionen)
+
+- Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.
+
 ## TXT2E 1.5.1 / XL2E 1.25.1 – 06.12.2026
 
 - Ist die Briefpapier-Vorlage (.xltx) in der Seitenlayout-Ansicht gespeichert, fragte Excel beim Erzeugen „Die von Ihnen ausgewählte Spaltenbreite ist breiter als eine Seite …“. Die neue PDF-Mappe wird jetzt gleich auf die Ansicht Normal umgeschaltet (`NormalAnsicht` in `modProdukt`).

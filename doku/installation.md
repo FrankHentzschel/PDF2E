@@ -55,7 +55,7 @@ Erst alles vorbereiten, dann **einen** Platz zuerst starten (er legt das Backend
 
 ### A. Vorbereitung im Büro
 
-1. **Mastermappe bauen** aus der aktuellen Version: `PDF2E.xlsx` als `PDF2E.xlsm` speichern, mit VbaSync „Alle importieren“ aus `vba\`, Verweis „SmartTools E-Rechnung-Bibliothek“ setzen, kompilieren, Alt+F8 > `PDF2E_Einrichten`, speichern.
+1. **Mastermappe bauen** aus der aktuellen Version: `PDF2E.xlsx` als `PDF2E.xlsm` speichern, mit VbaSync „Alle importieren“ aus `src\`, Verweis „SmartTools E-Rechnung-Bibliothek“ setzen, kompilieren, Alt+F8 > `PDF2E_Einrichten`, speichern.
 2. **Mastermappe aus der ZIP-Mappe bauen, nicht aus deiner Arbeitsmappe.** Ab PDF2E 1.27.0 ist `PDF2E.xlsx` kundenneutral (Brauerei ohne Werte, keine Bankkonten, keine Empfänger). Beim ersten Start übernimmt PDF2E den Inhalt der Blätter ins neue Backend; eine Mappe mit Daten eines anderen Kunden würde diese mitnehmen. Kundendaten kannst du vorab eintragen oder beim ersten Start.
 3. **Einstellungen der Mastermappe vorbelegen** (sie wandern beim ersten Start ins Backend): `pdftotext-Pfad` = `C:\PDF2E\xpdf\pdftotext.exe`, `Layout` = `BSI`, `Layout-Variante` = `STANDARD`, `E-Rechnung-Adapter` = `SMARTTOOLS`, `Backup-Ordner` = `\\SERVER\PDF2E\Sicherung`, `Anwendungslogo`/`Firmenlogo` = `\\SERVER\PDF2E\Programm\logo\...` (BMP/JPG, kein PNG). Eingangs- und Ausgabeordner erst vor Ort.
 4. **Alternative zu 2 und 3:** Backend im Büro mit Kundendaten fertig machen (Einzelplatz-Test mit eigenem Backend-Pfad) und die `.accdb` mitbringen. Vorher in Access die Tabelle Verarbeitung leeren (sonst fragt PDF2E bei gleichen Rechnungsnummern „bereits erzeugt“) und Einstellungszeilen mit dem eigenen Computernamen entfernen.
@@ -130,7 +130,7 @@ Ein Update tauscht nur die Programmmappe. Stammdaten, Einstellungen und Protokol
 ### 1. Im Büro: Mastermappe aktualisieren
 
 1. Deine Mastermappe `PDF2E.xlsm` (die Datei, die im Ordner `Programm` beim Kunden liegt) mit gedrückter Umschalttaste öffnen, damit der Programmstart nicht läuft und kein Backend angefasst wird.
-2. VbaSync „Alle importieren“ aus `vba\` des neuen ZIP.
+2. VbaSync „Alle importieren“ aus `src\` des neuen ZIP.
 3. Verweis „SmartTools E-Rechnung-Bibliothek“ prüfen, *Debuggen > Kompilieren VBAProject*.
 4. Im CHANGELOG den Abschnitt „Änderungen an der Mappe“ lesen und umsetzen, falls dort etwas steht (meist legt der Code fehlende Blätter, Spalten und Einstellungen selbst an).
 5. Speichern. Beim Speichern schreibt PDF2E die neue Version nach `Start!Z1`; daran erkennt der Starter das Update. Prüfen: Zelle Z1 im Blatt Start zeigt die neue Versionsnummer.

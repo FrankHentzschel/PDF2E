@@ -4,7 +4,7 @@ Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kun
 
 ## Inhalt
 
-PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle benötigten Module gemeinsam im Ordner `vba/`.
+PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle benötigten Module gemeinsam im Ordner `src/`.
 
 | Datei | Zweck |
 | --- | --- |
@@ -28,7 +28,7 @@ PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle b
 | `modEntwicklung.bas` | gemeinsam, nur Entwicklung: älterer Export ohne VbaSync |
 | `frmInfo.frm` + `frmInfo.frx` | gemeinsam: Splash- und Info-Fenster (UserForm) |
 | `DieseArbeitsmappe.doccls` | gemeinsam: Code für „DieseArbeitsmappe“ (Start, Laden/Speichern der Stammdatenblätter, Versionszelle) |
-| `starter/Start_PDF2E.xlsx` + `starter/vba/` | Starter-Mappe: holt neue Versionen, setzt platzbezogene Werte, startet PDF2E |
+| `starter/Start_PDF2E.xlsx` + `starter/src/` | Starter-Mappe: holt neue Versionen, setzt platzbezogene Werte, startet PDF2E |
 
 „Gemeinsam“ heißt: dieselbe Datei steht auch in XL2E.
 
@@ -95,52 +95,52 @@ Technik und Grenzen:
 
 ## Update auf 1.25.0 (G5: Mitgliedsnummer von der Rechnung)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modParserBSI`, `modEinlesen`, `modPruefen`, `modProdukt`. Mappe: keine Änderungen (Spalten ZR-Nummer und Vorgaben gibt es seit 1.10.0, fehlende legt der Code an).
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modParserBSI`, `modEinlesen`, `modPruefen`, `modProdukt`. Mappe: keine Änderungen (Spalten ZR-Nummer und Vorgaben gibt es seit 1.10.0, fehlende legt der Code an).
 2. Bei Kunden, die schon im Blatt „Empfaenger“ stehen, wird nur eine leere ZR-Nummer bzw. leere Vorgaben gefüllt. Ältere Namen mit „Mitgl. Nr: …“ im Blatt bleiben, bis sie dort korrigiert werden; in die E-Rechnung geht der Name von der Rechnung.
 
 ## Update auf 1.24.3 (G5-Lieferantennummer, Schema-Fehler)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAdapterSmartTools`, `modProdukt`. Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modAdapterSmartTools`, `modProdukt`. Mappe: keine Änderungen.
 
 ## Update auf 1.24.2 / 1.24.1 / 1.24.0 (E-Mail-Adresse prüfen)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modMail`, `modProdukt` (und aus 1.23.6 `modAnwendung`). Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modMail`, `modProdukt` (und aus 1.23.6 `modAnwendung`). Mappe: keine Änderungen.
 
 ## Update auf 1.23.6 (Meldung bei Prüfen, Barrechnung)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAnwendung`, `modProdukt`. Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modAnwendung`, `modProdukt`. Mappe: keine Änderungen.
 
 ## Update auf 1.23.5 / 1.23.4 (Position des Ablagefensters)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAblage`, `modProdukt`. Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modAblage`, `modProdukt`. Mappe: keine Änderungen.
 
 ## Update auf 1.23.3 (Barrechnung: E-Rechnung ohne E-Mail-Frage)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modZugferd`, `modProdukt`. Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modZugferd`, `modProdukt`. Mappe: keine Änderungen.
 
 ## Update auf 1.23.2 (Ablagefenster neben den Schaltflächen)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAblage`, `modProdukt`. Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modAblage`, `modProdukt`. Mappe: keine Änderungen.
 
 ## Update auf 1.23.1 (Fehler 13 im Ablagefenster)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. Geändert: `modAblage`, `modAblageKlasse`, Klassenmodul `clsDateiAblage`, `modProdukt`. Mappe: keine Änderungen.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. Geändert: `modAblage`, `modAblageKlasse`, Klassenmodul `clsDateiAblage`, `modProdukt`. Mappe: keine Änderungen.
 2. Speichern, schließen, neu öffnen, ins Blatt „Rechnung“ wechseln.
 
 ## Update auf 1.23.0 (Ablagefenster)
 
-1. VbaSync „Alle importieren“ aus einem frisch entpackten `vba`-Ordner. **Neu ist die UserForm `frmAblage` (`frmAblage.frm` + `frmAblage.frx`)**. Geändert: `modAblage`, `modProdukt`, Code von „DieseArbeitsmappe“.
+1. VbaSync „Alle importieren“ aus einem frisch entpackten `src`-Ordner. **Neu ist die UserForm `frmAblage` (`frmAblage.frm` + `frmAblage.frx`)**. Geändert: `modAblage`, `modProdukt`, Code von „DieseArbeitsmappe“.
 2. Speichern, schließen, neu öffnen, ins Blatt „Rechnung“ wechseln. Das alte Feld im Blatt verschwindet von selbst.
 
 ## Update auf 1.20.0 (PDF-Ablagefeld)
 
-1. VbaSync „Alle importieren“ aus `vba`. **Neu sind `modAblage.bas`, `modAblageKlasse.bas` und das Klassenmodul `clsDateiAblage.cls`** (ohne VbaSync: *Datei > Datei importieren*). Geändert: Code von „DieseArbeitsmappe“ (neues Ereignis `Workbook_AfterSave`), `modAnwendung`, `modProdukt`.
+1. VbaSync „Alle importieren“ aus `src`. **Neu sind `modAblage.bas`, `modAblageKlasse.bas` und das Klassenmodul `clsDateiAblage.cls`** (ohne VbaSync: *Datei > Datei importieren*). Geändert: Code von „DieseArbeitsmappe“ (neues Ereignis `Workbook_AfterSave`), `modAnwendung`, `modProdukt`.
 2. **Nicht** *Debuggen > Kompilieren* vor dem ersten Start: Solange das Feld noch nicht angelegt ist, fehlt der Verweis und `clsDateiAblage` meldet „Benutzerdefinierter Typ nicht definiert“. Das ist gewollt und stört den Betrieb nicht. Erst speichern, schließen, neu öffnen; danach kompiliert alles.
 3. Änderungen an der Mappe: keine (das Feld legt der Code an, die Einstellung „PDF-Ablagefeld“ ist optional).
 
 ## Update auf 1.14.x (PDF/A-Korrektur, Registerangaben)
 
-1. VbaSync „Alle importieren“ aus `vba`. **Neu ist das Modul `modPdfA.bas`**, es wird dabei mit importiert (ohne VbaSync: *Datei > Datei importieren*). Kompilieren.
+1. VbaSync „Alle importieren“ aus `src`. **Neu ist das Modul `modPdfA.bas`**, es wird dabei mit importiert (ohne VbaSync: *Datei > Datei importieren*). Kompilieren.
 2. Blatt „Brauerei“: Die Zeilen **Registernummer** und **Geschäftsführer** müssen gefüllt sein (bei Krug: „HRB 1273, Amtsgericht Bayreuth“ und „Konrad Krug“). Daraus entsteht der Text der Registerangaben. Optional zwei neue Zeilen, die du nur anlegst, wenn nötig: **Sitz** (wenn der Sitz nicht der Ort der Anschrift ist) und **Registerangaben** (ersetzt den ganzen Text). Fehlen beide Zeilen, ist das kein Fehler.
 3. Optional Blatt „Einstellungen“: **PDF/A-Korrektur** = `Nein` schaltet die Korrektur ab. Ohne diese Zeile ist sie an.
 
@@ -179,7 +179,7 @@ Im ZIP liegt `Anwenderhilfe_PDF2E_<Version>.pdf` für die Sachbearbeiter: welche
 ## Update auf 1.16.0 (Käufer-GLN, Firmierung für Getränke Hoffmann)
 
 1. **Vorher an allen Plätzen PDF2E schließen.** Beim ersten Start stellt die neue Version das Backend auf Schema-Version 5 um (neue Spalte **Käufer-GLN** im Blatt Empfaenger), mit Sicherung vorher. Die Spalte legt das Programm selbst an, ebenso das neue Feld **Adresszusatz Empfänger** unten im Blatt „Rechnung“ beim ersten Einlesen.
-2. VbaSync „Alle importieren“ aus `vba`. Kompilieren.
+2. VbaSync „Alle importieren“ aus `src`. Kompilieren.
 3. Blatt „Empfaenger“, bei jeder Kundennummer von Getränke Hoffmann (z. B. 11392, 10336): Spalte **Käufer-GLN** = `4326325000003`, Spalte **Vorgaben** = `GLN`.
 4. Blatt „Lieferorte“, Zeile `11392 / 95233 Helmbrechts, Frankenstr. 13`: Spalte **Name** auf den Filialnamen setzen, den Hoffmann erwartet (z. B. `Getränke Hoffmann`). Neue Lieferorte legt das Programm mit dem Namen des Rechnungsempfängers an; den Namen dort einmal anpassen.
 5. Blatt „Brauerei“, Zeile **GLN**: die Lieferanten-GLN eintragen, unter der Krug bei Hoffmann geführt wird (mit Hoffmann/Krug klären).
@@ -187,28 +187,28 @@ Im ZIP liegt `Anwenderhilfe_PDF2E_<Version>.pdf` für die Sachbearbeiter: welche
 ## Update auf 1.12.0 und 1.13.0 (GLN je Lieferort und je Kunde)
 
 1. **Vorher an allen Plätzen PDF2E schließen.** Beim ersten Start stellt die neue Version das Backend auf Schema-Version 3 bzw. 4 um (neue Tabelle Lieferorte, neue Spalte Warenempfänger-GLN im Blatt Empfaenger), mit Sicherung vorher. Die Spalte und das Blatt legt das Programm selbst an.
-2. VbaSync „Alle importieren“ aus `vba`. Kompilieren.
+2. VbaSync „Alle importieren“ aus `src`. Kompilieren.
 3. Blatt „Brauerei“, Zeile **GLN**: eigene GLN der Brauerei eintragen, falls vorhanden. Das Blatt **Lieferorte** legt das Programm selbst an.
 
 ## Update auf 1.11.x (Rückware, Bruttobeträge)
 
-1. VbaSync „Alle importieren“ aus `vba`. Kompilieren. Danach die Mappe speichern, schließen und neu öffnen (bzw. über die Starter-Mappe starten), damit der Programmstart läuft: Backend-Umstellung, neue Einstellungen, Versionsnummer im Startblatt. Ab 1.11.1 holt „PDF einlesen“ die Backend-Umstellung notfalls selbst nach.
+1. VbaSync „Alle importieren“ aus `src`. Kompilieren. Danach die Mappe speichern, schließen und neu öffnen (bzw. über die Starter-Mappe starten), damit der Programmstart läuft: Backend-Umstellung, neue Einstellungen, Versionsnummer im Startblatt. Ab 1.11.1 holt „PDF einlesen“ die Backend-Umstellung notfalls selbst nach.
 2. Sonst nichts. Das neue Feld **Rundungsbetrag** hängt das Programm beim ersten Einlesen unten im Blatt „Rechnung“ an.
 
 ## Update auf 1.10.0 (G5-Zentralregulierung)
 
 1. **Vorher an allen Plätzen PDF2E schließen.** Die neue Version stellt das Backend beim ersten Start auf Schema-Version 2 um (neue Spalte ZR-Nummer). Das geht nur, wenn kein anderer Platz das Backend offen hat; vorher legt das Programm eine Sicherung an. Plätze mit der alten Version melden danach, dass sie über die Starter-Mappe neu starten sollen.
-2. VbaSync „Alle importieren“ aus `vba`. Kompilieren.
+2. VbaSync „Alle importieren“ aus `src`. Kompilieren.
 3. Im Blatt „Einstellungen“ die **G5 Lieferantennummer** der Brauerei eintragen (siehe „G5-Empfänger“ unten). Die Zeilen „G5 Lieferantennummer“ und „G5 E-Mail“ übernimmt das Programm beim ersten Start selbst ins Backend.
 
 ## Update von 1.7.x auf 1.8.x und 1.9.0
 
-1. VbaSync „Alle importieren“ aus `vba`. Kompilieren.
+1. VbaSync „Alle importieren“ aus `src`. Kompilieren.
 2. Sonst nichts. Die neuen Felder **Mandatsreferenz**, **Gläubiger-ID** und **Einzugsdatum** hängt das Programm beim ersten Einlesen unten im Blatt „Rechnung“ an (Abschnitt „SEPA-Lastschrift“).
 
 ## Update von 1.6.0 auf 1.7.x
 
-1. VbaSync „Alle importieren“ aus `vba` (neu: `modDaten`; *DieseArbeitsmappe* bekommt neuen Code). Kompilieren.
+1. VbaSync „Alle importieren“ aus `src` (neu: `modDaten`; *DieseArbeitsmappe* bekommt neuen Code). Kompilieren.
 2. Im Blatt „Einstellungen“ die Zeilen **Backup-Ordner** und **Backup behalten** ergänzen (sonst ohne Tagessicherung). Die Überschrift **Arbeitsplatz** in Spalte D ergänzt das Programm selbst.
 3. Weiter mit der Einrichtung Mehrplatz oben. Ohne Starter: Blatt **Arbeitsplatz** anlegen (Spalten Einstellung / Wert / Hinweis) und dort `Backend-Pfad` eintragen; der Starter legt es sonst selbst an.
 
@@ -218,7 +218,7 @@ Die Module sind neu aufgeteilt, damit PDF2E und XL2E denselben Code nutzen. Die 
 
 1. Vorhandene `PDF2E.xlsm` sichern (Kopie anlegen).
 2. VBA-Editor (Alt+F11): das Modul **`modPDF2E` entfernen** (Rechtsklick > *Entfernen*, Export mit *Nein*). Es heißt jetzt `modAnwendung`; bleibt es stehen, meldet der Editor doppelte Namen.
-3. Mit VbaSync „Alle importieren“ aus dem Ordner `vba` des ZIP (nicht aus einem alten Exportordner, der noch `modPDF2E.bas` enthält). Vorhandene Module werden ersetzt, neue (`modAnwendung`, `modProdukt`) hinzugefügt, *DieseArbeitsmappe* bekommt den neuen Code (`AnwendungStart`).
+3. Mit VbaSync „Alle importieren“ aus dem Ordner `src` des ZIP (nicht aus einem alten Exportordner, der noch `modPDF2E.bas` enthält). Vorhandene Module werden ersetzt, neue (`modAnwendung`, `modProdukt`) hinzugefügt, *DieseArbeitsmappe* bekommt den neuen Code (`AnwendungStart`).
 4. *Debuggen > Kompilieren VBAProject*.
 5. Alt+F8 > `PDF2E_Einrichten` einmal ausführen. Die Schaltflächen werden neu angelegt.
 6. Optional im Blatt „Einstellungen“ eine Zeile **Sammelkundennummern** ergänzen (siehe unten). Das Blatt „Pfandartikel“ entsteht beim nächsten Einlesen von selbst.
@@ -227,7 +227,7 @@ Die Module sind neu aufgeteilt, damit PDF2E und XL2E denselben Code nutzen. Die 
 
 1. **pdftotext:** Lade auf https://www.xpdfreader.com/download.html die *Xpdf command line tools* für Windows und lege `pdftotext.exe` (64-Bit) z. B. unter `C:\Tools\xpdf\` ab.
 2. **Mappe vorbereiten:** `PDF2E.xlsx` öffnen und als **Excel-Arbeitsmappe mit Makros (.xlsm)** speichern.
-3. **Module importieren:** VBA-Editor mit Alt+F11 öffnen. Über *Datei > Datei importieren* alle `.bas`-Dateien aus `vba/` einlesen.
+3. **Module importieren:** VBA-Editor mit Alt+F11 öffnen. Über *Datei > Datei importieren* alle `.bas`-Dateien aus `src/` einlesen.
 4. **Info-Fenster importieren:** Ebenso `frmInfo.frm` importieren (`frmInfo.frx` muss im selben Ordner liegen).
 5. **Start-Code:** Doppelklick auf *DieseArbeitsmappe* und den Inhalt von `DieseArbeitsmappe.doccls` einfügen.
 

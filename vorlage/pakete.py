@@ -4,7 +4,7 @@ Aufruf:  python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]
 
 Je Produkt entsteht <NAME>_<VERSION>.zip mit
   <NAME>.xlsx          Arbeitsmappe (vorlage/build_xlsx.py)
-  vba/                 alle Module aus src/<produkt> (VbaSync-Format, "Alle importieren")
+  src/                 alle Module aus src/<produkt> (VbaSync-Format, "Alle importieren")
   logo/                Logos aus dem Logo-Ordner (optional, siehe LOGOS)
   starter/             Starter-Mappe Start_<NAME>.xlsx und ihre Module (src/starter)
   ANLEITUNG.md         PDF2E: ANLEITUNG.md, XL2E: ANLEITUNG_XL2E.md, TXT2E: ANLEITUNG_TXT2E.md
@@ -63,13 +63,13 @@ def paket(prod, ziel, logo_ordner):
             z.write(mappe, f"{name}.xlsx")
             z.write(starter, f"starter/Start_{name}.xlsx")
             for f in sorted(os.listdir(os.path.join(ROOT, "src", "starter"))):
-                z.writestr(f"starter/vba/{f}", vba_bytes(os.path.join(ROOT, "src", "starter", f)))
+                z.writestr(f"starter/src/{f}", vba_bytes(os.path.join(ROOT, "src", "starter", f)))
             ordner = os.path.join(ROOT, "src", prod)
             for f in sorted(os.listdir(ordner)):
                 if f.endswith(".frx"):
-                    z.write(os.path.join(ordner, f), f"vba/{f}")          # binär
+                    z.write(os.path.join(ordner, f), f"src/{f}")          # binär
                 else:
-                    z.writestr(f"vba/{f}", vba_bytes(os.path.join(ordner, f)))
+                    z.writestr(f"src/{f}", vba_bytes(os.path.join(ordner, f)))
             if logo_ordner:
                 for rel in LOGOS[prod]:
                     p = os.path.join(logo_ordner, rel)
