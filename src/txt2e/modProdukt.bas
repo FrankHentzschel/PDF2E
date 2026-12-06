@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.1.0"
+Public Const TOOL_VERSION As String = "1.2.0"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -408,6 +408,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.2.0", "06.12.2026", "Neue Funktion", "Stapelfenster wie das Ablagefenster nur beim Blatt Rechnung sichtbar (bei anderen Blättern und anderen Mappen verborgen, Position bleibt). Schließen/X verbirgt es, bis Stapel anzeigen gedrückt wird; Stapel anzeigen wechselt ins Blatt Rechnung")
     c.Add Array("1.1.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Doppelklick auf eine Rechnung lädt sie (wie Ausgewählte laden; neue Module clsStapelListe, modStapelKlasse). Neue Schaltfläche Prüfen im Fenster (wie Prüfen im Blatt Rechnung). Nach Prüfen wird die Liste nachgeführt (Geprüft, Hinweis, Betrag). Statt Häkchen und Pfeil (zeigte das ListView als ?) stehen OK, Warnung, Uhrzeit und > für die aktuelle Rechnung")
     c.Add Array("1.0.2", "06.12.2026", "Fehlerbehebung", "Leergut-Konto: Steht vor den Mengen noch ein Rest der Bezeichnung (z. B. '202 Fass 30,00 EU 1  37  2  39  2', RE 2603540), werden Lieferung und Rücknahme jetzt trotzdem erkannt. Bisher Warnung 'Pfand nicht in Lieferung und Rücknahme aufteilbar' und nur die Differenz als Position (Betrag war richtig)")
     c.Add Array("1.0.1", "06.12.2026", "Fehlerbehebung", "Backend-Pfad: Steht dort nur ein Ordner, gilt <Ordner>\TXT2E_Daten.accdb; fehlt die Endung, wird .accdb angehängt (Hinweis im Protokoll). Bisher legte Access die Datei mit Endung an und das Programm wollte danach den Ordner öffnen (Fehler 3051 beim Anlegen des Backends)")

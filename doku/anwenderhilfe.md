@@ -38,7 +38,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
 ### Stapelfenster (mehrere Rechnungen in einer Spool-Datei)
 
-Das Fenster bleibt neben Excel offen, man kann im Blatt Rechnung weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit > markiert. Nach **Prüfen** (im Blatt Rechnung oder im Fenster) wird ihre Zeile sofort nachgeführt.
+Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur dort zu sehen; man kann im Blatt weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit > markiert. Nach **Prüfen** (im Blatt Rechnung oder im Fenster) wird ihre Zeile sofort nachgeführt.
 
 | Farbe | Bedeutung |
 | --- | --- |
@@ -55,7 +55,7 @@ Das Fenster bleibt neben Excel offen, man kann im Blatt Rechnung weiterarbeiten.
 | Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 | Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt |
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
-| Schließen | Verbirgt das Fenster. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
+| Schließen | Verbirgt das Fenster, auch beim Blatt Rechnung. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
 
 Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln mit den gewohnten Schaltflächen im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei ersetzt den Stapel; sind darin noch offene Rechnungen, fragt TXT2E vorher nach.
 

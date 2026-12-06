@@ -47,6 +47,9 @@ Public Const PRUEF_KEINE As String = "Keine E-Rechnung nötig"
 
 Private mVorgabe As String          ' Teildatei für den nächsten Aufruf von QuelleAuswaehlen
 Private mZeigen As Boolean          ' Fenster nach dem Einlesen anzeigen (neuer Stapel)
+Private mGeschlossen As Boolean     ' mit Schließen/X verborgen: erst "Stapel anzeigen" holt es zurück
+Private mLinks As Single            ' letzte Position des Fensters (beim Verbergen gemerkt)
+Private mOben As Single
 
 '------------------------------------------------------------------------------
 ' Stapel anlegen (aus modProdukt.QuelleAuswaehlen)
@@ -178,6 +181,7 @@ Public Sub StapelEingelesen()
     StapelBlatt().Range(ZELLE_AKTUELL).Value = StapelBlatt().Cells(z, S_RENR).Value
     If mZeigen Then
         mZeigen = False
+        mGeschlossen = False
         StapelAnzeigen
     Else
         StapelAktualisieren
@@ -318,6 +322,9 @@ End Function
 ' Fenster
 '------------------------------------------------------------------------------
 
+' Fenster ausdrücklich zeigen (neuer Stapel, Schaltfläche "Stapel anzeigen",
+' Start mit offenem Stapel). Wie das Ablagefenster erscheint es nur beim Blatt
+' Rechnung; deshalb wird dieses Blatt vorher aktiviert.
 Public Sub StapelAnzeigen()
     On Error GoTo Fehler
     If StapelAnzahl() = 0 Then
@@ -325,12 +332,58 @@ Public Sub StapelAnzeigen()
                "' einlesen.", vbInformation, TOOL_NAME
         Exit Sub
     End If
-    frmStapel.ListeFuellen
-    If Not frmStapel.Visible Then frmStapel.Show vbModeless
+    mGeschlossen = False
+    If ActiveSheet.Name <> BLATT_RECHNUNG Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate   ' löst StapelAuffrischen aus
+    FensterZeigen
     Exit Sub
 Fehler:
     Protokoll "Warnung", "Stapelfenster nicht angezeigt (" & Err.Number & ": " & Err.Description & ")."
     MsgBox "Das Stapelfenster konnte nicht angezeigt werden:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+End Sub
+
+' Bei jedem Blattwechsel und beim Aktivieren der Mappe (DieseArbeitsmappe):
+' Fenster zeigen, wenn das Blatt "Rechnung" dieser Mappe angezeigt wird und ein
+' Stapel offen ist, sonst verbergen (wie das Ablagefenster)
+Public Sub StapelAuffrischen()
+    On Error Resume Next
+    If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
+        If Not mGeschlossen And StapelAnzahl() > 0 Then FensterZeigen
+    Else
+        StapelVerbergen
+    End If
+End Sub
+
+Public Sub StapelVerbergen()
+    On Error Resume Next
+    If Not FensterGeladen() Then Exit Sub
+    If frmStapel.Visible Then
+        mLinks = frmStapel.Left
+        mOben = frmStapel.Top
+        frmStapel.Hide
+    End If
+End Sub
+
+' Schließen/X im Fenster: bis "Stapel anzeigen" (oder neuer Stapel) nicht mehr zeigen
+Public Sub StapelGeschlossen()
+    mGeschlossen = True
+    StapelVerbergen
+End Sub
+
+' Beim Schließen der Mappe
+Public Sub StapelEntladen()
+    StapelSchliessen
+End Sub
+
+Private Sub FensterZeigen()
+    frmStapel.ListeFuellen
+    If frmStapel.Visible Then Exit Sub
+    If mLinks <> 0 Or mOben <> 0 Then
+        frmStapel.Left = mLinks
+        frmStapel.Top = mOben
+    End If
+    frmStapel.Show vbModeless
+    On Error Resume Next
+    AppActivate ActiveWindow.Caption        ' Fokus zurück an Excel (Tastatur im Blatt)
 End Sub
 
 ' Liste neu aufbauen, wenn das Fenster offen ist
@@ -349,7 +402,7 @@ Public Sub StapelNachStart()
     On Error Resume Next
     If StapelOffen() > 0 Then
         Protokoll "Info", "Offener Stapel aus " & DateiName(CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)) & ": " & StapelOffen() & " Rechnung(en) ohne E-Rechnung."
-        StapelAnzeigen
+        StapelAuffrischen                   ' erscheint beim Blatt Rechnung
     End If
 End Sub
 

@@ -234,7 +234,7 @@ Private Sub btnPruefen_Click()
 End Sub
 
 Private Sub btnSchliessen_Click()
-    Me.Hide
+    StapelGeschlossen
 End Sub
 
 Private Sub lstListe_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
@@ -245,6 +245,6 @@ End Sub
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
     If CloseMode = 0 Then                   ' vbFormControlMenu
         Cancel = True
-        Me.Hide
+        StapelGeschlossen
     End If
 End Sub

@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.0 / PDF2E 1.33.4 / XL2E 1.24.3 – 06.12.2026
+
+Anlass: Frank möchte das Stapelfenster wie das Ablagefenster nur beim Blatt Rechnung sehen.
+
+- `modStapel`: `StapelAuffrischen` (Blattwechsel, Mappe aktiviert), `StapelVerbergen` (merkt Position), `StapelGeschlossen` (Schließen/X: verborgen bis „Stapel anzeigen“), `StapelEntladen`. „Stapel anzeigen“ wechselt ins Blatt Rechnung. Beim Start mit offenem Stapel erscheint das Fenster erst im Blatt Rechnung.
+- Gemeinsames `DieseArbeitsmappe.doccls` ruft diese Makros über `ProduktAufruf` (in PDF2E/XL2E ohne Wirkung).
+- Mappen-Änderungen: keine. Wichtig: `DieseArbeitsmappe` muss mit importiert werden (VbaSync „Alle importieren“ bzw. Text von Hand einfügen).
+
 ## TXT2E 1.1.0 / PDF2E 1.33.3 / XL2E 1.24.2 – 06.12.2026
 
 Anlass: Franks Test des Stapelfensters (18 Rechnungen).
