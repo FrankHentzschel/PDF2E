@@ -38,7 +38,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
 ### Stapelfenster (mehrere Rechnungen in einer Spool-Datei)
 
-Das Fenster bleibt neben Excel offen, man kann im Blatt Rechnung weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit ► markiert.
+Das Fenster bleibt neben Excel offen, man kann im Blatt Rechnung weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit > markiert. Nach **Prüfen** (im Blatt Rechnung oder im Fenster) wird ihre Zeile sofort nachgeführt.
 
 | Farbe | Bedeutung |
 | --- | --- |
@@ -51,7 +51,8 @@ Das Fenster bleibt neben Excel offen, man kann im Blatt Rechnung weiterarbeiten.
 | Schaltfläche | Wirkung |
 | --- | --- |
 | Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt TXT2E, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
-| Ausgewählte laden | Lädt die in der Liste markierte Rechnung |
+| Ausgewählte laden | Lädt die in der Liste markierte Rechnung ins Blatt Rechnung. Schneller: Doppelklick auf die Rechnung |
+| Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 | Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt |
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
 | Schließen | Verbirgt das Fenster. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |

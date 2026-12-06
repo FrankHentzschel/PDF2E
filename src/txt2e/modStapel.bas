@@ -184,6 +184,16 @@ Public Sub StapelEingelesen()
     End If
 End Sub
 
+' Nach "Prüfen" (Schaltfläche im Blatt Rechnung oder im Stapelfenster)
+Public Sub StapelGeprueft()
+    Dim z As Long
+    On Error Resume Next
+    z = AktuelleZeile()
+    If z = 0 Then Exit Sub
+    ZeileAusRechnung z
+    StapelAktualisieren
+End Sub
+
 ' Nach "E-Rechnung erzeugen"
 Public Sub StapelErzeugt()
     Dim z As Long
@@ -426,9 +436,8 @@ End Function
 ' E-Rechnung, E-Mail, Hinweis; zustand: 0 offen, 1 Warnung, 2 Fehler, 3 erledigt,
 ' 4 zurückgestellt; aktuell = zuletzt ins Blatt Rechnung geladen
 Public Function StapelZeile(ByVal z As Long, ByRef zustand As Long, ByRef aktuell As Boolean) As Variant
-    Dim ws As Worksheet, w(0 To 8) As String, pr As String, haken As String
+    Dim ws As Worksheet, w(0 To 8) As String, pr As String
     Set ws = StapelBlatt()
-    haken = ChrW(&H2713)
     pr = CStr(ws.Cells(z, S_PRUEF).Value)
     w(0) = CStr(ws.Cells(z, S_NR).Value)
     w(1) = CStr(ws.Cells(z, S_RENR).Value)
@@ -436,13 +445,13 @@ Public Function StapelZeile(ByVal z As Long, ByRef zustand As Long, ByRef aktuel
     w(3) = CStr(ws.Cells(z, S_NAME).Value)
     If Len(CStr(ws.Cells(z, S_BETRAG).Value)) > 0 Then w(4) = Format$(ws.Cells(z, S_BETRAG).Value, "#,##0.00")
     Select Case pr
-        Case PRUEF_OK, PRUEF_KEINE: w(5) = haken
-        Case PRUEF_WARNUNG: w(5) = haken & " Warnung"
+        Case PRUEF_OK, PRUEF_KEINE: w(5) = "OK"
+        Case PRUEF_WARNUNG: w(5) = "Warnung"
         Case PRUEF_FEHLER: w(5) = "Fehler"
     End Select
-    If Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Then w(6) = haken & " " & ws.Cells(z, S_ERECH).Value
+    If Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Then w(6) = CStr(ws.Cells(z, S_ERECH).Value)
     If pr = PRUEF_KEINE And Len(w(6)) = 0 Then w(6) = "nicht nötig"
-    If Len(CStr(ws.Cells(z, S_MAIL).Value)) > 0 Then w(7) = haken & " " & ws.Cells(z, S_MAIL).Value
+    If Len(CStr(ws.Cells(z, S_MAIL).Value)) > 0 Then w(7) = CStr(ws.Cells(z, S_MAIL).Value)
     w(8) = CStr(ws.Cells(z, S_HINWEIS).Value)
     If ws.Cells(z, S_ZURUECK).Value = "x" Then w(8) = "zurückgestellt" & IIf(Len(w(8)) > 0, ": " & w(8), "")
     If Erledigt(z) Then

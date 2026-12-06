@@ -19,6 +19,8 @@ Attribute VB_Exposed = False
 ' Logik in modStapel. Alle Steuerelemente entstehen zur Laufzeit, auf der Form
 ' selbst liegt nichts: Die Liste ist ein ListView (MSCOMCTL.OCX, wie das
 ' Ablagefenster, späte Bindung, Farben je Zeile); fehlt es, eine ListBox ohne Farben.
+' Doppelklick = Ausgewählte laden (ListView: clsStapelListe über modStapelKlasse).
+' Nur Zeichen aus Windows-1252: das ListView zeigt andere Unicode-Zeichen als "?".
 '
 ' Ohne VbaSync: Einfügen > UserForm, (Name) = frmStapel, diesen Code einfügen.
 '==============================================================================
@@ -34,6 +36,8 @@ Private WithEvents btnNaechste As MSForms.CommandButton
 Attribute btnNaechste.VB_VarHelpID = -1
 Private WithEvents btnLaden As MSForms.CommandButton
 Attribute btnLaden.VB_VarHelpID = -1
+Private WithEvents btnPruefenEine As MSForms.CommandButton
+Attribute btnPruefenEine.VB_VarHelpID = -1
 Private WithEvents btnZurueck As MSForms.CommandButton
 Attribute btnZurueck.VB_VarHelpID = -1
 Private WithEvents btnPruefen As MSForms.CommandButton
@@ -103,24 +107,36 @@ Private Sub UserForm_Initialize()
         .Font.Size = 8
         .ForeColor = RGB(90, 90, 90)
         .Caption = IIf(mLv Is Nothing, "", "Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau = zurückgestellt.  ") & _
-                   "Jede Rechnung einzeln im Blatt Rechnung prüfen, E-Rechnung erzeugen und E-Mail erstellen."
+                   "Doppelklick lädt die Rechnung. Jede Rechnung einzeln prüfen, E-Rechnung erzeugen und E-Mail erstellen."
     End With
 
     Set btnNaechste = Knopf("btnNaechste", "Nächste Rechnung", 0)
     Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 1)
-    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 2)
-    Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 3)
-    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 4)
+    Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 2)
+    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 3)
+    Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 4)
+    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 5)
     btnNaechste.Font.Bold = True
+
+    If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
+        On Error Resume Next
+        Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseVerbinden", mLv
+        On Error GoTo 0
+    End If
+End Sub
+
+Private Sub UserForm_Terminate()
+    On Error Resume Next
+    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseTrennen"
 End Sub
 
 Private Function Knopf(ByVal name As String, ByVal text As String, ByVal nr As Long) As MSForms.CommandButton
     Set Knopf = Me.Controls.Add("Forms.CommandButton.1", name)
     With Knopf
         .Caption = text
-        .Left = 8 + nr * 128
+        .Left = 8 + nr * 117
         .Top = HOEHE - 66
-        .Width = 120
+        .Width = 110
         .Height = 24
         .Font.Size = 9
     End With
@@ -136,7 +152,7 @@ Public Sub ListeFuellen()
         mLv.ListItems.Clear
         For z = 2 To n + 1
             w = StapelZeile(z, zustand, aktuell)
-            If aktuell Then w(0) = ChrW(&H25BA) & " " & w(0)
+            If aktuell Then w(0) = "> " & w(0)
             Set li = mLv.ListItems.Add(, , w(0))
             li.Tag = CStr(z)
             For k = 1 To 8
@@ -164,7 +180,7 @@ Public Sub ListeFuellen()
         sel = -1
         For z = 2 To n + 1
             w = StapelZeile(z, zustand, aktuell)
-            If aktuell Then w(0) = ">" & w(0): sel = z - 2
+            If aktuell Then w(0) = "> " & w(0): sel = z - 2
             If zustand = 2 Then w(5) = "FEHLER"
             For k = 0 To 8
                 daten(z - 2, k) = w(k)
@@ -202,6 +218,11 @@ End Sub
 
 Private Sub btnLaden_Click()
     StapelZeileLaden Auswahl()
+End Sub
+
+' Prüfen der Rechnung im Blatt Rechnung, wie die Schaltfläche dort
+Private Sub btnPruefenEine_Click()
+    PruefenStarten
 End Sub
 
 Private Sub btnZurueck_Click()

@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.1.0 / PDF2E 1.33.3 / XL2E 1.24.2 – 06.12.2026
+
+Anlass: Franks Test des Stapelfensters (18 Rechnungen).
+
+- Doppelklick auf eine Rechnung lädt sie (= „Ausgewählte laden“). Ereignis über neue Module `clsStapelListe` (WithEvents ListView) und `modStapelKlasse` (Application.Run wie bei der Ablage, damit `frmStapel` ohne MSComctlLib-Verweis kompiliert).
+- Neue Schaltfläche **Prüfen** im Stapelfenster (ruft `PruefenStarten` wie die Schaltfläche im Blatt Rechnung).
+- Nach Prüfen (Blatt oder Fenster) führt `StapelGeprueft` die Zeile nach (gemeinsames `modAnwendung` ruft es über `ProduktAufruf`, in PDF2E/XL2E ohne Wirkung).
+- Das ListView zeigte ✓ und ► als „?“ (kann nur Zeichen der Windows-Codepage). Jetzt „OK“, „Warnung“, Uhrzeit und „>“ für die aktuelle Rechnung.
+- Mappen-Änderungen: keine. Neue Module `clsStapelListe.cls` und `modStapelKlasse.bas` kommen mit „Alle importieren“.
+
 ## TXT2E 1.0.2 / PDF2E 1.33.2 – 06.12.2026
 
 Anlass: Franks TXT2E-Test, RE 2603540: Warnung „Pfand nicht in Lieferung und Rücknahme aufteilbar“ bei `202 Fass 30,00 EU   1   37   2   39   2   30,00   60,00`. Die „1“ gehört zur Bezeichnung und wurde als alter Saldo gelesen.

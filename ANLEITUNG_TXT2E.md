@@ -1,4 +1,4 @@
-# TXT2E 1.0.0 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
+# TXT2E 1.1.0 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
 
 Stand 06.12.2026. TXT2E ist das dritte Produkt neben PDF2E und XL2E, für Brauereien, deren BSI-Software Rechnungen nur auf einen Nadeldrucker ausgibt. Statt auf den Drucker schreibt BSI dann eine **Spool-Datei** (z. B. `L400_261127_09141191`, ohne Endung): Text in Codepage 437 mit Druckersteuerzeichen (ESC/P), Seiten durch Seitenvorschub getrennt, beliebig viele Rechnungen hintereinander.
 
@@ -14,6 +14,7 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
 | `vba/modProdukt.bas` | **nur TXT2E:** Name, Version, Dateiauswahl, PDF aus dem Rechnungstext |
 | `vba/modSpool.bas` | **nur TXT2E:** Spool-Datei lesen (CP437), Steuerzeichen entfernen, je Rechnung eine Textdatei |
 | `vba/modStapel.bas`, `vba/frmStapel.frm`/`.frx` | **nur TXT2E:** Stapel (verborgenes Blatt „Stapel“) und Stapelfenster |
+| `vba/clsStapelListe.cls`, `vba/modStapelKlasse.bas` | **nur TXT2E:** Doppelklick in der Liste (braucht den Verweis auf Common Controls; fehlt er, bleiben die Knöpfe) |
 | `vba/modParserBSI.bas` | Einlese-Vorlage, identisch mit PDF2E (Layout Flaschen/Liter) |
 | übrige Dateien in `vba/` | gemeinsame Module, identisch mit PDF2E und XL2E |
 | `logo/` | Entwicklerlogo für das Info-Fenster |
