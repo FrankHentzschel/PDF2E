@@ -1123,6 +1123,11 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Erwartet: Name (1-n Zeilen), Straße, "PLZ Ort"
     Dim k As Long, j As Long, name As String, m As Object, reOT As Object, zusatz As String
     Dim reVatZeile As Object, reLandName As Object, ort As String, reMitgl As Object
+    ' Gleiche Zeilen direkt hintereinander nur einmal ("Abteilung Streckenfaktura"
+    ' doppelt bei EDEKA, RE 2603569)
+    For k = links.Count To 2 Step -1
+        If StrComp(links(k), links(k - 1), vbTextCompare) = 0 Then links.Remove k
+    Next k
     For k = 1 To links.Count
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k

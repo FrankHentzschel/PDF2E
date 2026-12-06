@@ -125,6 +125,7 @@ def kopf(layout):
                 pass
             else:
                 links.append(s)
+    links = [z for j, z in enumerate(links) if j == 0 or z.lower() != links[j - 1].lower()]   # doppelte Zeile (RE 2603569)
     k = next((j for j, z in enumerate(links) if P.RE_PLZ.match(z)), None)
     if k is not None and k >= 2:
         name = []
@@ -189,15 +190,15 @@ def test_muster():
     soll("Warenwert nach Nachlässen 2690002", r2.get("pdf_warenwert"), 293.76)
     # RE 2603540 (echt): "202 Fass 30,00 EU   1   37   2   39   2" - die "1" gehört zur Bezeichnung
     # RE 2603569 (Spool, Kopf "Kunden-Nr. Rechnung-Nr. Rech.Datum" neben "Wir lieferten an:", GLNs ohne Beschriftung)
-    lay3 = ("\n\n         An\n         EDEKA Handelsgesellschaft Muster\n         Abteilung Streckenfaktura\n\n         97227 Rottendorf\n\n"
+    lay3 = ("\n\n         An\n         EDEKA Handelsgesellschaft Muster\n         Abteilung Streckenfaktura\n         Abteilung Streckenfaktura\n\n         97227 Rottendorf\n\n"
             "                                          R E C H N U N G\n\n"
             "       Wir lieferten an:                    Kunden-Nr.  Rechnung-Nr.  Rech.Datum\n"
             "       Diska                                   12082      2603569     24.06.2026\n\n"
             "       Lehnaustrasse 5\n       96515  Sonneberg\n       4314318274012\n"
             "    ARTNR BEZEICHNUNG                   Ka/Fa   Flaschen       Liter      PREIS   BETRAG EUR\n")
     k3 = kopf(lay3)
-    soll("Kopf 2603569", (k3["kunde"], k3["nr"], k3["datum"], k3["name"], k3["plz"]),
-         ("12082", "2603569", "24.06.2026", "EDEKA Handelsgesellschaft Muster", "97227"))
+    soll("Kopf 2603569", (k3["kunde"], k3["nr"], k3["datum"], k3["name"], k3["strasse"], k3["plz"]),
+         ("12082", "2603569", "24.06.2026", "EDEKA Handelsgesellschaft Muster", "Abteilung Streckenfaktura", "97227"))
     soll("Lieferort 2603569", (k3["lname"], k3["lstrasse"], k3["lplz"], k3["lort"], k3["lgln"]),
          ("Diska", "Lehnaustrasse 5", "96515", "Sonneberg", "4314318274012"))
     soll("Leergut mit Bezeichnungsrest", P.leergut_aufteilen("1 37 2 39", 2), (2.0, 0.0))

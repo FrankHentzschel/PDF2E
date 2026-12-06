@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.6 / PDF2E 1.33.8 – 06.12.2026
+
+- `modParserBSI.EmpfaengerSetzen`: gleiche Anschriftzeilen direkt hintereinander nur einmal (Franks Wunsch, RE 2603569: zweimal „Abteilung Streckenfaktura“). Ergebnis: Name „EDEKA … Thüringen“, Straße „Abteilung Streckenfaktura“, 97227 Rottendorf.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.5 / PDF2E 1.33.7 – 06.12.2026
 
 Anlass: RE 2603569 (EDEKA-Streckenrechnung, Lieferort Diska): Fehler „Rechnungsnummer fehlt“, „Rechnungsdatum fehlt“. Kopf „Kunden-Nr. Rechnung-Nr. Rech.Datum“ steht rechts neben „Wir lieferten an:“, die Werte in der Zeile des Lieferort-Namens. Mit `kopfAusLayout` brach die Kopfschleife beim Lieferort-Block ab, bevor sie diese Zeile las.
