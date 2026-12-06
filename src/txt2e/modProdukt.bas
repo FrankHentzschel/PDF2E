@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.3.1"
+Public Const TOOL_VERSION As String = "1.3.2"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -352,10 +352,10 @@ End Sub
 ' vorgedruckte Papier ein):
 ' - gemeinsamer Einzug aller Zeilen entfällt, die Tabelle beginnt am linken Rand;
 ' - Seite 1: die Anschrift (Zeilen vor "R E C H N U N G") wird bündig nach links
-'   gerückt, eine Zeile nur mit "An" entfällt.
+'   gerückt, eine Zeile nur mit "An" und die Leerzeilen dazwischen entfallen.
 Private Sub TextEinzugEntfernen(ByRef seiten() As String)
     Dim p As Long, i As Long, zeilen() As String, n As Long, gemeinsam As Long, anschrift As Long
-    Dim rechnung As Long
+    Dim rechnung As Long, neu As String
     gemeinsam = -1
     For p = 0 To UBound(seiten)
         zeilen = Split(seiten(p), vbLf)
@@ -388,7 +388,21 @@ Private Sub TextEinzugEntfernen(ByRef seiten() As String)
                 zeilen(i) = Mid$(zeilen(i), gemeinsam + 1)
             End If
         Next i
-        seiten(p) = Join(zeilen, vbLf)
+        If rechnung > 0 Then
+            ' Anschrift ohne die Leerzeilen, die BSI zwischen die Zeilen druckt;
+            ' eine Leerzeile vor "R E C H N U N G" bleibt
+            neu = vbNullString
+            For i = 0 To rechnung - 1
+                If Len(Trim$(zeilen(i))) > 0 Then neu = neu & zeilen(i) & vbLf
+            Next i
+            neu = neu & vbLf
+            For i = rechnung To UBound(zeilen)
+                neu = neu & zeilen(i) & IIf(i < UBound(zeilen), vbLf, "")
+            Next i
+            seiten(p) = neu
+        Else
+            seiten(p) = Join(zeilen, vbLf)
+        End If
     Next p
 End Sub
 
@@ -459,6 +473,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.3.2", "06.12.2026", "Verbesserung", "PDF: Leerzeilen zwischen den Anschriftzeilen (aus der Spool-Datei) entfallen. Hinweistexte Quellcode-Ordner und Anwendungslogo nennen TXT2E")
     c.Add Array("1.3.1", "06.12.2026", "Verbesserung", "PDF auf dem Briefpapier: Zeile 'An' entfällt, der Einzug aus der Spool-Datei wird entfernt, Anschrift und Tabelle stehen bündig mit der Absenderzeile. Neue Vorgaben: linker Rand 12 mm, Anschrift ab 55 mm")
     c.Add Array("1.3.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Klick auf eine Rechnung lädt sie ins Blatt Rechnung, Doppelklick oder Schaltfläche Datei anzeigen öffnet ihre Teildatei im Editor. Schaltflächen in zwei Reihen (Nächste Rechnung, Ausgewählte laden, Datei anzeigen, Zurückstellen, Schließen / Alle neu prüfen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen), damit die Rechnung im Fenster fertig bearbeitet werden kann")
     c.Add Array("1.2.6", "06.12.2026", "Fehlerbehebung", "Anschrift: gleiche Zeilen direkt hintereinander (z. B. zweimal 'Abteilung Streckenfaktura' bei EDEKA, RE 2603569) werden nur einmal übernommen")

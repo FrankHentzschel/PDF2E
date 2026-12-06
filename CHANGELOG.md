@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.3.2 – 06.12.2026
+
+- PDF: Leerzeilen zwischen den Anschriftzeilen (BSI druckt sie für das vorgedruckte Papier) entfallen; eine Leerzeile vor „R E C H N U N G“ bleibt.
+- Vorlage: Hinweistexte „Quellcode-Ordner“ und „Anwendungslogo“ nennen das jeweilige Produkt statt immer PDF2E (nur neue Mappen; in bestehenden Mappen ist es nur Text).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.3.1 – 06.12.2026
 
 Anlass: erste E-Rechnung auf Gessner-Briefpapier (RE 2603538, Mustang gültig): „An“ klebte an der Absenderzeile, Anschrift rund 3 cm eingerückt.
