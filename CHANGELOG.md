@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.3.3 / PDF2E 1.33.9 / XL2E 1.24.6 – 06.12.2026
+
+Franks Wunsch: Eine schon erzeugte Rechnung erneut einzulesen ist kein Datenproblem.
+
+- `modEinlesen` (gemeinsam): Nach der bestätigten Rückfrage „Rechnung … wurde am … erzeugt. Trotzdem fortfahren?“ steht der Vermerk als **Info** im Protokoll statt als Warnung. Prüfen zeigt danach OK, im Stapelfenster bleibt die Zeile grün bzw. „OK“. Die Rückfrage selbst bleibt (Schutz gegen doppelten Versand an mehreren Plätzen).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.3.2 – 06.12.2026
 
 - PDF: Leerzeilen zwischen den Anschriftzeilen (BSI druckt sie für das vorgedruckte Papier) entfallen; eine Leerzeile vor „R E C H N U N G“ bleibt.

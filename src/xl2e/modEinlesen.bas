@@ -94,7 +94,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
             Application.Calculation = xlCalculationAutomatic
             Exit Sub
         End If
-        Protokoll "Warnung", info & " Erneut eingelesen."
+        Protokoll "Info", info & " Erneut eingelesen (Rückfrage bestätigt)."   ' keine Warnung: die Daten sind unverändert
         Application.ScreenUpdating = False
     End If
 

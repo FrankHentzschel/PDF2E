@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.33.8"
+Public Const TOOL_VERSION As String = "1.33.9"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -117,6 +117,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.33.9", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")
     c.Add Array("1.33.8", "06.12.2026", "Fehlerbehebung", "Anschrift: gleiche Zeilen direkt hintereinander (z. B. zweimal 'Abteilung Streckenfaktura' bei EDEKA, RE 2603569) werden nur einmal übernommen")
     c.Add Array("1.33.7", "06.12.2026", "Fehlerbehebung", "Spool-/Layout-Kopf: Steht die Zeile mit Kunden-, Rechnungsnummer und Datum erst neben 'Wir lieferten an:' (z. B. EDEKA-Streckenrechnung RE 2603569), werden sie jetzt gelesen (bisher Fehler Rechnungsnummer/-datum fehlt). GLN ohne Beschriftung unter der Anschrift wird als GLN des Rechnungsempfängers bzw. Lieferorts übernommen")
     c.Add Array("1.33.6", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")

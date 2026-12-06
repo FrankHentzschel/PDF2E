@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.3.2"
+Public Const TOOL_VERSION As String = "1.3.3"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -473,6 +473,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.3.3", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Hinweis als Info statt Warnung, im Stapelfenster bleibt Geprüft OK (die Daten sind unverändert)")
     c.Add Array("1.3.2", "06.12.2026", "Verbesserung", "PDF: Leerzeilen zwischen den Anschriftzeilen (aus der Spool-Datei) entfallen. Hinweistexte Quellcode-Ordner und Anwendungslogo nennen TXT2E")
     c.Add Array("1.3.1", "06.12.2026", "Verbesserung", "PDF auf dem Briefpapier: Zeile 'An' entfällt, der Einzug aus der Spool-Datei wird entfernt, Anschrift und Tabelle stehen bündig mit der Absenderzeile. Neue Vorgaben: linker Rand 12 mm, Anschrift ab 55 mm")
     c.Add Array("1.3.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Klick auf eine Rechnung lädt sie ins Blatt Rechnung, Doppelklick oder Schaltfläche Datei anzeigen öffnet ihre Teildatei im Editor. Schaltflächen in zwei Reihen (Nächste Rechnung, Ausgewählte laden, Datei anzeigen, Zurückstellen, Schließen / Alle neu prüfen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen), damit die Rechnung im Fenster fertig bearbeitet werden kann")
