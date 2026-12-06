@@ -82,18 +82,22 @@ def leergut_aufteilen(mitte, diff):
     werte = [zahl(t) for t in mitte.split()] if mitte else []
     if not werte:
         return None
-    neu, vorne = werte[-1], werte[:-1]
-    if len(vorne) > 3:
-        vorne = vorne[-3:]                  # Rest der Bezeichnung vorne (Spool: "Fass 30,00 EU 1  7 4 6 5")
-    loesungen = set()
-    for maske in range(8):                      # Bit 0 = ALT, 1 = LIEF, 2 = ZUR
-        if bin(maske).count("1") != len(vorne):
-            continue
-        it = iter(vorne)
-        alt, lief, zur = [next(it) if maske & (1 << k) else 0.0 for k in range(3)]
-        if abs(lief - zur - diff) < 1e-9 and abs(alt + diff - neu) < 1e-9:
-            loesungen.add((lief, zur))
-    return loesungen.pop() if len(loesungen) == 1 else None
+    neu, alle = werte[-1], werte[:-1]
+    # vorne kann ein Rest der Bezeichnung stehen (Spool: "Fass 30,00 EU 1  37 2 39 2"):
+    # höchstens 3 Werte vor NEU; ohne eindeutige Lösung vordere Werte weglassen
+    for s in range(max(len(alle) - 3, 0), len(alle)):
+        vorne = alle[s:]
+        loesungen = set()
+        for maske in range(8):                      # Bit 0 = ALT, 1 = LIEF, 2 = ZUR
+            if bin(maske).count("1") != len(vorne):
+                continue
+            it = iter(vorne)
+            alt, lief, zur = [next(it) if maske & (1 << k) else 0.0 for k in range(3)]
+            if abs(lief - zur - diff) < 1e-9 and abs(alt + diff - neu) < 1e-9:
+                loesungen.add((lief, zur))
+        if len(loesungen) == 1:
+            return loesungen.pop()
+    return None
 
 
 def ist_flaschen_liter(text):

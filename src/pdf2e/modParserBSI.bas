@@ -813,22 +813,13 @@ End Sub
 Private Function LeergutAufteilen(ByVal mitte As String, ByVal diff As Double, _
                                   ByRef lief As Double, ByRef zur As Double) As Boolean
     Dim t() As String, w() As Double, n As Long, i As Long, k As Long, maske As Long, bits As Long
-    Dim v(0 To 2) As Double, neu As Double, anzahl As Long, tL As Double, tZ As Double
+    Dim v(0 To 2) As Double, neu As Double, anzahl As Long, tL As Double, tZ As Double, s As Long
 
     mitte = Trim$(mitte)
     If Len(mitte) = 0 Then Exit Function
     Do While InStr(mitte, "  ") > 0: mitte = Replace(mitte, "  ", " "): Loop
     t = Split(mitte, " ")
-    n = UBound(t)                       ' Anzahl Werte vor NEUER SALDO
-    ' Mehr als ALT, LIEFERUNG, ZURÜCK, NEU: vorne steht ein Rest der Bezeichnung
-    ' ("202 Fass 30,00 EU 1  7  4  6  5  2- ...", die "1" ist "15,5 Ltr." gekürzt, Spool)
-    If n > 3 Then
-        For i = 0 To 3
-            t(i) = t(n - 3 + i)
-        Next i
-        ReDim Preserve t(0 To 3)
-        n = 3
-    End If
+    n = UBound(t)                       ' letzter Wert = NEUER SALDO
     ReDim w(0 To n)
     For i = 0 To n
         If Not t(i) Like "*#*" Then Exit Function
@@ -836,21 +827,26 @@ Private Function LeergutAufteilen(ByVal mitte As String, ByVal diff As Double, _
     Next i
     neu = w(n)
 
-    For maske = 0 To 7                  ' Bit 0 = ALT, 1 = LIEFERUNG, 2 = ZURÜCK
-        bits = (maske And 1) + ((maske And 2) \ 2) + ((maske And 4) \ 4)
-        If bits = n Then
-            i = 0
-            For k = 0 To 2
-                If maske And (2 ^ k) Then v(k) = w(i): i = i + 1 Else v(k) = 0
-            Next k
-            If v(1) - v(2) = diff And v(0) + diff = neu Then
-                If anzahl = 0 Or v(1) <> tL Or v(2) <> tZ Then anzahl = anzahl + 1
-                tL = v(1): tZ = v(2)
+    ' Vorne kann ein Rest der Bezeichnung stehen ("202 Fass 30,00 EU 1  37  2  39  2 ...",
+    ' die "1" gehört zur Bezeichnung, Spool). Höchstens ALT, LIEFERUNG, ZURÜCK vor NEU;
+    ' passt keine eindeutige Zuordnung, die vorderen Werte nacheinander weglassen.
+    For s = IIf(n > 3, n - 3, 0) To n - 1
+        anzahl = 0
+        For maske = 0 To 7              ' Bit 0 = ALT, 1 = LIEFERUNG, 2 = ZURÜCK
+            bits = (maske And 1) + ((maske And 2) \ 2) + ((maske And 4) \ 4)
+            If bits = n - s Then
+                i = s
+                For k = 0 To 2
+                    If maske And (2 ^ k) Then v(k) = w(i): i = i + 1 Else v(k) = 0
+                Next k
+                If v(1) - v(2) = diff And v(0) + diff = neu Then
+                    If anzahl = 0 Or v(1) <> tL Or v(2) <> tZ Then anzahl = anzahl + 1
+                    tL = v(1): tZ = v(2)
+                End If
             End If
-        End If
-    Next maske
-
-    If anzahl = 1 Then lief = tL: zur = tZ: LeergutAufteilen = True
+        Next maske
+        If anzahl = 1 Then lief = tL: zur = tZ: LeergutAufteilen = True: Exit Function
+    Next s
 End Function
 
 Private Sub LieferortLesen(zeilen() As String, ByVal i As Long)

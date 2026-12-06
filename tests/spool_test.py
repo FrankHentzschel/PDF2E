@@ -173,6 +173,8 @@ def test_muster():
          (sorted([("11", 800.0, 0.15), ("11", -740.0, 0.15), ("22", 40.0, 1.5), ("22", -37.0, 1.5),
                   ("202", 4.0, 30.0), ("202", -6.0, 30.0)]), -46.5))
     soll("Warenwert nach Nachlässen 2690002", r2.get("pdf_warenwert"), 293.76)
+    # RE 2603540 (echt): "202 Fass 30,00 EU   1   37   2   39   2" - die "1" gehört zur Bezeichnung
+    soll("Leergut mit Bezeichnungsrest", P.leergut_aufteilen("1 37 2 39", 2), (2.0, 0.0))
     print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen")
     return ok
 

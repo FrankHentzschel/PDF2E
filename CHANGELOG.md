@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.0.2 / PDF2E 1.33.2 – 06.12.2026
+
+Anlass: Franks TXT2E-Test, RE 2603540: Warnung „Pfand nicht in Lieferung und Rücknahme aufteilbar“ bei `202 Fass 30,00 EU   1   37   2   39   2   30,00   60,00`. Die „1“ gehört zur Bezeichnung und wurde als alter Saldo gelesen.
+
+- `modParserBSI.LeergutAufteilen` (gemeinsam PDF2E/TXT2E): Ohne eindeutige Zuordnung werden die vorderen Werte nacheinander weggelassen (höchstens ALT, LIEFERUNG, ZURÜCK vor NEU). Nachbau und Test in `tests/parser_test.py` / `tests/spool_test.py`.
+- XL2E unverändert (nutzt modParserBSI nicht). Mappen-Änderungen: keine.
+
 ## TXT2E 1.0.1 / PDF2E 1.33.1 / XL2E 1.24.1 – 06.12.2026
 
 Anlass: Franks erster TXT2E-Test, Backend-Pfad nur als Ordner eingetragen (`D:\…\Daten`): Access legte `Daten.accdb` an, danach wollte das Programm den Ordner öffnen (Fehler 3051 „Backend anlegen“).
