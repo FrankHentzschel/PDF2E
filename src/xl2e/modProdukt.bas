@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.25.0"
+Public Const TOOL_VERSION As String = "1.25.1"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -122,6 +122,7 @@ Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     vorlage = BriefpapierVorlage()
     If Len(vorlage) > 0 Then
         Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
+        NormalAnsicht wbN
         Set ws = wbN.Worksheets(1)
         InhaltUebertragen QuellBlatt(wbQ), ws
     Else
@@ -470,6 +471,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.25.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, keine Excel-Rückfrage zur Spaltenbreite")
     c.Add Array("1.25.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.24.6", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")
     c.Add Array("1.24.5", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
@@ -544,3 +546,11 @@ Public Function Versionen() As Collection
     c.Add Array("1.0.0", "17.11.2026", "Erstversion", "BSI-Excel-Rechnung (Blatt PA400_00) einlesen, PDF mit Briefkopf aus den Stammdaten, ZUGFeRD EN16931 mit Smart Tools, Fassbier je hl, Pfand getrennt, Sammelkundennummern; gemeinsamer Kern mit PDF2E 1.6.0")
     Set Versionen = c
 End Function
+
+' Vorlage in der Seitenlayout-Ansicht gespeichert: Excel fragt sonst beim Setzen
+' breiter Spalten "Die von Ihnen ausgewählte Spaltenbreite ist breiter als eine
+' Seite ..." (Frank 06.12.2026). Für den Export reicht die Ansicht Normal.
+Private Sub NormalAnsicht(ByVal wb As Workbook)
+    On Error Resume Next
+    wb.Windows(1).View = xlNormalView
+End Sub

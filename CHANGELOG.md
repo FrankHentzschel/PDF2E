@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.5.1 / XL2E 1.25.1 – 06.12.2026
+
+- Ist die Briefpapier-Vorlage (.xltx) in der Seitenlayout-Ansicht gespeichert, fragte Excel beim Erzeugen „Die von Ihnen ausgewählte Spaltenbreite ist breiter als eine Seite …“. Die neue PDF-Mappe wird jetzt gleich auf die Ansicht Normal umgeschaltet (`NormalAnsicht` in `modProdukt`).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.5.0 / PDF2E 1.35.0 – 06.12.2026
 
 Aus Franks Prüfung der Gessner-E-Rechnungen (RE 2603539, 2603542), gemeinsamer `modParserBSI`:
