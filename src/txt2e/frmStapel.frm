@@ -119,11 +119,24 @@ Private Sub UserForm_Initialize()
     btnNaechste.Font.Bold = True
 
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
-        On Error Resume Next
-        Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseVerbinden", mLv
-        On Error GoTo 0
+        StapelDoppelklickVerbunden DoppelklickVerbinden()
     End If
 End Sub
+
+' "" = verbunden, sonst Grund (fürs Protokoll)
+Private Function DoppelklickVerbinden() As String
+    Dim v As Variant
+    On Error Resume Next
+    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseVerbinden", mLv)
+    If Err.Number <> 0 Then
+        DoppelklickVerbinden = "Fehler " & Err.Number & ": " & Err.Description & _
+                               " (Verweis 'Microsoft Windows Common Controls 6.0 (SP6)' gesetzt?)"
+    ElseIf VarType(v) = vbBoolean Then
+        If Not v Then DoppelklickVerbinden = "nicht verbunden"
+    Else
+        DoppelklickVerbinden = CStr(v)
+    End If
+End Function
 
 Private Sub UserForm_Terminate()
     On Error Resume Next

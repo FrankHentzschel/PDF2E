@@ -24,11 +24,12 @@ Public Function Verbinden(ByVal lv As Object) As Boolean
     Verbinden = Not (mListe Is Nothing)
 End Function
 
+' Geladen wird erst nach dem Ereignis (OnTime, wie beim Ablagefenster): Einlesen
+' und Prüfen direkt im Ereignis des Steuerelements laufen nicht zuverlässig.
 Private Sub mListe_DblClick()
     Dim z As Long
     On Error Resume Next
     If mListe.SelectedItem Is Nothing Then Exit Sub
     z = CLng(Val(mListe.SelectedItem.Tag))
-    On Error GoTo 0
-    If z > 0 Then StapelZeileLaden z
+    If z > 0 Then StapelDoppelklick z
 End Sub

@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.1 – 06.12.2026
+
+Anlass: Frank meldet, der Doppelklick in der Liste lädt die Rechnung nicht (1.1.0/1.2.0).
+
+- `clsStapelListe.DblClick` merkt die Zeile, geladen wird per `Application.OnTime` (`StapelDoppelklickLaden`), wie `AblageVerarbeiten` beim Ablagefenster. Einlesen direkt im ActiveX-Ereignis lief nicht.
+- `StapelKlasseVerbinden` liefert bei Fehlschlag den Grund, `frmStapel` schreibt ihn als Warnung ins Protokoll.
+- **Unsicher:** Ursache nicht in Excel nachgestellt; falls es weiter nicht geht, zeigt das Protokoll, ob das Ereignis verbunden ist.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.0 / PDF2E 1.33.4 / XL2E 1.24.3 – 06.12.2026
 
 Anlass: Frank möchte das Stapelfenster wie das Ablagefenster nur beim Blatt Rechnung sehen.

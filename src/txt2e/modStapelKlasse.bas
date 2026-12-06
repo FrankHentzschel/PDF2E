@@ -8,11 +8,14 @@ Option Explicit
 
 Private mListe As clsStapelListe
 
-' True, wenn der Doppelklick verbunden ist; ohne Fehler nach außen
-Public Function StapelKlasseVerbinden(ByVal lv As Object) As Boolean
+' True, wenn der Doppelklick verbunden ist, sonst ein Text mit dem Grund;
+' ohne Fehler nach außen
+Public Function StapelKlasseVerbinden(ByVal lv As Object) As Variant
     On Error Resume Next
     Set mListe = New clsStapelListe
-    If mListe.Verbinden(lv) Then StapelKlasseVerbinden = True Else Set mListe = Nothing
+    If mListe.Verbinden(lv) Then StapelKlasseVerbinden = True: Exit Function
+    Set mListe = Nothing
+    StapelKlasseVerbinden = "Ereignis nicht verbindbar (Typ " & TypeName(lv) & ")."
 End Function
 
 Public Sub StapelKlasseTrennen()
