@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.4.1 – 06.12.2026
+
+- `modProdukt.QuellPdfErstellen`: schaltet vor dem Aufbau der PDF-Mappe auf den Drucker „Microsoft Print to PDF“ (Anschluss Ne00–Ne30 wird gesucht, „auf“/„on“) und danach zurück. Excel richtet auch „Als PDF speichern“ am aktiven Drucker aus; mit Franks HP lag das Briefpapier 4 mm tiefer. Fehlt der Drucker, bleibt alles wie bisher (Info im Protokoll).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.4.0 / PDF2E 1.34.0 / XL2E 1.25.0 – 06.12.2026
 
 Franks Wunsch: keine unnötigen Klicks bei Rechnungen, die schon erzeugt wurden.

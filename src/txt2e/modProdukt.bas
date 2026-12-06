@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.4.0"
+Public Const TOOL_VERSION As String = "1.4.1"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -33,6 +33,9 @@ Public Const ABLAGE_EINSTELLUNG As String = "Spool-Ablagefeld"
 Private Const PDF_SCHRIFT As String = "Courier New"
 Private Const ZEICHENBREITE As Double = 0.6
 Private Const ZEICHEN_NORMAL As Long = 96      ' so viele Zeichen je Zeile in normaler Größe
+Private Const PDF_DRUCKER As String = "Microsoft Print to PDF"
+Private mPdfDrucker As String       ' gefundener Name samt Anschluss (Ne..:)
+Private mPdfDruckerFehlt As Boolean ' einmal gesucht, nicht vorhanden
 Private Const ZEILENFAKTOR As Double = 1.12    ' Zeilenhöhe = Schriftgröße x Faktor
 
 Public Sub TXT2E_Start()
@@ -156,9 +159,11 @@ End Sub
 ' Briefkopf aus den Stammdaten
 Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     Dim wbN As Workbook, ws As Worksheet, nr As Long, txt As String, vorlage As String, text As String
+    Dim vorher As String
 
     text = SpoolTeilLesen(quelle)
     Application.ScreenUpdating = False
+    vorher = PdfDruckerSetzen()             ' gleiche Lage des Briefpapiers auf jedem PC
     On Error GoTo Fehler
     vorlage = BriefpapierVorlage()
     If Len(vorlage) > 0 Then
@@ -172,6 +177,7 @@ Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     ws.ExportAsFixedFormat Type:=xlTypePDF, Filename:=ziel, Quality:=xlQualityStandard, _
                            IncludeDocProperties:=False, IgnorePrintAreas:=False, OpenAfterPublish:=False
     wbN.Close SaveChanges:=False
+    DruckerZurueck vorher
     Application.ScreenUpdating = True
     Exit Sub
 
@@ -179,8 +185,47 @@ Fehler:
     nr = Err.Number: txt = Err.Description
     On Error Resume Next
     If Not wbN Is Nothing Then wbN.Close SaveChanges:=False
+    DruckerZurueck vorher
     Application.ScreenUpdating = True
     Err.Raise nr, , "PDF aus der Spool-Rechnung (" & ziel & "): " & txt
+End Sub
+
+' Excel richtet auch "Als PDF speichern" am aktiven Drucker aus: Mit einem
+' Bürodrucker (z. B. HP) lag das Briefpapier 4 mm tiefer als mit "Microsoft
+' Print to PDF" (gemessen 06.12.2026). Daher für den Export kurz auf diesen
+' Drucker umschalten. Rückgabe: bisheriger Drucker ("" = nichts umgeschaltet).
+Private Function PdfDruckerSetzen() As String
+    Dim alt As String, i As Long, drucker As String, wort As Variant
+    On Error Resume Next
+    alt = Application.ActivePrinter
+    If InStr(1, alt, PDF_DRUCKER, vbTextCompare) = 1 Then Exit Function     ' schon aktiv
+    If Len(mPdfDrucker) > 0 Then
+        Application.ActivePrinter = mPdfDrucker
+        If Err.Number = 0 Then PdfDruckerSetzen = alt: Exit Function
+        Err.Clear: mPdfDrucker = vbNullString
+    End If
+    If mPdfDruckerFehlt Then Exit Function
+    For Each wort In Array(" auf ", " on ")         ' Excel deutsch bzw. englisch
+        For i = 0 To 30
+            drucker = PDF_DRUCKER & wort & "Ne" & Format$(i, "00") & ":"
+            Err.Clear
+            Application.ActivePrinter = drucker
+            If Err.Number = 0 Then
+                mPdfDrucker = drucker
+                PdfDruckerSetzen = alt
+                Exit Function
+            End If
+        Next i
+    Next wort
+    Err.Clear
+    mPdfDruckerFehlt = True
+    Protokoll "Info", "PDF: Drucker '" & PDF_DRUCKER & "' nicht gefunden, das Briefpapier wird mit dem aktuellen Drucker ausgerichtet (" & alt & ")."
+End Function
+
+Private Sub DruckerZurueck(ByVal alt As String)
+    If Len(alt) = 0 Then Exit Sub
+    On Error Resume Next
+    Application.ActivePrinter = alt
 End Sub
 
 ' Pfad der Briefpapier-Vorlage (.xltx) aus der Einstellung, leer = keine oder
@@ -547,6 +592,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.4.1", "06.12.2026", "Verbesserung", "PDF: Für den Export schaltet TXT2E kurz auf den Drucker Microsoft Print to PDF um (und danach zurück), damit das Briefpapier auf jedem PC gleich liegt. Fehlt der Drucker, Info im Protokoll")
     c.Add Array("1.4.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.3.5", "06.12.2026", "Fehlerbehebung", "Briefpapier: Bildgröße der Folgeseiten wird nicht mehr auf A4 gesetzt, sondern aus der Vorlage übernommen (Excel vergrößert Kopfzeilenbilder beim PDF-Export um 2,5 %/5,1 %, beide Bilder in der Vorlage auf 20,48 x 28,26 cm). Vorgabe linker Rand 14 mm")
     c.Add Array("1.3.4", "06.12.2026", "Verbesserung", "PDF: Folgeseiten mit ÜBERTRAG werden an die vorige Seite gehängt, wenn alles auf eine Seite passt (wiederholter Kopf und Übertrag-Zeilen entfallen). Vorgabe unterer Rand 45 statt 29 mm, damit der Text nicht in die Fußzeile des Briefpapiers läuft")
