@@ -30,6 +30,10 @@ Option Explicit
 ' innergemeinschaftliche Lieferung (USt-Kategorie K)
 Private Const EU_LAENDER As String = "|AT|BE|BG|CY|CZ|DK|EE|ES|FI|FR|GR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|"
 
+' WARENWERT, wie er auf der Rechnung steht (vor Vergütungen darunter); Skonto
+' darf sich auf ihn beziehen ("Rückvergütung ... 49,20-", "Skonto 447,70 EU", Spool)
+Private mWarenwertZeile As Currency
+
 Private Enum Abschnitt
     abPositionen = 1
     abLeergut = 2
@@ -64,12 +68,13 @@ Public Sub ZahlungszielLesen(ByVal text As String)
     If ZielTageRechnung >= 0 Then Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & ZahlungstextRechnung & "')."
 End Sub
 
-' Layout mit Spalten Flaschen und Liter (z. B. RE 2625469): Positionen mit -raw lesen
+' Layout mit Spalten Flaschen und Liter (z. B. RE 2625469): Positionen mit -raw lesen.
+' Auch in Großbuchstaben "FASS/KA   FLASCHEN   LITER" (Spool-Datei, TXT2E 1.0.0)
 Public Function IstBSIFlaschenLiter(ByVal text As String) As Boolean
     Dim z As Variant
     For Each z In Split(text, vbLf)
         If InStr(z, "ARTNR") > 0 And InStr(z, "BEZEICHNUNG") > 0 Then
-            IstBSIFlaschenLiter = (InStr(z, "Flaschen") > 0 And InStr(z, "Liter") > 0)
+            IstBSIFlaschenLiter = (InStr(1, z, "Flaschen", vbTextCompare) > 0 And InStr(1, z, "Liter", vbTextCompare) > 0)
             Exit Function
         End If
     Next z
@@ -77,7 +82,11 @@ End Function
 
 ' text: pdftotext -layout. rumpf (optional): pdftotext -raw derselben PDF; ist er
 ' angegeben, werden Positionen, Leergut und Summen daraus gelesen (Layout Flaschen/Liter).
-Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByVal rumpf As String = "")
+' kopfAusLayout (TXT2E, Spool-Datei): Anschrift und Lieferort aus dem Layout-Text
+' lesen, nicht aus rumpf (der Spool-Text hat feste Spalten, rumpf ist dort nur der
+' Text mit zusammengefassten Leerzeichen).
+Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByVal rumpf As String = "", _
+                    Optional ByVal kopfAusLayout As Boolean = False)
     Dim seiten() As String, zeilen() As String
     Dim i As Long, p As Long, start As Long
     Dim l As String, s As String, modus As Abschnitt
@@ -89,7 +98,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
     Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
-    Dim steuerSaetze As New Collection, mwstSumme As Currency
+    Dim steuerSaetze As New Collection, mwstSumme As Currency, lgKonto As Boolean
 
     ' Muster (VBScript-RegExp)
     Dim reKopf As Object, reLS As Object, reLT As Object, rePos As Object, reAkt As Object, reLG As Object
@@ -102,8 +111,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Set reKopf = NeuesRegex("(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")
     Set reLS = NeuesRegex("^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
     ' "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Gruppen 0 Datum, 1 Lieferschein-Nr.
-    ' auch "Lf-Nr:" (RE 2625469)
-    Set reLT = NeuesRegex("^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
+    ' auch "Lf-Nr:" (RE 2625469), auch ohne Nummer davor "Liefertag: 26.11.2026 Nr: 6490" (Spool)
+    Set reLT = NeuesRegex("^\s*(?:\d+\s+)?Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
     ' Position: ArtNr, Bezeichnung, Ka/Fa, Hl./Fl. (fehlt z. B. bei Paletten), Preis, Betrag,
     ' am Ende optional ein "*" (z. B. "136 EURO-Palette  29  12,000  348,00 *")
     ' Menge auch negativ, z. B. "59 Rabatt   1-   15,000   15,00-*" (RE 2604315)
@@ -155,7 +164,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Set reTelefon = NeuesRegex("^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
     Set reLGRest = NeuesRegex("\d+,\d{2}\s+[\d.]*\d,\d{2}-?\s*$")
     ' "ILN: 4313865000006" links im Kopf = GLN des Rechnungsempfängers (RE 2625340)
-    Set reKopfILN = NeuesRegex("^ILN:\s*(\d{13})?$")
+    ' Spool-Datei (TXT2E): "ILN-Nr.: 4300175000000" bzw. leer "ILN-Nr.:"
+    Set reKopfILN = NeuesRegex("^ILN(?:-Nr\.)?:\s*(\d{13})?$")
 
     flLayout = (Len(rumpf) > 0)
     If flLayout Then
@@ -193,6 +203,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
             Protokoll "Warnung", "Layout-Variante '" & variante & "' unbekannt, verwende STANDARD."
     End Select
 
+    mWarenwertZeile = 0
     seiten = Split(text, Chr$(12))
 
     ' ---- Kopf, Rechnungsempfänger und Lieferort (Seite 1) ----
@@ -207,7 +218,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
             Feld("f_RechDatum").Value = DatumDE(m.SubMatches(2))
         End If
         If InStr(l, "Wir lieferten an:") > 0 Then
-            LieferortLesen zeilen, i
+            If kopfAusLayout Then LieferortBlockLesen zeilen, i, rePLZ Else LieferortLesen zeilen, i
             Exit For
         End If
         If InStr(l, "Lieferung an:") > 0 Then
@@ -229,8 +240,11 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                     Feld("f_KGLN").Value = "'" & m.SubMatches(0)
                     Protokoll "Info", "GLN des Rechnungsempfängers aus dem Kopf übernommen: " & m.SubMatches(0)
                 End If
-            ElseIf links.Count = 0 And AnredeZeile(Trim$(s)) Then
-                ' "Herr", "Frau", "Firma" über dem Namen gehören nicht zum Namen (RE 2625393)
+            ElseIf links.Count = 0 And (AnredeZeile(Trim$(s)) Or Trim$(s) = "An") Then
+                ' "Herr", "Frau", "Firma" über dem Namen gehören nicht zum Namen (RE 2625393),
+                ' ebenso "An" (Spool-Datei, TXT2E)
+            ElseIf Trim$(s) Like "Rechnungsemp*-ILN" Then
+                ' Beschriftung unter "ILN-Nr.:" (Spool-Datei, TXT2E)
             ElseIf Not Treffer(reTelefon, Trim$(s)) Is Nothing Then
                 Protokoll "Info", "Telefonnummer im Anschriftenblock nicht als Name übernommen: " & Trim$(s)
             ElseIf LCase$(Left$(s, 4)) <> "per " Then
@@ -238,7 +252,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
             End If
         End If
     Next i
-    If flLayout Then
+    If flLayout And Not kopfAusLayout Then
         ' Anschrift aus dem -raw-Text: Xpdf -layout schiebt Teile des Namens in die
         ' Zeile der Anrede ("Herr   GmbH", RE 2623455); -raw hat die Zeilen vollständig
         Set links = New Collection
@@ -281,7 +295,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                     GoTo weiter
                 End If
                 If Left$(s, 8) = "ÜBERTRAG" Then GoTo weiter
-                If Left$(s, 13) = "LEERGUT-KONTO" Then modus = abLeergut: GoTo weiter
+                If Left$(s, 13) = "LEERGUT-KONTO" Then modus = abLeergut: lgKonto = True: GoTo weiter
                 If modus = abLeergut And Left$(s, 5) = "SALDO" Then GoTo weiter
 
                 Set m = Treffer(reLS, l)
@@ -309,7 +323,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 End If
 
                 Set m = Treffer(reWW, l)
-                If Not m Is Nothing Then Feld("f_PDF_Warenwert").Value = ZahlDE(m.SubMatches(0)): modus = abSummen: GoTo weiter
+                If Not m Is Nothing Then Feld("f_PDF_Warenwert").Value = ZahlDE(m.SubMatches(0)): mWarenwertZeile = ZahlDE(m.SubMatches(0)): modus = abSummen: GoTo weiter
                 If Not Treffer(reWWLeer, l) Is Nothing Then Feld("f_PDF_Warenwert").Value = 0: modus = abSummen: GoTo weiter
                 Set m = Treffer(reZS, l)
                 If Not m Is Nothing Then
@@ -416,6 +430,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                                 menge = CDbl(liter)
                                 einheit = "HLT"
                                 Protokoll "Info", "Preis je Hektoliter: Menge " & Format$(liter, "0.0###") & " hl statt Ka/Fa bei " & Trim$(m.SubMatches(1))
+                            Else
+                                ' Teil eines Kastens ("223 Zitrone 20/0,5  1  10  5,000  8,23  4,12": 10 von 20 Flaschen)
+                                menge = TeilKasten(m, menge, betrag)
                             End If
                         End If
                         PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
@@ -521,6 +538,16 @@ weiter:
     Next p
 
     LeergutAbschliessen lgOffen, reArtNr
+    ' Ohne LEERGUT-KONTO steht das Pfand nur in "Zwischensumme (incl. 42,00- Pfand)"
+    ' (Spool-Datei, TXT2E): eine Pfand-Position mit dem Saldo, wie beim Tabellen-Layout
+    If flLayout And Not lgKonto And Len(CStr(Feld("f_PDF_Pfand").Value)) > 0 Then
+        If CCur(Feld("f_PDF_Pfand").Value) <> 0 Then
+            PositionAnhaengen "Pfand", "", "Pfand (Saldo laut Rechnung)", Sgn(Feld("f_PDF_Pfand").Value), Einstellung("Einheit Pfand"), _
+                              Abs(CCur(Feld("f_PDF_Pfand").Value)), CCur(Feld("f_PDF_Pfand").Value), ""
+            Protokoll "Info", "Pfand als Saldo laut Rechnung übernommen (" & Format$(Feld("f_PDF_Pfand").Value, "#,##0.00") & _
+                              " EUR), die Rechnung enthält kein Leergut-Konto mit Lieferung und Rücknahme je Pfandartikel."
+        End If
+    End If
     If anzahlLS > 1 Then Protokoll "Warnung", "Mehrere Lieferscheine: " & lsListe & ". In der E-Rechnung steht nur der erste."
     Feld("f_PDF_MwSt").Value = mwstSumme
     SteuernAbschliessen igLieferung, steuerSaetze, mwstSumme, bruttoBetraege
@@ -793,7 +820,15 @@ Private Function LeergutAufteilen(ByVal mitte As String, ByVal diff As Double, _
     Do While InStr(mitte, "  ") > 0: mitte = Replace(mitte, "  ", " "): Loop
     t = Split(mitte, " ")
     n = UBound(t)                       ' Anzahl Werte vor NEUER SALDO
-    If n > 3 Then Exit Function
+    ' Mehr als ALT, LIEFERUNG, ZURÜCK, NEU: vorne steht ein Rest der Bezeichnung
+    ' ("202 Fass 30,00 EU 1  7  4  6  5  2- ...", die "1" ist "15,5 Ltr." gekürzt, Spool)
+    If n > 3 Then
+        For i = 0 To 3
+            t(i) = t(n - 3 + i)
+        Next i
+        ReDim Preserve t(0 To 3)
+        n = 3
+    End If
     ReDim w(0 To n)
     For i = 0 To n
         If Not t(i) Like "*#*" Then Exit Function
@@ -847,6 +882,80 @@ Private Sub LieferortLesen(zeilen() As String, ByVal i As Long)
         End If
     End If
 End Sub
+
+' Lieferort aus der Spool-Datei (TXT2E, kopfAusLayout):
+'   "Wir lieferten an:              14025   2606934   26.11.2026"   (Kopfzahlen rechts)
+'   "Duphorn + Franke GmbH & Co. KG", Leerzeile, "Schloßstrasse 28-31", "39240  Calbe/Saale"
+'   "ILN-Nr.: 4303146000009"          GLN des Lieferorts, beendet den Block
+' Leerzeilen im Block werden übersprungen. Mit tests/parser_test.py (lieferort_block) abgleichen.
+Private Sub LieferortBlockLesen(zeilen() As String, ByVal i As Long, rePLZ As Object)
+    Dim z As New Collection, j As Long, k As Long, s As String, m As Object, name As String, reGLN As Object
+    Set reGLN = NeuesRegex("^ILN(?:-Nr\.)?:\s*(\d{13})?")
+    For j = i + 1 To UBound(zeilen)
+        If InStr(zeilen(j), "ARTNR") > 0 And InStr(zeilen(j), "BEZEICHNUNG") > 0 Then Exit For
+        s = Trim$(zeilen(j))
+        If Len(s) > 0 Then
+            Set m = Treffer(reGLN, s)
+            If Not m Is Nothing Then
+                If Len(m.SubMatches(0) & "") > 0 Then Feld("f_LGLN").Value = "'" & m.SubMatches(0)
+                Exit For
+            End If
+            If InStr(s, "     ") > 0 Then s = Left$(s, InStr(s, "     ") - 1)
+            z.Add s
+        End If
+    Next j
+    If z.Count = 0 Then Exit Sub                ' leerer Block: kein abweichender Lieferort
+    For k = 1 To z.Count
+        If Not Treffer(rePLZ, z(k)) Is Nothing Then Exit For
+    Next k
+    If k > z.Count Or k < 2 Then
+        Feld("f_LName").Value = z(1)
+        Protokoll "Warnung", "Lieferort ohne PLZ und Ort gelesen: " & z(1) & ". Bitte im Blatt 'Rechnung' prüfen."
+        Exit Sub
+    End If
+    For j = 1 To IIf(k >= 3, k - 2, 1)
+        name = name & IIf(Len(name) > 0, " ", "") & z(j)
+    Next j
+    Feld("f_LName").Value = name
+    If k >= 3 Then Feld("f_LZeile2").Value = z(k - 1)
+    Set m = Treffer(rePLZ, z(k))
+    Feld("f_LPLZ").Value = "'" & m.SubMatches(1) & m.SubMatches(2)
+    Feld("f_LOrt").Value = Trim$(m.SubMatches(3))
+    If Len(m.SubMatches(0) & "") > 0 Then Feld("f_LLand").Value = LandAusKennzeichen(m.SubMatches(0))
+    Protokoll "Info", "Lieferort übernommen: " & name & ", " & Feld("f_LZeile2").Value & ", " & _
+                      Trim$(Feld("f_LPLZ").Value & " " & Feld("f_LOrt").Value)
+End Sub
+
+' Menge in Kästen, wenn nur ein Teil eines Kastens berechnet ist (Spool, TXT2E):
+'   "223 Gessner Zitrone 20/0,5   1   10   5,000   8,23   4,12"   10 von 20 Flaschen = 0,5 Ka
+'   "1115 Apfelschorle   10   5,000   10,59   5,30"                (Ka-Spalte leer)
+' Flaschen: erste Zahl vor den Litern, sonst die Zahl in der Ka/Fa-Spalte. Flaschen je
+' Kasten aus der Bezeichnung ("20/0,5", "20 x 0,33"), sonst übliche Größen. Passt keine
+' Menge zum Betrag, bleibt die gelesene. Mit tests/parser_test.py (teil_kasten) abgleichen.
+Private Function TeilKasten(ByVal m As Object, ByVal menge As Double, ByVal betrag As Currency) As Double
+    Dim t() As String, preis As Currency, mp As Object, kandidat As Double, s As String
+    Dim fl As Double, gr As Variant, groessen As Variant
+    TeilKasten = menge
+    preis = ZahlDE(m.SubMatches(4))
+    s = Trim$(m.SubMatches(3) & "")
+    Do While InStr(s, "  ") > 0: s = Replace(s, "  ", " "): Loop
+    t = Split(s, " ")
+    If UBound(t) >= 1 Then fl = Abs(CDbl(ZahlDE(t(0)))) Else fl = Abs(menge)
+    Set mp = Treffer(NeuesRegex("(\d{1,2})\s*[/x]\s*0?,\d"), m.SubMatches(1))
+    If mp Is Nothing Then groessen = Array(20, 24, 12, 6, 30, 10) Else groessen = Array(CLng(mp.SubMatches(0)))
+    If fl = 0 Then Exit Function
+    For Each gr In groessen
+        If gr > 0 Then
+            kandidat = Round(fl / gr, 4) * IIf(betrag < 0 Or menge < 0, -1, 1)
+            If RundenKfm(CCur(kandidat) * preis) = betrag Then
+                TeilKasten = kandidat
+                Protokoll "Info", "Teil eines Kastens: " & fl & " Flaschen von " & gr & " = Menge " & _
+                                  Format$(kandidat, "0.0###") & " bei " & Trim$(m.SubMatches(1))
+                Exit Function
+            End If
+        End If
+    Next gr
+End Function
 
 ' "Herr", "Frau", "Herrn", "Firma" als eigene Zeile über dem Namen
 Private Function AnredeZeile(ByVal s As String) As Boolean
@@ -962,7 +1071,7 @@ Private Sub SkontoAnhaengen(ByVal m As Object)
     bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(3) & " % auf " & m.SubMatches(2) & " EUR"
     If Len(Trim$(m.SubMatches(1) & "")) > 0 Then bez = bez & " (" & Trim$(m.SubMatches(1)) & ")"
     If Len(Feld("f_PDF_Warenwert").Value) > 0 Then
-        If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
+        If basis <> CCur(Feld("f_PDF_Warenwert").Value) And basis <> mWarenwertZeile Then
             Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
         End If
     End If

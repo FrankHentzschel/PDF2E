@@ -1,4 +1,4 @@
-"""Erzeugt die Auslieferungs-ZIPs für PDF2E und XL2E.
+"""Erzeugt die Auslieferungs-ZIPs für PDF2E, XL2E und TXT2E.
 
 Aufruf:  python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]
 
@@ -7,7 +7,7 @@ Je Produkt entsteht <NAME>_<VERSION>.zip mit
   vba/                 alle Module aus src/<produkt> (VbaSync-Format, "Alle importieren")
   logo/                Logos aus dem Logo-Ordner (optional, siehe LOGOS)
   starter/             Starter-Mappe Start_<NAME>.xlsx und ihre Module (src/starter)
-  ANLEITUNG.md         PDF2E: ANLEITUNG.md, XL2E: ANLEITUNG_XL2E.md
+  ANLEITUNG.md         PDF2E: ANLEITUNG.md, XL2E: ANLEITUNG_XL2E.md, TXT2E: ANLEITUNG_TXT2E.md
   Anwenderhilfe_<NAME>_<VERSION>.pdf   aus doku/anwenderhilfe.md (doku/anwenderhilfe_pdf.py),
                        zusätzlich einzeln im Zielordner
 Vorher prüft tests/anwenderhilfe_test.py, ob die Anwenderhilfe zum Code passt;
@@ -20,6 +20,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PRODUKTE = {
     "pdf2e": {"name": "PDF2E", "anleitung": "ANLEITUNG.md"},
     "xl2e": {"name": "XL2E", "anleitung": "ANLEITUNG_XL2E.md"},
+    "txt2e": {"name": "TXT2E", "anleitung": "ANLEITUNG_TXT2E.md"},
 }
 # Logo-Dateien je Produkt (relativ zum Logo-Ordner); fehlende werden übersprungen
 LOGOS = {
@@ -27,6 +28,7 @@ LOGOS = {
               "pdf2e/logo/officedev_logo.jpg", "pdf2e/logo/officedev_logo.bmp"],
     "xl2e": ["pdf2e/logo/officedev_logo.jpg", "pdf2e/logo/officedev_logo.bmp",
              "xl2e/logo/fiedler_logo_hoch.png"],
+    "txt2e": ["pdf2e/logo/officedev_logo.jpg", "pdf2e/logo/officedev_logo.bmp"],
 }
 
 

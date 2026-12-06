@@ -1,9 +1,10 @@
-# PDF2E und XL2E
+# PDF2E, XL2E und TXT2E
 
-Zwei Excel/VBA-Werkzeuge mit gemeinsamem Kern:
+Drei Excel/VBA-Werkzeuge mit gemeinsamem Kern:
 
 - **PDF2E** – PDF-Rechnungen als E-Rechnung (ZUGFeRD), Anleitung: [ANLEITUNG.md](ANLEITUNG.md)
 - **XL2E** – Excel-Rechnungen als E-Rechnung (ZUGFeRD), Anleitung: [ANLEITUNG_XL2E.md](ANLEITUNG_XL2E.md)
+- **TXT2E** – BSI-Druckdateien (Spool) mit vielen Rechnungen als E-Rechnung, Stapelfenster, Anleitung: [ANLEITUNG_TXT2E.md](ANLEITUNG_TXT2E.md)
 
 **PDF2E** ist ein Excel/VBA-Werkzeug für Betriebe, die ihre Rechnungen weiter als PDF erzeugen, etwa mit der BSI-Software, und sie als ZUGFeRD-E-Rechnung (Profil EN 16931) versenden müssen.
 
@@ -11,21 +12,22 @@ Das Tool liest die PDF ein, zeigt die Daten zur Kontrolle an und ergänzt sie au
 
 **XL2E** liest die Excel-Rechnung der BSI-Software (Blatt `PA400_00`), erzeugt daraus ein PDF mit Briefkopf aus den Stammdaten und bettet die E-Rechnung ein.
 
-Aktueller Stand: **PDF2E 1.9.1** und **XL2E 1.1.7**, beide mit Smart-Tools-Anbindung (ZUGFeRD EN16931). Siehe [CHANGELOG.md](CHANGELOG.md).
+Aktueller Stand: **PDF2E 1.33.0**, **XL2E 1.24.0** und **TXT2E 1.0.0**, alle mit Smart-Tools-Anbindung (ZUGFeRD EN16931). Siehe [CHANGELOG.md](CHANGELOG.md).
 
 ## Aufbau
 
 | Pfad | Inhalt |
 | --- | --- |
 | `src/pdf2e/` | Alle VBA-Module der Mappe PDF2E (VbaSync-Format: `.bas`, `frmInfo.frm` + `.frx`, `.doccls`), **maßgebliche Quelle** |
-| `src/xl2e/` | Alle VBA-Module der Mappe XL2E, gleiches Format |
-| `src/gemeinsam.txt` | Liste der Module, die in allen Produktordnern identisch sein müssen |
+| `src/xl2e/`, `src/txt2e/` | Alle VBA-Module der Mappen XL2E und TXT2E, gleiches Format |
+| `src/gemeinsam.txt` | Liste der Module, die in allen (oder den genannten) Produktordnern identisch sein müssen |
 | `tools/abgleich.py` | Prüft die gemeinsamen Module; `--von pdf2e` kopiert sie in die anderen Ordner |
 | `vorlage/build_xlsx.py` | Erzeugt `PDF2E.xlsx` oder `XL2E.xlsx` (Blätter, Feldnamen, Formeln, Auswahllisten) |
-| `vorlage/pakete.py` | Erzeugt die Auslieferungs-ZIPs beider Produkte |
+| `vorlage/pakete.py` | Erzeugt die Auslieferungs-ZIPs aller Produkte |
 | `tests/pdftotext/`, `tests/parser_test.py` | Muster und Regressionstest der PDF-Einleselogik |
+| `tests/spool_test.py`, `tests/spool/` | Spool-Datei aufteilen und lesen (TXT2E), mit erfundener Musterdatei; echte Datei über `TXT2E_SPOOL` |
 | `tests/xl_parser_test.py` | Regressionstest der Excel-Einleselogik; die Muster in `tests/xlsx/` liegen nicht im Repository |
-| `ANLEITUNG.md`, `ANLEITUNG_XL2E.md` | Einrichtung, Test und bekannte Grenzen |
+| `ANLEITUNG.md`, `ANLEITUNG_XL2E.md`, `ANLEITUNG_TXT2E.md` | Einrichtung, Test und bekannte Grenzen |
 | `doku/anwenderhilfe.md` | Quelle der Anwenderhilfe für Sachbearbeiter (was in welches Blatt, Vorgaben je Empfänger). **Bei jeder Änderung, die Anwender betrifft, mitpflegen** |
 | `doku/anwenderhilfe_pdf.py`, `doku/briefkopf.pdf` | Erzeugt daraus `Anwenderhilfe_<Produkt>_<Version>.pdf` mit dem Kopf des Office-Dev-Briefpapiers (neuer Briefkopf: `python doku/anwenderhilfe_pdf.py --briefkopf <Briefbogen.pdf>`) |
 | `tests/anwenderhilfe_test.py` | Prüft, ob die Anwenderhilfe alle Blätter, Spalten, Vorgaben und Einstellungen aus dem Code nennt; läuft vor jedem Paketbau |

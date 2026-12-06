@@ -105,7 +105,10 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
     RechnungPruefen
-    If Not selbsttest Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+    If Not selbsttest Then
+        ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+        ProduktAufruf "StapelEingelesen"    ' TXT2E: Stapelfenster nachführen (modStapel)
+    End If
     Exit Sub
 
 Fehler:

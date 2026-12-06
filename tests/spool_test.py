@@ -1,0 +1,200 @@
+"""TXT2E: Spool-Datei aufteilen und Rechnungen lesen (Nachbau von modSpool und
+ParseBSI mit kopfAusLayout in Python).
+
+Prüft mit der erfundenen Musterdatei tests/spool/L400_muster (erzeugt von
+tests/spool/muster_erzeugen.py):
+- Aufteilen: Codepage 437, Steuerzeichen (ESC/P) entfernen, Seiten an FF trennen,
+  nach Rechnungsnummer gruppieren, Duplikate und Seiten ohne Rechnungsnummer
+  überspringen,
+- Kopf und Anschrift aus dem Layout-Text (Kun-Nr.- und ILN-Kopf, Lieferort-Block),
+- Positionen und Summen (parser_test.parse mit fl=True): Teilkästen, Pfand-Saldo
+  ohne LEERGUT-KONTO, Leergutzeile mit Rest der Bezeichnung, Skonto nach
+  Rückvergütung.
+
+Echte Spool-Datei (liegt nicht im Repository, Kundendaten): Pfad in der
+Umgebungsvariablen TXT2E_SPOOL, dann wird zusätzlich jede Rechnung darin auf
+stimmige Summen geprüft.
+
+Aufruf:  python tests/spool_test.py
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import parser_test as P   # noqa: E402
+
+# wie modSpool: ESC mit Folgezeichen, dann übrige Steuerzeichen außer LF/FF
+RE_ESC = re.compile(r"\x1b(?:[@4567EFMPg]|[xrwWlQC-][\s\S])")
+RE_STEUER = re.compile(r"[\x00-\x08\x0b\x0d-\x1f\x7f]")
+
+
+def bereinigen(text):
+    text = RE_ESC.sub("", text)
+    return RE_STEUER.sub("", text)
+
+
+def aufteilen(daten):
+    """Liefert (rechnungen, uebersprungen): rechnungen = [(nr, layout)], layout mit FF zwischen den Seiten."""
+    text = bereinigen(daten.decode("cp437").replace("\r\n", "\n").replace("\r\f", "\f").replace("\r", "\n"))
+    rechnungen, reihenfolge, ueber = {}, [], []
+    for i, seite in enumerate(text.split("\f"), 1):
+        if not seite.strip():
+            continue
+        m = next((m for z in seite.split("\n") if (m := P.RE_KOPF.search(z))), None)
+        if m is None:
+            ueber.append((i, "ohne Rechnungsnummer"))
+            continue
+        if "Duplikat" in seite:
+            ueber.append((i, "Duplikat " + m[2]))
+            continue
+        if m[2] not in rechnungen:
+            rechnungen[m[2]] = []
+            reihenfolge.append(m[2])
+        rechnungen[m[2]].append(seite)
+    return [(nr, "\f".join(rechnungen[nr])) for nr in reihenfolge], ueber
+
+
+def rumpf(layout):
+    """wie modSpool.RumpfAusLayout: je Zeile Leerzeichen zusammenfassen, Leerzeilen weg."""
+    return "\f".join("\n".join(" ".join(z.split()) for z in s.split("\n") if z.strip()) for s in layout.split("\f"))
+
+
+RE_KOPF_ILN = re.compile(r"^ILN(?:-Nr\.)?:\s*(\d{13})?$")
+RE_LIEF_GLN = re.compile(r"^ILN(?:-Nr\.)?:\s*(\d{13})?")
+
+
+def kopf(layout):
+    """Nachbau des Kopfteils von ParseBSI (kopfAusLayout), EmpfaengerSetzen (Auszug) und LieferortBlockLesen."""
+    r = {"kunde": None, "nr": None, "datum": None, "kgln": None, "name": None, "strasse": None, "plz": None,
+         "ort": None, "zr": None, "lname": None, "lstrasse": None, "lplz": None, "lort": None, "lgln": None}
+    zeilen = layout.split("\f")[0].split("\n")
+    links = []
+    for i, l in enumerate(zeilen):
+        m = P.RE_KOPF.search(l)
+        if m and not r["nr"]:
+            r["kunde"], r["nr"], r["datum"] = m[1], m[2], m[3]
+        if "Wir lieferten an:" in l:
+            block = []
+            for z in zeilen[i + 1:]:
+                if "ARTNR" in z and "BEZEICHNUNG" in z:
+                    break
+                s = z.strip()
+                if s:
+                    mg = RE_LIEF_GLN.match(s)
+                    if mg:
+                        r["lgln"] = mg[1]
+                        break
+                    block.append(s.split("     ")[0])
+            k = next((j for j, z in enumerate(block) if P.RE_PLZ.match(z)), None)
+            if block and k is not None and k >= 1:
+                r["lname"] = " ".join(block[:max(k - 1, 1)])
+                r["lstrasse"] = block[k - 1] if k >= 2 else None
+                mp = P.RE_PLZ.match(block[k])
+                r["lplz"], r["lort"] = mp[2] or mp[3], mp[4].strip()
+            elif block:
+                r["lname"] = block[0]
+            break
+        if "ARTNR" in l and "BEZEICHNUNG" in l:
+            break
+        s = l.lstrip()
+        if s and len(l) - len(s) < 30:
+            if "     " in s:
+                s = s[:s.index("     ")]
+            s = s.strip()
+            mk = RE_KOPF_ILN.match(s)
+            if mk:
+                r["kgln"] = mk[1] or r["kgln"]
+            elif not links and (s.lower() in P.ANREDEN or s == "An"):
+                pass
+            elif re.match(r"^Rechnungsemp.*-ILN$", s) or P.RE_TELEFON.match(s) or s.lower().startswith("per "):
+                pass
+            else:
+                links.append(s)
+    k = next((j for j, z in enumerate(links) if P.RE_PLZ.match(z)), None)
+    if k is not None and k >= 2:
+        name = []
+        for j, z in enumerate(links[:k - 1]):
+            if j > 0 and P.RE_MITGL.match(z):
+                r["zr"] = P.RE_MITGL.match(z)[1].replace(" ", "")
+            else:
+                name.append(z)
+        r["name"], r["strasse"] = " ".join(name), links[k - 1]
+        mp = P.RE_PLZ.match(links[k])
+        r["plz"], r["ort"] = mp[2] or mp[3], mp[4].strip()
+    return r
+
+
+def summen_stimmen(r):
+    netto = round(r["ware"] + r["pfand"], 2)
+    fehler = []
+    if r.get("pdf_netto") is not None and abs(netto - r["pdf_netto"]) > 0.005:
+        fehler.append(f"Netto {netto} statt {r['pdf_netto']}")
+    if r.get("pdf_brutto") is not None and abs(round(r.get("pdf_netto", netto) + r["mwst"], 2) - r["pdf_brutto"]) > 0.005:
+        fehler.append(f"Brutto {r['pdf_netto'] + r['mwst']} statt {r['pdf_brutto']}")
+    return fehler + r["zeilenfehler"] + r["warnungen"]
+
+
+def test_muster():
+    pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "spool", "L400_muster")
+    rechnungen, ueber = aufteilen(open(pfad, "rb").read())
+    ok = True
+
+    def soll(name, ist, erwartet):
+        nonlocal ok
+        if ist != erwartet:
+            print(f"FEHLER  Spool {name}: erwartet {erwartet!r}, gelesen {ist!r}")
+            ok = False
+
+    soll("Rechnungen", [nr for nr, _ in rechnungen], ["2690001", "2690002"])
+    soll("übersprungen", ueber, [(3, "Duplikat 2690001"), (5, "ohne Rechnungsnummer")])
+    soll("Seiten 2690001", rechnungen[0][1].count("\f") + 1, 2)
+    if not ok:
+        return False
+    lay1, lay2 = rechnungen[0][1], rechnungen[1][1]
+    soll("Layout Flaschen/Liter", (P.ist_flaschen_liter(lay1), P.ist_flaschen_liter(lay2)), (True, True))
+
+    k1, k2 = kopf(lay1), kopf(lay2)
+    soll("Kopf 2690001", (k1["kunde"], k1["nr"], k1["datum"], k1["name"], k1["strasse"], k1["plz"], k1["ort"], k1["kgln"], k1["lname"]),
+         ("10001", "2690001", "26.11.2026", "Getränkemarkt Muster", "Musterweg 1", "07999", "Musterstadt", None, None))
+    soll("Kopf 2690002", (k2["kunde"], k2["nr"], k2["name"], k2["strasse"], k2["plz"], k2["ort"], k2["kgln"], k2["zr"]),
+         ("20002", "2690002", "Getränke Beispiel GmbH", "Postfach 12 34", "99999", "Beispielstadt", "4000000000017", "4711"))
+    soll("Lieferort 2690002", (k2["lname"], k2["lstrasse"], k2["lplz"], k2["lort"], k2["lgln"]),
+         ("Getränke Beispiel Filiale Nord", "Nordstraße 5", "98888", "Nordheim", "4000000000024"))
+
+    r1, r2 = P.parse(rumpf(lay1), fl=True), P.parse(rumpf(lay2), fl=True)
+    soll("Summen 2690001", summen_stimmen(r1), [])
+    soll("Summen 2690002", summen_stimmen(r2), [])
+    soll("Lieferschein 2690001", r1.get("lieferscheine"), [("6490", "26.11.2026")])
+    soll("Teilkästen 2690001", [z[1] for z in r1["zeilen"] if z[0] == "Ware"], [3.0, 0.5, 0.5, 10.0])
+    soll("Pfand-Saldo 2690001", (r1.get("pfand_saldo"), round(r1["pfand"], 2)), (True, -30.0))
+    soll("Netto/MwSt/Brutto 2690001", (r1.get("pdf_netto"), r1["mwst"], r1.get("pdf_brutto")), (147.08, 27.95, 175.03))
+    soll("Pfand 2690002", (sorted(r2["pfandzeilen"]), round(r2["pfand"], 2)),
+         (sorted([("11", 800.0, 0.15), ("11", -740.0, 0.15), ("22", 40.0, 1.5), ("22", -37.0, 1.5),
+                  ("202", 4.0, 30.0), ("202", -6.0, 30.0)]), -46.5))
+    soll("Warenwert nach Nachlässen 2690002", r2.get("pdf_warenwert"), 293.76)
+    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen")
+    return ok
+
+
+def test_echt():
+    pfad = os.environ.get("TXT2E_SPOOL")
+    if not pfad:
+        print("--      Echte Spool-Datei: Umgebungsvariable TXT2E_SPOOL nicht gesetzt, übersprungen")
+        return True
+    rechnungen, ueber = aufteilen(open(pfad, "rb").read())
+    ok = True
+    for nr, lay in rechnungen:
+        k = kopf(lay)
+        f = summen_stimmen(P.parse(rumpf(lay), fl=True))
+        if not k["name"] or not k["plz"]:
+            f.append("Anschrift nicht erkannt")
+        if f:
+            ok = False
+            print(f"FEHLER  {nr}: " + "; ".join(f))
+    print(("OK    " if ok else "FEHLER") + f"  Echte Spool-Datei: {len(rechnungen)} Rechnungen, {len(ueber)} Seiten übersprungen")
+    return ok
+
+
+if __name__ == "__main__":
+    sys.exit(0 if all([test_muster(), test_echt()]) else 1)

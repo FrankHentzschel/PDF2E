@@ -38,6 +38,7 @@ End Sub
 Public Sub ProduktNachStart()
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
+    ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
 End Sub
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld

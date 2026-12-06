@@ -437,6 +437,8 @@ Private Function IstQuellDatei(ByVal pfad As String) As Boolean
     On Error Resume Next
     datei = Mid$(pfad, InStrRev(pfad, "\") + 1)
     If Left$(datei, 2) = "~$" Then Exit Function
+    ' "*" (TXT2E): jede Datei, Spool-Dateien haben meist keine Endung
+    If ABLAGE_ENDUNGEN = "*" Then IstQuellDatei = ((GetAttr(pfad) And vbDirectory) = 0): Exit Function
     If InStrRev(datei, ".") = 0 Then Exit Function
     endung = LCase$(Mid$(datei, InStrRev(datei, ".")))
     For Each e In Split(ABLAGE_ENDUNGEN, ";")
@@ -449,6 +451,7 @@ End Function
 
 ' "*.pdf" bzw. "*.xlsx, *.xlsm, *.xls" für Meldungen
 Private Function EndungenText() As String
+    If ABLAGE_ENDUNGEN = "*" Then EndungenText = "jede Datei": Exit Function
     EndungenText = "*" & Replace(ABLAGE_ENDUNGEN, ";", ", *")
 End Function
 

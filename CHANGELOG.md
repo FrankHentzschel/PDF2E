@@ -3,6 +3,19 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.0.0 / PDF2E 1.33.0 / XL2E 1.24.0 – 06.12.2026
+
+Neues drittes Produkt **TXT2E** für BSI-Druckdateien (Spool, ESC/P, Codepage 437) mit vielen Rechnungen je Datei (Franks OK 06.12.2026, Variante 2 mit Listenfenster). Anleitung: `ANLEITUNG_TXT2E.md`.
+
+- `src/txt2e/`: gemeinsame Module plus `modProdukt` (Quelle Spool, PDF aus dem Rechnungstext auf Briefpapier-Vorlage oder Text-Briefkopf), `modSpool` (aufteilen in `%TEMP%\TXT2E\<Spool>\RE_<Nr>.txt`, Duplikate und Seiten ohne Rechnungsnummer übersprungen), `modStapel` + `frmStapel` (Stapelfenster, nicht modal, ListView mit Farben, Rückfall ListBox; Nächste Rechnung mit Halt, Ausgewählte laden, Zurückstellen, Alle neu prüfen). Kein Massenversand.
+- `modParserBSI` jetzt gemeinsam für PDF2E und TXT2E (`src/gemeinsam.txt` kennt Modulgruppen: `datei produkt …`, `tools/abgleich.py` gleicht nur innerhalb der Gruppe ab).
+- Parser (wirkt auch in PDF2E, Layout Flaschen/Liter): neuer Parameter `kopfAusLayout` (Anschrift, ILN-Kopf, „An“, Lieferort-Block „Wir lieferten an:“ mit ILN-Nr. aus dem Layout-Text); Teilkästen als Bruchteil (Flaschen / Packgröße, z. B. 10 von 20 = 0,5); Pfand-Saldo als eine Position, wenn kein LEERGUT-KONTO auf der Rechnung steht; Leergutzeilen mit Rest der Bezeichnung; Liefertag-Zeile mit vorangestellter Nummer; Flaschen/Liter-Erkennung ohne Groß-/Kleinschreibung; Skonto-Basis darf auch der Warenwert vor Rückvergütung sein.
+- Gemeinsame Module: `ProduktAufruf` nach Einlesen, Erzeugen und Mail (`StapelEingelesen`, `StapelErzeugt`, `StapelMail`) und beim Start (`ProduktStart`), ohne Wirkung in PDF2E/XL2E. Ablagefenster und Selbsttest verstehen `ABLAGE_ENDUNGEN = "*"` (jede Datei).
+- Build: `vorlage/build_xlsx.py`, `build_starter.py`, `pakete.py` und `doku/anwenderhilfe_pdf.py` kennen `txt2e`; Produktmarker der Anwenderhilfe erlauben mehrere Produkte (`<!-- nur xl2e txt2e -->`).
+- Tests: `tests/spool_test.py` mit erfundener Musterdatei `tests/spool/L400_muster` (erzeugt von `muster_erzeugen.py`), echte Spool-Datei über Umgebungsvariable `TXT2E_SPOOL` (12 Rechnungen, Summen und Anschriften stimmig). Die echte Datei liegt nicht im Repo.
+- Mappen-Änderungen: TXT2E ist eine neue Mappe (`TXT2E.xlsx` im ZIP). Blatt „Stapel“ und Schaltfläche „Stapel anzeigen“ legt der Code selbst an. PDF2E und XL2E: nur Code tauschen, keine Mappen-Änderung.
+- **Unsicher:** TXT2E ist in Excel noch nicht getestet (Python-Nachbau geprüft).
+
 ## PDF2E 1.32.0 / XL2E 1.23.0 – 05.12.2026
 
 Robustheit Punkte 6, 7 und 8 (Franks OK 05.12.2026).

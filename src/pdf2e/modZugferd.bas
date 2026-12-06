@@ -99,6 +99,7 @@ Private Sub ZugferdErzeugenAblauf()
     Protokoll "Info", "ZUGFeRD erzeugt: " & ziel
     VerarbeitungErzeugt CStr(Feld("f_RechNr").Value), quelle, ziel, CStr(Feld("f_KName").Value), _
                         Zahlbetrag(), IIf(adapter = "STUB", "Test (STUB)", "erzeugt")
+    ProduktAufruf "StapelErzeugt"           ' TXT2E: Stapelfenster nachführen (modStapel)
     MsgBox IIf(adapter = "STUB", "TESTLAUF (Stub) - keine gültige E-Rechnung:", "ZUGFeRD-Rechnung erzeugt:") & vbLf & ziel, vbInformation
     Exit Sub
 

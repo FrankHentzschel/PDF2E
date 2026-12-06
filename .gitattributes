@@ -16,3 +16,6 @@ tests/pdftotext/*.txt text eol=lf
 *.xlsm binary
 *.xlam binary
 *.pdf  binary
+
+# Spool-Muster (TXT2E): Bytes unverändert (Codepage 437, CR LF, FF, ESC)
+tests/spool/L400_* binary

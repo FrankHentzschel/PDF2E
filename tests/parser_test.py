@@ -16,7 +16,7 @@ import sys
 RE_KOPF = re.compile(r"(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")   # Kunde, RE-Nr., Datum (auch "8.11.2026")
 RE_LS = re.compile(r"^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
 # "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Datum, Lieferschein-Nr.
-RE_LT = re.compile(r"^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
+RE_LT = re.compile(r"^\s*(?:\d+\s+)?Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
 # Layout mit Spalten Flaschen/Liter (RE 2625469 u. a.), Positionen aus pdftotext -raw
 RE_POS_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_LG_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
@@ -84,7 +84,7 @@ def leergut_aufteilen(mitte, diff):
         return None
     neu, vorne = werte[-1], werte[:-1]
     if len(vorne) > 3:
-        return None
+        vorne = vorne[-3:]                  # Rest der Bezeichnung vorne (Spool: "Fass 30,00 EU 1  7 4 6 5")
     loesungen = set()
     for maske in range(8):                      # Bit 0 = ALT, 1 = LIEF, 2 = ZUR
         if bin(maske).count("1") != len(vorne):
@@ -98,7 +98,24 @@ def leergut_aufteilen(mitte, diff):
 
 def ist_flaschen_liter(text):
     z = next((z for z in text.split("\n") if "ARTNR" in z and "BEZEICHNUNG" in z), "")
-    return "Flaschen" in z and "Liter" in z
+    return "flaschen" in z.lower() and "liter" in z.lower()      # auch "FASS/KA FLASCHEN LITER" (Spool)
+
+
+RE_PACK = re.compile(r"(\d{1,2})\s*[/x]\s*0?,\d")
+
+
+def teil_kasten(m, menge, betrag):
+    """Nachbau TeilKasten: Menge bei Teil eines Kastens (10 von 20 Flaschen = 0,5)."""
+    preis = zahl(m[5])
+    t = m[4].split()
+    fl = abs(zahl(t[0])) if len(t) >= 2 else abs(menge)
+    mp = RE_PACK.search(m[2])
+    for gr in ([int(mp[1])] if mp else [20, 24, 12, 6, 30, 10]):
+        if fl and gr:
+            k = round(fl / gr, 4) * (-1 if betrag < 0 or menge < 0 else 1)
+            if abs(kfm(k * preis) - betrag) < 0.005:
+                return k
+    return menge
 
 
 def parse(text, fl=False):
@@ -171,6 +188,7 @@ def parse(text, fl=False):
                 continue
             if s.startswith("LEERGUT-KONTO"):
                 modus = "lg"
+                r["lg_konto"] = True
                 continue
             if modus == "lg" and s.startswith("SALDO"):
                 continue
@@ -188,7 +206,7 @@ def parse(text, fl=False):
                 continue
             m = RE_WW.search(l)
             if m:
-                r["pdf_warenwert"] = zahl(m[1])
+                r["pdf_warenwert"] = r["ww_zeile"] = zahl(m[1])
                 modus = "summen"
                 continue
             if RE_WW_LEER.search(l):
@@ -231,7 +249,7 @@ def parse(text, fl=False):
                 r["nachlaesse"].append((m[1], basis, proz, wert))
                 if abs(kfm(abs(basis) * proz / 100) - abs(wert)) > 0.005:
                     r["warnungen"].append("Skonto Prozent x Basis: " + s)
-                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005:
+                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005:
                     r["warnungen"].append("Skonto Basis <> Warenwert: " + s)
                 r["pdf_warenwert"] = round(r["pdf_warenwert"] + wert, 2)
                 continue
@@ -306,9 +324,11 @@ def parse(text, fl=False):
                         liter = abs(zahl(m[4].split()[-1])) / 100 * (1 if menge > 0 else -1)   # Fassbier: Preis je hl
                         if abs(kfm(liter * preis) - betrag) < 0.005:
                             menge = liter
+                        else:
+                            menge = teil_kasten(m, menge, betrag)
                     r["ware"] += betrag
                     r["zeilen"].append(("Ware", menge, preis, betrag))
-                    if abs(round(menge * preis, 2) - betrag) > 0.005:
+                    if abs(kfm(menge * preis) - betrag) > 0.005:
                         r["zeilenfehler"].append(s)
                     letzte = "Ware"
                     continue
@@ -374,6 +394,12 @@ def parse(text, fl=False):
                 letzte = vorher                     # mehrere Folgezeilen ("mit Premix-Anlage", "SLF-BS 131")
                 continue
             r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
+    lg_abschliessen()
+    if fl and not r.get("lg_konto") and r.get("pdf_pfand"):
+        # ohne LEERGUT-KONTO: Pfand nur als Saldo aus der Zwischensumme (Spool, TXT2E)
+        r["pfand"] += r["pdf_pfand"]
+        r["zeilen"].append(("Pfand", 1 if r["pdf_pfand"] > 0 else -1, abs(r["pdf_pfand"]), r["pdf_pfand"]))
+        r["pfand_saldo"] = True
     return r
 
 

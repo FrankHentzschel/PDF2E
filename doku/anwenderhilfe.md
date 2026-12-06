@@ -1,12 +1,13 @@
 <!--
-Quelle der Anwenderhilfe (PDF) für PDF2E und XL2E.
+Quelle der Anwenderhilfe (PDF) für PDF2E, XL2E und TXT2E.
 Daraus erzeugt doku/anwenderhilfe_pdf.py je Produkt Anwenderhilfe_<PRODUKT>_<VERSION>.pdf;
 vorlage/pakete.py legt sie in jedes ZIP. tests/anwenderhilfe_test.py prüft, dass alle
 Blätter, Spalten, Vorgaben und Felder aus dem Code hier vorkommen.
 
 Erlaubt: # / ## / ### Überschriften, Absätze, "- " Aufzählungen, "1. " Nummern,
 Pipe-Tabellen, **fett**, `Code`. {PRODUKT}, {VERSION}, {STAND} werden ersetzt.
-Abschnitte nur für ein Produkt: Zeile "<!-- nur pdf2e -->" bzw. "<!-- nur xl2e -->" bis "<!-- ende -->".
+Abschnitte nur für ein Produkt: Zeile "<!-- nur pdf2e -->", "<!-- nur xl2e -->" bzw. "<!-- nur txt2e -->" bis "<!-- ende -->";
+für mehrere Produkte die Namen hintereinander, z. B. "<!-- nur xl2e txt2e -->".
 Bei jeder neuen Funktion, die Anwender betrifft, hier mitpflegen.
 -->
 # Anwenderhilfe {PRODUKT}
@@ -25,10 +26,40 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 <!-- nur xl2e -->
 1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen. Schneller: die Excel-Datei aus dem Explorer in das kleine Fenster **„XL2E - Excel ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest XL2E sie genauso ein und prüft sie. Bitte immer nur eine Datei ablegen; bei mehreren liest XL2E die erste ein und nennt die übrigen. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
+<!-- nur txt2e -->
+1. **Spool einlesen** und die BSI-Druckdatei auswählen (Dateiname z. B. `L400_…`, meist ohne Endung). Schneller: die Datei aus dem Explorer in das kleine Fenster **„TXT2E - Spool ablegen“** ziehen. Enthält die Datei nur eine Rechnung, geht es wie gewohnt weiter. Enthält sie mehrere, prüft TXT2E alle vorab und öffnet das **Stapelfenster** (siehe unten); im Blatt Rechnung steht dann die erste Rechnung.
+<!-- ende -->
 2. Blätter Rechnung und Positionen ansehen. Ein Doppelklick auf **Quelldatei** oder **Ausgabedatei** öffnet die Datei. Gelb hinterlegte Felder lassen sich ändern (z. B. Zahlungskondition, Bankkonto).
 3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
 4. **E-Rechnung erzeugen.** Die E-Rechnung (PDF mit eingebettetem XML) liegt danach im Ausgabeordner.
 5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Fehlt beim Kunden eine gültige E-Mail-Adresse, kommt vorher ein Hinweis (im Blatt Empfaenger eintragen) mit der Frage, ob der Entwurf trotzdem erstellt werden soll. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
+<!-- nur txt2e -->
+6. Im Stapelfenster **Nächste Rechnung** drücken und mit Schritt 2 weitermachen, bis alle Rechnungen grün sind.
+
+### Stapelfenster (mehrere Rechnungen in einer Spool-Datei)
+
+Das Fenster bleibt neben Excel offen, man kann im Blatt Rechnung weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit ► markiert.
+
+| Farbe | Bedeutung |
+| --- | --- |
+| Rot | Fehler. Erst beheben (meist Stammdaten nachtragen), dann **Prüfen** |
+| Orange | Warnung. Ansehen, E-Rechnung ist möglich |
+| Grün | E-Rechnung erzeugt |
+| Grau | Zurückgestellt, später bearbeiten |
+| Schwarz | Offen, ohne Auffälligkeit |
+
+| Schaltfläche | Wirkung |
+| --- | --- |
+| Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt TXT2E, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
+| Ausgewählte laden | Lädt die in der Liste markierte Rechnung |
+| Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt |
+| Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
+| Schließen | Verbirgt das Fenster. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
+
+Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln mit den gewohnten Schaltflächen im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei ersetzt den Stapel; sind darin noch offene Rechnungen, fragt TXT2E vorher nach.
+
+Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster eine einfache Liste ohne Farben; Fehler stehen dann als „FEHLER“ in der Spalte Geprüft.
+<!-- ende -->
 <!-- nur pdf2e -->
 
 **Barverkauf / Kleinbetrag ohne Käufer:** Steht auf der Rechnung kein Käufer und beträgt sie höchstens 250 EUR brutto, ist keine E-Rechnung nötig. Der Status zeigt dann „OK - keine E-Rechnung nötig“. „E-Rechnung erzeugen“ weist nur darauf hin. „E-Mail erstellen“ fragt, ob eine E-Mail mit der Original-PDF erstellt werden soll. Will der Kunde doch eine E-Rechnung, Name, Straße, PLZ und Ort im Blatt Rechnung eintragen und erneut prüfen.
@@ -40,8 +71,8 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 - Leer heißt: es gilt der Standard. Nur Abweichungen eintragen.
 - Bei Mehrplatzbetrieb wird jede Änderung sofort zentral gespeichert und gilt an allen Plätzen. Zeilen nur über **Rechtsklick > „Datensatz löschen (Datenbank)“** löschen. Rückgängig (Strg+Z) gibt es in diesen Blättern nicht.
 - Nach einer Änderung **Prüfen** drücken. Das Programm übernimmt nachgetragene Werte in die geöffnete Rechnung.
-<!-- nur pdf2e -->
-- **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Beim Lieferort fehlt die PLZ, weil sie nicht auf der Rechnung steht.
+<!-- nur pdf2e txt2e -->
+- **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Teilkästen (z. B. 10 Flaschen aus einem 20er-Kasten) stehen als Bruchteil (0,5). Bei PDF2E fehlt beim Lieferort die PLZ, weil sie nicht auf der Rechnung steht; TXT2E liest sie aus dem Block „Wir lieferten an:“. Steht auf der Rechnung kein Leergut-Konto, sondern nur eine Pfandsumme, übernimmt das Programm diese als eine Position „Pfand (Saldo laut Rechnung)“.
 - **Leihgeräte und Leergut ohne Betrag** (z. B. „Schanktisch 3“ mit „** leihweise / vermietet **“) kommen nicht in die E-Rechnung, sie stehen nur im Protokoll. Leihgeräte mit Mietpreis, CO2-Flaschen und fehlende Gläser sind normale Positionen, „** gratis **“ ist ein Nachlass.
 - **Lieferung in ein anderes EU-Land ohne MwSt:** Steht auf der Rechnung weder MwSt noch ein Hinweis auf die Steuerbefreiung, der Empfänger sitzt aber in einem anderen EU-Land und hat eine USt-IdNr., übernimmt PDF2E die Rechnung als steuerfreie innergemeinschaftliche Lieferung und warnt im Protokoll. Bitte prüfen. Die Rechnung selbst muss den Hinweis „Steuerfreie innergemeinschaftliche Lieferung“ und beide USt-IdNrn. enthalten (§ 14a Abs. 3 UStG).
 - **Barverkauf ohne Anschrift** (oben links nur „-Barverkauf-“): Die Rechnung enthält keinen Käufer. Für eine E-Rechnung Name, Straße, PLZ und Ort im Blatt Rechnung eintragen. Kleinbetragsrechnungen bis 250 € brutto und Rechnungen an Privatkunden müssen keine E-Rechnung sein (Kleinbetragsrechnung nach § 34a UStDV; die Pflicht gilt nur zwischen Unternehmen).
@@ -74,7 +105,7 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 | GLN | Eigene GLN der Brauerei (Lieferanten-GLN) | Für Hoffmann und REWE nötig, geht immer mit |
 | Gläubiger-ID | SEPA-Gläubiger-ID der Brauerei (BT-90), für Kunden mit Lastschrift-Kondition | Nein; wird von der ersten Rechnung mit SEPA-Lastschrift übernommen |
 | Kontakt Name, Telefon, E-Mail | Ansprechpartner für Rückfragen | Empfohlen; ohne Kontakt Name melden manche Prüfprogramme einen Hinweis |
-<!-- nur xl2e -->
+<!-- nur xl2e txt2e -->
 | Internet | Internetadresse für den Briefkopf | Nein |
 <!-- ende -->
 
@@ -89,7 +120,7 @@ Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsref
 
 Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**, steht in der E-Rechnung die Zahlungsart SEPA-Lastschrift (59) statt Überweisung (58), ohne Bankverbindung der Brauerei. Die Gläubiger-ID kommt dann aus dem Blatt Brauerei (Zeile Gläubiger-ID). Zahlt ein Kunde per Überweisung, beim Kunden im Blatt Empfaenger eine andere Kondition eintragen.
 
-<!-- nur pdf2e -->
+<!-- nur pdf2e txt2e -->
 Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.).
 <!-- ende -->
 
