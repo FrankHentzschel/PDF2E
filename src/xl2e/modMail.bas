@@ -144,6 +144,7 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Opti
     Protokoll "Info", "E-Mail-Entwurf erstellt" & IIf(original, " (Original-PDF, keine E-Rechnung)", "") & _
                       IIf(Len(an) > 0, " an " & an, "") & ": " & betreff
     VerarbeitungMail CStr(Feld("f_RechNr").Value)
+    ProduktAufruf "StapelMail"              ' TXT2E: Stapelfenster nachführen (modStapel)
     Exit Sub
 
 Fehler:

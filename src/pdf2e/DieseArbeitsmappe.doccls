@@ -13,6 +13,7 @@ End Sub
 Private Sub Workbook_SheetActivate(ByVal Sh As Object)
     DatenBlattAktiviert Sh
     ProduktAufruf "AblageAuffrischen"          ' PDF2E: Ablagefenster nur beim Blatt Rechnung
+    ProduktAufruf "StapelAuffrischen"          ' TXT2E: Stapelfenster ebenso (sonst ohne Wirkung)
 End Sub
 
 ' Mehrplatz (modDaten): geänderte Zeilen sofort ins Backend schreiben
@@ -28,16 +29,19 @@ End Sub
 Private Sub Workbook_Activate()
     DatenMappeAktiviert
     ProduktAufruf "AblageAuffrischen"
+    ProduktAufruf "StapelAuffrischen"
 End Sub
 
 Private Sub Workbook_Deactivate()
     KontextmenueEntfernen
     ProduktAufruf "AblageVerbergen"
+    ProduktAufruf "StapelVerbergen"
 End Sub
 
 Private Sub Workbook_BeforeClose(Cancel As Boolean)
     KontextmenueEntfernen
     ProduktAufruf "AblageEntladen"
+    ProduktAufruf "StapelEntladen"
 End Sub
 
 ' Version für die Starter-Mappe in Start!Z1 aktuell halten.

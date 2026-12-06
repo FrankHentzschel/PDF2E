@@ -105,7 +105,10 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True
     RechnungPruefen
-    If Not selbsttest Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+    If Not selbsttest Then
+        ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+        ProduktAufruf "StapelEingelesen"    ' TXT2E: Stapelfenster nachführen (modStapel)
+    End If
     Exit Sub
 
 Fehler:
@@ -121,14 +124,14 @@ End Sub
 
 ' Ab PDF2E 1.31.0 / XL2E 1.20.0: Zeilen der Rechnung, die der Parser nicht
 ' zuordnen konnte ("Nicht übernommen: ..."), zählen. Steht darin ein Betrag
-' (z. B. 12,50), wird aus dem Info-Eintrag eine Warnung: dann fehlt evtl. etwas
+' (z. B. 12,50, kein Prozentsatz wie "4,45 % Skonto"), wird aus dem Info-Eintrag eine Warnung: dann fehlt evtl. etwas
 ' in der E-Rechnung (der Summenabgleich meldet das zusätzlich als Fehler, wenn
 ' es die Summen betrifft). Am Ende eine Zusammenfassung im Protokoll.
 Private Sub NichtUebernommenAuswerten(ByVal abZeile As Long)
     Dim ws As Worksheet, z As Long, letzte As Long, n As Long, nBetrag As Long, txt As String, re As Object
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
-    Set re = NeuesRegex("(^|[^\d,.])-?\d{1,3}(\.\d{3})*,\d{2}-?($|[^\d])")
+    Set re = NeuesRegex("(^|[^\d,.])-?\d{1,3}(\.\d{3})*,\d{2}-?(?!\s*%)($|[^\d])")
     letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
     For z = abZeile + 1 To letzte
         txt = CStr(ws.Cells(z, 3).Value)

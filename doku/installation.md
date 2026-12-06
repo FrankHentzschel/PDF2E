@@ -84,7 +84,7 @@ Erst alles vorbereiten, dann **einen** Platz zuerst starten (er legt das Backend
    | Produkt | `PDF2E` |
    | Update-Ordner | `\\SERVER\PDF2E\Programm` |
    | Programmordner lokal | `C:\PDF2E` |
-   | Backend-Pfad | `\\SERVER\PDF2E\Daten\PDF2E_Daten.accdb` (vollständiger Dateiname, nicht nur Ordner) |
+   | Backend-Pfad | `\\SERVER\PDF2E\Daten\PDF2E_Daten.accdb` (vollständiger Dateiname; nur ein Ordner ergibt ab PDF2E 1.33.1 `PDF2E_Daten.accdb` darin) |
    | pdftotext-Pfad | leer, wenn er in den Einstellungen steht; sonst `C:\PDF2E\xpdf\pdftotext.exe` oder relativ `xpdf\pdftotext.exe` |
 
 7. Desktop-Verknüpfung auf `C:\PDF2E\Start_PDF2E.xlsm`, Symbol `pdf2e.ico`.

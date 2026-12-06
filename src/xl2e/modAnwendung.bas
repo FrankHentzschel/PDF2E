@@ -38,6 +38,7 @@ End Sub
 Public Sub ProduktNachStart()
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
+    ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
 End Sub
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
@@ -107,7 +108,10 @@ Fehler:
 End Sub
 
 Private Sub PruefenStartenAblauf()
-    If RechnungPruefen() Then
+    Dim ok As Boolean
+    ok = RechnungPruefen()
+    ProduktAufruf "StapelGeprueft"          ' TXT2E: Stapelfenster nachführen (sonst ohne Wirkung)
+    If ok Then
         If KleinbetragOhneKaeufer() Then
             MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                    "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _

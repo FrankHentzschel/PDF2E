@@ -1,6 +1,6 @@
 import sys
-# Erzeugt die Starter-Mappe Start_PDF2E.xlsx bzw. Start_XL2E.xlsx (Blatt "Starter").
-# Aufruf: python build_starter.py <Zieldatei.xlsx> [pdf2e|xl2e]   (benötigt openpyxl)
+# Erzeugt die Starter-Mappe Start_PDF2E.xlsx, Start_XL2E.xlsx bzw. Start_TXT2E.xlsx (Blatt "Starter").
+# Aufruf: python build_starter.py <Zieldatei.xlsx> [pdf2e|xl2e|txt2e]   (benötigt openpyxl)
 # Danach in Excel: Module aus src/starter importieren, als .xlsm speichern,
 # einmalig das Makro StarterEinrichten ausführen (Schaltfläche "Jetzt starten").
 from openpyxl import Workbook
@@ -41,7 +41,7 @@ def zeilen(z0, daten):
 
 kopf(4, "Starter-Einstellung")
 zeilen(5, [
-    ("Produkt", PROD, "PDF2E oder XL2E"),
+    ("Produkt", PROD, "PDF2E, XL2E oder TXT2E"),
     ("Update-Ordner", rf"\\SERVER\{PROD}\Programm",
      f"Hier liegt die aktuelle {PROD}.xlsm (Mastermappe). Einzelplatz: z. B. C:\\{PROD}\\Update. Leer = keine Update-Prüfung"),
     ("Programmordner lokal", rf"C:\{PROD}",
