@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.33.9"
+Public Const TOOL_VERSION As String = "1.34.0"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -117,6 +117,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.34.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.33.9", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")
     c.Add Array("1.33.8", "06.12.2026", "Fehlerbehebung", "Anschrift: gleiche Zeilen direkt hintereinander (z. B. zweimal 'Abteilung Streckenfaktura' bei EDEKA, RE 2603569) werden nur einmal übernommen")
     c.Add Array("1.33.7", "06.12.2026", "Fehlerbehebung", "Spool-/Layout-Kopf: Steht die Zeile mit Kunden-, Rechnungsnummer und Datum erst neben 'Wir lieferten an:' (z. B. EDEKA-Streckenrechnung RE 2603569), werden sie jetzt gelesen (bisher Fehler Rechnungsnummer/-datum fehlt). GLN ohne Beschriftung unter der Anschrift wird als GLN des Rechnungsempfängers bzw. Lieferorts übernommen")

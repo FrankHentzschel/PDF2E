@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.4.0 / PDF2E 1.34.0 / XL2E 1.25.0 – 06.12.2026
+
+Franks Wunsch: keine unnötigen Klicks bei Rechnungen, die schon erzeugt wurden.
+
+- Neue Einstellung **Rückfrage bei erzeugter Rechnung** (gemeinsam `modDaten.ErzeugtRueckfrage`): leer/Nein = keine Rückfrage, nur Info im Protokoll (beim Einlesen) bzw. vorhandene E-Rechnung wird ersetzt (beim Erzeugen); Ja = immer fragen (bisheriges Verhalten); Andere Plätze = nur fragen, wenn die Rechnung laut Verarbeitungsprotokoll an einem anderen Rechner erzeugt wurde oder ihre Herkunft unbekannt ist.
+- `VerarbeitungInfo` liefert zusätzlich, ob der Rechner ein anderer war.
+- **Mappen-Änderung (optional):** Zeile „Rückfrage bei erzeugter Rechnung“ im Blatt Einstellungen. Fehlt sie, gilt „keine Rückfrage“. Empfehlung für Krug (4 Plätze): `Andere Plätze`.
+
 ## TXT2E 1.3.5 – 06.12.2026
 
 Befund aus Franks Tests (RE 2603538): Excel zeichnet Kopfzeilenbilder beim PDF-Export 2,5 % breiter und 5,1 % höher (unabhängig vom Drucker; geprüft mit HP PageWide und Microsoft Print to PDF). Mit Bildgröße 20,48 × 28,26 cm in der Vorlage liegt das Briefpapier genau auf A4 (gemessen im PDF: 595,3 × 842,4 pt).

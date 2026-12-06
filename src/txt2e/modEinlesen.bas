@@ -63,7 +63,7 @@ End Sub
 ' keine Rückfrage "schon erzeugt", Blatt Rechnung nicht aktivieren, Fehler
 ' an den Aufrufer weitergeben statt MsgBox (ab PDF2E 1.32.0 / XL2E 1.23.0)
 Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolean)
-    Dim info As String, protStart As Long
+    Dim info As String, protStart As Long, fremd As Boolean
     On Error GoTo Fehler
     Application.ScreenUpdating = False
     Application.Calculation = xlCalculationManual
@@ -85,17 +85,19 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
-    If Not selbsttest Then info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))
+    If Not selbsttest Then info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value), fremd)
     If Len(info) > 0 Then
-        Application.ScreenUpdating = True
-        If MsgBox(info & vbLf & vbLf & "Trotzdem fortfahren?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then
-            ArbeitsblaetterLeeren
-            Protokoll "Info", "Abgebrochen: " & info
-            Application.Calculation = xlCalculationAutomatic
-            Exit Sub
+        If ErzeugtRueckfrage(fremd) Then        ' Einstellung "Rückfrage bei erzeugter Rechnung"
+            Application.ScreenUpdating = True
+            If MsgBox(info & vbLf & vbLf & "Trotzdem fortfahren?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then
+                ArbeitsblaetterLeeren
+                Protokoll "Info", "Abgebrochen: " & info
+                Application.Calculation = xlCalculationAutomatic
+                Exit Sub
+            End If
+            Application.ScreenUpdating = False
         End If
-        Protokoll "Info", info & " Erneut eingelesen (Rückfrage bestätigt)."   ' keine Warnung: die Daten sind unverändert
-        Application.ScreenUpdating = False
+        Protokoll "Info", info & " Erneut eingelesen."   ' keine Warnung: die Daten sind unverändert
     End If
 
     Application.EnableEvents = False    ' Stammdaten schreibt VorgabenSetzen selbst ins Backend

@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.3.5"
+Public Const TOOL_VERSION As String = "1.4.0"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -547,6 +547,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.4.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.3.5", "06.12.2026", "Fehlerbehebung", "Briefpapier: Bildgröße der Folgeseiten wird nicht mehr auf A4 gesetzt, sondern aus der Vorlage übernommen (Excel vergrößert Kopfzeilenbilder beim PDF-Export um 2,5 %/5,1 %, beide Bilder in der Vorlage auf 20,48 x 28,26 cm). Vorgabe linker Rand 14 mm")
     c.Add Array("1.3.4", "06.12.2026", "Verbesserung", "PDF: Folgeseiten mit ÜBERTRAG werden an die vorige Seite gehängt, wenn alles auf eine Seite passt (wiederholter Kopf und Übertrag-Zeilen entfallen). Vorgabe unterer Rand 45 statt 29 mm, damit der Text nicht in die Fußzeile des Briefpapiers läuft")
     c.Add Array("1.3.3", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Hinweis als Info statt Warnung, im Stapelfenster bleibt Geprüft OK (die Daten sind unverändert)")
