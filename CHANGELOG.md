@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.3.0 – 06.12.2026
+
+Franks Wunsch: im Stapelfenster alles erledigen, ohne das Fenster zu verlassen.
+
+- Klick in der Liste lädt die Rechnung (Blatt Rechnung, Positionen, Protokoll), Doppelklick öffnet die Teildatei `RE_….txt` im Editor (Notepad). Neue Schaltfläche **Datei anzeigen** dafür.
+- Zwei Schaltflächenreihen: Nächste Rechnung, Ausgewählte laden, Datei anzeigen, Zurückstellen, Schließen; darunter Alle neu prüfen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen (rufen dieselben Abläufe wie die Schaltflächen im Blatt).
+- Geändert: `frmStapel`, `modStapel`, `clsStapelListe`. PDF2E/XL2E unverändert. Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.6 / PDF2E 1.33.8 – 06.12.2026
 
 - `modParserBSI.EmpfaengerSetzen`: gleiche Anschriftzeilen direkt hintereinander nur einmal (Franks Wunsch, RE 2603569: zweimal „Abteilung Streckenfaktura“). Ergebnis: Name „EDEKA … Thüringen“, Straße „Abteilung Streckenfaktura“, 97227 Rottendorf.

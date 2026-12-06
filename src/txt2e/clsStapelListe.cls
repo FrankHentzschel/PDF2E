@@ -32,8 +32,14 @@ Public Function Verbinden(ByVal c As Object) As Boolean
     Verbinden = Not (mListe Is Nothing)
 End Function
 
+' Klick = Rechnung laden, Doppelklick = Datei anzeigen (modStapel).
 ' Geladen wird erst nach dem Ereignis (OnTime, wie beim Ablagefenster): Einlesen
 ' und Prüfen direkt im Ereignis des Steuerelements laufen nicht zuverlässig.
+Private Sub mListe_ItemClick(ByVal Item As MSComctlLib.ListItem)
+    On Error Resume Next
+    StapelKlick CLng(Val(Item.Tag))
+End Sub
+
 Private Sub mListe_DblClick()
     Dim z As Long
     On Error Resume Next

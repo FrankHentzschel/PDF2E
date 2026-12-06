@@ -50,7 +50,8 @@ Private mZeigen As Boolean          ' Fenster nach dem Einlesen anzeigen (neuer 
 Private mGeschlossen As Boolean     ' mit Schließen/X verborgen: erst "Stapel anzeigen" holt es zurück
 Private mLinks As Single            ' letzte Position des Fensters (beim Verbergen gemerkt)
 Private mOben As Single
-Private mDoppelZeile As Long        ' per Doppelklick gewählte Zeile, geladen nach dem Ereignis
+Private mKlickZeile As Long         ' per Klick gewählte Zeile, geladen nach dem Ereignis
+Private mAnzeigeZeile As Long       ' per Doppelklick gewählte Zeile, Datei wird im Editor gezeigt
 Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (Fehlersuche)
 
 '------------------------------------------------------------------------------
@@ -258,33 +259,67 @@ Public Sub StapelNaechste()
     ZeileLaden ziel
 End Sub
 
-' Doppelklick in der Liste (clsStapelListe): nach dem Ereignis laden
+' Klick in der Liste (frmStapel/clsStapelListe): Rechnung nach dem Ereignis laden.
+' Direkt im Ereignis würde das Einlesen nicht sauber laufen, daher OnTime.
+Public Sub StapelKlick(ByVal z As Long)
+    If z < 2 Or z > StapelAnzahl() + 1 Then Exit Sub
+    If z = AktuelleZeile() Then Exit Sub    ' steht schon im Blatt Rechnung
+    mKlickZeile = z
+    KlickPlanen
+End Sub
+
+' Doppelklick in der Liste: Teildatei im Editor zeigen (geladen wird schon beim Klick)
 Public Sub StapelDoppelklick(ByVal z As Long)
     If Not mDoppelGemeldet Then
         mDoppelGemeldet = True
         Protokoll "Info", "Stapelfenster: Doppelklick empfangen (Zeile " & z & ")."
     End If
     If z = 0 Then Exit Sub
-    mDoppelZeile = z
-    Application.OnTime Now, "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelDoppelklickLaden"
+    mAnzeigeZeile = z
+    KlickPlanen
 End Sub
 
-Public Sub StapelDoppelklickLaden()
-    Dim z As Long
-    z = mDoppelZeile
-    mDoppelZeile = 0
-    If z = 0 Then Exit Sub
-    On Error Resume Next
-    AppActivate Application.Caption
-    ThisWorkbook.Activate
-    On Error GoTo 0
-    StapelZeileLaden z
+Private Sub KlickPlanen()
+    Application.OnTime Now, "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlickAusfuehren"
+End Sub
+
+' Nach Klick bzw. Doppelklick (per OnTime): erst laden, dann ggf. Datei zeigen
+Public Sub StapelKlickAusfuehren()
+    Dim laden As Long, zeigen As Long
+    laden = mKlickZeile: mKlickZeile = 0
+    zeigen = mAnzeigeZeile: mAnzeigeZeile = 0
+    If laden > 0 Then
+        On Error Resume Next
+        AppActivate Application.Caption
+        ThisWorkbook.Activate
+        On Error GoTo 0
+        If laden <> AktuelleZeile() Then StapelZeileLaden laden
+    End If
+    If zeigen > 0 Then StapelDateiAnzeigen zeigen
+End Sub
+
+' Teildatei (TEMP) der Rechnung im Editor öffnen. Ohne Auswahl: die geladene Rechnung.
+Public Sub StapelDateiAnzeigen(ByVal z As Long)
+    Dim pfad As String
+    If z < 2 Then z = AktuelleZeile()
+    If z < 2 Or z > StapelAnzahl() + 1 Then
+        MsgBox "Bitte zuerst eine Rechnung in der Liste auswählen.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    If Not TeilSicherstellen(z) Then Exit Sub
+    pfad = TeilVonZeile(z)
+    On Error GoTo Fehler
+    Shell "notepad.exe " & Chr$(34) & pfad & Chr$(34), vbNormalFocus
+    Exit Sub
+Fehler:
+    MsgBox "Die Datei konnte nicht im Editor geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
+           FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
 End Sub
 
 ' Ergebnis der Verbindung aus frmStapel ins Protokoll (nur bei Fehlschlag)
 Public Sub StapelDoppelklickVerbunden(ByVal grund As String)
     If Len(grund) > 0 Then
-        Protokoll "Warnung", "Stapelfenster: Doppelklick nicht verfügbar, bitte 'Ausgewählte laden' nutzen. " & grund
+        Protokoll "Warnung", "Stapelfenster: Klick und Doppelklick nicht verfügbar, bitte die Schaltflächen 'Ausgewählte laden' und 'Datei anzeigen' nutzen. " & grund
     Else
         Protokoll "Info", "Stapelfenster: Doppelklick verbunden."
     End If

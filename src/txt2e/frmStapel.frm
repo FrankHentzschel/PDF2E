@@ -19,7 +19,8 @@ Attribute VB_Exposed = False
 ' Logik in modStapel. Alle Steuerelemente entstehen zur Laufzeit, auf der Form
 ' selbst liegt nichts: Die Liste ist ein ListView (MSCOMCTL.OCX, wie das
 ' Ablagefenster, späte Bindung, Farben je Zeile); fehlt es, eine ListBox ohne Farben.
-' Doppelklick = Ausgewählte laden (ListView: clsStapelListe über modStapelKlasse).
+' Klick = Rechnung laden, Doppelklick = Teildatei im Editor anzeigen (ListView:
+' clsStapelListe über modStapelKlasse). Zwei Reihen Knöpfe: Auswahl, dann Bearbeitung.
 ' Nur Zeichen aus Windows-1252: das ListView zeigt andere Unicode-Zeichen als "?".
 '
 ' Ohne VbaSync: Einfügen > UserForm, (Name) = frmStapel, diesen Code einfügen.
@@ -28,7 +29,9 @@ Option Explicit
 
 Private Const LV_PROGID As String = "MSComctlLib.ListViewCtrl.2"
 Private Const BREITE As Single = 720
-Private Const HOEHE As Single = 380
+Private Const HOEHE As Single = 410
+Private Const KNOPF_ABSTAND As Single = 139
+Private Const KNOPF_BREITE As Single = 132
 Private Const SPALTEN As String = "Nr;RE-Nr;Kd-Nr;Name;Betrag;Geprüft;E-Rechnung;E-Mail;Hinweis"
 Private Const SPALTEN_BREITE As String = "28;58;46;190;62;72;72;72;300"
 
@@ -44,11 +47,18 @@ Private WithEvents btnPruefen As MSForms.CommandButton
 Attribute btnPruefen.VB_VarHelpID = -1
 Private WithEvents btnSchliessen As MSForms.CommandButton
 Attribute btnSchliessen.VB_VarHelpID = -1
+Private WithEvents btnAnzeigen As MSForms.CommandButton
+Attribute btnAnzeigen.VB_VarHelpID = -1
+Private WithEvents btnErzeugen As MSForms.CommandButton
+Attribute btnErzeugen.VB_VarHelpID = -1
+Private WithEvents btnMail As MSForms.CommandButton
+Attribute btnMail.VB_VarHelpID = -1
 Private WithEvents lstListe As MSForms.ListBox
 Attribute lstListe.VB_VarHelpID = -1
 Private mLv As Object                       ' ListView oder Nothing
 Private mKopf As MSForms.Label
 Private mZeilen() As Long                   ' Listenposition -> Zeile im Blatt Stapel (Rückfall ListBox)
+Private mFuellen As Boolean                 ' True während ListeFuellen (ListBox-Click nicht auswerten)
 
 Private Sub UserForm_Initialize()
     Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object
@@ -75,7 +85,7 @@ Private Sub UserForm_Initialize()
     End If
     Err.Clear
     If Not mLv Is Nothing Then
-        c.Left = 8: c.Top = 26: c.Width = BREITE - 24: c.Height = HOEHE - 118
+        c.Left = 8: c.Top = 26: c.Width = BREITE - 24: c.Height = HOEHE - 148
         mLv.View = 3                        ' lvwReport
         mLv.FullRowSelect = True
         mLv.GridLines = True
@@ -93,7 +103,7 @@ Private Sub UserForm_Initialize()
     If mLv Is Nothing Then
         Set lstListe = Me.Controls.Add("Forms.ListBox.1", "lstStapel")
         With lstListe
-            .Left = 8: .Top = 26: .Width = BREITE - 24: .Height = HOEHE - 118
+            .Left = 8: .Top = 26: .Width = BREITE - 24: .Height = HOEHE - 148
             .ColumnCount = UBound(t) + 1
             .ColumnWidths = SPALTEN_BREITE
             .Font.Name = "Segoe UI Symbol"
@@ -103,19 +113,23 @@ Private Sub UserForm_Initialize()
 
     Set lbl = Me.Controls.Add("Forms.Label.1", "lblLegende")
     With lbl
-        .Left = 8: .Top = HOEHE - 88: .Width = BREITE - 24: .Height = 14
+        .Left = 8: .Top = HOEHE - 118: .Width = BREITE - 24: .Height = 14
         .Font.Size = 8
         .ForeColor = RGB(90, 90, 90)
         .Caption = IIf(mLv Is Nothing, "", "Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau = zurückgestellt.  ") & _
-                   "Doppelklick lädt die Rechnung. Jede Rechnung einzeln prüfen, E-Rechnung erzeugen und E-Mail erstellen."
+                   "Klick lädt die Rechnung, Doppelklick zeigt die Datei. Jede Rechnung einzeln prüfen, erzeugen, mailen."
     End With
 
-    Set btnNaechste = Knopf("btnNaechste", "Nächste Rechnung", 0)
-    Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 1)
-    Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 2)
-    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 3)
-    Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 4)
-    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 5)
+    ' Reihe 1: Rechnung wählen; Reihe 2: Rechnung bearbeiten (wie die Schaltflächen im Blatt)
+    Set btnNaechste = Knopf("btnNaechste", "Nächste Rechnung", 0, 0)
+    Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 1, 0)
+    Set btnAnzeigen = Knopf("btnAnzeigen", "Datei anzeigen", 2, 0)
+    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 3, 0)
+    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 4, 0)
+    Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 0, 1)
+    Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 1, 1)
+    Set btnErzeugen = Knopf("btnErzeugen", "E-Rechnung erzeugen", 2, 1)
+    Set btnMail = Knopf("btnMail", "E-Mail erstellen", 3, 1)
     btnNaechste.Font.Bold = True
 
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
@@ -143,13 +157,13 @@ Private Sub UserForm_Terminate()
     Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseTrennen"
 End Sub
 
-Private Function Knopf(ByVal name As String, ByVal text As String, ByVal nr As Long) As MSForms.CommandButton
+Private Function Knopf(ByVal name As String, ByVal text As String, ByVal nr As Long, ByVal reihe As Long) As MSForms.CommandButton
     Set Knopf = Me.Controls.Add("Forms.CommandButton.1", name)
     With Knopf
         .Caption = text
-        .Left = 8 + nr * 117
-        .Top = HOEHE - 66
-        .Width = 110
+        .Left = 8 + nr * KNOPF_ABSTAND
+        .Top = HOEHE - 96 + reihe * 30
+        .Width = KNOPF_BREITE
         .Height = 24
         .Font.Size = 9
     End With
@@ -200,8 +214,10 @@ Public Sub ListeFuellen()
             Next k
             mZeilen(z - 2) = z
         Next z
+        mFuellen = True
         lstListe.List = daten
         If sel >= 0 Then lstListe.ListIndex = sel
+        mFuellen = False
     End If
 End Sub
 
@@ -250,8 +266,24 @@ Private Sub btnSchliessen_Click()
     StapelGeschlossen
 End Sub
 
+Private Sub lstListe_Click()
+    If Not mFuellen Then StapelKlick Auswahl()
+End Sub
+
 Private Sub lstListe_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
-    StapelZeileLaden Auswahl()
+    StapelDoppelklick Auswahl()
+End Sub
+
+Private Sub btnAnzeigen_Click()
+    StapelDateiAnzeigen Auswahl()
+End Sub
+
+Private Sub btnErzeugen_Click()
+    ZugferdErzeugen
+End Sub
+
+Private Sub btnMail_Click()
+    EMailErstellen
 End Sub
 
 ' X: nur verbergen; "Stapel anzeigen" holt das Fenster zurück

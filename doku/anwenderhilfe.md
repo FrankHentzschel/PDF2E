@@ -48,16 +48,23 @@ Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur d
 | Grau | Zurückgestellt, später bearbeiten |
 | Schwarz | Offen, ohne Auffälligkeit |
 
+Ein **Klick** auf eine Rechnung in der Liste lädt sie ins Blatt Rechnung (Rechnung, Positionen, Protokoll). Ein **Doppelklick** öffnet zusätzlich die Rechnung als Textdatei im Editor, so wie sie aus der Spool-Datei herausgelöst wurde.
+
+Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die untere bearbeitet sie, sodass man das Fenster nicht verlassen muss.
+
 | Schaltfläche | Wirkung |
 | --- | --- |
 | Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt TXT2E, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
-| Ausgewählte laden | Lädt die in der Liste markierte Rechnung ins Blatt Rechnung. Schneller: Doppelklick auf die Rechnung |
-| Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
+| Ausgewählte laden | Lädt die in der Liste markierte Rechnung ins Blatt Rechnung (wie ein Klick) |
+| Datei anzeigen | Öffnet die markierte Rechnung als Textdatei im Editor (wie ein Doppelklick) |
 | Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt |
-| Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
 | Schließen | Verbirgt das Fenster, auch beim Blatt Rechnung. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
+| Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
+| Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
+| E-Rechnung erzeugen | Erzeugt die E-Rechnung der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
+| E-Mail erstellen | Erstellt den E-Mail-Entwurf der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 
-Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln mit den gewohnten Schaltflächen im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei ersetzt den Stapel; sind darin noch offene Rechnungen, fragt TXT2E vorher nach.
+Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei ersetzt den Stapel; sind darin noch offene Rechnungen, fragt TXT2E vorher nach.
 
 Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster eine einfache Liste ohne Farben; Fehler stehen dann als „FEHLER“ in der Spalte Geprüft.
 <!-- ende -->
