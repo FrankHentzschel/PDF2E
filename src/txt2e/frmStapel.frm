@@ -127,7 +127,7 @@ End Sub
 Private Function DoppelklickVerbinden() As String
     Dim v As Variant
     On Error Resume Next
-    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseVerbinden", mLv)
+    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlasseVerbinden", Me.Controls("lvStapel"))
     If Err.Number <> 0 Then
         DoppelklickVerbinden = "Fehler " & Err.Number & ": " & Err.Description & _
                                " (Verweis 'Microsoft Windows Common Controls 6.0 (SP6)' gesetzt?)"

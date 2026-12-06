@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.3 – 06.12.2026
+
+Anlass: Doppelklick lädt weiter nicht (Franks Test).
+
+- `clsStapelListe.Verbinden` bekommt die Hülle (`Me.Controls("lvStapel")`) und probiert `.Object` und das Objekt selbst, genau wie `clsDateiAblage` (dort funktioniert das Ablegen).
+- Protokoll: „Stapelfenster: Doppelklick verbunden“ bzw. Warnung mit Grund beim Öffnen des Fensters, „Doppelklick empfangen“ beim ersten Doppelklick. Damit lässt sich sehen, an welcher Stelle es hängt.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.2 / PDF2E 1.33.5 / XL2E 1.24.4 – 06.12.2026
 
 - Stapelfenster unter den Schaltflächen im Blatt Rechnung, linksbündig (Franks Screenshot); eine Sekunde später noch einmal ausgerichtet wie das Ablagefenster. Sind die Schaltflächen nicht sichtbar, gilt die letzte Position.

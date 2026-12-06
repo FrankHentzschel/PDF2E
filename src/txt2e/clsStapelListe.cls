@@ -18,9 +18,17 @@ Option Explicit
 Private WithEvents mListe As MSComctlLib.ListView
 Attribute mListe.VB_VarHelpID = -1
 
-Public Function Verbinden(ByVal lv As Object) As Boolean
+' Wie clsDateiAblage: je nach Container liefert Excel das Steuerelement selbst
+' oder seine Hülle; probiert werden .Object und das Objekt selbst.
+Public Function Verbinden(ByVal c As Object) As Boolean
+    Dim inner As Object
     On Error Resume Next
-    Set mListe = lv
+    Set mListe = Nothing
+    Set inner = c.Object
+    Err.Clear
+    If Not inner Is Nothing Then Set mListe = inner
+    If mListe Is Nothing Then Err.Clear: Set mListe = c
+    Err.Clear
     Verbinden = Not (mListe Is Nothing)
 End Function
 
@@ -31,5 +39,5 @@ Private Sub mListe_DblClick()
     On Error Resume Next
     If mListe.SelectedItem Is Nothing Then Exit Sub
     z = CLng(Val(mListe.SelectedItem.Tag))
-    If z > 0 Then StapelDoppelklick z
+    If z > 0 Then StapelDoppelklick z Else StapelDoppelklick 0
 End Sub

@@ -51,6 +51,7 @@ Private mGeschlossen As Boolean     ' mit Schließen/X verborgen: erst "Stapel a
 Private mLinks As Single            ' letzte Position des Fensters (beim Verbergen gemerkt)
 Private mOben As Single
 Private mDoppelZeile As Long        ' per Doppelklick gewählte Zeile, geladen nach dem Ereignis
+Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (Fehlersuche)
 
 '------------------------------------------------------------------------------
 ' Stapel anlegen (aus modProdukt.QuelleAuswaehlen)
@@ -259,6 +260,11 @@ End Sub
 
 ' Doppelklick in der Liste (clsStapelListe): nach dem Ereignis laden
 Public Sub StapelDoppelklick(ByVal z As Long)
+    If Not mDoppelGemeldet Then
+        mDoppelGemeldet = True
+        Protokoll "Info", "Stapelfenster: Doppelklick empfangen (Zeile " & z & ")."
+    End If
+    If z = 0 Then Exit Sub
     mDoppelZeile = z
     Application.OnTime Now, "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelDoppelklickLaden"
 End Sub
@@ -277,7 +283,11 @@ End Sub
 
 ' Ergebnis der Verbindung aus frmStapel ins Protokoll (nur bei Fehlschlag)
 Public Sub StapelDoppelklickVerbunden(ByVal grund As String)
-    If Len(grund) > 0 Then Protokoll "Warnung", "Stapelfenster: Doppelklick nicht verfügbar, bitte 'Ausgewählte laden' nutzen. " & grund
+    If Len(grund) > 0 Then
+        Protokoll "Warnung", "Stapelfenster: Doppelklick nicht verfügbar, bitte 'Ausgewählte laden' nutzen. " & grund
+    Else
+        Protokoll "Info", "Stapelfenster: Doppelklick verbunden."
+    End If
 End Sub
 
 ' Zeile (Blattzeile) aus dem Fenster laden

@@ -10,12 +10,15 @@ Private mListe As clsStapelListe
 
 ' True, wenn der Doppelklick verbunden ist, sonst ein Text mit dem Grund;
 ' ohne Fehler nach außen
-Public Function StapelKlasseVerbinden(ByVal lv As Object) As Variant
+Public Function StapelKlasseVerbinden(ByVal c As Object) As Variant
+    Dim t As String
     On Error Resume Next
     Set mListe = New clsStapelListe
-    If mListe.Verbinden(lv) Then StapelKlasseVerbinden = True: Exit Function
+    If mListe.Verbinden(c) Then StapelKlasseVerbinden = True: Exit Function
     Set mListe = Nothing
-    StapelKlasseVerbinden = "Ereignis nicht verbindbar (Typ " & TypeName(lv) & ")."
+    t = TypeName(c)
+    t = t & "/" & TypeName(c.Object)
+    StapelKlasseVerbinden = "Ereignis nicht verbindbar (Typ " & t & ")."
 End Function
 
 Public Sub StapelKlasseTrennen()
