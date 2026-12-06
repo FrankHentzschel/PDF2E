@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.4 / PDF2E 1.33.6 / XL2E 1.24.5 – 06.12.2026
+
+Anlass: RE 2603549 (Franks TXT2E-Test): Warnung „enthält einen Betrag“ bei „Zahlungsziel: 30 Tage, 4,45 % Skonto“.
+
+- `modEinlesen.NichtUebernommenAuswerten`: Zahl mit folgendem „%“ zählt nicht als Betrag (Regex mit `(?!\s*%)`).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.3 – 06.12.2026
 
 Anlass: Doppelklick lädt weiter nicht (Franks Test).

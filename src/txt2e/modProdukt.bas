@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.2.3"
+Public Const TOOL_VERSION As String = "1.2.4"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -408,6 +408,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.2.4", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
     c.Add Array("1.2.3", "06.12.2026", "Fehlerbehebung", "Stapelfenster: Doppelklick wird wie beim Ablagefenster über die Hülle des Steuerelements verbunden. Protokoll meldet, ob der Doppelklick verbunden ist und ob er ankommt (Fehlersuche)")
     c.Add Array("1.2.2", "06.12.2026", "Neue Funktion", "Stapelfenster erscheint unter den Schaltflächen im Blatt Rechnung, linksbündig mit ihnen (Ablagefenster bleibt rechts daneben), statt links über den Rechnungsdaten")
     c.Add Array("1.2.1", "06.12.2026", "Fehlerbehebung", "Stapelfenster: Doppelklick lädt die Rechnung jetzt nach dem Ereignis (wie das Ablagefenster), damit Blatt Rechnung, Positionen und Protokoll die gewählte Rechnung zeigen. Lässt sich der Doppelklick nicht verbinden, steht der Grund im Protokoll")

@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.33.5"
+Public Const TOOL_VERSION As String = "1.33.6"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -117,6 +117,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.33.6", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
     c.Add Array("1.33.5", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.2: Lage der Schaltflächen als eigene Funktion (SchaltflaechenBereich), Ablagefenster unverändert")
     c.Add Array("1.33.4", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.0 (DieseArbeitsmappe ruft das Stapelfenster beim Blattwechsel auf, in PDF2E ohne Wirkung)")
     c.Add Array("1.33.3", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.1.0: nach Prüfen Aufruf für das Stapelfenster (in PDF2E ohne Wirkung)")
