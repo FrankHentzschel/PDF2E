@@ -40,6 +40,11 @@ RE_RUECKWARE = re.compile(r"^(?:\d+\s+)?\*+\s*(?:Rückware|leihweise[^*]*?)\s*\*
 RE_STK_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_OHNE_BETRAG_FL = re.compile(r"^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
 RE_GRATIS_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+# Gratisware ohne Preis (Spool, TXT2E 1.5.0): "8003 Gessner Premium 30 l 1 30,000",
+# "8000 Gessner Premium 20/0,5 1 20 10,000" -> Position mit Preis 0,00
+RE_OHNE_PREIS_FL = re.compile(r"^\s*(\d{2,6})\s+(.+?)\s+(\d[\d.]*-?)((?:\s+\d[\d.]*-?)*)\s+([\d.]*\d,\d{3}-?)\s*$")
+# "** gratis **", "001 ** gratis **" ohne Betrag: Vermerk zur Position davor
+RE_GRATIS_VERMERK_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+$")
 RE_RUECKGABE_FL = re.compile(r"^(?:Rückgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
 # Nachlass auf den Warenwert, z. B. Skonto: Art, Text, Basis, Prozent, Betrag
 RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
@@ -351,6 +356,17 @@ def parse(text, fl=False):
                         if abs(round(menge * preis, 2) - betrag) > 0.005:
                             r["zeilenfehler"].append(s)
                         letzte = "Ware"
+                        continue
+                    m = RE_OHNE_PREIS_FL.match(l)   # Gratisware "8003 Gessner Premium 30 l 1 30,000": Preis 0,00
+                    if m:
+                        menge = zahl(m[3])
+                        r["zeilen"].append(("Ware", menge, 0.0, 0.0))
+                        r.setdefault("gratis", []).append(s)
+                        letzte = "Ware"
+                        continue
+                    if RE_GRATIS_VERMERK_FL.match(s):   # "** gratis **" ohne Betrag: an die Bezeichnung
+                        r.setdefault("folgezeilen", []).append("(gratis)")
+                        letzte = vorher
                         continue
                     m = RE_GRATIS_FL.match(s)       # "001 ** gratis ** 48,45-": Nachlass auf Belegebene
                     if m:
@@ -1044,6 +1060,7 @@ def test_flaschen_liter():
 # Zahlungsfrist aus dem Rechnungstext (modParserBSI.ZahlungszielLesen, ab 1.26.0)
 RE_FRIST_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
 RE_FRIST_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
+RE_FRIST_ZIEL = re.compile(r"^Zahlungsziel:?\s*(\d{1,3})\s+Tag(?:e|en)?\b")   # Spool, TXT2E 1.5.0
 
 
 def zahlungsziel(text):
@@ -1053,6 +1070,8 @@ def zahlungsziel(text):
         while "  " in l:
             l = l.replace("  ", " ")
         m = RE_FRIST_NACH.search(l)
+        if not m:
+            m = RE_FRIST_ZIEL.search(l)
         if m:
             return int(m.group(1)), l
         if RE_FRIST_SOFORT.search(l):

@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.5.0 / PDF2E 1.35.0 – 06.12.2026
+
+Aus Franks Prüfung der Gessner-E-Rechnungen (RE 2603539, 2603542), gemeinsamer `modParserBSI`:
+
+- **Gratisware ohne Preis** („8003 Gessner Premium 30 l  1  30,000“, darunter „001 ** gratis **“ bzw. „für TK“ und „** gratis **“) wird eine eigene Position mit Menge Ka/Fa, Preis 0,00 und Betrag 0,00. Der Vermerk „** gratis **“ ohne Betrag hängt „(gratis)“ an ihre Bezeichnung. Bisher wurde die Zeile als Folgezeile an die Position davor angehängt.
+- **„Zahlungsziel: 18 Tage, 2 % Skonto“** wird als Zahlungsfrist erkannt (`ZahlungszielLesen`), damit Fälligkeit und Zahlungstext (BT-20) der Rechnung entsprechen. Der Skonto steht nur im Text, nicht als strukturierte Skonto-Angabe (offene Frage 3 an Gessner).
+- XL2E unverändert (Parser nicht enthalten).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.4.1 – 06.12.2026
 
 - `modProdukt.QuellPdfErstellen`: schaltet vor dem Aufbau der PDF-Mappe auf den Drucker „Microsoft Print to PDF“ (Anschluss Ne00–Ne30 wird gesucht, „auf“/„on“) und danach zurück. Excel richtet auch „Als PDF speichern“ am aktiven Drucker aus; mit Franks HP lag das Briefpapier 4 mm tiefer. Fehlt der Drucker, bleibt alles wie bisher (Info im Protokoll).

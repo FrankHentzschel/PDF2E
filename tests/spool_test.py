@@ -202,7 +202,18 @@ def test_muster():
     soll("Lieferort 2603569", (k3["lname"], k3["lstrasse"], k3["lplz"], k3["lort"], k3["lgln"]),
          ("Diska", "Lehnaustrasse 5", "96515", "Sonneberg", "4314318274012"))
     soll("Leergut mit Bezeichnungsrest", P.leergut_aufteilen("1 37 2 39", 2), (2.0, 0.0))
-    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen")
+    # Gratisware ohne Preis (TXT2E 1.5.0, wie RE 2603539/2603542): eigene Position mit Preis 0,00,
+    # "** gratis **" ohne Betrag als Vermerk an die Bezeichnung
+    rg = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
+                 "8003 Gessner Premium 30 l 9 270,000 44,11 396,99\n"
+                 "8003 Gessner Premium 30 l 1 30,000\n001 ** gratis **\n"
+                 "8000 Gessner Premium 20/0,5 1 20 10,000\nfür TK\n** gratis **\n", fl=True)
+    soll("Gratisware", ([z for z in rg["zeilen"] if z[0] == "Ware"], rg.get("folgezeilen"), rg.get("nicht")),
+         ([("Ware", 9.0, 44.11, 396.99), ("Ware", 1.0, 0.0, 0.0), ("Ware", 1.0, 0.0, 0.0)],
+          ["(gratis)", "für TK", "(gratis)"], None))
+    soll("Zahlungsziel", (P.zahlungsziel("    Zahlungsziel: 18 Tage, 2 % Skonto\n"), P.zahlungsziel("Zahlungsziel: 10 Tage")),
+         ((18, "Zahlungsziel: 18 Tage, 2 % Skonto"), (10, "Zahlungsziel: 10 Tage")))
+    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen, Gratisware, Zahlungsziel")
     return ok
 
 

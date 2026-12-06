@@ -45,15 +45,18 @@ End Enum
 ' "Zahlbar sofort rein netto!" -> 0. Ergebnis in ZielTageRechnung und
 ' ZahlungstextRechnung (modEinlesen), die Zeile selbst wird der Zahlungstext (BT-20).
 Public Sub ZahlungszielLesen(ByVal text As String)
-    Dim reNach As Object, reSofort As Object, z As Variant, l As String, m As Object
+    Dim reNach As Object, reSofort As Object, reZiel As Object, z As Variant, l As String, m As Object
     Set reNach = NeuesRegex("nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|" & ChrW(228) & ")llig")
     Set reSofort = NeuesRegex("^[Zz]ahlbar\s+sofort\b")
+    ' Spool (TXT2E 1.5.0): "Zahlungsziel: 18 Tage, 2 % Skonto" -> 18; Skonto bleibt Text (BT-20)
+    Set reZiel = NeuesRegex("^Zahlungsziel:?\s*(\d{1,3})\s+Tag(?:e|en)?\b")
     For Each z In Split(text, vbLf)
         l = Trim$(Replace(CStr(z), vbCr, ""))
         Do While InStr(l, "  ") > 0
             l = Replace(l, "  ", " ")
         Loop
         Set m = Treffer(reNach, l)
+        If m Is Nothing Then Set m = Treffer(reZiel, l)
         If Not m Is Nothing Then
             ZielTageRechnung = CLng(m.SubMatches(0))
             ZahlungstextRechnung = l
@@ -95,6 +98,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Dim lsNr As String, lsDatum As String
     Dim flLayout As Boolean, letzte As String, vorher As String
     Dim reStk As Object, reOhneBetrag As Object, reGratis As Object, reRueckgabe As Object, letzteBez As String
+    Dim reOhnePreis As Object, reGratisVermerk As Object
     Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
     Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
@@ -182,6 +186,12 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
         Set reStk = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
         Set reOhneBetrag = NeuesRegex("^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
         Set reGratis = NeuesRegex("^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+        ' Gratisware ohne Preis und Betrag (Spool, TXT2E 1.5.0): "8003 Gessner Premium 30 l 1 30,000",
+        ' "8000 Gessner Premium 20/0,5 1 20 10,000" -> Position mit Preis 0,00
+        ' Gruppen: 0 ArtNr, 1 Bez., 2 Ka/Fa, 3 Flaschen (optional), 4 Liter
+        Set reOhnePreis = NeuesRegex("^\s*(\d{2,6})\s+(.+?)\s+(\d[\d.]*-?)((?:\s+\d[\d.]*-?)*)\s+([\d.]*\d,\d{3}-?)\s*$")
+        ' Vermerk "** gratis **" bzw. "001 ** gratis **" ohne Betrag unter der Position
+        Set reGratisVermerk = NeuesRegex("^(?:\d+\s+)?\*+\s*gratis\s*\*+$")
         Set reRueckgabe = NeuesRegex("^(?:R" & ChrW(252) & "ckgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
         Set reLG0 = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
         ' "Vergütung Flaschenbier 6,83000 hl 9,90 67,62-", je Kasten "... 15 Ka 0,35 5,25-" (RE 2623955),
@@ -474,6 +484,21 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                             PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
                                 Einstellung("Einheit Ware"), ZahlDE(m.SubMatches(3)), betrag, ""
                             letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
+                            GoTo weiter
+                        End If
+                        ' Gratisware ohne Preis: Position mit Preis 0,00 (Menge = Ka/Fa)
+                        Set m = Treffer(reOhnePreis, l)
+                        If Not m Is Nothing Then
+                            PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), CDbl(ZahlDE(m.SubMatches(2))), _
+                                Einstellung("Einheit Ware"), 0, 0, Trim$(m.SubMatches(3) & " " & m.SubMatches(4))
+                            Protokoll "Info", "Ohne Preis (gratis) als Position mit Preis 0,00 übernommen: " & s
+                            letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
+                            GoTo weiter
+                        End If
+                        ' "** gratis **" ohne Betrag: Vermerk an die Bezeichnung der Position davor
+                        If vorher = "Ware" And Not Treffer(reGratisVermerk, s) Is Nothing Then
+                            BezeichnungErgaenzen "(gratis)"
+                            letzte = vorher
                             GoTo weiter
                         End If
                         ' "001 ** gratis ** 48,45-" unter einer Position: Nachlass auf Belegebene

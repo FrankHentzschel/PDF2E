@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.4.1"
+Public Const TOOL_VERSION As String = "1.5.0"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -592,6 +592,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.5.0", "06.12.2026", "Neue Funktion", "Gratisware ohne Preis (z. B. 8003 Gessner Premium 30 l  1  30,000 mit ** gratis **) wird eigene Position mit Preis 0,00 und dem Vermerk (gratis) in der Bezeichnung, statt an die Position davor angehängt zu werden. Zahlungsziel: 18 Tage, 2 % Skonto wird Zahlungsfrist und Zahlungstext der E-Rechnung (Skonto nur als Text). Gemeinsamer Parser mit PDF2E 1.35.0")
     c.Add Array("1.4.1", "06.12.2026", "Verbesserung", "PDF: Für den Export schaltet TXT2E kurz auf den Drucker Microsoft Print to PDF um (und danach zurück), damit das Briefpapier auf jedem PC gleich liegt. Fehlt der Drucker, Info im Protokoll")
     c.Add Array("1.4.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.3.5", "06.12.2026", "Fehlerbehebung", "Briefpapier: Bildgröße der Folgeseiten wird nicht mehr auf A4 gesetzt, sondern aus der Vorlage übernommen (Excel vergrößert Kopfzeilenbilder beim PDF-Export um 2,5 %/5,1 %, beide Bilder in der Vorlage auf 20,48 x 28,26 cm). Vorgabe linker Rand 14 mm")
