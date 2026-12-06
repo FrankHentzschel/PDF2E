@@ -144,11 +144,29 @@ End Sub
 ' wie der Block). False, wenn die Schaltflächen fehlen oder nicht sichtbar sind;
 ' dann gilt die bisherige Position.
 Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
+    Dim l As Double, o As Double, r As Double, u As Double
+    If Not SchaltflaechenBereich(l, o, r, u, mPositionGrund) Then Exit Function
+    On Error GoTo Fehler
+    f.Left = r + ABSTAND_SCHALTFLAECHEN
+    f.Top = o
+    If u - o >= 80 Then f.Height = u - o
+    f.Controls(LISTE_NAME).Height = f.InsideHeight
+    NebenSchaltflaechen = True
+    Exit Function
+Fehler:
+    mPositionGrund = "Fehler " & Err.Number & " beim Fenster setzen: " & Err.Description
+End Function
+
+' Bereich der Schaltflächen TOOL_NAME_... im aktiven Blatt in Bildschirm-Punkten
+' (für Left/Top einer UserForm). False mit Grund, wenn sie fehlen oder nicht
+' sichtbar sind. Auch für das Stapelfenster (TXT2E, modStapel).
+Public Function SchaltflaechenBereich(ByRef links As Double, ByRef oben As Double, ByRef rechts As Double, _
+                                      ByRef unten As Double, ByRef grund As String) As Boolean
     Dim ws As Worksheet, shp As Shape, pn As Object, gefunden As Boolean, i As Long, schritt As String
     Dim l As Double, r As Double, t As Double, u As Double
-    Dim px As Long, py As Long, pxU As Long, dpiX As Long, dpiY As Long, hdc As LongPtr
+    Dim dpiX As Long, dpiY As Long, hdc As LongPtr
     On Error GoTo Fehler
-    mPositionGrund = vbNullString
+    grund = vbNullString
     schritt = "Schaltflächen"
     Set ws = ActiveSheet
     For Each shp In ws.Shapes
@@ -164,7 +182,7 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
             End If
         End If
     Next shp
-    If Not gefunden Then mPositionGrund = "keine Schaltflächen " & TOOL_NAME & "_... im Blatt " & ws.Name & ".": Exit Function
+    If Not gefunden Then grund = "keine Schaltflächen " & TOOL_NAME & "_... im Blatt " & ws.Name & ".": Exit Function
 
     ' Bereich, in dem die Schaltflächen stehen (bei fixierten Fenstern)
     ' Panes nicht per For Each (Fehler 438 bei Frank), sondern über den Index
@@ -172,28 +190,24 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
     For i = 1 To ActiveWindow.Panes.Count
         If PunktSichtbar(ActiveWindow.Panes(i), l, t) Then Set pn = ActiveWindow.Panes(i): Exit For
     Next i
-    If pn Is Nothing Then mPositionGrund = "Schaltflächen nicht im sichtbaren Bereich (" & ActiveWindow.Panes.Count & " Bereich(e)).": Exit Function
+    If pn Is Nothing Then grund = "Schaltflächen nicht im sichtbaren Bereich (" & ActiveWindow.Panes.Count & " Bereich(e)).": Exit Function
 
     schritt = "DPI"
     hdc = GetDC(0)
     dpiX = GetDeviceCaps(hdc, LOGPIXELSX)
     dpiY = GetDeviceCaps(hdc, LOGPIXELSY)
     ReleaseDC 0, hdc
-    If dpiX <= 0 Or dpiY <= 0 Then mPositionGrund = "Bildschirm-DPI unbekannt.": Exit Function
+    If dpiX <= 0 Or dpiY <= 0 Then grund = "Bildschirm-DPI unbekannt.": Exit Function
 
     schritt = "Umrechnung"
-    px = pn.PointsToScreenPixelsX(r)
-    py = pn.PointsToScreenPixelsY(t)
-    pxU = pn.PointsToScreenPixelsY(u)
-    schritt = "Fenster setzen"
-    f.Left = px * 72 / dpiX + ABSTAND_SCHALTFLAECHEN
-    f.Top = py * 72 / dpiY
-    If (pxU - py) * 72 / dpiY >= 80 Then f.Height = (pxU - py) * 72 / dpiY
-    f.Controls(LISTE_NAME).Height = f.InsideHeight
-    NebenSchaltflaechen = True
+    links = pn.PointsToScreenPixelsX(l) * 72 / dpiX
+    rechts = pn.PointsToScreenPixelsX(r) * 72 / dpiX
+    oben = pn.PointsToScreenPixelsY(t) * 72 / dpiY
+    unten = pn.PointsToScreenPixelsY(u) * 72 / dpiY
+    SchaltflaechenBereich = True
     Exit Function
 Fehler:
-    mPositionGrund = "Fehler " & Err.Number & " bei " & schritt & ": " & Err.Description
+    grund = "Fehler " & Err.Number & " bei " & schritt & ": " & Err.Description
 End Function
 
 Private Function PunktSichtbar(ByVal pn As Object, ByVal l As Double, ByVal t As Double) As Boolean

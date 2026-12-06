@@ -401,13 +401,38 @@ End Sub
 Private Sub FensterZeigen()
     frmStapel.ListeFuellen
     If frmStapel.Visible Then Exit Sub
-    If mLinks <> 0 Or mOben <> 0 Then
-        frmStapel.Left = mLinks
-        frmStapel.Top = mOben
+    If Not UnterSchaltflaechen() Then       ' sonst letzte Position
+        If mLinks <> 0 Or mOben <> 0 Then
+            frmStapel.Left = mLinks
+            frmStapel.Top = mOben
+        End If
     End If
     frmStapel.Show vbModeless
     On Error Resume Next
+    ' Nach dem Blattwechsel hat Excel Fenster und Bildlauf evtl. noch nicht fertig
+    ' aufgebaut: Position eine Sekunde später noch einmal setzen (wie Ablagefenster)
+    Application.OnTime Now + TimeSerial(0, 0, 1), "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelAusrichten"
     AppActivate ActiveWindow.Caption        ' Fokus zurück an Excel (Tastatur im Blatt)
+End Sub
+
+' Fenster unter die Schaltflächen im Blatt Rechnung setzen, linksbündig mit ihnen
+' (rechts daneben steht das Ablagefenster). False, wenn sie nicht sichtbar sind.
+Private Function UnterSchaltflaechen() As Boolean
+    Dim l As Double, o As Double, r As Double, u As Double, grund As String
+    On Error GoTo Ende
+    If ActiveSheet.Name <> BLATT_RECHNUNG Then Exit Function
+    If Not SchaltflaechenBereich(l, o, r, u, grund) Then Exit Function
+    frmStapel.StartUpPosition = 0
+    frmStapel.Left = l
+    frmStapel.Top = u + 12
+    UnterSchaltflaechen = True
+Ende:
+End Function
+
+Public Sub StapelAusrichten()
+    On Error Resume Next
+    If Not FensterGeladen() Then Exit Sub
+    If frmStapel.Visible Then UnterSchaltflaechen
 End Sub
 
 ' Liste neu aufbauen, wenn das Fenster offen ist

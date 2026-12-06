@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.33.4"
+Public Const TOOL_VERSION As String = "1.33.5"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -117,6 +117,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.33.5", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.2: Lage der Schaltflächen als eigene Funktion (SchaltflaechenBereich), Ablagefenster unverändert")
     c.Add Array("1.33.4", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.0 (DieseArbeitsmappe ruft das Stapelfenster beim Blattwechsel auf, in PDF2E ohne Wirkung)")
     c.Add Array("1.33.3", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.1.0: nach Prüfen Aufruf für das Stapelfenster (in PDF2E ohne Wirkung)")
     c.Add Array("1.33.2", "06.12.2026", "Fehlerbehebung", "Leergut-Konto: Steht vor den Mengen noch ein Rest der Bezeichnung (z. B. '202 Fass 30,00 EU 1  37  2  39  2', RE 2603540), werden Lieferung und Rücknahme jetzt trotzdem erkannt. Bisher Warnung 'Pfand nicht in Lieferung und Rücknahme aufteilbar' und nur die Differenz als Position (Betrag war richtig)")

@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.2.1"
+Public Const TOOL_VERSION As String = "1.2.2"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -408,6 +408,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.2.2", "06.12.2026", "Neue Funktion", "Stapelfenster erscheint unter den Schaltflächen im Blatt Rechnung, linksbündig mit ihnen (Ablagefenster bleibt rechts daneben), statt links über den Rechnungsdaten")
     c.Add Array("1.2.1", "06.12.2026", "Fehlerbehebung", "Stapelfenster: Doppelklick lädt die Rechnung jetzt nach dem Ereignis (wie das Ablagefenster), damit Blatt Rechnung, Positionen und Protokoll die gewählte Rechnung zeigen. Lässt sich der Doppelklick nicht verbinden, steht der Grund im Protokoll")
     c.Add Array("1.2.0", "06.12.2026", "Neue Funktion", "Stapelfenster wie das Ablagefenster nur beim Blatt Rechnung sichtbar (bei anderen Blättern und anderen Mappen verborgen, Position bleibt). Schließen/X verbirgt es, bis Stapel anzeigen gedrückt wird; Stapel anzeigen wechselt ins Blatt Rechnung")
     c.Add Array("1.1.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Doppelklick auf eine Rechnung lädt sie (wie Ausgewählte laden; neue Module clsStapelListe, modStapelKlasse). Neue Schaltfläche Prüfen im Fenster (wie Prüfen im Blatt Rechnung). Nach Prüfen wird die Liste nachgeführt (Geprüft, Hinweis, Betrag). Statt Häkchen und Pfeil (zeigte das ListView als ?) stehen OK, Warnung, Uhrzeit und > für die aktuelle Rechnung")

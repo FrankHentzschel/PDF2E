@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.2 / PDF2E 1.33.5 / XL2E 1.24.4 – 06.12.2026
+
+- Stapelfenster unter den Schaltflächen im Blatt Rechnung, linksbündig (Franks Screenshot); eine Sekunde später noch einmal ausgerichtet wie das Ablagefenster. Sind die Schaltflächen nicht sichtbar, gilt die letzte Position.
+- Gemeinsames `modAblage`: Lage der Schaltflächen in Bildschirm-Punkten als `SchaltflaechenBereich` (aus `NebenSchaltflaechen` herausgelöst, Ablagefenster unverändert).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.1 – 06.12.2026
 
 Anlass: Frank meldet, der Doppelklick in der Liste lädt die Rechnung nicht (1.1.0/1.2.0).
