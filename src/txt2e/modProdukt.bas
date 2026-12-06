@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.2.4"
+Public Const TOOL_VERSION As String = "1.2.5"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -408,6 +408,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.2.5", "06.12.2026", "Fehlerbehebung", "Spool-/Layout-Kopf: Steht die Zeile mit Kunden-, Rechnungsnummer und Datum erst neben 'Wir lieferten an:' (z. B. EDEKA-Streckenrechnung RE 2603569), werden sie jetzt gelesen (bisher Fehler Rechnungsnummer/-datum fehlt). GLN ohne Beschriftung unter der Anschrift wird als GLN des Rechnungsempfängers bzw. Lieferorts übernommen")
     c.Add Array("1.2.4", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
     c.Add Array("1.2.3", "06.12.2026", "Fehlerbehebung", "Stapelfenster: Doppelklick wird wie beim Ablagefenster über die Hülle des Steuerelements verbunden. Protokoll meldet, ob der Doppelklick verbunden ist und ob er ankommt (Fehlersuche)")
     c.Add Array("1.2.2", "06.12.2026", "Neue Funktion", "Stapelfenster erscheint unter den Schaltflächen im Blatt Rechnung, linksbündig mit ihnen (Ablagefenster bleibt rechts daneben), statt links über den Rechnungsdaten")

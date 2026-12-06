@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.2.5 / PDF2E 1.33.7 – 06.12.2026
+
+Anlass: RE 2603569 (EDEKA-Streckenrechnung, Lieferort Diska): Fehler „Rechnungsnummer fehlt“, „Rechnungsdatum fehlt“. Kopf „Kunden-Nr. Rechnung-Nr. Rech.Datum“ steht rechts neben „Wir lieferten an:“, die Werte in der Zeile des Lieferort-Namens. Mit `kopfAusLayout` brach die Kopfschleife beim Lieferort-Block ab, bevor sie diese Zeile las.
+
+- `modParserBSI` (PDF2E/TXT2E, nur mit `kopfAusLayout`): nach dem Lieferort-Block weiter nach der Kopfzeile suchen; 13-stellige GLN ohne Beschriftung unter der Anschrift → GLN Rechnungsempfänger (f_KGLN), unter dem Lieferort → f_LGLN.
+- Nachbau und Test in `tests/spool_test.py` (erfundener Kopf nach RE 2603569).
+- XL2E unverändert. Mappen-Änderungen: keine.
+
 ## TXT2E 1.2.4 / PDF2E 1.33.6 / XL2E 1.24.5 – 06.12.2026
 
 Anlass: RE 2603549 (Franks TXT2E-Test): Warnung „enthält einen Betrag“ bei „Zahlungsziel: 30 Tage, 4,45 % Skonto“.

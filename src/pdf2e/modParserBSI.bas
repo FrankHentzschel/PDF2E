@@ -88,7 +88,7 @@ End Function
 Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByVal rumpf As String = "", _
                     Optional ByVal kopfAusLayout As Boolean = False)
     Dim seiten() As String, zeilen() As String
-    Dim i As Long, p As Long, start As Long
+    Dim i As Long, j As Long, p As Long, start As Long
     Dim l As String, s As String, modus As Abschnitt
     Dim m As Object
     Dim anzahlLS As Long, lsListe As String, lgOffen As String, z As String
@@ -218,7 +218,25 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
             Feld("f_RechDatum").Value = DatumDE(m.SubMatches(2))
         End If
         If InStr(l, "Wir lieferten an:") > 0 Then
-            If kopfAusLayout Then LieferortBlockLesen zeilen, i, rePLZ Else LieferortLesen zeilen, i
+            If kopfAusLayout Then
+                LieferortBlockLesen zeilen, i, rePLZ
+                ' Spool (RE 2603569): Kopfzeile "Diska   12082  2603569  24.06.2026" steht erst
+                ' im Lieferort-Block, rechts neben dem Namen des Lieferorts
+                If Len(Feld("f_RechNr").Value) = 0 Then
+                    For j = i + 1 To UBound(zeilen)
+                        If InStr(zeilen(j), "ARTNR") > 0 And InStr(zeilen(j), "BEZEICHNUNG") > 0 Then Exit For
+                        Set m = Treffer(reKopf, zeilen(j))
+                        If Not m Is Nothing Then
+                            Feld("f_KundenNr").Value = m.SubMatches(0)
+                            Feld("f_RechNr").Value = m.SubMatches(1)
+                            Feld("f_RechDatum").Value = DatumDE(m.SubMatches(2))
+                            Exit For
+                        End If
+                    Next j
+                End If
+            Else
+                LieferortLesen zeilen, i
+            End If
             Exit For
         End If
         If InStr(l, "Lieferung an:") > 0 Then
@@ -245,6 +263,12 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 ' ebenso "An" (Spool-Datei, TXT2E)
             ElseIf Trim$(s) Like "Rechnungsemp*-ILN" Then
                 ' Beschriftung unter "ILN-Nr.:" (Spool-Datei, TXT2E)
+            ElseIf kopfAusLayout And Trim$(s) Like "#############" Then
+                ' Spool: GLN ohne Beschriftung unter der Anschrift (RE 2603549)
+                If Len(Feld("f_KGLN").Value) = 0 Then
+                    Feld("f_KGLN").Value = "'" & Trim$(s)
+                    Protokoll "Info", "GLN des Rechnungsempfängers aus der Anschrift übernommen: " & Trim$(s)
+                End If
             ElseIf Not Treffer(reTelefon, Trim$(s)) Is Nothing Then
                 Protokoll "Info", "Telefonnummer im Anschriftenblock nicht als Name übernommen: " & Trim$(s)
             ElseIf LCase$(Left$(s, 4)) <> "per " Then
@@ -897,6 +921,11 @@ Private Sub LieferortBlockLesen(zeilen() As String, ByVal i As Long, rePLZ As Ob
                 Exit For
             End If
             If InStr(s, "     ") > 0 Then s = Left$(s, InStr(s, "     ") - 1)
+            If s Like "#############" Then
+                ' GLN ohne "ILN-Nr.:" unter der Anschrift des Lieferorts (Spool, RE 2603569)
+                Feld("f_LGLN").Value = "'" & s
+                Exit For
+            End If
             z.Add s
         End If
     Next j

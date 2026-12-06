@@ -85,7 +85,11 @@ def kopf(layout):
                     if mg:
                         r["lgln"] = mg[1]
                         break
-                    block.append(s.split("     ")[0])
+                    s = s.split("     ")[0]
+                    if re.fullmatch(r"\d{13}", s):          # GLN ohne Beschriftung (RE 2603569)
+                        r["lgln"] = s
+                        break
+                    block.append(s)
             k = next((j for j, z in enumerate(block) if P.RE_PLZ.match(z)), None)
             if block and k is not None and k >= 1:
                 r["lname"] = " ".join(block[:max(k - 1, 1)])
@@ -94,6 +98,14 @@ def kopf(layout):
                 r["lplz"], r["lort"] = mp[2] or mp[3], mp[4].strip()
             elif block:
                 r["lname"] = block[0]
+            if not r["nr"]:                             # Kopfzeile neben dem Lieferort (RE 2603569)
+                for z in zeilen[i + 1:]:
+                    if "ARTNR" in z and "BEZEICHNUNG" in z:
+                        break
+                    m = P.RE_KOPF.search(z)
+                    if m:
+                        r["kunde"], r["nr"], r["datum"] = m[1], m[2], m[3]
+                        break
             break
         if "ARTNR" in l and "BEZEICHNUNG" in l:
             break
@@ -107,6 +119,8 @@ def kopf(layout):
                 r["kgln"] = mk[1] or r["kgln"]
             elif not links and (s.lower() in P.ANREDEN or s == "An"):
                 pass
+            elif re.fullmatch(r"\d{13}", s):
+                r["kgln"] = r["kgln"] or s                  # GLN ohne Beschriftung (RE 2603549)
             elif re.match(r"^Rechnungsemp.*-ILN$", s) or P.RE_TELEFON.match(s) or s.lower().startswith("per "):
                 pass
             else:
@@ -174,6 +188,18 @@ def test_muster():
                   ("202", 4.0, 30.0), ("202", -6.0, 30.0)]), -46.5))
     soll("Warenwert nach Nachlässen 2690002", r2.get("pdf_warenwert"), 293.76)
     # RE 2603540 (echt): "202 Fass 30,00 EU   1   37   2   39   2" - die "1" gehört zur Bezeichnung
+    # RE 2603569 (Spool, Kopf "Kunden-Nr. Rechnung-Nr. Rech.Datum" neben "Wir lieferten an:", GLNs ohne Beschriftung)
+    lay3 = ("\n\n         An\n         EDEKA Handelsgesellschaft Muster\n         Abteilung Streckenfaktura\n\n         97227 Rottendorf\n\n"
+            "                                          R E C H N U N G\n\n"
+            "       Wir lieferten an:                    Kunden-Nr.  Rechnung-Nr.  Rech.Datum\n"
+            "       Diska                                   12082      2603569     24.06.2026\n\n"
+            "       Lehnaustrasse 5\n       96515  Sonneberg\n       4314318274012\n"
+            "    ARTNR BEZEICHNUNG                   Ka/Fa   Flaschen       Liter      PREIS   BETRAG EUR\n")
+    k3 = kopf(lay3)
+    soll("Kopf 2603569", (k3["kunde"], k3["nr"], k3["datum"], k3["name"], k3["plz"]),
+         ("12082", "2603569", "24.06.2026", "EDEKA Handelsgesellschaft Muster", "97227"))
+    soll("Lieferort 2603569", (k3["lname"], k3["lstrasse"], k3["lplz"], k3["lort"], k3["lgln"]),
+         ("Diska", "Lehnaustrasse 5", "96515", "Sonneberg", "4314318274012"))
     soll("Leergut mit Bezeichnungsrest", P.leergut_aufteilen("1 37 2 39", 2), (2.0, 0.0))
     print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen")
     return ok
