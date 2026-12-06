@@ -1,4 +1,4 @@
-# TXT2E 1.3.4 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
+# TXT2E 1.3.5 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
 
 Stand 06.12.2026. TXT2E ist das dritte Produkt neben PDF2E und XL2E, für Brauereien, deren BSI-Software Rechnungen nur auf einen Nadeldrucker ausgibt. Statt auf den Drucker schreibt BSI dann eine **Spool-Datei** (z. B. `L400_261127_09141191`, ohne Endung): Text in Codepage 437 mit Druckersteuerzeichen (ESC/P), Seiten durch Seitenvorschub getrennt, beliebig viele Rechnungen hintereinander.
 
@@ -30,7 +30,7 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
    - **Eingangsordner**: Ordner, in den BSI die Spool-Dateien schreibt.
    - **Ausgabeordner**, **E-Rechnung-Adapter** `SMARTTOOLS`.
    - **Briefpapier-Vorlage** (empfohlen): Excel-Vorlage `.xltx` mit dem Briefpapier als Kopfzeilen-Grafik, siehe unten. Leer = Briefkopf als Text aus den Stammdaten (Einstellungen **Briefkopf**, **Briefkopf-Logo**).
-   - **Briefpapier-Ränder (mm)** (leer = 12;20;30;45) und **Briefpapier-Anschrift ab (mm)** (leer = 55): Lage des Rechnungstexts auf dem Briefpapier.
+   - **Briefpapier-Ränder (mm)** (leer = 14;20;30;45) und **Briefpapier-Anschrift ab (mm)** (leer = 55): Lage des Rechnungstexts auf dem Briefpapier.
 6. Alt+F8 > `TXT2E_Einrichten`. Legt die Schaltflächen *Spool einlesen*, *Prüfen*, *E-Rechnung erzeugen*, *E-Mail erstellen*, *Info* und zusätzlich **Stapel anzeigen** an (im Blatt Start und Rechnung).
 7. Speichern, schließen, neu öffnen. *Einrichtung prüfen* ausführen.
 
@@ -42,10 +42,10 @@ Die Spool-Datei ist für vorgedrucktes Papier gedacht. Für das PDF legt TXT2E d
 
 Vorlage von Hand anlegen (einmalig):
 1. Neue leere Mappe, *Seitenlayout > Seite einrichten*: A4 hoch, Ränder Kopf- und Fußzeile 0.
-2. *Kopfzeile/Fußzeile*: **Erste Seite anders** anhaken. Erste Seite, Kopfzeile Mitte: Grafik `Briefpapier_Seite1.png`; übrige Seiten: `Briefpapier_Folgeseiten.png`. Beide Bilder sind A4 bei 300 dpi (2480 × 3508 Pixel); in *Grafik formatieren* Größe 29,7 × 21 cm prüfen.
+2. *Kopfzeile/Fußzeile*: **Erste Seite anders** anhaken. Erste Seite, Kopfzeile Mitte: Grafik `Briefpapier_Seite1.png`; übrige Seiten: `Briefpapier_Folgeseiten.png`. Beide Bilder sind A4 bei 300 dpi (2480 × 3508 Pixel). **Wichtig:** In *Grafik formatieren* bei beiden Bildern „Seitenverhältnis sperren“ ausschalten und Höhe **28,26 cm** (11,13"), Breite **20,48 cm** (8,06") eintragen. Excel zeichnet Kopfzeilenbilder beim PDF-Export 5,1 % höher und 2,5 % breiter; mit diesen Werten ergibt sich genau A4 (gemessen 06.12.2026, Excel 365). Bei 29,7 × 21 cm fehlt unten die Fußzeile.
 3. Als **Excel-Vorlage (.xltx)** speichern, z. B. `\\SERVER\TXT2E\Briefpapier_Brauerei.xltx`, und den Pfad in **Briefpapier-Vorlage** eintragen.
 
-Die PNG-Dateien liegen im Projektordner `txt2e/briefpapier/` (nicht im Repo, weil Bankverbindung und Steuernummer darauf stehen).
+Die PNG-Dateien liegen im Projektordner `txt2e/briefpapier/` (druckfeste Fassung mit Balken 5 mm vom Rand in `v2/`) (nicht im Repo, weil Bankverbindung und Steuernummer darauf stehen).
 
 Seite 1: Die Zeile „An“ und die Leerzeilen in der Anschrift entfallen, der Einzug aus der Spool-Datei wird entfernt (Anschrift und Tabelle bündig am linken Rand); die erste Zeile der Anschrift steht bei „Briefpapier-Anschrift ab (mm)“. Folgeseiten: die Zeilen vor „Blatt:“ (wiederholte Anschrift) werden ausgeblendet. Zeilen, die breiter sind als der Platz, verkleinert TXT2E blockweise. Endet eine Seite mit „ÜBERTRAG:“ und passt der Rest der Folgeseite noch darauf, hängt TXT2E ihn an (ohne wiederholten Kopf und Übertrag). Lage zuerst mit dem Adapter `STUB` prüfen.
 

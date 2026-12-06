@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.3.4"
+Public Const TOOL_VERSION As String = "1.3.5"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -214,8 +214,8 @@ End Function
 '   Zeilen (Leergut-Konto mit Spalte STOCK) blockweise kleiner, damit die
 '   Spalten untereinander bleiben.
 ' - Seite zu lang: Zeilenhöhe dieser Seite verkleinert (bis zur Schriftgröße).
-' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 12;20;30;45
-' (links 12: Text bündig mit der Absenderzeile des Briefpapiers, siehe TextEinzugEntfernen;
+' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 14;20;30;45
+' (links 14: Text bündig mit der Absenderzeile des Briefpapiers, siehe TextEinzugEntfernen;
 ' unten 45: Fußzeile des Briefpapiers beginnt bei ca. 254 mm).
 Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVorlage As Boolean)
     Dim seiten() As String, zeilen() As String, p As Long, i As Long, j As Long, z As Long
@@ -225,7 +225,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
-    li = MmWert(r(0), 12): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
+    li = MmWert(r(0), 14): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
     ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 55)
     If Not mitVorlage Then ob = 36: un = 24     ' Text-Briefkopf braucht oben mehr Platz (BriefkopfSetzen)
     platz = Application.CentimetersToPoints((210 - li - re) / 10)
@@ -341,14 +341,11 @@ naechsteSeite:
         .BottomMargin = Application.CentimetersToPoints(un / 10)
         .CenterHorizontally = False
         If mitVorlage Then
-            ' Briefpapier-Grafik nicht mitskalieren; Folgeseiten-Bild genau A4 (Seite 1 wie in der Vorlage)
+            ' Briefpapier-Grafik nicht mitskalieren. Die Bildgrößen kommen aus der Vorlage:
+            ' Excel zeichnet Kopfzeilenbilder im PDF um 2,5 % breiter und 5,1 % höher
+            ' (gemessen 06.12.2026), daher stehen sie dort auf 20,48 x 28,26 cm statt A4.
             .ScaleWithDocHeaderFooter = False
             .AlignMarginsHeaderFooter = False
-            If InStr(1, .CenterHeader, "&G", vbTextCompare) > 0 Then
-                .CenterHeaderPicture.LockAspectRatio = msoFalse
-                .CenterHeaderPicture.Height = Application.CentimetersToPoints(29.7)
-                .CenterHeaderPicture.Width = Application.CentimetersToPoints(21)
-            End If
         End If
     End With
     On Error GoTo 0
@@ -550,6 +547,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.3.5", "06.12.2026", "Fehlerbehebung", "Briefpapier: Bildgröße der Folgeseiten wird nicht mehr auf A4 gesetzt, sondern aus der Vorlage übernommen (Excel vergrößert Kopfzeilenbilder beim PDF-Export um 2,5 %/5,1 %, beide Bilder in der Vorlage auf 20,48 x 28,26 cm). Vorgabe linker Rand 14 mm")
     c.Add Array("1.3.4", "06.12.2026", "Verbesserung", "PDF: Folgeseiten mit ÜBERTRAG werden an die vorige Seite gehängt, wenn alles auf eine Seite passt (wiederholter Kopf und Übertrag-Zeilen entfallen). Vorgabe unterer Rand 45 statt 29 mm, damit der Text nicht in die Fußzeile des Briefpapiers läuft")
     c.Add Array("1.3.3", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Hinweis als Info statt Warnung, im Stapelfenster bleibt Geprüft OK (die Daten sind unverändert)")
     c.Add Array("1.3.2", "06.12.2026", "Verbesserung", "PDF: Leerzeilen zwischen den Anschriftzeilen (aus der Spool-Datei) entfallen. Hinweistexte Quellcode-Ordner und Anwendungslogo nennen TXT2E")

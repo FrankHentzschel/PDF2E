@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.3.5 – 06.12.2026
+
+Befund aus Franks Tests (RE 2603538): Excel zeichnet Kopfzeilenbilder beim PDF-Export 2,5 % breiter und 5,1 % höher (unabhängig vom Drucker; geprüft mit HP PageWide und Microsoft Print to PDF). Mit Bildgröße 20,48 × 28,26 cm in der Vorlage liegt das Briefpapier genau auf A4 (gemessen im PDF: 595,3 × 842,4 pt).
+
+- `modProdukt.TextSetzen`: setzt die Bildgröße der Folgeseiten nicht mehr auf 21 × 29,7 cm; beide Größen kommen aus der Vorlage.
+- Vorgabe linker Rand 14 mm (Text bündig mit der Absenderzeile bei 15,9 mm).
+- **Vorlage anpassen:** beide Kopfzeilenbilder auf 28,26 × 20,48 cm, Seitenverhältnis nicht gesperrt (siehe ANLEITUNG_TXT2E.md). Druckfeste Briefpapier-Bilder (Balken 5 mm vom Rand) im Projektordner `txt2e/briefpapier/v2/`.
+
 ## TXT2E 1.3.4 – 06.12.2026
 
 Franks Wunsch (RE 2603546, zwei Seiten mit viel Platz und Übertrag):
