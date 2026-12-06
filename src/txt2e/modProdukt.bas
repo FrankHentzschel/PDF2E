@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.0.0"
+Public Const TOOL_VERSION As String = "1.0.1"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -408,6 +408,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.0.1", "06.12.2026", "Fehlerbehebung", "Backend-Pfad: Steht dort nur ein Ordner, gilt <Ordner>\TXT2E_Daten.accdb; fehlt die Endung, wird .accdb angehängt (Hinweis im Protokoll). Bisher legte Access die Datei mit Endung an und das Programm wollte danach den Ordner öffnen (Fehler 3051 beim Anlegen des Backends)")
     c.Add Array("1.0.0", "06.12.2026", "Erstversion", "Druckdatei (Spool) der BSI-Software einlesen: Codepage 437 und Druckersteuerung (ESC/P) entfernen, in Rechnungen aufteilen, Duplikate und Kopien ohne Rechnungsnummer überspringen. Eine Rechnung: Ablauf wie PDF2E/XL2E. Mehrere: Stapelfenster mit Vorprüfung aller Rechnungen, Bearbeitung einzeln nacheinander, Status Geprüft/E-Rechnung/E-Mail. PDF auf dem Briefpapier (Vorlage .xltx) oder mit Text-Briefkopf. Gemeinsamer Kern mit PDF2E 1.33.0 / XL2E 1.24.0")
     Set Versionen = c
 End Function

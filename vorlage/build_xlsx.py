@@ -229,7 +229,7 @@ for i,(a,b,c) in enumerate(EINST,2):
 # Arbeitsplatz: platzbezogene Werte, setzt die Starter-Mappe bei jedem Start
 ws=wb.create_sheet("Arbeitsplatz")
 header(ws,["Einstellung","Wert","Hinweis"],[22,60,70])
-for i,(a,b,c) in enumerate([("Backend-Pfad","","Access-Datei mit Einstellungen, Stammdaten und Verarbeitungsprotokoll (wird beim ersten Start angelegt). Leer = ohne Backend, alles nur in dieser Mappe"),
+for i,(a,b,c) in enumerate([("Backend-Pfad","",f"Access-Datei mit Einstellungen, Stammdaten und Verarbeitungsprotokoll (wird beim ersten Start angelegt), z. B. \\\\SERVER\\{NAME}\\Daten\\{NAME}_Daten.accdb. Nur ein Ordner = {NAME}_Daten.accdb darin. Leer = ohne Backend, alles nur in dieser Mappe"),
                             ("pdftotext-Pfad" if not BRIEF else "","","Nur wenn auf diesem Platz abweichend; leer = Wert aus 'Einstellungen'" if not BRIEF else "")],2):
     if not a: continue
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; x.number_format='@'; ws.cell(i,3,c).font=Font(italic=True,color="777777")

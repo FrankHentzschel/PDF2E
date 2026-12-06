@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.0.1 / PDF2E 1.33.1 / XL2E 1.24.1 – 06.12.2026
+
+Anlass: Franks erster TXT2E-Test, Backend-Pfad nur als Ordner eingetragen (`D:\…\Daten`): Access legte `Daten.accdb` an, danach wollte das Programm den Ordner öffnen (Fehler 3051 „Backend anlegen“).
+
+- `modDaten.BackendPfad`: Ordner → `<Ordner>\<Produkt>_Daten.accdb`; Pfad ohne Endung → `.accdb` angehängt. Hinweis im Protokoll beim Start. Hinweistext im Blatt Arbeitsplatz ergänzt.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.0.0 / PDF2E 1.33.0 / XL2E 1.24.0 – 06.12.2026
 
 Neues drittes Produkt **TXT2E** für BSI-Druckdateien (Spool, ESC/P, Codepage 437) mit vielen Rechnungen je Datei (Franks OK 06.12.2026, Variante 2 mit Listenfenster). Anleitung: `ANLEITUNG_TXT2E.md`.
