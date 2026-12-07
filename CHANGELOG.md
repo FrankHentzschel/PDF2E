@@ -3,7 +3,9 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
-## TXT2E 1.6.0 / PDF2E 1.36.0 / XL2E 1.26.0 – 07.12.2026
+## TXT2E 1.7.0 / PDF2E 1.37.0 / XL2E 1.27.0 – 07.12.2026
+
+(Die Nummern 1.6.0 / 1.36.0 / 1.26.0 sind durch Starter 1.2.0, PR #26, belegt.)
 
 Umsetzung der Antworten von Gessner (Patric Bauer, 07.12.2026):
 
