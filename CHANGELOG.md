@@ -3,6 +3,19 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.6.0 / PDF2E 1.36.0 / XL2E 1.26.0 – 07.12.2026
+
+Umsetzung der Antworten von Gessner (Patric Bauer, 07.12.2026):
+
+- **Hinweis auf Entgeltminderungen** („Es bestehen Vereinbarungen …“ bzw. „Bezüglich der Entgeltminderung verweisen wir …“) wird aus dem Rechnungstext gelesen (`modParserBSI.EntgeltHinweisLesen`, Satz über bis zu 3 Zeilen) und als Freitext mit Code AAK in die E-Rechnung geschrieben. Bei REWE hat der Text der Rechnung Vorrang vor dem Standardtext.
+- **Bestellnummer** „Be.Nr.: 7100384616“ → BT-13 (`BuyerOrderId`). Mehrere verschiedene: Warnung, die erste gilt.
+- **Skonto als Zahlungsbedingung:** „Zahlungsziel: 18 Tage, 2 % Skonto“ ergibt in BT-20 zusätzlich die Zeile `#SKONTO#TAGE=18#PROZENT=2.00#BASISBETRAG=…#` (Basis = Rechnungsbetrag ohne Pfand inkl. MwSt). Nicht bei Lastschrift, Gutschrift oder wenn der Skonto schon als Abzugszeile auf der Rechnung steht (dann ist er gewährt).
+- **Nullbelege** (Kirmesbier gratis, Umtausch mit Summe 0,00, keine MwSt-Zeile): Positionen mit 19 % (Einstellung „MwSt-Satz Nullbeleg“), E-Rechnung über 0,00 statt Fehler „kein MwSt-Satz“.
+- **Vorgabe `EDI`** im Blatt Empfaenger: Kunde bekommt EDIFACT aus BSI (GEVA, EDEKA, Markgrafen). Prüfung „OK - keine E-Rechnung nötig (EDIFACT über BSI)“, im Stapel erledigt; „E-Rechnung erzeugen“ fragt nach, „E-Mail erstellen“ meldet nur.
+- **Vorgabe `GUTSCHRIFT`**: Minus-Rechnung → Rechnungsart 381, alle Mengen und Beträge mit umgekehrtem Vorzeichen (Verleger Waldhoff). Das PDF bleibt wie von BSI gedruckt.
+- Neue Felder `f_BestellNr`, `f_Hinweis` (legt der Code unten im Blatt Rechnung an, wenn sie fehlen). Neue Einstellung „MwSt-Satz Nullbeleg“ (optional, leer = 19).
+- **Mappen-Änderungen:** keine nötig. Optional Zeile „MwSt-Satz Nullbeleg“ im Blatt Einstellungen.
+
 ## Paketaufbau (ab den nächsten Versionen)
 
 - Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.

@@ -211,9 +211,25 @@ def test_muster():
     soll("Gratisware", ([z for z in rg["zeilen"] if z[0] == "Ware"], rg.get("folgezeilen"), rg.get("nicht")),
          ([("Ware", 9.0, 44.11, 396.99), ("Ware", 1.0, 0.0, 0.0), ("Ware", 1.0, 0.0, 0.0)],
           ["(gratis)", "für TK", "(gratis)"], None))
+    # Gessner-Antworten 07.12.2026 (TXT2E 1.6.0): Hinweis Entgeltminderung (AAK), Bestellnummer, Nullbelege
+    soll("Hinweis Entgeltminderung", (
+        P.entgelt_hinweis("  WARENWERT: 1,00\n   Es bestehen Vereinbarungen, aus denen sich nachträglich\n"
+                          "   Minderungen des Entgelts ergeben können.\n  ****\n"),
+        P.entgelt_hinweis("   Bezüglich der Entgeltminderung verweisen wir auf die\n   aktuellen Zahlungs-und Konditionsvereinbarungen.\n"),
+        P.entgelt_hinweis("Zahlungsziel: 10 Tage\n")),
+        ("Es bestehen Vereinbarungen, aus denen sich nachträglich Minderungen des Entgelts ergeben können.",
+         "Bezüglich der Entgeltminderung verweisen wir auf die aktuellen Zahlungs-und Konditionsvereinbarungen.", ""))
+    rb = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\nLiefertag: 23.06.2026 Nr: 3291\n"
+                 "Be.Nr.: 7100384616\n3900 Gessner Bock 20/0,5 BV 40 800 400,000 10,90 436,00\n", fl=True)
+    soll("Bestellnummer", (rb.get("bestellnr"), rb.get("nicht")), ("7100384616", None))
+    rk = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
+                 "6540 Gessner Festbier 30 l 1 30,000\n** gratis **\n", fl=True)
+    ru = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
+                 "6540 Gessner Festbier 30 l 1 30,000 44,11 44,11\n8003 Gessner Premium 30 l 1 30,000 44,11 44,11-\n** Rückware **\n", fl=True)
+    soll("Nullbeleg (Kirmesbier, Umtausch)", (P.null_beleg(rk), P.null_beleg(ru), P.null_beleg(rb)), (True, True, False))
     soll("Zahlungsziel", (P.zahlungsziel("    Zahlungsziel: 18 Tage, 2 % Skonto\n"), P.zahlungsziel("Zahlungsziel: 10 Tage")),
          ((18, "Zahlungsziel: 18 Tage, 2 % Skonto"), (10, "Zahlungsziel: 10 Tage")))
-    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen, Gratisware, Zahlungsziel")
+    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen, Gratisware, Zahlungsziel, Hinweis, Bestellnummer, Nullbelege")
     return ok
 
 

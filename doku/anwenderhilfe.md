@@ -145,7 +145,7 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Vorgabe Bankkonto | Auswahl aus Blatt Bankkonten | Nur wenn abweichend vom Standard |
 | Vorgabe Zahlungskondition | Auswahl aus Blatt Zahlungskonditionen | Nur wenn abweichend vom Standard |
 | Bemerkung | Freitext | Beliebig |
-| Vorgaben | Genau **ein** Wert: `REWE`, `EDEKA`, `G5` oder `GLN` | Siehe „Was braucht welcher Empfänger?“ |
+| Vorgaben | Genau **ein** Wert: `REWE`, `EDEKA`, `G5`, `GLN`, `EDI` oder `GUTSCHRIFT` | Siehe „Was braucht welcher Empfänger?“ |
 | ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27) | Nur bei Vorgaben `G5` |
 | Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
@@ -196,6 +196,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
+| MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
 | Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
 
@@ -223,6 +224,8 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
 | G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
 | Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
+| Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt |
+| Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann

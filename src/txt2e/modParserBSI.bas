@@ -69,6 +69,7 @@ Public Sub ZahlungszielLesen(ByVal text As String)
         End If
     Next z
     If ZielTageRechnung >= 0 Then Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & ZahlungstextRechnung & "')."
+    EntgeltHinweisLesen text
 End Sub
 
 ' Layout mit Spalten Flaschen und Liter (z. B. RE 2625469): Positionen mit -raw lesen.
@@ -98,7 +99,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Dim lsNr As String, lsDatum As String
     Dim flLayout As Boolean, letzte As String, vorher As String
     Dim reStk As Object, reOhneBetrag As Object, reGratis As Object, reRueckgabe As Object, letzteBez As String
-    Dim reOhnePreis As Object, reGratisVermerk As Object
+    Dim reOhnePreis As Object, reGratisVermerk As Object, reBestell As Object
     Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
     Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
@@ -206,6 +207,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
         ' 0 Flaschen-Nr., 1 geliefert, 2 Rückgabe (optional), 3 von, 4 bis, 5 Tage, 6 Satz, 7 Betrag
         Set reCO2 = NeuesRegex("^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:(\d{1,2}\.\d{1,2}\.\d{4})\s+)?(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
     End If
+    ' Bestellnummer des Kunden: "Be.Nr.: 7100384616", "Be.Nr: 7100384871" (Spool, Gessner)
+    Set reBestell = NeuesRegex("^Be\.?\s*Nr\.?\s*:\s*(\S+)$")
 
     Select Case UCase$(variante)
         Case "STANDARD"
@@ -544,6 +547,8 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 End If
 
                 ' Alles andere: Zusatzangaben auswerten, sonst als Hinweis protokollieren
+                Set m = Treffer(reBestell, s)
+                If Not m Is Nothing Then BestellNrSetzen m.SubMatches(0): GoTo weiter
                 Set m = Treffer(reMarkt, l)
                 If Not m Is Nothing Then Feld("f_Marktnr").Value = m.SubMatches(0): GoTo weiter
                 Set m = Treffer(reFiliale, l)
@@ -605,6 +610,7 @@ End Sub
 ' MwSt-Sätze bzw. Steuerbefreiung auf die Positionen anwenden (beide Layouts)
 Private Sub SteuernAbschliessen(ByVal igLieferung As Boolean, steuerSaetze As Collection, _
                                 ByVal mwstSumme As Currency, ByVal bruttoBetraege As Boolean)
+    Dim nullSatz As Double
     If igLieferung And InStr(EU_LAENDER, "|" & UCase$(Trim$(CStr(Feld("f_KLand").Value))) & "|") = 0 Then
         Protokoll "Fehler", "Steuerfreie Lieferung, aber Land des Empfängers '" & Feld("f_KLand").Value & _
                          "' ist kein anderes EU-Land. Ausfuhrlieferungen in Drittländer werden noch nicht unterstützt; bitte 'USt-Satz' und 'USt-Kat.' im Blatt Positionen prüfen."
@@ -622,6 +628,13 @@ Private Sub SteuernAbschliessen(ByVal igLieferung As Boolean, steuerSaetze As Co
             "'Steuerfreie innergemeinschaftliche Lieferung' (§ 14 Abs. 4 Nr. 8 UStG) und beide USt-IdNrn. (§ 14a Abs. 3 UStG) enthalten. In der E-Rechnung steht der Befreiungsgrund (VATEX-EU-IC)."
         SteuerfreiSetzen "K"
         LieferortVomEmpfaenger
+    ElseIf steuerSaetze.Count = 0 And NullBeleg() Then
+        nullSatz = CDbl(Val(Replace(EinstellungOderLeer("MwSt-Satz Nullbeleg"), ",", ".")))
+        If nullSatz <= 0 Then nullSatz = 19
+        steuerSaetze.Add nullSatz
+        SteuersatzSetzen steuerSaetze
+        Protokoll "Info", "Beleg ohne Betrag und ohne MwSt-Zeile (z. B. Gratisware, Umtausch): Positionen mit " & nullSatz & _
+                          " % MwSt, Rechnungsbetrag 0,00 (Einstellung 'MwSt-Satz Nullbeleg', leer = 19)."
     ElseIf steuerSaetze.Count = 0 Then
         Protokoll "Fehler", "Kein MwSt-Satz und kein Hinweis auf eine Steuerbefreiung gefunden. Bitte Spalten 'USt-Satz' und 'USt-Kat.' im Blatt Positionen ausfüllen."
     Else
@@ -1571,3 +1584,66 @@ Private Sub TabelleLieferort(ByVal s As String)
     Feld("f_LOrt").Value = Trim$(m.SubMatches(6))
     If Len(m.SubMatches(4) & "") > 0 Then Feld("f_LLand").Value = LandAusKennzeichen(m.SubMatches(4))
 End Sub
+
+' Hinweis auf Entgeltminderungen von der Rechnung (ab PDF2E 1.36.0 / TXT2E 1.6.0,
+' Gessner 07.12.2026): "Es bestehen Vereinbarungen, aus denen sich nachträglich
+' Minderungen des Entgelts ergeben können." bzw. "Bezüglich der Entgeltminderung
+' verweisen wir auf die aktuellen Zahlungs-und Konditionsvereinbarungen." Der Satz
+' steht über zwei Zeilen; er endet am Punkt (höchstens 3 Zeilen). Ergebnis im Feld
+' f_Hinweis, in der E-Rechnung als Freitext mit Code AAK (BT-21/BT-22).
+Public Sub EntgeltHinweisLesen(ByVal text As String)
+    Dim z() As String, i As Long, j As Long, h As String
+    If Not NameVorhanden("f_Hinweis") Then Exit Sub
+    z = Split(Replace(text, vbCr, ""), vbLf)
+    For i = 0 To UBound(z)
+        h = OhneDoppelLeer(z(i))
+        If InStr(1, h, "Es bestehen Vereinbarungen", vbTextCompare) > 0 Or _
+           InStr(1, h, "Bez" & ChrW(252) & "glich der Entgeltminderung", vbTextCompare) > 0 Then
+            j = i
+            Do While Right$(h, 1) <> "." And j < i + 2 And j < UBound(z)
+                j = j + 1
+                h = h & " " & OhneDoppelLeer(z(j))
+            Loop
+            Feld("f_Hinweis").Value = Trim$(h)
+            Protokoll "Info", "Hinweis auf Entgeltminderungen übernommen (BT-22, Code AAK): " & Trim$(h)
+            Exit Sub
+        End If
+    Next i
+End Sub
+
+Private Function OhneDoppelLeer(ByVal s As String) As String
+    s = Trim$(Replace(s, vbTab, " "))
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    OhneDoppelLeer = s
+End Function
+
+' Bestellnummer des Kunden ("Be.Nr.: 7100384616", Gessner 07.12.2026) -> f_BestellNr (BT-13)
+Private Sub BestellNrSetzen(ByVal nr As String)
+    If Not NameVorhanden("f_BestellNr") Then Exit Sub
+    If Len(CStr(Feld("f_BestellNr").Value)) = 0 Then
+        Feld("f_BestellNr").Value = "'" & nr
+        Protokoll "Info", "Bestellnummer " & nr & " übernommen (BT-13)."
+    ElseIf CStr(Feld("f_BestellNr").Value) <> nr Then
+        Protokoll "Warnung", "Weitere Bestellnummer " & nr & " auf der Rechnung. In der E-Rechnung steht nur die erste (" & Feld("f_BestellNr").Value & ")."
+    End If
+End Sub
+
+' Beleg ohne Betrag und ohne MwSt-Zeile (Gessner 07.12.2026: Kirmesbier gratis,
+' Umtausch Festbier gegen Premium mit Summe 0,00): Summe der Positionen ist 0.
+' Dann gilt der Standard-Steuersatz (Einstellung "MwSt-Satz Nullbeleg", leer = 19).
+Private Function NullBeleg() As Boolean
+    Dim ws As Worksheet, z As Long, letzte As Long, summe As Currency
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    letzte = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    If letzte < 2 Then Exit Function
+    For z = 2 To letzte
+        summe = summe + CCur(Val(CStr(ws.Cells(z, SP_BETRAG).Value2)))
+    Next z
+    If summe <> 0 Then Exit Function
+    If Len(CStr(Feld("f_PDF_Brutto").Value)) > 0 Then
+        If CCur(Feld("f_PDF_Brutto").Value) <> 0 Then Exit Function
+    End If
+    NullBeleg = True
+End Function

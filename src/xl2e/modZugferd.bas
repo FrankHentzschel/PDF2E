@@ -40,6 +40,12 @@ Private Sub ZugferdErzeugenAblauf()
         Exit Sub
     End If
 
+    If PerEDI() Then
+        If MsgBox("Dieser Empfänger bekommt die Rechnung per EDIFACT aus BSI (Vorgabe EDI im Blatt 'Empfaenger'). " & _
+                  "Eine ZUGFeRD-Datei ist nicht nötig." & vbLf & vbLf & "Trotzdem erzeugen?", _
+                  vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
+    End If
+
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
     quelle = PfadBereinigt(CStr(Feld("f_Quelldatei").Value))
     If Not DateiVorhanden(quelle) Then

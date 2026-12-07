@@ -104,6 +104,8 @@ rows=[
 ("Gläubiger-ID","f_GlaeubigerId","pdf","BT-90, aus der Rechnung"),
 ("Einzugsdatum","f_Einzug","pdf","BT-9 bei Lastschrift (statt Fälligkeitsdatum)"),
 ("Adresszusatz Empfänger","f_KZusatz","pdf","BT-51, z. B. Ortsteil (OT ...), nicht Teil des Namens"),
+("Bestellnummer","f_BestellNr","pdf","BT-13, Bestellnummer des Kunden (z. B. Be.Nr. auf der Rechnung)"),
+("Hinweis Entgeltminderung","f_Hinweis","pdf","BT-22 mit Code AAK, Text von der Rechnung"),
 ]
 r=1; cells={}
 for row in rows:
@@ -117,7 +119,7 @@ for row in rows:
 for nm in ["f_RechDatum","f_LSDatum","f_Faellig","f_Einzug"]: ws[cells[nm]].number_format="DD.MM.YYYY"
 for nm in ["f_Netto","f_MwSt","f_Brutto","f_PDF_Warenwert","f_PDF_Pfand","f_PDF_Netto","f_PDF_MwSt","f_PDF_Brutto","f_Rundung"]:
     ws[cells[nm]].number_format='#,##0.00'
-for nm in ["f_RechNr","f_KundenNr","f_KGLN","f_KPLZ","f_LPLZ","f_LGLN","f_Marktnr","f_LSNr","f_RechArt","f_Mandat","f_GlaeubigerId"]: ws[cells[nm]].number_format='@'
+for nm in ["f_RechNr","f_KundenNr","f_KGLN","f_KPLZ","f_LPLZ","f_LGLN","f_Marktnr","f_LSNr","f_RechArt","f_Mandat","f_GlaeubigerId","f_BestellNr","f_Hinweis"]: ws[cells[nm]].number_format='@'
 ws[cells["f_RechArt"]]="380"; ws[cells["f_Waehrung"]]="EUR"; ws[cells["f_KLand"]]="DE"; ws[cells["f_LLand"]]="DE"
 ws[cells["f_Faellig"]]='=IF(f_RechDatum="","",f_RechDatum+IFERROR(VLOOKUP(f_Kondition,Zahlungskonditionen!$A$2:$C$50,3,FALSE),0))'
 ws[cells["f_Netto"]]="=SUM(Positionen!$G$2:$G$1000)"
@@ -210,6 +212,7 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Sammelkundennummern","","Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"),
 ("Backup-Ordner","","Tägliche Kopie des Backends (beim ersten Start des Tages) mit Datum und Uhrzeit, darf auf einem anderen Rechner liegen. Leer = keine Tagessicherung"),
 ("Backup behalten","30","Anzahl Tagessicherungen, ältere werden gelöscht"),
+("MwSt-Satz Nullbeleg","","Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware, Umtausch mit Summe 0,00). Leer = 19"),
 ("Rückfrage bei erzeugter Rechnung","","Leer oder Nein = keine Rückfrage, wenn eine Rechnung schon erzeugt wurde (nur Info im Protokoll, vorhandene E-Rechnung wird ersetzt); Ja = immer fragen; Andere Plätze = nur fragen, wenn sie an einem anderen Rechner erzeugt wurde"),
 ("Einrichtung beim Start prüfen","Ja","Ja = beim Start still prüfen (Ordner, Backend, Verweise, Lizenz, Stammdaten), Meldung nur bei Fehlern; Nein = nur über die Schaltfläche Einrichtung prüfen"),
 ("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner")]

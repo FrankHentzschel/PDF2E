@@ -34,7 +34,7 @@ Private Const FELDER_LEEREN As String = _
     "f_Quelldatei,f_RechNr,f_RechDatum,f_LSNr,f_LSDatum,f_KundenNr,f_KGLN,f_KName,f_KStrasse,f_KPLZ,f_KOrt," & _
     "f_KEmail,f_KUstId,f_LName,f_LZeile2,f_LPLZ,f_LOrt,f_LGLN,f_Marktnr,f_Kondition,f_Konto," & _
     "f_PDF_Warenwert,f_PDF_Pfand,f_PDF_Netto,f_PDF_MwSt,f_PDF_Brutto,f_Status,f_Ausgabedatei," & _
-    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz"
+    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz,f_BestellNr,f_Hinweis"
 
 Public Sub RechnungEinlesen()
     If Not AktionBeginnen("Einlesen") Then Exit Sub
@@ -71,6 +71,8 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     LastschriftFelderSicherstellen
     RundungFeldSicherstellen
     KZusatzFeldSicherstellen
+    ZusatzfeldSicherstellen "f_BestellNr", "Bestellnummer", "BT-13, Bestellnummer des Kunden (z. B. Be.Nr. auf der Rechnung)"
+    ZusatzfeldSicherstellen "f_Hinweis", "Hinweis Entgeltminderung", "BT-22 mit Code AAK, Text von der Rechnung"
     FeldnamenPruefen
     ArbeitsblaetterLeeren
     Feld("f_Quelldatei").Value = pfad
@@ -235,6 +237,23 @@ Private Sub KZusatzFeldSicherstellen()
     ThisWorkbook.Names.Add name:="f_KZusatz", RefersTo:="='" & ws.name & "'!$B$" & z
 End Sub
 
+' Textfeld (ab PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0, z. B. Bestellnummer,
+' Hinweis Entgeltminderung). Fehlt es in einer älteren Mappe, wird es unten im
+' Blatt "Rechnung" angehängt.
+Private Sub ZusatzfeldSicherstellen(ByVal name As String, ByVal text As String, ByVal hinweis As String)
+    Dim ws As Worksheet, z As Long
+    If NameVorhanden(name) Then Exit Sub
+    Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
+    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 2
+    ws.Cells(z, 1).Value = text
+    ws.Cells(z, 2).Interior.Color = RGB(238, 238, 238)
+    ws.Cells(z, 2).NumberFormat = "@"
+    ws.Cells(z, 3).Value = hinweis
+    ws.Cells(z, 3).Font.Italic = True
+    ws.Cells(z, 3).Font.Color = RGB(119, 119, 119)
+    ThisWorkbook.Names.Add name:=name, RefersTo:="='" & ws.name & "'!$B$" & z
+End Sub
+
 ' Jeder Feldname (f_...) muss auf eine eigene Zelle zeigen. Zeigen zwei Namen auf
 ' dieselbe Zelle (z. B. nach Umbau der Mappe), landen Werte im falschen Feld,
 ' etwa der Kundenname in der USt-IdNr. Dann lieber mit klarer Meldung abbrechen.
@@ -322,6 +341,7 @@ Private Sub VorgabenSetzen()
     ReweErkennen
     EdekaErkennen
     G5VorgabenSetzen
+    GutschriftSetzen
     PfandartikelAnlegen
     KaeuferGlnSetzen
     LieferortGlnSetzen
@@ -929,8 +949,22 @@ Private Sub VorgabenSpalteSicherstellen()
                         "(Hinweis Entgeltminderungen, Pflicht: RE-GLN, Lieferort-GLN, USt-IdNr.); " & _
                         "EDEKA = Pfand getrennt, GTIN je Pfandartikel Pflicht; " & _
                         "G5 = G5-Zentralregulierung (ZR-Nummer, G5-Lieferantennummer, zentrale E-Mail-Adresse); " & _
-                        "GLN = Kunde verlangt GLNs (Lieferort-GLN, Lieferanten-GLN), z. B. Getränke Hoffmann"
+                        "GLN = Kunde verlangt GLNs (Lieferort-GLN, Lieferanten-GLN), z. B. Getränke Hoffmann; " & _
+                        "EDI = Kunde bekommt die Rechnung per EDIFACT aus BSI, keine ZUGFeRD-Datei; " & _
+                        "GUTSCHRIFT = Minus-Rechnungen als Gutschrift (Typ 381, positive Beträge)"
             .ColumnWidth = 14
         End If
     End With
+End Sub
+
+' Vorgabe GUTSCHRIFT beim Empfänger (Gessner 07.12.2026, Verleger Waldhoff):
+' Minus-Rechnungen gehen als Gutschrift (BT-3 = 381) mit positiven Beträgen in
+' die E-Rechnung, das Vorzeichen dreht der Adapter. Andere Empfänger bekommen
+' Minus-Rechnungen wie gedruckt (380, negativer Betrag).
+Private Sub GutschriftSetzen()
+    If EmpfaengerVorgabe() <> "GUTSCHRIFT" Then Exit Sub
+    If Not IsNumeric(Feld("f_PDF_Brutto").Value) Or Len(CStr(Feld("f_PDF_Brutto").Value)) = 0 Then Exit Sub
+    If CCur(Feld("f_PDF_Brutto").Value) >= 0 Then Exit Sub
+    Feld("f_RechArt").Value = "381"
+    Protokoll "Info", "Empfänger wünscht Gutschriften (Vorgabe GUTSCHRIFT): Minus-Rechnung als Gutschrift (Typ 381) mit positiven Beträgen in der E-Rechnung."
 End Sub

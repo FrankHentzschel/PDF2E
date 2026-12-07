@@ -54,7 +54,11 @@ Public Sub SmartToolsEinbetten(ByVal zielPdf As String)
     ZahlungSetzen inv
     PositionenUndSummenSetzen inv
     RegisterangabenSetzen inv
-    If EmpfaengerVorgabe() = "REWE" Then ReweVorgabenSetzen inv
+    If EmpfaengerVorgabe() = "REWE" Then
+        ReweVorgabenSetzen inv
+    Else
+        EntgeltHinweisSetzen inv
+    End If
     If EmpfaengerVorgabe() = "G5" Then G5KennungenSetzen inv
 
     verstoesse = inv.Validate()
@@ -149,6 +153,9 @@ Private Sub KopfSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRD
     inv.ID = CStr(Feld("f_RechNr").Value)                       ' BT-1
     inv.IssueDate = Feld("f_RechDatum").Value                   ' BT-2
     inv.CurrencyCode = WAEHRUNG_EUR                             ' BT-5
+    If NameVorhanden("f_BestellNr") Then
+        If Len(CStr(Feld("f_BestellNr").Value)) > 0 Then inv.BuyerOrderId = CStr(Feld("f_BestellNr").Value)   ' BT-13
+    End If
 End Sub
 
 Private Sub VerkaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
@@ -241,6 +248,7 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
     Dim bz As Long, text As String
 
     text = Zahlungsbedingung()
+    If Not IstLastschrift() And Not IstGutschrift() Then text = text & SkontoZeile(text)   ' #SKONTO#... (ab 1.36.0)
     If Len(text) > 0 Then inv.PaymentTerms.Description = text           ' BT-20
     If IsDate(FaelligAm()) Then inv.PaymentTerms.DueDate = FaelligAm()  ' BT-9 (bei Lastschrift Einzugsdatum)
 
@@ -275,7 +283,9 @@ Private Sub PositionenUndSummenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_
     Dim pos As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_InvoiceLine
     Dim ust As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_InvoiceApplicableTax
     Dim positionen As Currency, nachlaesse As Currency, ustSumme As Currency, ustBetrag As Currency
-    Dim basis As Object, kat As Object, k As Variant, gtin As String
+    Dim basis As Object, kat As Object, k As Variant, gtin As String, vz As Currency, b As Currency
+
+    vz = IIf(IstGutschrift(), -1, 1)        ' Gutschrift (381): alle Beträge mit umgekehrtem Vorzeichen
 
     Set basis = CreateObject("Scripting.Dictionary")     ' Schlüssel "Kategorie|Satz" -> Bemessungsgrundlage
     Set kat = CreateObject("Scripting.Dictionary")
@@ -284,26 +294,27 @@ Private Sub PositionenUndSummenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_
     For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
         typ = CStr(ws.Cells(z, SP_TYP).Value)
         satzKey = UCase$(Trim$(CStr(ws.Cells(z, SP_USTKAT).Value))) & "|" & CStr(ws.Cells(z, SP_USTSATZ).Value)
-        basis(satzKey) = basis(satzKey) + CCur(ws.Cells(z, SP_BETRAG).Value)
+        b = vz * CCur(ws.Cells(z, SP_BETRAG).Value)
+        basis(satzKey) = basis(satzKey) + b
 
         If typ = "Nachlass" Then                ' Aktion, Skonto: Abschlag auf Belegebene (BG-20)
-            nachlaesse = nachlaesse - CCur(ws.Cells(z, SP_BETRAG).Value)
-            inv.AddAllowance NeuerAbschlag(Abs(CCur(ws.Cells(z, SP_BETRAG).Value)), CStr(ws.Cells(z, SP_BEZ).Value), _
+            nachlaesse = nachlaesse - b
+            inv.AddAllowance NeuerAbschlag(Abs(b), CStr(ws.Cells(z, SP_BEZ).Value), _
                                            CStr(ws.Cells(z, SP_USTKAT).Value), ws.Cells(z, SP_USTSATZ).Value)
         Else
             nr = nr + 1
-            positionen = positionen + CCur(ws.Cells(z, SP_BETRAG).Value)
+            positionen = positionen + b
             Set pos = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_InvoiceLine
             With pos
                 .ID = CStr(nr)                                                      ' BT-126
                 .Item.name = CStr(ws.Cells(z, SP_BEZ).Value)                        ' BT-153
                 If Len(ws.Cells(z, SP_ARTNR).Value) > 0 Then .Item.SellerAssignedId = CStr(ws.Cells(z, SP_ARTNR).Value)   ' BT-155
-                .InvoicedQuantity = ws.Cells(z, SP_MENGE).Value                     ' BT-129 (Rücknahme negativ)
+                .InvoicedQuantity = vz * ws.Cells(z, SP_MENGE).Value                ' BT-129 (Rücknahme negativ)
                 .InvoicedQuantityUnitCode = EinheitCode(CStr(ws.Cells(z, SP_EINHEIT).Value))   ' BT-130
                 .PriceDetails.NetAmount = ws.Cells(z, SP_PREIS).Value               ' BT-146
                 .Vat.Rate = ws.Cells(z, SP_USTSATZ).Value                           ' BT-152
                 .Vat.CategoryCode = KategorieCode(CStr(ws.Cells(z, SP_USTKAT).Value))   ' BT-151
-                .NetAmount = ws.Cells(z, SP_BETRAG).Value                           ' BT-131
+                .NetAmount = b                                                      ' BT-131
                 If typ = "Pfand" Then                                               ' BT-160/161
                     .Item.AddAttribute NeuesMerkmal("DEPOSIT_SYSTEM", PfandArt())
                     gtin = PfandGtin(CStr(ws.Cells(z, SP_ARTNR).Value))
@@ -333,7 +344,7 @@ Private Sub PositionenUndSummenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_
         inv.AddVat ust
         ustSumme = ustSumme + ustBetrag
     Next k
-    If ustSumme <> CCur(Feld("f_MwSt").Value) Then
+    If ustSumme <> vz * CCur(Feld("f_MwSt").Value) Then
         Err.Raise vbObjectError + 107, , "USt-Summe je Steuersatz (" & Format$(ustSumme, "#,##0.00") & _
             ") weicht von der MwSt der Rechnung (" & Format$(Feld("f_MwSt").Value, "#,##0.00") & ") ab."
     End If
@@ -344,8 +355,8 @@ Private Sub PositionenUndSummenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_
         .NetAmount = positionen - nachlaesse                            ' BT-109
         .VatAmount = ustSumme                                           ' BT-110
         .GrossAmount = positionen - nachlaesse + ustSumme               ' BT-112
-        If Rundung() <> 0 Then .RoundingAmount = Rundung()              ' BT-114 (Bruttobeträge)
-        .PayableAmount = positionen - nachlaesse + ustSumme + Rundung() ' BT-115
+        If Rundung() <> 0 Then .RoundingAmount = vz * Rundung()         ' BT-114 (Bruttobeträge)
+        .PayableAmount = positionen - nachlaesse + ustSumme + vz * Rundung()   ' BT-115
     End With
 End Sub
 
@@ -361,10 +372,71 @@ End Sub
 
 Private Sub ReweVorgabenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
     Dim text As String
-    text = EinstellungOderLeer("REWE Hinweis AAK")
+    If NameVorhanden("f_Hinweis") Then text = Trim$(CStr(Feld("f_Hinweis").Value))   ' Text der Rechnung hat Vorrang
+    If Len(text) = 0 Then text = EinstellungOderLeer("REWE Hinweis AAK")
     If Len(text) = 0 Then text = REWE_AAK_STANDARD
     inv.AddNote NeueNotiz(text, TEXT_AAK)                               ' BT-21 AAK, BT-22
 End Sub
+
+' Hinweis auf Entgeltminderungen von der Rechnung (Feld f_Hinweis, ab 1.36.0)
+' als Freitext mit Code AAK (BT-21/BT-22). Bei REWE übernimmt ReweVorgabenSetzen.
+Private Sub EntgeltHinweisSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
+    If Not NameVorhanden("f_Hinweis") Then Exit Sub
+    If Len(Trim$(CStr(Feld("f_Hinweis").Value))) > 0 Then inv.AddNote NeueNotiz(Trim$(CStr(Feld("f_Hinweis").Value)), TEXT_AAK)
+End Sub
+
+' Skonto als strukturierte Angabe in BT-20 (Format nach XRechnung/ZUGFeRD:
+' "#SKONTO#TAGE=18#PROZENT=2.00#BASISBETRAG=4851.26#", Zeile mit LF am Ende).
+' Nur für den BSI-Text "Zahlungsziel: 18 Tage, 2 % Skonto" (Gessner 07.12.2026:
+' Skonto gilt als Zahlungsbedingung, Tage ab Rechnungsdatum). Basisbetrag:
+' Rechnungsbetrag ohne Pfand (Pfand inkl. MwSt), da Pfand nicht skontierfähig ist.
+Private Function SkontoZeile(ByVal text As String) As String
+    Dim m As Object, tage As Long, prozent As Double, basis As Currency
+    Set m = Treffer(NeuesRegex("Zahlungsziel:?\s*(\d{1,3})\s*Tag(?:e|en)?\s*,\s*(\d+(?:,\d+)?)\s*%\s*Skonto"), text)
+    If m Is Nothing Then Exit Function
+    tage = CLng(m.SubMatches(0))
+    prozent = CDbl(Val(Replace(m.SubMatches(1), ",", ".")))
+    If tage <= 0 Or prozent <= 0 Then Exit Function
+    If SkontoAbgezogen() Then
+        Protokoll "Info", "Skonto steht bereits als Abzug auf der Rechnung (gewährt): keine weitere Skonto-Angabe in der Zahlungsbedingung."
+        Exit Function
+    End If
+    basis = Zahlbetrag() - PfandBrutto()
+    If basis <= 0 Then Exit Function
+    SkontoZeile = vbLf & "#SKONTO#TAGE=" & tage & "#PROZENT=" & Replace(Format$(prozent, "0.00"), ",", ".") & _
+                  "#BASISBETRAG=" & Replace(Format$(basis, "0.00"), ",", ".") & "#" & vbLf
+    Protokoll "Info", "Skonto als Zahlungsbedingung: " & Format$(prozent, "0.0#") & " % bei Zahlung innerhalb " & tage & _
+                      " Tagen, Basis " & Format$(basis, "#,##0.00") & " EUR (Rechnungsbetrag ohne Pfand)."
+End Function
+
+' Steht der Skonto schon als Abzugszeile auf der Rechnung ("Skonto Ges. Vergütungssor
+' 224,07 EU 2,70 6,05-")? Dann ist er gewährt (Gessner 07.12.2026, Frage 3a) und
+' "Zahlungsziel: 44 Tage, 2,7 % Skonto" darunter nur ein Hinweis.
+Private Function SkontoAbgezogen() As Boolean
+    Dim ws As Worksheet, z As Long
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+        If ws.Cells(z, SP_TYP).Value = "Nachlass" And InStr(1, CStr(ws.Cells(z, SP_BEZ).Value), "Skonto", vbTextCompare) > 0 Then
+            SkontoAbgezogen = True
+            Exit Function
+        End If
+    Next z
+End Function
+
+' Pfand der Rechnung einschließlich MwSt (Positionen vom Typ Pfand)
+Private Function PfandBrutto() As Currency
+    Dim ws As Worksheet, z As Long
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+        If ws.Cells(z, SP_TYP).Value = "Pfand" Then
+            PfandBrutto = PfandBrutto + RundenKfm(CCur(ws.Cells(z, SP_BETRAG).Value) * (1 + CCur(Val(CStr(ws.Cells(z, SP_USTSATZ).Value2))) / 100))
+        End If
+    Next z
+End Function
+
+Private Function IstGutschrift() As Boolean
+    IstGutschrift = (Trim$(CStr(Feld("f_RechArt").Value)) = "381")
+End Function
 
 ' G5-Zentralregulierung (SGH Service, E-Rechnung-Guideline EN 16931 V1.1):
 ' ZR-Nummer des Händlers als Käuferreferenz. Die G5-Lieferantennummer der
