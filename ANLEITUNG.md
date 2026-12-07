@@ -1,4 +1,4 @@
-# PDF2E 1.32.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.36.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -28,7 +28,7 @@ PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle b
 | `modEntwicklung.bas` | gemeinsam, nur Entwicklung: älterer Export ohne VbaSync |
 | `frmInfo.frm` + `frmInfo.frx` | gemeinsam: Splash- und Info-Fenster (UserForm) |
 | `DieseArbeitsmappe.doccls` | gemeinsam: Code für „DieseArbeitsmappe“ (Start, Laden/Speichern der Stammdatenblätter, Versionszelle) |
-| `starter/Start_PDF2E.xlsx` + `starter/src/` | Starter-Mappe: holt neue Versionen, setzt platzbezogene Werte, startet PDF2E |
+| `starter/Start.xlsx` + `starter/src/` | Starter-Mappe (eine für PDF2E, XL2E und TXT2E): holt die vorgegebene Version, setzt platzbezogene Werte, startet das Programm, aktualisiert sich selbst |
 
 „Gemeinsam“ heißt: dieselbe Datei steht auch in XL2E.
 
@@ -40,8 +40,8 @@ Ab 1.7.0 liegen alle Daten außerhalb der Programmmappe. Die Programmmappe enth�
 | --- | --- |
 | Backend `PDF2E_Daten.accdb` (zentral) | Einstellungen (auch abweichende Werte je Arbeitsplatz), Mailvorlage, Brauerei, Bankkonten, Zahlungskonditionen, Empfänger, Pfandartikel, Verarbeitungsprotokoll |
 | Blatt „Arbeitsplatz“ der Programmmappe | platzbezogene Werte (Backend-Pfad, ggf. pdftotext-Pfad); setzt die Starter-Mappe bei jedem Start |
-| Starter-Mappe `Start_PDF2E.xlsm` (lokal) | Produkt, Update-Ordner, lokaler Programmordner und die Werte für das Blatt „Arbeitsplatz“ |
-| Update-Ordner | aktuelle `PDF2E.xlsm` (Mastermappe) |
+| Starter-Mappe `Start.xlsm` (lokal, ältere Plätze `Start_PDF2E.xlsm`) | Produkt, Update-Ordner, lokaler Programmordner und die Werte für das Blatt „Arbeitsplatz“ |
+| Update-Ordner | aktuelle `PDF2E.xlsm` (Mastermappe) mit `PDF2E.version.txt`, ggf. ältere `PDF2E_<Version>.xlsm`, `Start.xlsm` mit `Start.version.txt` |
 
 Einzelplatz und Mehrplatz unterscheiden sich nur in den Pfaden. Beim Einzelplatz liegen Update-Ordner und Backend z. B. unter `C:\PDF2E\Update` und `C:\PDF2E\Daten`.
 
@@ -71,14 +71,14 @@ Ausführliche Anleitung mit Checkliste für neue Kunden (Mehrplatz und Einzelpla
 
 1. Ordner auf dem Netzlaufwerk anlegen, z. B. `\\SERVER\PDF2E\Programm`, `\\SERVER\PDF2E\Daten`, `\\SERVER\PDF2E\E-Rechnungen`, `\\SERVER\PDF2E\Sicherung`.
 2. Mastermappe `PDF2E.xlsm` (eingerichtet wie unten, Stammdaten gepflegt) nach `…\Programm` kopieren.
-3. Starter-Mappe einmalig bauen: `starter/Start_PDF2E.xlsx` öffnen, als `Start_PDF2E.xlsm` speichern, Module aus `starter/vba` importieren (`modStarter.bas`, Code von `DieseArbeitsmappe.doccls`), kompilieren, Alt+F8 > `StarterEinrichten` (Schaltfläche „Jetzt starten“). Im Blatt „Starter“ Pfade eintragen. Diese Datei dient als Vorlage für alle Plätze.
-4. Je Platz: `Start_PDF2E.xlsm` z. B. nach `C:\PDF2E\` kopieren, Verknüpfung auf den Desktop (Symbol `pdf2e.ico`), `C:\PDF2E` als vertrauenswürdigen Speicherort eintragen.
+3. Starter-Mappe einmalig bauen: `starter/Start.xlsx` öffnen, als `Start.xlsm` speichern, Module aus `starter/src` importieren (`modStarter.bas`, Code von `DieseArbeitsmappe.doccls`), kompilieren, Alt+F8 > `StarterEinrichten` (Schaltfläche „Jetzt starten“). Im Blatt „Starter“ Pfade eintragen. Diese Datei dient als Vorlage für alle Plätze.
+4. Je Platz: `Start.xlsm` z. B. nach `C:\PDF2E\` kopieren, Verknüpfung auf den Desktop (Symbol `pdf2e.ico`), `C:\PDF2E` als vertrauenswürdigen Speicherort eintragen.
 5. Ersten Platz starten: Der Starter kopiert die Programmmappe, setzt den Backend-Pfad, PDF2E legt das Backend an. Dann im Blatt „Einstellungen“ Ausgabeordner, Eingangsordner und Backup-Ordner prüfen (gelten ab jetzt für alle Plätze).
 6. Vorhandene Stammdaten aus einer älteren Mappe übernehmen: Alt+F8 > `StammdatenAusMappeUebernehmen` (nur fehlende Einträge werden angelegt).
 
-**Update:** neue `PDF2E.xlsm` in den Update-Ordner kopieren. Jeder Platz holt sie beim nächsten Start über den Starter (die bisherige lokale Mappe bleibt als `PDF2E_alt.xlsm`).
+**Update:** in der neuen Mastermappe Alt+F8 > `VersionsdateiSchreiben`, dann `PDF2E.xlsm` und `PDF2E.version.txt` in den Update-Ordner kopieren. Jeder Platz holt beim nächsten Start die Version aus der Versionsdatei, auch eine ältere (Rückschritt: Version und Datei in der Versionsdatei auf eine ältere Mappe im Update-Ordner setzen). Die bisherige lokale Mappe bleibt in `Vorversionen` (die zwei letzten). Ohne Versionsdatei holt der Starter wie bisher nur eine neuere Mappe. Details: `doku/installation.md`, Abschnitt „Update auf eine neue Version“.
 
-**Starter bearbeiten:** beim Öffnen Strg oder Umschalt gedrückt halten, dann startet nichts automatisch.
+**Starter bearbeiten oder Vorversion starten:** beim Öffnen Strg oder Umschalt gedrückt halten, dann startet nichts automatisch; im Blatt „Starter“ gibt es die Schaltflächen „Jetzt starten“ und „Vorversion starten“. Ist ein Start gescheitert, bietet der Starter beim nächsten Mal die Vorversion selbst an.
 
 **Abweichende Einstellung an einem Platz** (z. B. eigener Eingangsordner): im Blatt „Einstellungen“ dieselbe Einstellung in einer weiteren Zeile eintragen und in Spalte **Arbeitsplatz** den Computernamen des Platzes (steht im Info-Fenster). Leer = gilt für alle Plätze. Ein Platz nimmt seine eigene Zeile, sonst die gemeinsame. Das wird zentral im Backend gespeichert, du kannst es also von jedem Platz aus pflegen. Reihenfolge: Blatt „Arbeitsplatz“ (Starter) vor Zeile mit Computername vor gemeinsamer Zeile.
 

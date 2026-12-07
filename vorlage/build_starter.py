@@ -1,8 +1,9 @@
 import sys
-# Erzeugt die Starter-Mappe Start_PDF2E.xlsx, Start_XL2E.xlsx bzw. Start_TXT2E.xlsx (Blatt "Starter").
+# Erzeugt die Starter-Mappe Start.xlsx (Blatt "Starter"), vorbelegt für ein Produkt.
+# Ab Starter 1.2.0 ist es eine Mappe für alle Produkte; das Produkt steht im Blatt.
 # Aufruf: python build_starter.py <Zieldatei.xlsx> [pdf2e|xl2e|txt2e]   (benötigt openpyxl)
-# Danach in Excel: Module aus src/starter importieren, als .xlsm speichern,
-# einmalig das Makro StarterEinrichten ausführen (Schaltfläche "Jetzt starten").
+# Danach in Excel: Module aus src/starter importieren, als Start.xlsm speichern,
+# einmalig das Makro StarterEinrichten ausführen (Schaltflächen "Jetzt starten", "Vorversion starten").
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
@@ -21,7 +22,7 @@ ws.column_dimensions["C"].width = 80
 ws["A1"] = f"Starter für {PROD}"
 ws["A1"].font = Font(bold=True, size=18, color="7A4A12")
 ws["A2"] = ("Startet das Programm, holt neue Versionen aus dem Update-Ordner und überträgt die Werte unten in die "
-            "Programmmappe. Zum Bearbeiten dieser Mappe beim Öffnen Strg oder Umschalt gedrückt halten. "
+            "Programmmappe. Zum Bearbeiten dieser Mappe oder für 'Vorversion starten' beim Öffnen Strg oder Umschalt gedrückt halten. "
             "Pfade absolut (C:\\..., \\\\SERVER\\...) oder relativ zum Ordner dieser Mappe (z. B. Programm, Daten\\...).")
 ws["A2"].font = HINW
 
@@ -43,7 +44,8 @@ kopf(4, "Starter-Einstellung")
 zeilen(5, [
     ("Produkt", PROD, "PDF2E, XL2E oder TXT2E"),
     ("Update-Ordner", rf"\\SERVER\{PROD}\Programm",
-     f"Hier liegt die aktuelle {PROD}.xlsm (Mastermappe). Einzelplatz: z. B. C:\\{PROD}\\Update. Leer = keine Update-Prüfung"),
+     f"Hier liegen {PROD}.xlsm (Mastermappe) und {PROD}.version.txt (gibt die Version vor, auch eine ältere), "
+     f"optional Start.xlsm + Start.version.txt für das Starter-Update. Einzelplatz: z. B. C:\\{PROD}\\Update. Leer = keine Update-Prüfung"),
     ("Programmordner lokal", rf"C:\{PROD}",
      "Lokale Kopie der Programmmappe. Im Trust Center als vertrauenswürdigen Speicherort eintragen"),
 ])

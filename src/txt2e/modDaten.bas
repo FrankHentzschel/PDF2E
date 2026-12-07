@@ -30,6 +30,11 @@ Option Explicit
 
 Public Const SCHEMA_VERSION As Long = 5                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
                                                        ' 4 = Empfaenger.WEGLN (1.13.0), 5 = Empfaenger.KGLN (1.16.0)
+' Kleinste Schema-Version eines Programms, das ein so umgestelltes Backend noch
+' nutzen darf. Bleibt gleich, solange Umstellungen nur Tabellen/Felder ergänzen
+' (ältere Programme ignorieren neue Felder). Erst eine nicht abwärtsverträgliche
+' Umstellung erhöht den Wert; dann sperrt das Backend ältere Programme.
+Public Const SCHEMA_MIN_LESEN As Long = 1
 Private Const DB_SPRACHE As String = ";LANGID=0x0409;CP=1252;COUNTRY=0"   ' dbLangGeneral
 Private Const DB_VERSION120 As Long = 128                                ' dbVersion120 (.accdb)
 Private Const DB_OPEN_DYNASET As Long = 2
@@ -208,17 +213,23 @@ End Sub
 ' Mappe neu zu öffnen, fehlt sonst z. B. die Spalte ZRNummer (DAO-Fehler 3265
 ' "Element in dieser Auflistung nicht gefunden").
 Private Sub SchemaSicherstellen()
-    Dim db As Object, ver As Long, vollstaendig As Boolean
+    Dim db As Object, ver As Long, vollstaendig As Boolean, minLesen As Long
     Set db = DbOeffnen()
     ver = CLng(Val(SysWert(db, "SchemaVersion")))
+    minLesen = CLng(Val(SysWert(db, "SchemaMinLesen")))     ' fehlt = 0: Backend einer älteren Version, verträglich
     If ver = SCHEMA_VERSION Then vollstaendig = StrukturVollstaendig(db)
     db.Close
     Set db = Nothing
     If ver = SCHEMA_VERSION And Not vollstaendig Then
         BackendMigrieren ver                ' nur Abgleich: fehlende Tabellen/Felder ergänzen
     ElseIf ver > SCHEMA_VERSION Then
-        Err.Raise vbObjectError + 62, , "Das Backend hat die Schema-Version " & ver & ", dieses Programm kennt nur " & _
-                  SCHEMA_VERSION & ". Bitte PDF2E über die Starter-Mappe neu starten, damit die aktuelle Version geladen wird."
+        ' Neueres Backend (z. B. nach Rückkehr zu einer Vorversion): weiterarbeiten,
+        ' solange die neuere Version es als abwärtsverträglich gekennzeichnet hat
+        If minLesen > SCHEMA_VERSION Then
+            Err.Raise vbObjectError + 62, , "Das Backend wurde von einer neueren " & TOOL_NAME & "-Version umgestellt (Schema-Version " & ver & _
+                      ") und kann mit dieser Version (Schema-Version " & SCHEMA_VERSION & ") nicht mehr genutzt werden. " & _
+                      "Bitte " & TOOL_NAME & " über die Starter-Mappe neu starten, damit die aktuelle Version geladen wird."
+        End If
     ElseIf ver < SCHEMA_VERSION Then
         BackendMigrieren ver
     End If
@@ -231,6 +242,7 @@ Private Sub BackendAnlegen()
     db.Execute "CREATE TABLE Systeminfo ([Schluessel] TEXT(50) CONSTRAINT pk_Systeminfo PRIMARY KEY, [Wert] TEXT(255))", DB_FAIL_ON_ERROR
     SchemaSchritt db, 1
     SysSetzen db, "SchemaVersion", CStr(SCHEMA_VERSION)
+    SysSetzen db, "SchemaMinLesen", CStr(SCHEMA_MIN_LESEN)
     SysSetzen db, "Stand", Format$(Now, "yyyy-mm-dd hh:nn:ss")
     SysSetzen db, "Programmversion", TOOL_NAME & " " & TOOL_VERSION
     SysSetzen db, "Angelegt", Format$(Now, "yyyy-mm-dd hh:nn:ss") & " von " & Benutzer() & " (" & Rechner() & ")"
@@ -291,6 +303,7 @@ Private Sub BackendMigrieren(ByVal von As Long)
         SysSetzen db, "SchemaVersion", CStr(v)
     Next v
     StrukturAbgleichen db                   ' Sicherheitsnetz: jede Tabelle, jedes Feld
+    SysSetzen db, "SchemaMinLesen", CStr(SCHEMA_MIN_LESEN)
     SysSetzen db, "Stand", Format$(Now, "yyyy-mm-dd hh:nn:ss")
     ' "Programmversion" setzt erst NachUpdateErgaenzen, sonst würden neue Einstellungen nicht übernommen
     db.Close
