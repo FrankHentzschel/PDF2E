@@ -150,6 +150,8 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
 
+**Viele Empfänger auf einmal übernehmen** (z. B. Mailadressen aus der Warenwirtschaft): Makro `<Produkt>_EmpfaengerImportieren` (Alt+F8). Es liest eine Excel-Liste, deren erste Zeile dieselben Spaltenköpfe hat wie dieses Blatt (mindestens „Kundennr.“; Reihenfolge egal, andere Spalten werden ignoriert). Neue Kundennummern werden unten angefügt. Bei vorhandenen werden nur leere Felder gefüllt; nichts wird überschrieben, abweichende Werte stehen als Warnung im Blatt Protokoll.
+
 ### Lieferorte
 
 | Spalte | Inhalt |

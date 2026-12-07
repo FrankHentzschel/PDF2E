@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.8.0 / PDF2E 1.38.0 / XL2E 1.28.0 – 07.12.2026
+
+- **Empfänger importieren** (neues gemeinsames Modul `modImport`, Makro `<Produkt>_EmpfaengerImportieren`): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mindestens „Kundennr.“) ins Blatt Empfaenger übernehmen. Neue Kundennummern werden angefügt, vorhandene nur in leeren Feldern ergänzt; abweichende Werte werden nicht überschrieben, sondern als Warnung protokolliert. Bei Mehrplatz wird jede Zeile ins Backend gespeichert. Anlass: Mail-Liste von Gessner (545 Kunden).
+- **Mappen-Änderungen:** keine. Neues Modul `modImport` per VbaSync mit importieren.
+
 ## TXT2E 1.7.1 / PDF2E 1.37.1 / XL2E 1.27.1 – 07.12.2026
 
 Test mit den Gessner-Spools 260624, 260625, 260731, 261109, 261119, 261127 und 261201 (118 Rechnungen, im Python-Nachbau alle OK):

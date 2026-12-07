@@ -20,7 +20,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.7.1"
+Public Const TOOL_VERSION As String = "1.8.0"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -58,6 +58,10 @@ End Sub
 
 Public Sub TXT2E_Selbsttest()
     Selbsttest
+End Sub
+
+Public Sub TXT2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
 End Sub
 
 Public Sub TXT2E_EinrichtungPruefen()
@@ -596,6 +600,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.8.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro TXT2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
     c.Add Array("1.7.1", "07.12.2026", "Fehlerbehebung", "Spool 261201: Minus-Rechnung mit Überschrift GUTSCHRIFT wird automatisch Gutschrift 381 (Vorgabe GUTSCHRIFT dafür nicht nötig); Skonto-Basis = Summe der Warenpositionen ohne Aufschläge gilt als richtig (keine Fehlwarnung); ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt; Anschrift bei Überschrift GUTSCHRIFT bündig wie bei R E C H N U N G")
     c.Add Array("1.7.0", "07.12.2026", "Neue Funktion", "Gessner-Antworten: Hinweis auf Entgeltminderungen von der Rechnung als Freitext mit Code AAK; Bestellnummer (Be.Nr.) als BT-13; Zahlungsziel mit Skonto als strukturierte Skonto-Angabe (#SKONTO#, Basis ohne Pfand), nicht wenn der Skonto schon abgezogen ist; Belege ohne Betrag und ohne MwSt (Gratisware, Umtausch) mit 19 % und Summe 0; Vorgabe EDI (EDIFACT aus BSI, keine ZUGFeRD-Datei nötig); Vorgabe GUTSCHRIFT (Minus-Rechnung als Gutschrift 381 mit positiven Beträgen)")
     c.Add Array("1.5.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, Excel fragt nicht mehr nach der Spaltenbreite (breiter als eine Seite)")

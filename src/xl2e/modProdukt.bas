@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.27.1"
+Public Const TOOL_VERSION As String = "1.28.0"
 Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -48,6 +48,10 @@ End Sub
 
 Public Sub XL2E_Selbsttest()
     Selbsttest
+End Sub
+
+Public Sub XL2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
 End Sub
 
 Public Sub XL2E_EinrichtungPruefen()
@@ -471,6 +475,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.28.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro XL2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
     c.Add Array("1.27.1", "07.12.2026", "Fehlerbehebung", "Gemeinsamer Kern: Skonto-Angabe ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt")
     c.Add Array("1.27.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: Bestellnummer (BT-13) und Hinweis Entgeltminderung (AAK) als neue Felder, Vorgaben EDI und GUTSCHRIFT, Skonto-Zahlungsbedingung, Nullbelege mit 19 %")
     c.Add Array("1.25.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, keine Excel-Rückfrage zur Spaltenbreite")
