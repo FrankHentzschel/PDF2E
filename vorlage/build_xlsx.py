@@ -215,13 +215,16 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("MwSt-Satz Nullbeleg","","Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware, Umtausch mit Summe 0,00). Leer = 19"),
 ("Rückfrage bei erzeugter Rechnung","","Leer oder Nein = keine Rückfrage, wenn eine Rechnung schon erzeugt wurde (nur Info im Protokoll, vorhandene E-Rechnung wird ersetzt); Ja = immer fragen; Andere Plätze = nur fragen, wenn sie an einem anderen Rechner erzeugt wurde"),
 ("Einrichtung beim Start prüfen","Ja","Ja = beim Start still prüfen (Ordner, Backend, Verweise, Lizenz, Stammdaten), Meldung nur bei Fehlern; Nein = nur über die Schaltfläche Einrichtung prüfen"),
-("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner")]
+("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner"),
+("Mandatsreferenz aus Kundennummer","","Ja = bei Lastschrift-Kondition ohne Mandat auf der Rechnung ist die Kundennummer die Mandatsreferenz (BT-89), Einzugsdatum wird berechnet. Leer/Nein = aus"),
+("Lastschrift Einzug nach (Tagen)","","Einzugsdatum = Rechnungsdatum + Tage (nur mit Mandatsreferenz aus Kundennummer). Leer = 5; ein längeres Zahlungsziel der Kondition hat Vorrang")]
 if BRIEF:
     EINST=[e for e in EINST if e[0] not in ("pdftotext-Pfad","Layout","Layout-Variante","Textdatei behalten")]
     EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Spool" if TXT else r"C:\Rechnungen\BSI-Excel"}.get(a,b),
             {"Eingangsordner":"Ordner mit den BSI-Druckdateien (Spool, z. B. L400_...)" if TXT else "Ordner mit den BSI-Excel-Rechnungen"}.get(a,c)) for a,b,c in EINST]
     if XL:
-        EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt")]
+        EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt"),
+                ("Rechnungshinweise","","Text unter der Rechnung im PDF, z. B. Eigentumsvorbehalt. | trennt Zeilen, **Wort** = fett. Leer = keiner")]
     EINST+=[
             ("Briefkopf","Ja","Ja = Absender, Logo, Register und Bank aus den Stammdaten in Kopf- und Fußzeile des PDF"),
             ("Briefkopf-Logo","","Logo für die Kopfzeile, z. B. C:\\XL2E\\logo_hoch.png (PNG oder JPG)"),

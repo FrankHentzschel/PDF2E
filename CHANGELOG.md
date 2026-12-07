@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.9.0 / PDF2E 1.39.0 / XL2E 1.29.0 – 07.12.2026
+
+Umsetzung der Antworten von Privatbrauerei Fiedler (07.12.2026):
+
+- **Mandatsreferenz = Kundennummer** (gemeinsamer Kern): Neue Einstellung „Mandatsreferenz aus Kundennummer“ (`Ja`). Bei Lastschrift-Kondition ohne Mandat auf der Rechnung wird die Kundennummer Mandatsreferenz (BT-89), die Gläubiger-ID kommt aus dem Blatt Brauerei (BT-90), das Einzugsdatum (BT-9) ist Rechnungsdatum + „Lastschrift Einzug nach (Tagen)“ (leer = 5); ein längeres Zahlungsziel der Kondition hat Vorrang. Läuft beim Einlesen und vor jeder Prüfung. Die Zahlungsbedingung (BT-20) nennt jetzt auch die Gläubiger-ID aus dem Blatt Brauerei. Fehlt die Gläubiger-ID, meldet die Prüfung, wo sie einzutragen ist.
+- **Mehrere Lieferscheine:** Neues Feld „Lieferscheine“ (f_Lieferscheine, wird angelegt). Ab zwei Lieferscheinen stehen alle mit Nummer und Liefertag als Freitext (BT-22, ohne Code) in der E-Rechnung; BT-16/BT-72 bleiben beim ersten. XL2E füllt das Feld, die Protokoll-Warnung „In der E-Rechnung steht nur der erste“ entfällt (jetzt Info).
+- **XL2E: Hinweis Entgeltminderung:** „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ (zwei Zeilen unter NETTOWERT) wird ins Feld f_Hinweis übernommen und als AAK-Freitext übergeben (wie PDF2E).
+- **XL2E: Rechnungshinweise im PDF:** Neue Einstellung „Rechnungshinweise“: Text zwei Zeilen unter der Rechnung, 8 pt, `|` = neue Zeile, `**Wort**` = fett (Eigentumsvorbehalt, Leergut „unveräußerlich“). Druckbereich und Einpassen berücksichtigen die Zeilen.
+- Anwenderhilfe-PDF: Sternchen in Code-Beispielen bleiben stehen.
+- **Mappen-Änderungen:** keine Pflicht. Das Feld „Lieferscheine“ legt der Code im Blatt Rechnung selbst an. Neue, optionale Zeilen im Blatt Einstellungen: „Mandatsreferenz aus Kundennummer“, „Lastschrift Einzug nach (Tagen)“, bei XL2E zusätzlich „Rechnungshinweise“. Fehlen sie, bleibt alles wie bisher.
+
 ## TXT2E 1.8.1 / PDF2E 1.38.1 / XL2E 1.28.1 – 07.12.2026
 
 - **Vorgabe EDI:** „E-Mail erstellen“ (auch im Stapelfenster) legt nie einen Mailentwurf an, auch nicht, wenn die E-Rechnung mit „Trotzdem erzeugen“ erstellt wurde. Im Stapel gelten EDI-Rechnungen nach dem Prüfen als erledigt.
