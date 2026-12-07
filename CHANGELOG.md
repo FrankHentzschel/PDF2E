@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.7.1 / PDF2E 1.37.1 / XL2E 1.27.1 – 07.12.2026
+
+Test mit den Gessner-Spools 260624, 260625, 260731, 261109, 261119, 261127 und 261201 (118 Rechnungen, im Python-Nachbau alle OK):
+
+- **Überschrift GUTSCHRIFT:** BSI druckt Minus-Rechnungen für Kunden wie Verleger Waldhoff schon mit der Überschrift „GUTSCHRIFT“ (Spool 261201, RE 2606995). Der BSI-Parser erkennt die Überschrift (`TitelGutschrift`, auch gesperrt „G U T - S C H R I F T“); eine solche Minus-Rechnung wird automatisch Rechnungsart 381 mit positiven Beträgen. Die Vorgabe `GUTSCHRIFT` ist dafür nicht mehr nötig, bleibt aber für Kunden ohne diese Überschrift.
+- **Skonto-Abzugszeile:** Basis = Summe der Warenpositionen ohne Auf-/Abschläge („Aufschlag RR“, RE 2606989) gilt als richtig, keine Fehlwarnung mehr.
+- **„Zahlungsziel: 25 Tage 2 % Skonto“** (ohne Komma) wird wie „25 Tage, 2 % Skonto“ erkannt.
+- TXT2E: Anschrift bei Überschrift GUTSCHRIFT bündig wie bei „R E C H N U N G“.
+- `NullBeleg` summiert die Positionen jetzt ohne `Val()` (Dezimalkomma).
+- **Mappen-Änderungen:** keine.
+
 ## TXT2E 1.7.0 / PDF2E 1.37.0 / XL2E 1.27.0 – 07.12.2026
 
 (Die Nummern 1.6.0 / 1.36.0 / 1.26.0 sind durch Starter 1.2.0, PR #26, belegt.)

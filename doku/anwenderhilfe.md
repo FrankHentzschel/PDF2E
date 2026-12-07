@@ -225,7 +225,7 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
 | Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
 | Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt |
-| Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen |
+| Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen. Ist die Rechnung schon mit der Überschrift „GUTSCHRIFT“ gedruckt, geschieht das automatisch, ohne Vorgabe |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann

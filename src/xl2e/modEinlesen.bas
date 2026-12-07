@@ -25,6 +25,9 @@ Public ZRNummerRechnung As String
 ' gefunden. Wird beim Einlesen als Zahlungskondition übernommen (ZahlungszielUebernehmen)
 Public ZielTageRechnung As Long
 Public ZahlungstextRechnung As String
+' Beleg trägt die Überschrift "GUTSCHRIFT" (vom Parser gesetzt, ab 1.37.1): eine
+' Minus-Rechnung mit dieser Überschrift wird als Gutschrift (Typ 381) erzeugt
+Public TitelGutschrift As Boolean
 Public Const BLATT_PFANDARTIKEL As String = "Pfandartikel"
 ' GLN je Lieferort (Warenempfänger), Schlüssel = Kunde / PLZ Ort, Straße
 Public Const BLATT_LIEFERORTE As String = "Lieferorte"
@@ -82,6 +85,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     ZRNummerRechnung = ""
     ZielTageRechnung = -1
     ZahlungstextRechnung = ""
+    TitelGutschrift = False
     protStart = ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Cells(ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Rows.Count, 1).End(xlUp).Row
     QuelleEinlesen pfad
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
@@ -961,10 +965,16 @@ End Sub
 ' Minus-Rechnungen gehen als Gutschrift (BT-3 = 381) mit positiven Beträgen in
 ' die E-Rechnung, das Vorzeichen dreht der Adapter. Andere Empfänger bekommen
 ' Minus-Rechnungen wie gedruckt (380, negativer Betrag).
+' Ab 1.37.1 ebenso jede Minus-Rechnung, die BSI mit der Überschrift GUTSCHRIFT
+' druckt (TitelGutschrift, Spool 261201 RE 2606995): die E-Rechnung folgt dem Beleg.
 Private Sub GutschriftSetzen()
-    If EmpfaengerVorgabe() <> "GUTSCHRIFT" Then Exit Sub
+    If EmpfaengerVorgabe() <> "GUTSCHRIFT" And Not TitelGutschrift Then Exit Sub
     If Not IsNumeric(Feld("f_PDF_Brutto").Value) Or Len(CStr(Feld("f_PDF_Brutto").Value)) = 0 Then Exit Sub
     If CCur(Feld("f_PDF_Brutto").Value) >= 0 Then Exit Sub
     Feld("f_RechArt").Value = "381"
+    If TitelGutschrift Then
+        Protokoll "Info", "Beleg ist mit der Überschrift GUTSCHRIFT gedruckt: Minus-Rechnung als Gutschrift (Typ 381) mit positiven Beträgen in der E-Rechnung."
+        Exit Sub
+    End If
     Protokoll "Info", "Empfänger wünscht Gutschriften (Vorgabe GUTSCHRIFT): Minus-Rechnung als Gutschrift (Typ 381) mit positiven Beträgen in der E-Rechnung."
 End Sub

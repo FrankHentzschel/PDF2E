@@ -99,7 +99,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     Dim lsNr As String, lsDatum As String
     Dim flLayout As Boolean, letzte As String, vorher As String
     Dim reStk As Object, reOhneBetrag As Object, reGratis As Object, reRueckgabe As Object, letzteBez As String
-    Dim reOhnePreis As Object, reGratisVermerk As Object, reBestell As Object
+    Dim reOhnePreis As Object, reGratisVermerk As Object, reBestell As Object, reTitelGS As Object
     Dim reVerg As Object, reCO2 As Object, reLG0 As Object, reKopfILN As Object
     Dim einheit As String, liter As Currency, reSkonto As Object, zv As Variant
     Dim reArtNr As Object, reLGRest As Object
@@ -222,8 +222,12 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     ' ---- Kopf, Rechnungsempfänger und Lieferort (Seite 1) ----
     zeilen = Split(seiten(0), vbLf)
     Dim links As New Collection, einzug As Long
+    ' Überschrift GUTSCHRIFT im Kopf (Spool 261201 RE 2606995, Verleger Waldhoff; gesperrt
+    ' "G U T - S C H R I F T"): Minus-Rechnung wird Gutschrift 381 (GutschriftSetzen, ab 1.37.1)
+    Set reTitelGS = NeuesRegex("(?:^|\s)(?:GUTSCHRIFT|G U T - S C H R I F T)(?:\s|$)")
     For i = 0 To UBound(zeilen)
         l = zeilen(i)
+        If Not TitelGutschrift Then TitelGutschrift = Not Treffer(reTitelGS, l) Is Nothing
         Set m = Treffer(reKopf, l)
         If Not m Is Nothing And Len(Feld("f_RechNr").Value) = 0 Then
             Feld("f_KundenNr").Value = m.SubMatches(0)
@@ -1134,7 +1138,9 @@ Private Sub SkontoAnhaengen(ByVal m As Object)
     bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(3) & " % auf " & m.SubMatches(2) & " EUR"
     If Len(Trim$(m.SubMatches(1) & "")) > 0 Then bez = bez & " (" & Trim$(m.SubMatches(1)) & ")"
     If Len(Feld("f_PDF_Warenwert").Value) > 0 Then
-        If basis <> CCur(Feld("f_PDF_Warenwert").Value) And basis <> mWarenwertZeile Then
+        ' Basis auch = Summe der Warenpositionen ohne Auf-/Abschläge (Spool 261201 RE 2606989:
+        ' "Aufschlag RR" zählt nicht zur Skonto-Basis, ab 1.37.1)
+        If basis <> CCur(Feld("f_PDF_Warenwert").Value) And basis <> mWarenwertZeile And basis <> PositionenSumme("Ware") Then
             Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
         End If
     End If
@@ -1634,16 +1640,24 @@ End Sub
 ' Umtausch Festbier gegen Premium mit Summe 0,00): Summe der Positionen ist 0.
 ' Dann gilt der Standard-Steuersatz (Einstellung "MwSt-Satz Nullbeleg", leer = 19).
 Private Function NullBeleg() As Boolean
-    Dim ws As Worksheet, z As Long, letzte As Long, summe As Currency
+    Dim ws As Worksheet
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    letzte = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
-    If letzte < 2 Then Exit Function
-    For z = 2 To letzte
-        summe = summe + CCur(Val(CStr(ws.Cells(z, SP_BETRAG).Value2)))
-    Next z
-    If summe <> 0 Then Exit Function
+    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row < 2 Then Exit Function
+    If PositionenSumme("") <> 0 Then Exit Function
     If Len(CStr(Feld("f_PDF_Brutto").Value)) > 0 Then
         If CCur(Feld("f_PDF_Brutto").Value) <> 0 Then Exit Function
     End If
     NullBeleg = True
+End Function
+
+' Summe der Beträge im Blatt Positionen, nur Zeilen dieses Typs ("" = alle)
+Private Function PositionenSumme(ByVal typ As String) As Currency
+    Dim ws As Worksheet, z As Long, v As Variant
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+        If Len(typ) = 0 Or CStr(ws.Cells(z, SP_TYP).Value) = typ Then
+            v = ws.Cells(z, SP_BETRAG).Value2
+            If IsNumeric(v) And Not IsEmpty(v) Then PositionenSumme = PositionenSumme + CCur(v)
+        End If
+    Next z
 End Function

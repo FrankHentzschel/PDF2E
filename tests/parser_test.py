@@ -258,7 +258,8 @@ def parse(text, fl=False):
                 r["nachlaesse"].append((m[1], basis, proz, wert))
                 if abs(kfm(abs(basis) * proz / 100) - abs(wert)) > 0.005:
                     r["warnungen"].append("Skonto Prozent x Basis: " + s)
-                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005:
+                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005 \
+                        and abs(basis - r.get("nurware", 0)) > 0.005:   # ab 1.37.1: Summe der Warenpositionen (RE 2606989)
                     r["warnungen"].append("Skonto Basis <> Warenwert: " + s)
                 r["pdf_warenwert"] = round(r["pdf_warenwert"] + wert, 2)
                 continue
@@ -336,6 +337,7 @@ def parse(text, fl=False):
                         else:
                             menge = teil_kasten(m, menge, betrag)
                     r["ware"] += betrag
+                    r["nurware"] = round(r.get("nurware", 0) + betrag, 2)
                     r["zeilen"].append(("Ware", menge, preis, betrag))
                     if abs(kfm(menge * preis) - betrag) > 0.005:
                         r["zeilenfehler"].append(s)
@@ -352,6 +354,7 @@ def parse(text, fl=False):
                         if betrag < 0 and menge > 0:
                             menge = -menge
                         r["ware"] += betrag
+                        r["nurware"] = round(r.get("nurware", 0) + betrag, 2)
                         r["zeilen"].append(("Ware", menge, preis, betrag))
                         if abs(round(menge * preis, 2) - betrag) > 0.005:
                             r["zeilenfehler"].append(s)
