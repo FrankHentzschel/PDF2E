@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.8.1 / PDF2E 1.38.1 / XL2E 1.28.1 – 07.12.2026
+
+- **Vorgabe EDI:** „E-Mail erstellen“ (auch im Stapelfenster) legt nie einen Mailentwurf an, auch nicht, wenn die E-Rechnung mit „Trotzdem erzeugen“ erstellt wurde. Im Stapel gelten EDI-Rechnungen nach dem Prüfen als erledigt.
+- **Mappen-Änderungen:** keine.
+
 ## TXT2E 1.8.0 / PDF2E 1.38.0 / XL2E 1.28.0 – 07.12.2026
 
 - **Empfänger importieren** (neues gemeinsames Modul `modImport`, Makro `<Produkt>_EmpfaengerImportieren`): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mindestens „Kundennr.“) ins Blatt Empfaenger übernehmen. Neue Kundennummern werden angefügt, vorhandene nur in leeren Feldern ergänzt; abweichende Werte werden nicht überschrieben, sondern als Warnung protokolliert. Bei Mehrplatz wird jede Zeile ins Backend gespeichert. Anlass: Mail-Liste von Gessner (545 Kunden).

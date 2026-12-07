@@ -43,7 +43,8 @@ Private Sub EMailErstellenAblauf()
         If MsgBox(t, vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then MailMitAnhang CStr(Feld("f_Quelldatei").Value), True, True
         Exit Sub
     End If
-    If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And PerEDI() Then
+    ' EDI: nie ein Mailentwurf, auch nicht nach "Trotzdem erzeugen" (Frank 07.12.2026)
+    If PerEDI() Then
         MsgBox "Dieser Empfänger bekommt die Rechnung per EDIFACT aus BSI (Vorgabe EDI im Blatt 'Empfaenger'). " & _
                "Eine E-Mail ist nicht nötig.", vbInformation, TOOL_NAME
         Exit Sub
