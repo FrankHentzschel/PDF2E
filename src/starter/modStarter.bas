@@ -39,7 +39,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.2.0"
+Private Const STARTER_VERSION As String = "1.2.1"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -126,7 +126,7 @@ Private Sub StartAblauf(ByVal vorversion As Boolean)
         vNeu = VersionAusName(vv, produkt)
         Application.StatusBar = "Starter: Vorversion " & vNeu & " wird geladen ..."
         Installieren vv, lok, produkt, vLok, vNeu, 0
-        Protokoll "Vorversion " & vNeu & " einmalig gestartet (bisher " & vLok & ")."
+        Protokoll "Vorversion " & vNeu & " einmalig gestartet (bisher " & IIf(Len(vLok) > 0, vLok, "keine lokale Mappe") & ")."
         meldung = produkt & " startet einmalig mit der Vorversion " & vNeu & "." & vbLf & _
                   "Beim nächsten normalen Start wird wieder die vorgegebene Version geladen."
     Else
@@ -399,31 +399,35 @@ End Sub
 ' Werte (Spalte B) aus dem bisherigen Blatt "Starter" in das neue übertragen.
 ' Bereich 1: je Eintrag mit gleichem Namen. Bereich 2: die ganze Liste.
 Private Sub StarterWerteUebertragen(ByVal alt As Worksheet, ByVal neu As Worksheet)
-    Dim b2Alt As Range, b2Neu As Range, z As Long, k As String, c As Range, zNeu As Long
+    Dim b2Alt As Range, b2Neu As Range, z As Long, k As String, zNeu As Long
 
     Set b2Alt = alt.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
     Set b2Neu = neu.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
     If b2Alt Is Nothing Or b2Neu Is Nothing Then Err.Raise vbObjectError + 3, , "Bereich '" & BEREICH2 & "' fehlt im Blatt '" & BLATT & "'."
 
-    For z = 1 To b2Alt.Row - 1
-        k = Trim$(CStr(alt.Cells(z, 1).Value))
+    ' Ab Zeile 4: Titel/Hinweis oben nicht vergleichen (Range.Find bricht bei Texten
+    ' über 255 Zeichen mit Fehler 13 ab, daher eigener Vergleich je Zeile)
+    For z = 4 To b2Alt.Row - 1
+        k = ZellText(alt.Cells(z, 1))
         If Len(k) > 0 Then
-            Set c = neu.Range(neu.Cells(1, 1), neu.Cells(b2Neu.Row - 1, 1)).Find(What:=k, LookIn:=xlValues, LookAt:=xlWhole)
-            If Not c Is Nothing Then
-                If c.Row > 3 Then c.Offset(0, 1).Value = alt.Cells(z, 2).Value    ' nicht Titel/Hinweis oben
-            End If
+            For zNeu = 4 To b2Neu.Row - 1
+                If StrComp(ZellText(neu.Cells(zNeu, 1)), k, vbTextCompare) = 0 Then
+                    neu.Cells(zNeu, 2).Value = alt.Cells(z, 2).Value
+                    Exit For
+                End If
+            Next zNeu
         End If
     Next z
 
     ' Bereich 2: Liste des neuen Starters durch die bisherige ersetzen
     zNeu = b2Neu.Row + 1
-    Do While Len(Trim$(CStr(neu.Cells(zNeu, 1).Value))) > 0
+    Do While Len(ZellText(neu.Cells(zNeu, 1))) > 0
         zNeu = zNeu + 1
     Loop
     If zNeu > b2Neu.Row + 1 Then neu.Range(neu.Cells(b2Neu.Row + 1, 1), neu.Cells(zNeu - 1, 3)).Delete xlShiftUp
     z = b2Alt.Row + 1
     zNeu = b2Neu.Row + 1
-    Do While Len(Trim$(CStr(alt.Cells(z, 1).Value))) > 0
+    Do While Len(ZellText(alt.Cells(z, 1))) > 0
         neu.Range(neu.Cells(zNeu, 1), neu.Cells(zNeu, 3)).Insert xlShiftDown
         alt.Range(alt.Cells(z, 1), alt.Cells(z, 3)).Copy neu.Cells(zNeu, 1)
         z = z + 1: zNeu = zNeu + 1
@@ -670,6 +674,12 @@ Private Sub OrdnerAnlegen(ByVal ordner As String)
 End Sub
 
 ' Datei vorhanden? Ohne Laufzeitfehler bei nicht erreichbarem Laufwerk
+' Zellinhalt als Text; Fehlerwerte (#NV usw.) ergeben "" statt Fehler 13
+Private Function ZellText(ByVal c As Range) As String
+    If IsError(c.Value) Then Exit Function
+    ZellText = Trim$(CStr(c.Value))
+End Function
+
 Private Function DateiDa(ByVal pfad As String) As Boolean
     If Len(pfad) = 0 Then Exit Function
     On Error Resume Next

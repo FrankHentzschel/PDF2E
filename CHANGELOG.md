@@ -7,6 +7,13 @@ Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible 
 
 - Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.
 
+## Starter 1.2.1 – 08.12.2026
+
+- **Fehler behoben:** Selbst-Update brach mit „Typen unverträglich“ ab (Starter.log: „Einstellungen übernehmen“). Ursache: Beim Übertragen der Einträge wurde auch der lange Hinweistext in A2 (über 255 Zeichen) mit `Range.Find` gesucht, das bei so langen Texten Fehler 13 auslöst. Jetzt eigener Zeilenvergleich ab Zeile 4, Fehlerwerte in Zellen werden als leer behandelt.
+- Protokoll beim Vorversionsstart ohne lokale Mappe: „bisher keine lokale Mappe“ statt „bisher “.
+- Wichtig: Die Übertragung läuft im *bisherigen* Starter. Der Code 1.2.1 muss deshalb im Platz-Starter stehen, bevor das Selbst-Update klappt.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.2.0 / PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0 – 07.12.2026
 
 Konzept: „Starter Online-Update – Konzept“ (Schritt 1, noch ohne Web). Ziel: Updates und Rückschritte zentral über den Update-Ordner steuern, ohne TeamViewer an jedem Platz.
