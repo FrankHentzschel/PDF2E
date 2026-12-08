@@ -19,3 +19,6 @@ tests/pdftotext/*.txt text eol=lf
 
 # Spool-Muster (TXT2E): Bytes unverändert (Codepage 437, CR LF, FF, ESC)
 tests/spool/L400_* binary
+
+*.ps1  text eol=crlf
+*.ini  text eol=crlf

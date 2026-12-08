@@ -1,6 +1,6 @@
 # PDF2E – Installationsanleitung neue Kunden
 
-Stand 07.12.2026, geprüft gegen PDF2E 1.27.0, ergänzt für Starter 1.2.0. Für Entwickler (Einrichtung beim Kunden), nicht für Anwender. Veröffentlichte Fassung mit Checkliste zum Abhaken: https://claude.ai/artifact/UATmruS5CktcMWcj26Dbny
+Stand 08.12.2026, geprüft gegen PDF2E 1.27.0, ergänzt für Starter 1.3.0 (Update über das Internet). Für Entwickler (Einrichtung beim Kunden), nicht für Anwender. Veröffentlichte Fassung mit Checkliste zum Abhaken: https://claude.ai/artifact/UATmruS5CktcMWcj26Dbny
 
 ## Überblick und Ordnerstruktur
 
@@ -125,6 +125,34 @@ Variante ohne doppelte Datei: Update-Ordner leer, Programmordner lokal = `C:\PDF
 
 Später von Einzelplatz auf Mehrplatz: `Programm`, `Daten`, `Sicherung` ins Netz verschieben, im Starter Update-Ordner und Backend-Pfad umstellen, Backup-Ordner im Blatt Einstellungen anpassen. Die Daten bleiben erhalten.
 
+## Update über das Internet (ab Starter 1.3.0)
+
+Ab Starter 1.3.0 holen sich alle Plätze aller Kunden neue Versionen selbst von `https://www.office-dev.de/updates/<Kanal>/`. Du veröffentlichst eine Version einmal mit `tools\veroeffentlichen\Veroeffentlichen.ps1`, ohne TeamViewer. Der Abschnitt „Beim Kunden: Update bereitstellen“ entfällt dann.
+
+**Ablauf beim Start:** Der Starter liest `<Produkt>.version.txt` aus dem Web (Zeitlimit 3 Sekunden). Weicht die lokale Version ab, lädt er `<Produkt>_<Version>.bin`, prüft Größe und Prüfsumme (HMAC-SHA256 mit dem Schlüssel im Starter) und legt sie als `<Produkt>_<Version>.xlsm` mit passender `<Produkt>.version.txt` in den Update-Ordner. Die anderen Plätze kopieren sie von dort. Ohne Schreibrechte im Update-Ordner lädt jeder Platz direkt in seinen Programmordner. Ohne Internet gilt der Update-Ordner wie bisher, ohne beides startet die lokale Mappe. Ohne eingetragenen Backend-Pfad lädt der Starter nichts aus dem Web. Das Web hat Vorrang vor einer Versionsdatei, die du von Hand in den Update-Ordner legst.
+
+**Einstellung im Starter:** Eintrag „Update-URL“ im Blatt Starter. Leer (Standard) = `https://www.office-dev.de/updates/uruw2xcrux4cgvbg`, `aus` = nur Update-Ordner, eine andere Adresse = eigener Kanal, z. B. für einen Kunden, der auf einer Version bleiben soll.
+
+**Einmalig einrichten (dein Rechner):**
+
+1. Ordner `tools\veroeffentlichen` aus dem Repo/ZIP an einen festen Ort kopieren, z. B. `C:\Work\Veroeffentlichen`.
+2. `Schluessel.txt` daneben legen (64 Hex-Zeichen, gleich `SCHLUESSEL_HEX` im Starter). Nicht weitergeben, nicht auf den Webspace.
+3. `Veroeffentlichen.ini` prüfen: `FtpPfad` ist der Ordner `/updates`, wie ihn dein FTP-Zugang sieht (beschränkter Zugang: meist `/`).
+4. Beim ersten Lauf fragt das Skript das FTP-Kennwort ab und speichert es verschlüsselt für deinen Windows-Benutzer (`ftp.cred.xml`).
+5. Falls PowerShell Skripte blockiert: `powershell -ExecutionPolicy Bypass -File .\Veroeffentlichen.ps1 ...` oder `Unblock-File .\Veroeffentlichen.ps1`.
+
+**Neue Version veröffentlichen:**
+
+1. Mastermappe wie unter „Im Büro: Mastermappe aktualisieren“ fertig machen, `VersionsdateiSchreiben` ausführen.
+2. `.\Veroeffentlichen.ps1 -Produkt PDF2E -Ordner C:\Work\PDF2E\Master` (Ordner mit Mappe und `PDF2E.version.txt`). Das Skript lädt zuerst die `.bin`, dann die Versionsdatei hoch und prüft danach über HTTPS, dass beides stimmt.
+3. Starter genauso: in der Starter-Vorlage `StarterVersionsdateiSchreiben`, dann `.\Veroeffentlichen.ps1 -Produkt Start -Ordner <Ordner mit Start.xlsm>`.
+
+**Rückschritt:** `.\Veroeffentlichen.ps1 -Produkt PDF2E -Version 1.38.0` gibt eine früher veröffentlichte Version wieder vor (aus `Archiv\<Kanal>\`). Was gerade gilt: `-Anzeigen`. Die `.bin`-Dateien auf dem Webspace nie löschen.
+
+**Sicherheit:** Der Starter übernimmt nur eine Mappe mit passender Prüfsumme und eine Versionsdatei mit passender Signatur. Wer nur den Webspace übernimmt, kann deshalb keine Mappe unterschieben. Der Schlüssel steckt aber lesbar im VBA-Code des Starters. Ein VBA-Kennwort auf `Start.xlsm` (Extras > Eigenschaften von VBAProject > Schutz) erschwert das Auslesen.
+
+**Vor der Einführung je Kunde prüfen:** Im Browser eines Arbeitsplatzes `https://www.office-dev.de/updates/uruw2xcrux4cgvbg/PDF2E.version.txt` öffnen (Firewall, Proxy). Ein Verzeichnis-Listing unter `https://www.office-dev.de/updates/` darf nicht erscheinen. Ereignisse stehen in `Starter.log` (Zeilen „Web: …“).
+
 ## Update auf eine neue Version
 
 Ein Update tauscht nur die Programmmappe. Stammdaten, Einstellungen und Protokoll liegen im Backend und bleiben erhalten. Die ZIP-Mappe `PDF2E.xlsx` brauchst du dafür nicht, sie ist nur für Erstinstallationen.
@@ -166,7 +194,7 @@ Ohne `PDF2E.version.txt` verhält sich der Starter wie bisher: Er holt nur eine 
 
 ### Starter und Smart Tools
 
-- Ab Starter 1.2.0 aktualisiert sich der Starter selbst: Liegen `Start.xlsm` und `Start.version.txt` im Ordner `Programm` und weicht die Version ab, ersetzt er sich nach dem Programmstart und übernimmt dabei seine Einträge (Produkt, Pfade, Bereich 2). Wirksam ab dem nächsten Start. Ereignisse stehen in `C:\PDF2E\Starter.log`.
+- Ab Starter 1.2.0 aktualisiert sich der Starter selbst: Liegen `Start.xlsm` und `Start.version.txt` im Ordner `Programm` (ab 1.3.0 auch im Web) und weicht die Version ab, ersetzt er sich nach dem Programmstart und übernimmt dabei seine Einträge (Produkt, Pfade, Bereich 2). Wirksam ab dem nächsten Start. Ereignisse stehen in `C:\PDF2E\Starter.log`.
 - Einmalig auf Starter 1.2.0 umstellen (Plätze mit 1.0.x/1.1.x): `Start_PDF2E.xlsm` mit Umschalt öffnen, `modStarter.bas` neu importieren, kompilieren, speichern. Der Dateiname darf bleiben. Eine vorhandene `PDF2E_alt.xlsm` übernimmt der Starter beim ersten Start nach `Vorversionen`.
 - Smart-Tools-Updates sind unabhängig von PDF2E: Setup auf jedem Platz ausführen, Lizenzdatei bleibt in `%APPDATA%`. Danach in der Mastermappe den Verweis prüfen und kompilieren.
 

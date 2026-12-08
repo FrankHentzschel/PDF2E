@@ -9,6 +9,13 @@ Attribute VB_Name = "modStarter"
 '   2. Ist der letzte Start nicht fertig geworden (Merker <Produkt>.start im
 '      lokalen Programmordner), Vorversion anbieten
 '   3. Vorgegebene Version bestimmen:
+'        - ab 1.3.0 zuerst im Web (Eintrag "Update-URL", Standard office-dev.de):
+'          <URL>/<Produkt>.version.txt mit Version, Datei (.bin), Groesse,
+'          Pruefsumme (HMAC-SHA256) und Signatur. Weicht die lokale Version ab,
+'          wird die Mappe geladen: in den Update-Ordner (Zwischenspeicher für
+'          die anderen Plätze, mit Versionsdatei), ohne Schreibrechte dort
+'          direkt in den lokalen Programmordner. Übernommen wird nur eine Mappe
+'          mit passender Prüfsumme. Web nicht erreichbar (3 s): weiter wie unten
 '        - Versionsdatei <Produkt>.version.txt im Update-Ordner vorhanden:
 '          deren "Version" gilt, auch wenn sie niedriger ist als die lokale
 '          (Rückschritt bzw. Korrekturversion zentral steuerbar)
@@ -19,9 +26,9 @@ Attribute VB_Name = "modStarter"
 '      neuesten bleiben), dann ersetzen
 '   5. Lokale Mappe ohne Ereignisse öffnen, Bereich 2 in das Blatt
 '      "Arbeitsplatz" übertragen, Programm starten (AnwendungStart)
-'   6. Liegt im Update-Ordner ein neuerer Starter (Start.version.txt +
-'      Start.xlsm), ersetzt sich der Starter selbst; die Einträge im Blatt
-'      "Starter" werden in die neue Mappe übernommen
+'   6. Gibt das Web oder der Update-Ordner einen anderen Starter vor
+'      (Start.version.txt), ersetzt sich der Starter selbst; die Einträge im
+'      Blatt "Starter" werden in die neue Mappe übernommen
 '
 ' Vorversion: beim Öffnen Strg oder Umschalt gedrückt halten, dann zeigt der
 ' Starter sein Blatt mit den Schaltflächen "Jetzt starten" und "Vorversion
@@ -39,19 +46,48 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.2.1"
+Private Const STARTER_VERSION As String = "1.3.0"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
 Private Const STARTER_NAME As String = "Start"            ' Start.xlsm / Start.version.txt im Update-Ordner
 Private Const PROTOKOLL_DATEI As String = "Starter.log"
+' Web-Update (ab 1.3.0). Eintrag "Update-URL" im Blatt Starter: leer oder fehlt =
+' UPDATE_URL_STANDARD, "aus" = kein Web-Abruf.
+Private Const UPDATE_URL_STANDARD As String = "https://www.office-dev.de/updates/uruw2xcrux4cgvbg"
+Private Const WEB_SEKUNDEN_VERSION As Double = 3          ' Zeitlimit Versionsdatei
+Private Const WEB_SEKUNDEN_DATEI As Double = 300          ' Zeitlimit Mappe
+' Geheimer Schlüssel für HMAC-SHA256 (32 Byte hex). Gleicher Wert in
+' Schluessel.txt neben Veroeffentlichen.ps1. Nie auf den Webspace legen.
+Private Const SCHLUESSEL_HEX As String = "af0d6bc6b983fcdbd6514ebd3c42e618c07bc85b24adfb9ab80bf8461c91a442"
+Private Const BCRYPT_ALG_HANDLE_HMAC_FLAG As Long = 8
 
 Private mLokal As String                ' lokaler Programmordner (für Protokoll und Vorversionen)
+Private mUrl As String                  ' Web-Adresse ohne / am Ende, leer = kein Web-Abruf
+Private mWebFehler As String            ' Grund des letzten fehlgeschlagenen Web-Abrufs
 
 #If VBA7 Then
     Private Declare PtrSafe Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
+    Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
+    Private Declare PtrSafe Function BCryptOpenAlgorithmProvider Lib "bcrypt.dll" (ByRef phAlgorithm As LongPtr, ByVal pszAlgId As LongPtr, _
+        ByVal pszImplementation As LongPtr, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptCloseAlgorithmProvider Lib "bcrypt.dll" (ByVal hAlgorithm As LongPtr, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptCreateHash Lib "bcrypt.dll" (ByVal hAlgorithm As LongPtr, ByRef phHash As LongPtr, _
+        ByVal pbHashObject As LongPtr, ByVal cbHashObject As Long, ByVal pbSecret As LongPtr, ByVal cbSecret As Long, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptHashData Lib "bcrypt.dll" (ByVal hHash As LongPtr, ByVal pbInput As LongPtr, ByVal cbInput As Long, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptFinishHash Lib "bcrypt.dll" (ByVal hHash As LongPtr, ByVal pbOutput As LongPtr, ByVal cbOutput As Long, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptDestroyHash Lib "bcrypt.dll" (ByVal hHash As LongPtr) As Long
 #Else
     Private Declare Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
+    Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
+    Private Declare Function BCryptOpenAlgorithmProvider Lib "bcrypt.dll" (ByRef phAlgorithm As Long, ByVal pszAlgId As Long, _
+        ByVal pszImplementation As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptCloseAlgorithmProvider Lib "bcrypt.dll" (ByVal hAlgorithm As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptCreateHash Lib "bcrypt.dll" (ByVal hAlgorithm As Long, ByRef phHash As Long, _
+        ByVal pbHashObject As Long, ByVal cbHashObject As Long, ByVal pbSecret As Long, ByVal cbSecret As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptHashData Lib "bcrypt.dll" (ByVal hHash As Long, ByVal pbInput As Long, ByVal cbInput As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptFinishHash Lib "bcrypt.dll" (ByVal hHash As Long, ByVal pbOutput As Long, ByVal cbOutput As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptDestroyHash Lib "bcrypt.dll" (ByVal hHash As Long) As Long
 #End If
 
 ' Aufruf aus Workbook_Open
@@ -85,6 +121,7 @@ Private Sub StartAblauf(ByVal vorversion As Boolean)
     produkt = UCase$(Wert("Produkt"))
     quelle = PfadAbsolut(OhneBackslash(Wert("Update-Ordner")))
     mLokal = PfadAbsolut(OhneBackslash(Wert("Programmordner lokal")))
+    mUrl = UpdateUrl()
     If InStr(1, PRODUKTE, "|" & produkt & "|") = 0 Or Len(produkt) = 0 Then Abbruch "Produkt muss PDF2E, XL2E oder TXT2E sein (Blatt '" & BLATT & "')."
     If Len(mLokal) = 0 Then Abbruch "Bitte 'Programmordner lokal' eintragen."
     mappe = produkt & ".xlsm"
@@ -174,9 +211,37 @@ End Sub
 ' Ohne erreichbaren Update-Ordner wird mit der lokalen Mappe gestartet.
 '------------------------------------------------------------------------------
 Private Function UpdatePruefen(ByVal quelle As String, ByVal lok As String, ByVal produkt As String, ByVal vLok As String) As String
-    Dim vd As Object, netz As String, vZiel As String, groesse As Double, vorgabe As Boolean, laden As Boolean
+    Dim vd As Object, netz As String, vZiel As String, groesse As Double, vorgabe As Boolean, laden As Boolean, pruef As String
 
-    If Len(quelle) = 0 Then Exit Function                 ' keine Update-Prüfung eingestellt
+    ' 1. Web (ab 1.3.0): Vorgabe aus <URL>/<Produkt>.version.txt
+    If Len(mUrl) > 0 Then
+        If Len(WertOptional("Backend-Pfad")) = 0 Then
+            Protokoll "Web-Update übersprungen: kein Backend-Pfad eingetragen (Stammdaten lägen in der Mappe)."
+        Else
+            Set vd = WebVorgabe(produkt)
+            If Not vd Is Nothing Then
+                vZiel = vd("Version")
+                If DateiDa(lok) And VersionVergleich(vZiel, vLok) = 0 Then Exit Function    ' aktuell
+                Application.StatusBar = "Starter: " & produkt & " " & vZiel & " wird aus dem Internet geladen ..."
+                netz = WebDateiBereitstellen(produkt, vd, quelle, mLokal)
+                If Len(netz) > 0 Then
+                    Installieren netz, lok, produkt, vLok, vZiel, Val(vd("Groesse")), vd("Pruefsumme")
+                    If InStr(1, netz, "\~", vbTextCompare) > 0 Then DateiLoeschen netz            ' lokale Download-Datei
+                    Protokoll produkt & " " & vZiel & " aus dem Web geladen über " & netz & " (bisher " & IIf(Len(vLok) > 0, vLok, "keine") & ")."
+                    UpdatePruefen = vZiel
+                    Exit Function
+                End If
+                Protokoll "Web-Download von " & produkt & " " & vZiel & " fehlgeschlagen: " & mWebFehler & ". Weiter mit dem Update-Ordner."
+            End If
+        End If
+    End If
+
+    ' 2. Update-Ordner (Netzlaufwerk)
+    If Len(quelle) = 0 Then
+        If Not DateiDa(lok) Then Abbruch "Es gibt noch keine lokale Programmmappe, und weder Internet noch Update-Ordner liefern eine." & _
+                                         IIf(Len(mWebFehler) > 0, vbLf & "Internet: " & mWebFehler, "")
+        Exit Function                                       ' keine Update-Prüfung eingestellt
+    End If
     If Not OrdnerExistiert(quelle) Then
         If Not DateiDa(lok) Then Abbruch "Der Update-Ordner ist nicht erreichbar und lokal gibt es noch keine Programmmappe:" & vbLf & quelle
         Protokoll "Update-Ordner nicht erreichbar: " & quelle
@@ -191,7 +256,10 @@ Private Function UpdatePruefen(ByVal quelle As String, ByVal lok As String, ByVa
         vZiel = vd("Version")
         netz = quelle & "\" & IIf(Len(vd("Datei")) > 0, vd("Datei"), produkt & ".xlsm")
         groesse = Val(vd("Groesse"))
+        pruef = vd("Pruefsumme")
         If Len(vZiel) = 0 Then Abbruch "In der Versionsdatei fehlt die Zeile 'Version=...':" & vbLf & quelle & "\" & produkt & ".version.txt"
+        If Len(pruef) > 0 And Not SignaturOk(vd) Then Abbruch "Die Versionsdatei im Update-Ordner ist verändert worden (Signatur passt nicht):" & vbLf & _
+                                                              quelle & "\" & produkt & ".version.txt" & vbLf & "Bitte den Betreuer informieren."
     Else
         netz = quelle & "\" & produkt & ".xlsm"
     End If
@@ -212,7 +280,7 @@ Private Function UpdatePruefen(ByVal quelle As String, ByVal lok As String, ByVa
     If Not laden Then Exit Function
 
     Application.StatusBar = "Starter: Version " & vZiel & " wird geladen ..."
-    Installieren netz, lok, produkt, vLok, vZiel, groesse
+    Installieren netz, lok, produkt, vLok, vZiel, groesse, pruef
     Protokoll produkt & " " & vZiel & " geladen aus " & netz & " (bisher " & IIf(Len(vLok) > 0, vLok, "keine") & ")."
     UpdatePruefen = vZiel
 End Function
@@ -223,7 +291,8 @@ End Function
 ' einem Abbruch die bisherige lokale Mappe unverändert.
 '------------------------------------------------------------------------------
 Private Sub Installieren(ByVal von As String, ByVal lok As String, ByVal produkt As String, _
-                         ByVal vLok As String, ByVal vZiel As String, ByVal groesse As Double)
+                         ByVal vLok As String, ByVal vZiel As String, ByVal groesse As Double, _
+                         Optional ByVal pruefsumme As String = "")
     Dim fso As Object, tmp As String, vTmp As String
     Set fso = CreateObject("Scripting.FileSystemObject")
     tmp = mLokal & "\~" & produkt & "_neu.xlsm"
@@ -235,6 +304,13 @@ Private Sub Installieren(ByVal von As String, ByVal lok As String, ByVal produkt
             fso.DeleteFile tmp, True
             Abbruch "Die Programmmappe im Update-Ordner ist unvollständig (Größe stimmt nicht mit der Versionsdatei überein):" & vbLf & von & vbLf & _
                     "Bitte später erneut starten oder den Betreuer informieren."
+        End If
+    End If
+    If Len(pruefsumme) > 0 Then
+        If StrComp(DateiHmac(tmp), pruefsumme, vbTextCompare) <> 0 Then
+            fso.DeleteFile tmp, True
+            Abbruch "Die Prüfsumme der Programmmappe stimmt nicht (Datei beschädigt oder verändert):" & vbLf & von & vbLf & _
+                    "Bitte den Betreuer informieren."
         End If
     End If
     If Len(vZiel) > 0 Then
@@ -344,18 +420,39 @@ End Sub
 '------------------------------------------------------------------------------
 Private Sub StarterAktualisieren(ByVal quelle As String)
     Dim vd As Object, neu As String, tmp As String, ziel As String, wbNeu As Workbook, ereignisse As Boolean
-    Dim fso As Object, schritt As String, vZiel As String
+    Dim fso As Object, schritt As String, vZiel As String, pruef As String, groesse As Double, webDatei As String, ausWeb As Boolean
 
-    If Len(quelle) = 0 Then Exit Sub
     On Error GoTo Fehler
     schritt = "Versionsdatei lesen"
-    Set vd = VersionsdateiLesen(quelle & "\" & STARTER_NAME & ".version.txt")
-    If vd Is Nothing Then Exit Sub
-    vZiel = vd("Version")
-    If Len(vZiel) = 0 Or VersionVergleich(vZiel, STARTER_VERSION) = 0 Then Exit Sub
-    neu = quelle & "\" & IIf(Len(vd("Datei")) > 0, vd("Datei"), STARTER_NAME & ".xlsm")
-    If Not DateiDa(neu) Then Exit Sub
+    ' Web zuerst, sonst Update-Ordner
+    If Len(mUrl) > 0 Then Set vd = WebVorgabe(STARTER_NAME)
+    If Not vd Is Nothing Then
+        vZiel = vd("Version")
+        If VersionVergleich(vZiel, STARTER_VERSION) = 0 Then Exit Sub
+        schritt = "Laden aus dem Web"
+        ausWeb = True
+        neu = WebDateiBereitstellen(STARTER_NAME, vd, quelle, ThisWorkbook.Path)
+        If Len(neu) = 0 Then
+            Protokoll "Starter " & vZiel & " aus dem Web nicht geladen: " & mWebFehler
+            Exit Sub
+        End If
+        If InStr(1, neu, "\~", vbTextCompare) > 0 Then webDatei = neu
+    Else
+        If Len(quelle) = 0 Then Exit Sub
+        Set vd = VersionsdateiLesen(quelle & "\" & STARTER_NAME & ".version.txt")
+        If vd Is Nothing Then Exit Sub
+        vZiel = vd("Version")
+        If Len(vZiel) = 0 Or VersionVergleich(vZiel, STARTER_VERSION) = 0 Then Exit Sub
+        If Len(vd("Pruefsumme")) > 0 And Not SignaturOk(vd) Then
+            Protokoll "Start.version.txt im Update-Ordner hat eine ungültige Signatur, Starter-Update übersprungen."
+            Exit Sub
+        End If
+        neu = quelle & "\" & IIf(Len(vd("Datei")) > 0, vd("Datei"), STARTER_NAME & ".xlsm")
+        If Not DateiDa(neu) Then Exit Sub
+    End If
     If StrComp(neu, ThisWorkbook.FullName, vbTextCompare) = 0 Then Exit Sub    ' Master-Starter im Update-Ordner selbst
+    groesse = Val(vd("Groesse"))
+    pruef = vd("Pruefsumme")
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     ziel = ThisWorkbook.FullName
@@ -363,10 +460,18 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
     schritt = "Kopieren"
     If DateiDa(tmp) Then fso.DeleteFile tmp, True
     fso.CopyFile neu, tmp, True
-    If Val(vd("Groesse")) > 0 Then
-        If fso.GetFile(tmp).Size <> Val(vd("Groesse")) Then
+    If Len(webDatei) > 0 Then DateiLoeschen webDatei
+    If groesse > 0 Then
+        If fso.GetFile(tmp).Size <> groesse Then
             fso.DeleteFile tmp, True
-            Protokoll "Starter " & vZiel & " im Update-Ordner unvollständig, nicht übernommen."
+            Protokoll "Starter " & vZiel & " unvollständig, nicht übernommen."
+            Exit Sub
+        End If
+    End If
+    If Len(pruef) > 0 Then
+        If StrComp(DateiHmac(tmp), pruef, vbTextCompare) <> 0 Then
+            fso.DeleteFile tmp, True
+            Protokoll "Starter " & vZiel & ": Prüfsumme stimmt nicht, nicht übernommen."
             Exit Sub
         End If
     End If
@@ -386,7 +491,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
     ThisWorkbook.ChangeFileAccess Mode:=xlReadOnly
     fso.DeleteFile ziel, True
     fso.MoveFile tmp, ziel
-    Protokoll "Starter von " & STARTER_VERSION & " auf " & vZiel & " aktualisiert."
+    Protokoll "Starter von " & STARTER_VERSION & " auf " & vZiel & " aktualisiert" & IIf(ausWeb, " (aus dem Web).", ".")
     Exit Sub
 
 Fehler:
@@ -501,22 +606,30 @@ End Sub
 ' Rückgabe: Dictionary (Version, Datei, Groesse immer vorhanden) oder Nothing.
 '------------------------------------------------------------------------------
 Private Function VersionsdateiLesen(ByVal pfad As String) As Object
-    Dim f As Integer, zeile As String, p As Long, d As Object
+    Dim f As Integer, t As String
     If Not DateiDa(pfad) Then Exit Function
-    Set d = CreateObject("Scripting.Dictionary")
-    d.CompareMode = 1                                      ' TextCompare
-    d("Version") = "": d("Datei") = "": d("Groesse") = ""
     f = FreeFile
     Open pfad For Input As #f
-    Do While Not EOF(f)
-        Line Input #f, zeile
-        zeile = Trim$(Replace(zeile, ChrW$(&HFEFF), ""))
-        If Left$(zeile, 3) = "ï»¿" Then zeile = Mid$(zeile, 4)    ' UTF-8-BOM
-        p = InStr(zeile, "=")
-        If p > 1 And Left$(zeile, 1) <> "#" Then d(Trim$(Left$(zeile, p - 1))) = Trim$(Mid$(zeile, p + 1))
-    Loop
+    If LOF(f) > 0 Then t = Input$(LOF(f), #f)
     Close #f
-    Set VersionsdateiLesen = d
+    Set VersionsdateiLesen = VersionsText(t)
+End Function
+
+' Text "Schlüssel=Wert" je Zeile, # = Kommentar. Version, Datei, Groesse,
+' Pruefsumme und Signatur sind immer vorhanden (ggf. leer).
+Private Function VersionsText(ByVal t As String) As Object
+    Dim d As Object, zeile As Variant, z As String, p As Long
+    Set d = CreateObject("Scripting.Dictionary")
+    d.CompareMode = 1                                      ' TextCompare
+    d("Version") = "": d("Datei") = "": d("Groesse") = "": d("Pruefsumme") = "": d("Signatur") = ""
+    t = Replace(t, ChrW$(&HFEFF), "")
+    If Left$(t, 3) = "ï»¿" Then t = Mid$(t, 4)            ' UTF-8-BOM
+    For Each zeile In Split(Replace(t, vbCr, ""), vbLf)
+        z = Trim$(CStr(zeile))
+        p = InStr(z, "=")
+        If p > 1 And Left$(z, 1) <> "#" Then d(Trim$(Left$(z, p - 1))) = Trim$(Mid$(z, p + 1))
+    Next zeile
+    Set VersionsText = d
 End Function
 
 '------------------------------------------------------------------------------
@@ -602,6 +715,262 @@ Private Function EinstellungenAbgleichen(ByVal wb As Workbook) As Long
 End Function
 
 '------------------------------------------------------------------------------
+' Web-Update (ab 1.3.0)
+'
+' Auf dem Webspace je Kanal (Ordner mit Zufallsnamen):
+'   <Name>.version.txt   Version=, Datei= (z. B. PDF2E_1.40.0.bin), Groesse=,
+'                        Pruefsumme= (HMAC-SHA256 der Datei, hex),
+'                        Signatur= (HMAC-SHA256 von "Version|Groesse|Pruefsumme")
+'   <Name>_<Version>.bin die Mappe (Endung .bin wegen Download-Filtern)
+' Beides schreibt Veroeffentlichen.ps1. Der Schlüssel liegt nur im Starter und
+' bei Frank, deshalb kann auch, wer den Webspace übernimmt, keine Mappe
+' unterschieben.
+'------------------------------------------------------------------------------
+Private Function UpdateUrl() As String
+    Dim u As String
+    u = WertOptional("Update-URL")
+    If StrComp(u, "aus", vbTextCompare) = 0 Then Exit Function
+    If Len(u) = 0 Then u = UPDATE_URL_STANDARD
+    Do While Right$(u, 1) = "/"
+        u = Left$(u, Len(u) - 1)
+    Loop
+    UpdateUrl = u
+End Function
+
+' Versionsdatei aus dem Web, nur mit gültiger Signatur. Nothing = nicht nutzbar
+' (Grund in mWebFehler und im Protokoll).
+Private Function WebVorgabe(ByVal name As String) As Object
+    Dim b() As Byte, d As Object, st As Long
+    mWebFehler = ""
+    st = WebLaden(mUrl & "/" & name & ".version.txt", WEB_SEKUNDEN_VERSION, b)
+    If st <> 200 Then
+        If Len(mWebFehler) = 0 Then mWebFehler = "HTTP-Status " & st
+        Protokoll "Web: " & name & ".version.txt nicht abrufbar (" & mWebFehler & ")."
+        Exit Function
+    End If
+    Set d = VersionsText(StrConv(b, vbUnicode))
+    If Len(d("Version")) = 0 Or Len(d("Datei")) = 0 Or Len(d("Pruefsumme")) <> 64 Then
+        mWebFehler = "Versionsdatei unvollständig"
+    ElseIf Not SignaturOk(d) Then
+        mWebFehler = "Signatur der Versionsdatei ungültig"
+    End If
+    If Len(mWebFehler) > 0 Then
+        Protokoll "Web: " & name & ".version.txt abgelehnt (" & mWebFehler & ")."
+        Exit Function
+    End If
+    Set WebVorgabe = d
+End Function
+
+' Mappe zur Web-Vorgabe bereitstellen. Rückgabe: Pfad der geprüften Mappe oder leer.
+'  - liegt sie schon geprüft im Update-Ordner: diese
+'  - sonst in den Update-Ordner laden (Temp-Name, prüfen, umbenennen) und dort
+'    die Versionsdatei schreiben, damit die anderen Plätze von dort kopieren
+'  - ohne Update-Ordner oder Schreibrechte: nach <lokalOrdner>\~<Name>_web.xlsm
+Private Function WebDateiBereitstellen(ByVal name As String, ByVal d As Object, ByVal quelle As String, ByVal lokalOrdner As String) As String
+    Dim basis As String, ziel As String, tmp As String, fso As Object
+    On Error GoTo Fehler
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    basis = name & "_" & d("Version") & ".xlsm"
+    If Len(quelle) > 0 And OrdnerExistiert(quelle) Then
+        ziel = quelle & "\" & basis
+        If DateiDa(ziel) Then
+            If StrComp(DateiHmac(ziel), d("Pruefsumme"), vbTextCompare) = 0 Then
+                NetzVersionsdateiSchreiben quelle, name, d, basis
+                WebDateiBereitstellen = ziel
+                Exit Function
+            End If
+            Protokoll "Web: " & ziel & " hat eine falsche Prüfsumme und wird neu geladen."
+            DateiLoeschen ziel
+        End If
+        If OrdnerBeschreibbar(quelle) Then
+            tmp = quelle & "\~" & basis & "." & Environ$("COMPUTERNAME") & ".tmp"
+            If Not WebDateiLaden(d, tmp) Then Exit Function
+            If DateiDa(ziel) Then
+                DateiLoeschen tmp                   ' ein anderer Platz war schneller
+            Else
+                fso.MoveFile tmp, ziel
+            End If
+            NetzVersionsdateiSchreiben quelle, name, d, basis
+            Protokoll "Web: " & name & " " & d("Version") & " in den Update-Ordner geladen."
+            WebDateiBereitstellen = ziel
+            Exit Function
+        End If
+        Protokoll "Web: keine Schreibrechte im Update-Ordner " & quelle & ", lade direkt auf diesen Platz."
+    End If
+    tmp = lokalOrdner & "\~" & name & "_web.xlsm"
+    If WebDateiLaden(d, tmp) Then WebDateiBereitstellen = tmp
+    Exit Function
+Fehler:
+    mWebFehler = Err.Description
+    If Len(tmp) > 0 Then DateiLoeschen tmp
+End Function
+
+' Datei laut Versionsdatei laden, Größe und Prüfsumme prüfen, als ziel speichern
+Private Function WebDateiLaden(ByVal d As Object, ByVal ziel As String) As Boolean
+    Dim b() As Byte, st As Long, n As Long
+    st = WebLaden(mUrl & "/" & d("Datei"), WEB_SEKUNDEN_DATEI, b)
+    If st <> 200 Then
+        If Len(mWebFehler) = 0 Then mWebFehler = "HTTP-Status " & st & " für " & d("Datei")
+        Exit Function
+    End If
+    n = UBound(b) - LBound(b) + 1
+    If Val(d("Groesse")) > 0 And n <> Val(d("Groesse")) Then
+        mWebFehler = d("Datei") & " unvollständig (" & n & " statt " & d("Groesse") & " Byte)"
+        Exit Function
+    End If
+    If StrComp(Hmac(b), d("Pruefsumme"), vbTextCompare) <> 0 Then
+        mWebFehler = d("Datei") & ": Prüfsumme stimmt nicht"
+        Exit Function
+    End If
+    BytesSchreiben ziel, b
+    WebDateiLaden = True
+End Function
+
+' Versionsdatei im Update-Ordner wie im Web (Datei = lokaler Name), über Temp-Datei
+Private Sub NetzVersionsdateiSchreiben(ByVal quelle As String, ByVal name As String, ByVal d As Object, ByVal basis As String)
+    Dim pfad As String, tmp As String, alt As Object, fso As Object
+    pfad = quelle & "\" & name & ".version.txt"
+    Set alt = VersionsdateiLesen(pfad)
+    If Not alt Is Nothing Then
+        If alt("Version") = d("Version") And StrComp(alt("Datei"), basis, vbTextCompare) = 0 And alt("Pruefsumme") = d("Pruefsumme") Then Exit Sub
+    End If
+    On Error GoTo Fehler
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    tmp = pfad & "." & Environ$("COMPUTERNAME") & ".tmp"
+    TextSchreiben tmp, "# vom Starter aus dem Web übernommen" & vbCrLf & _
+                       "Version=" & d("Version") & vbCrLf & _
+                       "Datei=" & basis & vbCrLf & _
+                       "Groesse=" & d("Groesse") & vbCrLf & _
+                       "Pruefsumme=" & d("Pruefsumme") & vbCrLf & _
+                       "Signatur=" & d("Signatur") & vbCrLf & _
+                       "Stand=" & Format$(Now, "yyyy-mm-dd hh:nn")
+    If DateiDa(pfad) Then fso.DeleteFile pfad, True
+    fso.MoveFile tmp, pfad
+    Exit Sub
+Fehler:
+    Protokoll "Versionsdatei im Update-Ordner nicht geschrieben: " & Err.Description
+    DateiLoeschen tmp
+End Sub
+
+' HTTP-GET mit Zeitlimit. Rückgabe: HTTP-Status, 0 = keine Antwort (Grund in mWebFehler).
+' MSXML2.XMLHTTP nutzt die Proxy-Einstellungen von Windows. Der Zusatz ?z=...
+' verhindert, dass eine alte Versionsdatei aus dem Zwischenspeicher kommt.
+Private Function WebLaden(ByVal url As String, ByVal sekunden As Double, ByRef daten() As Byte) As Long
+    Dim x As Object, t0 As Double, t As Double
+    On Error GoTo Fehler
+    mWebFehler = ""
+    Set x = CreateObject("MSXML2.XMLHTTP.6.0")
+    x.Open "GET", url & "?z=" & Format$(Now, "yyyymmddhhnnss"), True
+    x.setRequestHeader "Cache-Control", "no-cache"
+    x.setRequestHeader "Pragma", "no-cache"
+    x.send
+    t0 = Timer
+    Do While x.readyState <> 4
+        DoEvents
+        Sleep 20
+        t = Timer
+        If t < t0 Then t = t + 86400                     ' Mitternacht
+        If t - t0 > sekunden Then
+            x.abort
+            mWebFehler = "keine Antwort nach " & sekunden & " s"
+            Exit Function
+        End If
+    Loop
+    WebLaden = x.Status
+    If x.Status = 200 Then daten = x.responseBody
+    Exit Function
+Fehler:
+    mWebFehler = "Fehler " & Err.Number & ": " & Err.Description
+    WebLaden = 0
+End Function
+
+Private Function OrdnerBeschreibbar(ByVal ordner As String) As Boolean
+    Dim pfad As String, f As Integer
+    pfad = ordner & "\~schreibtest_" & Environ$("COMPUTERNAME") & ".tmp"
+    On Error GoTo Fehler
+    f = FreeFile
+    Open pfad For Output As #f
+    Print #f, "x"
+    Close #f
+    Kill pfad
+    OrdnerBeschreibbar = True
+    Exit Function
+Fehler:
+    On Error Resume Next
+    Close #f
+End Function
+
+'------------------------------------------------------------------------------
+' Prüfsummen: HMAC-SHA256 über bcrypt.dll (Windows-Bordmittel, ab Windows 7)
+'------------------------------------------------------------------------------
+Private Function SignaturOk(ByVal d As Object) As Boolean
+    Dim t As String, b() As Byte
+    If Len(d("Signatur")) <> 64 Then Exit Function
+    t = d("Version") & "|" & d("Groesse") & "|" & LCase$(d("Pruefsumme"))
+    b = StrConv(t, vbFromUnicode)
+    SignaturOk = (StrComp(Hmac(b), d("Signatur"), vbTextCompare) = 0)
+End Function
+
+Private Function DateiHmac(ByVal pfad As String) As String
+    Dim f As Integer, b() As Byte, n As Long
+    f = FreeFile
+    Open pfad For Binary Access Read Shared As #f
+    n = LOF(f)
+    If n > 0 Then
+        ReDim b(0 To n - 1)
+        Get #f, 1, b
+    End If
+    Close #f
+    DateiHmac = Hmac(b)                                    ' leere Datei: b ohne Elemente
+End Function
+
+' HMAC-SHA256 als Hex-Text (klein)
+Private Function Hmac(ByRef daten() As Byte) As String
+    Dim k() As Byte, aus(0 To 31) As Byte, i As Long, n As Long, rc As Long, alg As String, s As String
+#If VBA7 Then
+    Dim hAlg As LongPtr, hHash As LongPtr
+#Else
+    Dim hAlg As Long, hHash As Long
+#End If
+    k = HexBytes(SCHLUESSEL_HEX)
+    alg = "SHA256"
+    On Error Resume Next
+    n = UBound(daten) - LBound(daten) + 1
+    If Err.Number <> 0 Then n = 0
+    On Error GoTo 0
+    rc = BCryptOpenAlgorithmProvider(hAlg, StrPtr(alg), 0, BCRYPT_ALG_HANDLE_HMAC_FLAG)
+    If rc <> 0 Then Err.Raise vbObjectError + 20, , "Prüfsumme: SHA256 nicht verfügbar (bcrypt " & Hex$(rc) & ")."
+    rc = BCryptCreateHash(hAlg, hHash, 0, 0, VarPtr(k(0)), UBound(k) + 1, 0)
+    If rc = 0 And n > 0 Then rc = BCryptHashData(hHash, VarPtr(daten(LBound(daten))), n, 0)
+    If rc = 0 Then rc = BCryptFinishHash(hHash, VarPtr(aus(0)), 32, 0)
+    If hHash <> 0 Then BCryptDestroyHash hHash
+    BCryptCloseAlgorithmProvider hAlg, 0
+    If rc <> 0 Then Err.Raise vbObjectError + 21, , "Prüfsumme konnte nicht berechnet werden (bcrypt " & Hex$(rc) & ")."
+    For i = 0 To 31
+        s = s & Right$("0" & LCase$(Hex$(aus(i))), 2)
+    Next i
+    Hmac = s
+End Function
+
+Private Function HexBytes(ByVal h As String) As Byte()
+    Dim b() As Byte, i As Long
+    ReDim b(0 To Len(h) \ 2 - 1)
+    For i = 0 To UBound(b)
+        b(i) = CByte("&H" & Mid$(h, i * 2 + 1, 2))
+    Next i
+    HexBytes = b
+End Function
+
+Private Sub BytesSchreiben(ByVal pfad As String, ByRef b() As Byte)
+    Dim f As Integer
+    If DateiDa(pfad) Then Kill pfad
+    f = FreeFile
+    Open pfad For Binary Access Write As #f
+    Put #f, 1, b
+    Close #f
+End Sub
+
+'------------------------------------------------------------------------------
 ' Hilfen
 '------------------------------------------------------------------------------
 Private Function ArbeitsplatzBlatt(ByVal wb As Workbook) As Worksheet
@@ -618,6 +987,18 @@ Private Function ArbeitsplatzBlatt(ByVal wb As Workbook) As Worksheet
         .Columns(2).ColumnWidth = 60
         .Columns(3).ColumnWidth = 60
     End With
+End Function
+
+' Wie Wert, aber leer statt Fehler, wenn der Eintrag fehlt
+Private Function WertOptional(ByVal schluessel As String) As String
+    Dim z As Long, ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets(BLATT)
+    For z = 4 To ws.UsedRange.Row + ws.UsedRange.Rows.Count
+        If StrComp(ZellText(ws.Cells(z, 1)), schluessel, vbTextCompare) = 0 Then
+            WertOptional = ZellText(ws.Cells(z, 2))
+            Exit Function
+        End If
+    Next z
 End Function
 
 Private Function Wert(ByVal schluessel As String) As String

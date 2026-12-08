@@ -7,6 +7,18 @@ Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible 
 
 - Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.
 
+## Starter 1.3.0 – 08.12.2026
+
+Konzept: „Starter Online-Update – Konzept“, Schritt 2.
+
+- **Update über das Internet:** Der Starter liest `<Produkt>.version.txt` von `https://www.office-dev.de/updates/<Kanal>/` (Eintrag „Update-URL“, leer = Standard, `aus` = nur Update-Ordner; Zeitlimit 3 s). Bei abweichender Version lädt er `<Produkt>_<Version>.bin`, prüft Größe und HMAC-SHA256 (bcrypt.dll) und legt sie als `.xlsm` samt Versionsdatei in den Update-Ordner (Zwischenspeicher für die anderen Plätze; Temp-Name, dann Umbenennen). Ohne Schreibrechte dort lädt jeder Platz direkt nach lokal. Ohne Internet weiter wie 1.2 über den Update-Ordner. Ohne Backend-Pfad kein Web-Update.
+- Versionsdateien mit `Pruefsumme=` und `Signatur=` werden geprüft, auch im Update-Ordner. Von Hand geschriebene Versionsdateien ohne Prüfsumme gelten weiter.
+- Selbst-Update des Starters ebenfalls übers Web (`Start.version.txt`, `Start_<Version>.bin`).
+- Neues Skript `tools/veroeffentlichen/Veroeffentlichen.ps1` (FTPS-Upload, Prüfsumme, Kontrolle per HTTPS, Rückschritt mit `-Version`, Archiv der Versionsdateien) mit `Veroeffentlichen.ini`. `Schluessel.txt`, `ftp.cred.xml` und `Archiv/` sind nicht im Repo.
+- Vorlage `Start.xlsx`: neue Zeile „Update-URL“ in Bereich 1, Bereich 2 eine Zeile tiefer. Bestehende Starter brauchen die Zeile nicht (fehlt = Standard).
+- Mappen-Änderungen: keine (Programmmappen unverändert).
+- Ungetestet in Excel: Web-Abruf, bcrypt, Zeitlimit, Skript (PowerShell 5.1).
+
 ## Starter 1.2.1 – 08.12.2026
 
 - **Fehler behoben:** Selbst-Update brach mit „Typen unverträglich“ ab (Starter.log: „Einstellungen übernehmen“). Ursache: Beim Übertragen der Einträge wurde auch der lange Hinweistext in A2 (über 255 Zeichen) mit `Range.Find` gesucht, das bei so langen Texten Fehler 13 auslöst. Jetzt eigener Zeilenvergleich ab Zeile 4, Fehlerwerte in Zellen werden als leer behandelt.

@@ -48,16 +48,19 @@ zeilen(5, [
      f"optional Start.xlsm + Start.version.txt für das Starter-Update. Einzelplatz: z. B. C:\\{PROD}\\Update. Leer = keine Update-Prüfung"),
     ("Programmordner lokal", rf"C:\{PROD}",
      "Lokale Kopie der Programmmappe. Im Trust Center als vertrauenswürdigen Speicherort eintragen"),
+    ("Update-URL", "",
+     "Leer = Standard (office-dev.de). Der Starter holt neue Versionen zuerst von dort und legt sie im Update-Ordner "
+     "für die anderen Plätze ab. 'aus' = nur Update-Ordner"),
 ])
-# Bereich 2: Text in A9 muss genau so lauten (modStarter, BEREICH2); Liste endet an der ersten leeren Zeile
-kopf(9, "Einstellung für die Programmmappe")
-zeilen(10, [
+# Bereich 2: Text in A10 muss genau so lauten (modStarter, BEREICH2); Liste endet an der ersten leeren Zeile
+kopf(10, "Einstellung für die Programmmappe")
+zeilen(11, [
     ("Backend-Pfad", rf"\\SERVER\{PROD}\Daten\{PROD}_Daten.accdb",
      "Access-Datei mit Einstellungen, Stammdaten und Verarbeitungsprotokoll; wird beim ersten Start angelegt. Leer = ohne Backend"),
 ] + ([("pdftotext-Pfad", r"C:\Tools\xpdf\pdftotext.exe", "Pfad zu pdftotext.exe auf diesem Platz (leer = Wert aus den Einstellungen)")] if PROD == "PDF2E" else []))
-ws["A13"] = ("Diese Werte schreibt der Starter bei jedem Start in das Blatt 'Arbeitsplatz' der Programmmappe. "
+ws["A14"] = ("Diese Werte schreibt der Starter bei jedem Start in das Blatt 'Arbeitsplatz' der Programmmappe. "
              "Alle anderen Einstellungen (Ordner, Sicherung, Mailvorlage ...) pflegst du in der Programmmappe; sie liegen im Backend "
              "und gelten für alle Plätze; abweichende Werte für einzelne Plätze dort über die Spalte 'Arbeitsplatz'.")
-ws["A13"].font = HINW
+ws["A14"].font = HINW
 ws.freeze_panes = "A4"
 wb.save(out)

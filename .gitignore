@@ -7,3 +7,7 @@
 *.xlam
 # Python
 __pycache__/
+# Veröffentlichen: Schlüssel, FTP-Kennwort und Archiv nur bei Frank
+tools/veroeffentlichen/Schluessel.txt
+tools/veroeffentlichen/ftp.cred.xml
+tools/veroeffentlichen/Archiv/
