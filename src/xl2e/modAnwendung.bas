@@ -14,6 +14,7 @@ Option Explicit
 
 Private Const SPLASH_SEKUNDEN As Long = 3
 Private Const NAME_CODESTAND As String = "_CodeStand"     ' verborgener Name, siehe SpeicherfrageVermeiden
+Private mMappeErgaenzt As Boolean                       ' beim Start Schaltfläche ergänzt: Speicherfrage behalten
 Private mCodeStandGemerkt As Boolean                    ' False nach Projekt-Reset (z. B. Modul importiert)
 ' Hersteller: fest im Programm (gehört zum Produkt, nicht zu den Kundendaten)
 Public Const HERSTELLER_ENTWICKLER As String = "Frank Hentzschel"
@@ -111,10 +112,11 @@ Private Sub AnzeigenSchaltflaecheErgaenzen()
             neu.Name = TOOL_NAME & "_ERechnungAnzeigen"
             neu.OnAction = "ERechnungAnzeigen"
             neu.TextFrame2.TextRange.Text = "E-Rechnung anzeigen"
+            mMappeErgaenzt = True
         End If
     Next blatt
 Ende:
-    ThisWorkbook.Saved = gespeichert
+    ThisWorkbook.Saved = gespeichert And Not mMappeErgaenzt   ' neue Schaltfläche: Excel fragt beim Schließen
 End Sub
 
 '------------------------------------------------------------------------------
@@ -136,6 +138,7 @@ End Sub
 Private Sub CodeStandMerken()
     Dim gespeichert As Boolean
     On Error Resume Next
+    If mMappeErgaenzt Then Exit Sub         ' ohne Merker bleibt die Speicherfrage
     gespeichert = ThisWorkbook.Saved
     ThisWorkbook.Names.Add Name:=NAME_CODESTAND, RefersTo:="=""" & CodeStand() & """", Visible:=False
     mCodeStandGemerkt = True

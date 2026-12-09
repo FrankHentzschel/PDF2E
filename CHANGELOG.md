@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.47.1 / XL2E 1.38.1 / TXT2E 1.19.1 – 10.12.2026
+
+- Wurde beim Start die Schaltfläche „E-Rechnung anzeigen“ eingefügt, fragt Excel beim Schließen nach dem Speichern (sonst ginge sie verloren und würde bei jedem Start neu eingefügt).
+- Mappen-Änderungen: keine (`modAnwendung.bas` ersetzen).
+
 ## PDF2E 1.47.0 / XL2E 1.38.0 / TXT2E 1.19.0 – 10.12.2026
 
 - Neue Schaltfläche „E-Rechnung anzeigen“ auf den Blättern Start und Rechnung, zwischen „E-Rechnung erzeugen“ und „E-Mail erstellen“. Öffnet die E-Rechnung der eingelesenen Rechnung (auch eine früher erzeugte, Pfad aus dem Verarbeitungsprotokoll).

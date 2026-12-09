@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.38.0"
+Public Const TOOL_VERSION As String = "1.38.1"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -591,6 +591,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.38.1", "10.12.2026", "Fehlerbehebung", "Nach dem automatischen Einfügen der Schaltfläche E-Rechnung anzeigen fragt Excel beim Schließen nach dem Speichern, damit sie erhalten bleibt")
     c.Add Array("1.38.0", "10.12.2026", "Neue Funktion", "Schaltfläche E-Rechnung anzeigen auf Start und Rechnung (vor E-Mail erstellen); ältere Mappen bekommen sie beim Start automatisch, die Schaltflächen darunter rücken nach unten")
     c.Add Array("1.37.0", "09.12.2026", "Neue Funktion", "Einzelne Datei ins Ablagefenster, während ein Stapel besteht: Rückfrage Ja = Stapel schließen und Datei einlesen, Nein = Datei einlesen und Stapel behalten, Abbrechen; abgelegte Datei steht im Protokoll")
     c.Add Array("1.36.1", "09.12.2026", "Fehlerbehebung", "Ablagefenster blinkt beim Einlesen und Erzeugen nicht mehr (wie Stapelfenster: während einer Aktion nicht aus- und einblenden)")
