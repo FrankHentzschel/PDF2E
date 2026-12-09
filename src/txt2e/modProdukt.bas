@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.10.0"
+Public Const TOOL_VERSION As String = "1.10.1"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -97,13 +97,24 @@ End Sub
 
 ' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
 Public Sub EinrichtungProdukt()
-    Dim ordner As String, exe As String
+    Dim ordner As String, exe As String, rc As Long, ausgabe As String
     If Len(PfadEinstellung(BP_PDF_SEITE1)) > 0 Then
         EinrichtungDatei "PDF-Ausgabe", BP_PDF_SEITE1, True, "Briefpapier als PDF, erste Seite"
         EinrichtungDatei "PDF-Ausgabe", BP_PDF_FOLGE, False, "Briefpapier als PDF, Folgeseiten"
         exe = QpdfPfad()
         If Len(exe) > 0 Then
-            EinrichtungZeile "PDF-Ausgabe", "qpdf", "OK", exe, ""
+            ' Probelauf: startet qpdf.exe auf diesem PC (fehlende DLL/Laufzeit, Virenschutz)?
+            rc = QpdfAufruf(exe, "--version", ausgabe)
+            If rc = 0 And InStr(1, ausgabe, "qpdf version", vbTextCompare) > 0 Then
+                EinrichtungZeile "PDF-Ausgabe", "qpdf", "OK", exe, Split(ausgabe & vbLf, vbLf)(0)
+            ElseIf rc = -1073741515 Or rc = -1073741701 Then      ' 0xC0000135 DLL fehlt, 0xC000007B falsche Bitness
+                EinrichtungZeile "PDF-Ausgabe", "qpdf", "Fehler", exe, "qpdf.exe startet nicht, eine DLL fehlt (Code " & rc & "). " & _
+                    "Den ganzen Ordner bin mit allen DLLs kopieren; hilft das nicht, 'Microsoft Visual C++ Redistributable x64' installieren oder die mingw64-Ausgabe von qpdf nehmen."
+            Else
+                EinrichtungZeile "PDF-Ausgabe", "qpdf", "Fehler", exe, "qpdf.exe --version liefert keine Versionsnummer (Code " & rc & ")" & _
+                    IIf(Len(ausgabe) > 0, ": " & Left$(Replace(ausgabe, vbLf, " "), 200), "") & _
+                    ". In der Eingabeaufforderung '" & exe & " --version' testen; Virenschutz/Unblock-File prüfen."
+            End If
         Else
             EinrichtungZeile "PDF-Ausgabe", "qpdf", "Fehler", IIf(Len(PfadEinstellung(QPDF_EINSTELLUNG)) > 0, PfadEinstellung(QPDF_EINSTELLUNG), "(nicht gefunden)"), _
                 "qpdf.exe fehlt. Ordner qpdf (mit bin\qpdf.exe und DLLs) neben die Programmmappe legen oder Zeile '" & QPDF_EINSTELLUNG & "' im Blatt 'Einstellungen' setzen."
@@ -731,6 +742,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.10.1", "09.12.2026", "Verbesserung", "Einrichtung prüfen startet qpdf.exe --version zur Probe und zeigt die Version; startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, Virenschutz), Fehler mit Abhilfe")
     c.Add Array("1.10.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF: Einstellungen Briefpapier Seite 1 (PDF) und Briefpapier Folgeseiten (PDF). Excel erzeugt nur den Rechnungstext, qpdf.exe legt das Briefpapier-PDF darunter. Lage unabhängig von Drucker, Excel-Version und Bildschirmskalierung, Briefpapier bleibt Vektorgrafik. qpdf wird im Ordner qpdf neben der Programmmappe gesucht (oder Einstellung qpdf-Pfad). Fehlt etwas: Rückfrage, dann Briefpapier-Vorlage bzw. Briefkopf als Text. Einrichtung prüfen meldet fehlendes qpdf/Briefpapier")
     c.Add Array("1.9.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
     c.Add Array("1.8.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")

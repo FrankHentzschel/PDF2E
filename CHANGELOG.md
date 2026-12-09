@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.10.1 – 09.12.2026
+
+- *Einrichtung prüfen* startet `qpdf.exe --version` zur Probe und zeigt die Version. Startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, falsche Bitness, Virenschutz), erscheint ein Fehler mit Abhilfe.
+- **Mappen-Änderungen:** keine.
+
 ## TXT2E 1.10.0 – 09.12.2026
 
 Anlass: Bei Gessner (Office 2019, 64 Bit) saß die Fußzeile des Briefpapiers im PDF zu hoch, darunter blieb ein weißer Streifen. Excel richtet Kopfzeilenbilder je nach Drucker, Excel-Version und Skalierung unterschiedlich aus.
