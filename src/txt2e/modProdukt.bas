@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.10.1"
+Public Const TOOL_VERSION As String = "1.10.2"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -311,7 +311,13 @@ Private Function QpdfPfad() As String
     Dim p As String, k As Variant
     p = PfadEinstellung(QPDF_EINSTELLUNG)
     If Len(p) > 0 Then
-        If DateiVorhanden(p) Then QpdfPfad = p
+        If DateiVorhanden(p) Then QpdfPfad = p: Exit Function
+        ' Ordner eingetragen (z. B. E:\TXT2E\qpdf): darin bin\qpdf.exe bzw. qpdf.exe suchen
+        If OrdnerVorhanden(p) Then
+            For Each k In Array("\bin\qpdf.exe", "\qpdf.exe")
+                If DateiVorhanden(p & k) Then QpdfPfad = p & k: Exit Function
+            Next k
+        End If
         Exit Function
     End If
     For Each k In Array("\qpdf\bin\qpdf.exe", "\qpdf\qpdf.exe", "\qpdf.exe")
@@ -742,6 +748,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.10.2", "09.12.2026", "Verbesserung", "Einstellung qpdf-Pfad darf auch der Ordner sein (z. B. E:\TXT2E\qpdf), darin wird bin\qpdf.exe bzw. qpdf.exe gesucht")
     c.Add Array("1.10.1", "09.12.2026", "Verbesserung", "Einrichtung prüfen startet qpdf.exe --version zur Probe und zeigt die Version; startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, Virenschutz), Fehler mit Abhilfe")
     c.Add Array("1.10.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF: Einstellungen Briefpapier Seite 1 (PDF) und Briefpapier Folgeseiten (PDF). Excel erzeugt nur den Rechnungstext, qpdf.exe legt das Briefpapier-PDF darunter. Lage unabhängig von Drucker, Excel-Version und Bildschirmskalierung, Briefpapier bleibt Vektorgrafik. qpdf wird im Ordner qpdf neben der Programmmappe gesucht (oder Einstellung qpdf-Pfad). Fehlt etwas: Rückfrage, dann Briefpapier-Vorlage bzw. Briefkopf als Text. Einrichtung prüfen meldet fehlendes qpdf/Briefpapier")
     c.Add Array("1.9.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")

@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.10.2 – 09.12.2026
+
+- Einstellung „qpdf-Pfad“ darf auch der Ordner sein (z. B. `E:\TXT2E\qpdf`); darin wird `bin\qpdf.exe` bzw. `qpdf.exe` gesucht.
+- **Mappen-Änderungen:** keine.
+
 ## TXT2E 1.10.1 – 09.12.2026
 
 - *Einrichtung prüfen* startet `qpdf.exe --version` zur Probe und zeigt die Version. Startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, falsche Bitness, Virenschutz), erscheint ein Fehler mit Abhilfe.
