@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.11.3 – 09.12.2026
+
+- Folgeseiten im PDF: Es bleiben nur die Blatt-Zeile und Kunden-Nr., Rechnungsnummer und Datum. Text links davon (z. B. „Rechnungsempfänger-ILN“, „Wir lieferten an:“) und die Lieferanschrift bis zur Spaltenüberschrift „ARTNR“ entfallen (RE 2606809). Wird der Kopf nicht erkannt, gilt das Verhalten von 1.11.2.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.11.2 – 09.12.2026
 
 - Kopf der Folgeseiten (bis vor „Blatt:“) und der Vermerk „!!! PDF-Format per mail !!!“ werden nicht mehr als ausgeblendete Zeilen geführt, sondern gar nicht erst ins PDF-Blatt geschrieben (robuster als Ausblenden).

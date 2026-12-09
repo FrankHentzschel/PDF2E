@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.11.2"
+Public Const TOOL_VERSION As String = "1.11.3"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -423,7 +423,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     Dim platz As Double, hoehe As Double, groesse As Double, s As String
     Dim von As Long, bis As Long, blatt As Long, startZeile() As Long, endZeile() As Long
     Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
-    Dim vermerkWeg As Boolean
+    Dim vermerkWeg As Boolean, kopfBis As Long, artnr As Long, spalte As Long
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
     li = MmWert(r(0), 14): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
@@ -472,17 +472,19 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
         Loop
         If von > bis Then GoTo naechsteSeite
         startZeile(p) = z
-        blatt = -1
-        If p > 0 Then
-            For i = von To bis
-                If InStr(zeilen(i), "Blatt:") > 0 Then blatt = i: Exit For
-            Next i
-        End If
+        blatt = -1: kopfBis = -1: artnr = -1: spalte = 1
+        If p > 0 Then FolgeKopf zeilen, von, bis, blatt, kopfBis, artnr, spalte
         For i = von To bis
-            ' Kopf der Folgeseite bis vor "Blatt:" und den Mail-Vermerk gar nicht erst ausgeben (ab 1.11.2)
-            If blatt > von And i < blatt Then GoTo naechsteZeile
+            ' Folgeseite: nur Blatt-Zeile und Kunden-/Rechnungsnummer/Datum (rechter Teil ab spalte),
+            ' Anschrift davor und Lieferanschrift danach bis "ARTNR" entfallen (ab 1.11.3);
+            ' Mail-Vermerk entfällt per Einstellung (ab 1.11.2)
+            If blatt >= von And i < blatt Then GoTo naechsteZeile
+            If kopfBis >= 0 And i > kopfBis And i < artnr Then GoTo naechsteZeile
             If vermerkWeg Then If IstMailVermerk(zeilen(i)) Then GoTo naechsteZeile
             s = RTrim$(zeilen(i))
+            If kopfBis >= 0 And i >= blatt And i <= kopfBis And spalte > 1 Then
+                If Len(s) >= spalte Then s = Space$(spalte - 1) & Mid$(s, spalte) Else s = vbNullString
+            End If
             ws.Cells(z, 1).Value = s
             ws.Rows(z).RowHeight = groesse * ZEILENFAKTOR
             z = z + 1
@@ -558,6 +560,32 @@ naechsteSeite:
         End If
     End With
     On Error GoTo 0
+End Sub
+
+' Kopf einer Folgeseite finden (ab 1.11.3): blatt = Zeile mit "Blatt:", kopfBis = Zeile
+' mit Kunden-Nr., Rechnungsnummer und Datum, artnr = Spaltenüberschrift "ARTNR",
+' spalte = Beginn der Nummern-Überschrift ("Kun..."); links davon steht bei BSI die
+' Lieferanschrift ("Wir lieferten an:"). Wird etwas nicht gefunden, bleibt kopfBis = -1
+' und nur die Zeilen vor "Blatt:" entfallen.
+Private Sub FolgeKopf(zeilen() As String, ByVal von As Long, ByVal bis As Long, ByRef blatt As Long, _
+                      ByRef kopfBis As Long, ByRef artnr As Long, ByRef spalte As Long)
+    Dim i As Long, re As Object, k As Long
+    For i = von To bis
+        If InStr(zeilen(i), "Blatt:") > 0 Then blatt = i: Exit For
+    Next i
+    If blatt < 0 Then Exit Sub
+    Set re = NeuesRegex("\d+\s+\d{5,}\s+\d{1,2}\.\d{1,2}\.\d{4}\s*$")
+    For i = blatt To bis
+        If InStr(zeilen(i), "ARTNR") > 0 Then Exit For
+        If k = 0 And InStr(zeilen(i), "Kun") > 0 Then k = InStr(zeilen(i), "Kun")
+        If re.Test(zeilen(i)) Then kopfBis = i: Exit For
+    Next i
+    If kopfBis < 0 Or k = 0 Then kopfBis = -1: Exit Sub
+    For i = kopfBis + 1 To bis
+        If InStr(zeilen(i), "ARTNR") > 0 Then artnr = i: Exit For
+    Next i
+    If artnr < 0 Then kopfBis = -1: Exit Sub
+    spalte = k
 End Sub
 
 ' Zeile ist der BSI-Versandvermerk "!!! PDF-Format per mail !!!" (ab 1.11.0)
@@ -766,6 +794,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.11.3", "09.12.2026", "Verbesserung", "Folgeseiten im PDF: nur Blatt-Zeile und Kunden-Nr./Rechnungsnummer/Datum, Lieferanschrift (Wir lieferten an) und Empfänger-ILN bis zur Spaltenüberschrift entfallen")
     c.Add Array("1.11.2", "09.12.2026", "Verbesserung", "Kopf der Folgeseiten und Vermerk PDF-Format per mail werden nicht mehr ausgeblendet, sondern gar nicht erst ins PDF-Blatt geschrieben")
     c.Add Array("1.11.1", "09.12.2026", "Fehlerbehebung", "Ausgeblendete Zeilen im PDF wurden wieder sichtbar, weil die Zeilenhöhe danach gesetzt wurde: betrifft den Vermerk PDF-Format per mail und den wiederholten Rechnungskopf (Anschrift) auf Folgeseiten")
     c.Add Array("1.11.0", "09.12.2026", "Neue Funktion", "Vermerk ""!!! PDF-Format per mail !!!"" aus dem Spool erscheint nicht mehr im PDF (Zeile ausgeblendet). Neue Einstellung Vermerk PDF per Mail ausblenden: Nein = Vermerk bleibt sichtbar, leer oder fehlend = ausblenden")
