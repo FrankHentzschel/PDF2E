@@ -14,14 +14,20 @@ Attribute VB_Name = "modProdukt"
 ' Gelesen wird mit modParserBSI (gemeinsam mit PDF2E, Layout Flaschen/Liter).
 '
 ' Die Spool-Datei hat keinen Briefkopf (vorgedrucktes Papier). Das PDF entsteht
-' wie bei XL2E: Text der Rechnung in eine neue Mappe aus der Briefpapier-Vorlage
-' (.xltx, Kopfzeilen-Grafik "Erste Seite anders"), sonst Briefkopf als Text.
+' aus dem Text der Rechnung in einer neuen Mappe, das Briefpapier kommt (in
+' dieser Reihenfolge) aus:
+' 1. Briefpapier als PDF (ab 1.10.0, Einstellungen "Briefpapier Seite 1 (PDF)"
+'    und "Briefpapier Folgeseiten (PDF)"): Excel erzeugt nur den Text, qpdf.exe
+'    legt das Briefpapier-PDF darunter. Lage unabhängig von Drucker, Excel-
+'    Version und Bildschirmskalierung.
+' 2. Briefpapier-Vorlage (.xltx, Kopfzeilen-Grafik "Erste Seite anders")
+' 3. Briefkopf als Text aus den Stammdaten
 '==============================================================================
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.9.0"
-Public Const TOOL_STAND As String = "06.12.2026"
+Public Const TOOL_VERSION As String = "1.10.0"
+Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
 ' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
@@ -37,6 +43,10 @@ Private Const PDF_DRUCKER As String = "Microsoft Print to PDF"
 Private mPdfDrucker As String       ' gefundener Name samt Anschluss (Ne..:)
 Private mPdfDruckerFehlt As Boolean ' einmal gesucht, nicht vorhanden
 Private Const ZEILENFAKTOR As Double = 1.12    ' Zeilenhöhe = Schriftgröße x Faktor
+' Briefpapier als PDF (ab 1.10.0): qpdf (https://qpdf.sourceforge.io, Apache-2.0)
+Private Const QPDF_EINSTELLUNG As String = "qpdf-Pfad"
+Private Const BP_PDF_SEITE1 As String = "Briefpapier Seite 1 (PDF)"
+Private Const BP_PDF_FOLGE As String = "Briefpapier Folgeseiten (PDF)"
 
 Public Sub TXT2E_Start()
     AnwendungStart
@@ -87,7 +97,18 @@ End Sub
 
 ' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
 Public Sub EinrichtungProdukt()
-    Dim ordner As String
+    Dim ordner As String, exe As String
+    If Len(PfadEinstellung(BP_PDF_SEITE1)) > 0 Then
+        EinrichtungDatei "PDF-Ausgabe", BP_PDF_SEITE1, True, "Briefpapier als PDF, erste Seite"
+        EinrichtungDatei "PDF-Ausgabe", BP_PDF_FOLGE, False, "Briefpapier als PDF, Folgeseiten"
+        exe = QpdfPfad()
+        If Len(exe) > 0 Then
+            EinrichtungZeile "PDF-Ausgabe", "qpdf", "OK", exe, ""
+        Else
+            EinrichtungZeile "PDF-Ausgabe", "qpdf", "Fehler", IIf(Len(PfadEinstellung(QPDF_EINSTELLUNG)) > 0, PfadEinstellung(QPDF_EINSTELLUNG), "(nicht gefunden)"), _
+                "qpdf.exe fehlt. Ordner qpdf (mit bin\qpdf.exe und DLLs) neben die Programmmappe legen oder Zeile '" & QPDF_EINSTELLUNG & "' im Blatt 'Einstellungen' setzen."
+        End If
+    End If
     EinrichtungDatei "PDF-Ausgabe", "Briefpapier-Vorlage", False, "Briefpapier (Excel-Vorlage .xltx)"
     If Len(PfadEinstellung("Briefpapier-Vorlage")) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then
         If Len(PfadEinstellung("Briefkopf-Logo")) > 0 Then EinrichtungDatei "PDF-Ausgabe", "Briefkopf-Logo", False, "Logo im Text-Briefkopf"
@@ -163,26 +184,34 @@ End Sub
 ' Briefkopf aus den Stammdaten
 Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     Dim wbN As Workbook, ws As Worksheet, nr As Long, txt As String, vorlage As String, text As String
-    Dim vorher As String
+    Dim vorher As String, bp As Variant
 
     text = SpoolTeilLesen(quelle)
+    bp = BriefpapierPdf()                   ' Array(qpdf, Seite 1, Folgeseiten) oder Empty
     Application.ScreenUpdating = False
-    vorher = PdfDruckerSetzen()             ' gleiche Lage des Briefpapiers auf jedem PC
+    vorher = PdfDruckerSetzen()             ' gleiche Lage des Textes auf jedem PC
     On Error GoTo Fehler
-    vorlage = BriefpapierVorlage()
-    If Len(vorlage) > 0 Then
-        Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
-        NormalAnsicht wbN
+    If Not IsEmpty(bp) Then
+        Set wbN = Workbooks.Add(xlWBATWorksheet)     ' nur Text, Briefpapier kommt danach per qpdf
     Else
-        Set wbN = Workbooks.Add(xlWBATWorksheet)
+        vorlage = BriefpapierVorlage()
+        If Len(vorlage) > 0 Then
+            Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
+            NormalAnsicht wbN
+        Else
+            Set wbN = Workbooks.Add(xlWBATWorksheet)
+        End If
     End If
     Set ws = wbN.Worksheets(1)
-    TextSetzen ws, text, Len(vorlage) > 0
-    If Len(vorlage) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then BriefkopfSetzen ws
+    TextSetzen ws, text, (Len(vorlage) > 0) Or Not IsEmpty(bp)
+    If IsEmpty(bp) And Len(vorlage) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then BriefkopfSetzen ws
     ws.ExportAsFixedFormat Type:=xlTypePDF, Filename:=ziel, Quality:=xlQualityStandard, _
                            IncludeDocProperties:=False, IgnorePrintAreas:=False, OpenAfterPublish:=False
     wbN.Close SaveChanges:=False
+    Set wbN = Nothing
     DruckerZurueck vorher
+    vorher = vbNullString
+    If Not IsEmpty(bp) Then BriefpapierUnterlegen ziel, CStr(bp(0)), CStr(bp(1)), CStr(bp(2))
     Application.ScreenUpdating = True
     Exit Sub
 
@@ -232,6 +261,108 @@ Private Sub DruckerZurueck(ByVal alt As String)
     On Error Resume Next
     Application.ActivePrinter = alt
 End Sub
+
+'------------------------------------------------------------------------------
+' Briefpapier als PDF (ab 1.10.0)
+'------------------------------------------------------------------------------
+' Einstellungen "Briefpapier Seite 1 (PDF)" und "Briefpapier Folgeseiten (PDF)"
+' (Folgeseiten leer = Folgeseiten ohne Briefpapier). Rückgabe Array(qpdf,
+' Seite 1, Folgeseiten) oder Empty = nicht eingestellt bzw. auf Wunsch des
+' Anwenders ohne PDF-Briefpapier weiter (dann Excel-Vorlage bzw. Text-Briefkopf).
+Private Function BriefpapierPdf() As Variant
+    Dim s1 As String, fs As String, exe As String, fehlt As String
+    s1 = PfadEinstellung(BP_PDF_SEITE1)
+    If Len(s1) = 0 Then Exit Function
+    fs = PfadEinstellung(BP_PDF_FOLGE)
+    If Not DateiVorhanden(s1) Then fehlt = fehlt & vbLf & "- " & BP_PDF_SEITE1 & ": " & s1
+    If Len(fs) > 0 Then
+        If Not DateiVorhanden(fs) Then fehlt = fehlt & vbLf & "- " & BP_PDF_FOLGE & ": " & fs
+    End If
+    exe = QpdfPfad()
+    If Len(exe) = 0 Then fehlt = fehlt & vbLf & "- qpdf.exe (Zeile '" & QPDF_EINSTELLUNG & "' bzw. Ordner qpdf\bin neben " & ThisWorkbook.Name & ")"
+    If Len(fehlt) > 0 Then
+        Protokoll "Warnung", "Briefpapier als PDF nicht möglich, nicht gefunden:" & Replace(fehlt, vbLf, " ")
+        Application.ScreenUpdating = True
+        If MsgBox("Das Briefpapier als PDF kann nicht verwendet werden. Nicht gefunden oder nicht erreichbar:" & fehlt & vbLf & vbLf & _
+                  "OK: ohne PDF-Briefpapier weiter (Briefpapier-Vorlage bzw. Briefkopf als Text)." & vbLf & _
+                  "Abbrechen: abbrechen und die Zeilen im Blatt 'Einstellungen' prüfen.", _
+                  vbOKCancel + vbExclamation, TOOL_NAME) <> vbOK Then
+            Err.Raise vbObjectError + 45, , "Abgebrochen: Briefpapier als PDF nicht verfügbar." & fehlt
+        End If
+        Exit Function
+    End If
+    BriefpapierPdf = Array(exe, s1, fs)
+End Function
+
+' qpdf.exe: Einstellung "qpdf-Pfad" (auch aus dem Blatt Arbeitsplatz), sonst
+' qpdf\bin\qpdf.exe bzw. qpdf\qpdf.exe im Ordner der Programmmappe. Leer = nicht gefunden.
+Private Function QpdfPfad() As String
+    Dim p As String, k As Variant
+    p = PfadEinstellung(QPDF_EINSTELLUNG)
+    If Len(p) > 0 Then
+        If DateiVorhanden(p) Then QpdfPfad = p
+        Exit Function
+    End If
+    For Each k In Array("\qpdf\bin\qpdf.exe", "\qpdf\qpdf.exe", "\qpdf.exe")
+        If DateiVorhanden(ThisWorkbook.Path & k) Then QpdfPfad = ThisWorkbook.Path & k: Exit Function
+    Next k
+End Function
+
+' Briefpapier-PDF unter das von Excel erzeugte PDF legen: Seite 1 unter die
+' erste Seite, Folgeseiten (falls angegeben) unter alle weiteren. Das Ergebnis
+' ersetzt "ziel". qpdf skaliert das Briefpapier auf die Seitengröße (A4).
+Private Sub BriefpapierUnterlegen(ByVal ziel As String, ByVal exe As String, ByVal s1 As String, ByVal fs As String)
+    Dim tmp As String, args As String, seiten As Long, rc As Long, meldung As String
+    tmp = Left$(ziel, InStrRev(ziel, ".") - 1) & "_bp.pdf"
+    If DateiVorhanden(tmp) Then DateiLoeschen tmp
+    seiten = QpdfSeiten(exe, ziel)
+    args = """" & ziel & """ --underlay """ & s1 & """ --to=1 --from=1 --"
+    If seiten > 1 And Len(fs) > 0 Then args = args & " --underlay """ & fs & """ --to=2-z --from=1 --repeat=1 --"
+    args = args & " """ & tmp & """"
+    rc = QpdfAufruf(exe, args, meldung)
+    ' qpdf: 0 = OK, 3 = OK mit Warnungen, 2 = Fehler
+    If (rc <> 0 And rc <> 3) Or Not DateiVorhanden(tmp) Then
+        Err.Raise vbObjectError + 46, , "qpdf konnte das Briefpapier nicht unterlegen (Code " & rc & ")." & _
+            IIf(Len(meldung) > 0, vbLf & meldung, "") & vbLf & "Briefpapier: " & s1
+    End If
+    If rc = 3 Then Protokoll "Info", "qpdf meldet Warnungen beim Unterlegen des Briefpapiers: " & Replace(meldung, vbLf, " ")
+    DateiUmbenennen tmp, ziel
+    Protokoll "Info", "Briefpapier als PDF unterlegt (" & seiten & IIf(seiten = 1, " Seite", " Seiten") & "): " & s1 & _
+                      IIf(seiten > 1 And Len(fs) > 0, " / " & fs, "")
+End Sub
+
+' Seitenzahl eines PDF (qpdf --show-npages), 0 = unbekannt
+Private Function QpdfSeiten(ByVal exe As String, ByVal pdf As String) As Long
+    Dim meldung As String, rc As Long
+    rc = QpdfAufruf(exe, "--show-npages """ & pdf & """", meldung)
+    If rc = 0 Then QpdfSeiten = CLng(Val(Trim$(meldung)))
+End Function
+
+' qpdf unsichtbar ausführen, Ausgabe (stdout und stderr) in "ausgabe".
+' Rückgabe: Exit-Code von qpdf, -1 = nicht gestartet oder Zeit überschritten.
+Private Function QpdfAufruf(ByVal exe As String, ByVal args As String, ByRef ausgabe As String) As Long
+    Dim sh As Object, logDatei As String, cmd As String, rc As Long, f As Integer
+    If Not OrdnerVorhanden(Environ$("TEMP")) Then Err.Raise vbObjectError + 13, , "Der Ordner für temporäre Dateien (TEMP) ist nicht vorhanden: " & Environ$("TEMP")
+    logDatei = Environ$("TEMP") & "\qpdf_" & Format$(Now, "yyyymmdd_hhnnss") & "_" & CLng(Timer * 100) Mod 100000 & ".txt"
+    ' cmd /c "..." mit äußeren Anführungszeichen, damit Pfade mit Leerzeichen gehen
+    cmd = "cmd /c """"" & exe & """ " & args & " > """ & logDatei & """ 2>&1"""
+    Set sh = CreateObject("WScript.Shell")
+    On Error Resume Next
+    rc = sh.Run(cmd, 0, True)
+    If Err.Number <> 0 Then rc = -1: ausgabe = "qpdf nicht startbar: " & Err.Description
+    On Error GoTo 0
+    If DateiVorhanden(logDatei) Then
+        f = FreeFile
+        Open logDatei For Input As #f
+        If LOF(f) > 0 Then ausgabe = Input$(LOF(f), #f)
+        Close #f
+        ausgabe = Trim$(Replace(Replace(ausgabe, vbCrLf, vbLf), vbCr, vbLf))
+        On Error Resume Next
+        Kill logDatei
+        On Error GoTo 0
+    End If
+    QpdfAufruf = rc
+End Function
 
 ' Pfad der Briefpapier-Vorlage (.xltx) aus der Einstellung, leer = keine oder
 ' nicht gefunden (dann Briefkopf als Text, mit Warnung im Protokoll)
@@ -600,6 +731,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.10.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF: Einstellungen Briefpapier Seite 1 (PDF) und Briefpapier Folgeseiten (PDF). Excel erzeugt nur den Rechnungstext, qpdf.exe legt das Briefpapier-PDF darunter. Lage unabhängig von Drucker, Excel-Version und Bildschirmskalierung, Briefpapier bleibt Vektorgrafik. qpdf wird im Ordner qpdf neben der Programmmappe gesucht (oder Einstellung qpdf-Pfad). Fehlt etwas: Rückfrage, dann Briefpapier-Vorlage bzw. Briefkopf als Text. Einrichtung prüfen meldet fehlendes qpdf/Briefpapier")
     c.Add Array("1.9.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
     c.Add Array("1.8.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
     c.Add Array("1.8.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro TXT2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")

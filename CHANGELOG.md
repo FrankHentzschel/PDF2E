@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.10.0 – 09.12.2026
+
+Anlass: Bei Gessner (Office 2019, 64 Bit) saß die Fußzeile des Briefpapiers im PDF zu hoch, darunter blieb ein weißer Streifen. Excel richtet Kopfzeilenbilder je nach Drucker, Excel-Version und Skalierung unterschiedlich aus.
+
+- **Briefpapier als PDF:** Neue Einstellungen „Briefpapier Seite 1 (PDF)“, „Briefpapier Folgeseiten (PDF)“ und „qpdf-Pfad“. Ist Seite 1 gesetzt, erzeugt Excel nur den Rechnungstext (Ränder wie bisher) und `qpdf.exe` legt das Briefpapier-PDF darunter (Seite 1 unter die erste Seite, Folgeseite unter alle weiteren). Hat Vorrang vor der Briefpapier-Vorlage (.xltx), die als Rückfall bleibt.
+- qpdf wird im Ordner `qpdf\bin` (oder `qpdf`) neben der Programmmappe gesucht, sonst Einstellung „qpdf-Pfad“. Fehlt qpdf oder ein Briefpapier-PDF: Rückfrage (OK = weiter mit Vorlage bzw. Text-Briefkopf, Abbrechen). Fehler von qpdf erscheinen mit dessen Meldung.
+- *Einrichtung prüfen* zeigt Briefpapier-PDFs und qpdf.
+- Gessner-Briefpapier als A4-PDF in RGB (aus den Illustrator-Dateien, 3 mm Beschnitt entfernt, CMYK und Sonderfarbe nach RGB): Projektordner `txt2e/briefpapier/pdf/` (nicht im Repo).
+- Nur TXT2E; PDF2E und XL2E unverändert.
+- **Mappen-Änderungen:** keine Pflicht. Drei neue, optionale Zeilen im Blatt Einstellungen (von Hand ergänzen): „Briefpapier Seite 1 (PDF)“, „Briefpapier Folgeseiten (PDF)“, „qpdf-Pfad“ (meist leer). Fehlen sie, bleibt alles wie bisher. Außerdem Ordner `qpdf` neben die Programmmappe auf jedem Platz.
+
 ## TXT2E 1.9.0 / PDF2E 1.39.0 / XL2E 1.29.0 – 07.12.2026
 
 Umsetzung der Antworten von Privatbrauerei Fiedler (07.12.2026):
