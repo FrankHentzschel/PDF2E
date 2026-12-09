@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.47.0 / XL2E 1.38.0 / TXT2E 1.19.0 – 10.12.2026
+
+- Neue Schaltfläche „E-Rechnung anzeigen“ auf den Blättern Start und Rechnung, zwischen „E-Rechnung erzeugen“ und „E-Mail erstellen“. Öffnet die E-Rechnung der eingelesenen Rechnung (auch eine früher erzeugte, Pfad aus dem Verarbeitungsprotokoll).
+- Ältere Mappen bekommen die Schaltfläche beim Start automatisch; die Schaltflächen darunter rücken eine Zeile nach unten. Das Stapelfenster nutzt dieselbe Routine.
+- Mappen-Änderungen: keine (`modAnwendung.bas`, `modStapel.bas` ersetzen; Schaltfläche wird beim nächsten Start angelegt, danach Mappe einmal speichern).
+
 ## PDF2E 1.46.0 / XL2E 1.37.0 / TXT2E 1.18.2 – 09.12.2026
 
 - PDF2E/XL2E: Wird bei bestehendem Stapel eine einzelne Datei ins Ablagefenster gezogen, fragt das Programm: Ja = Stapel schließen und die Datei einlesen, Nein = Datei einlesen und Stapel behalten, Abbrechen = nichts tun. Vorgabe ist Ja, wenn alle Stapel-Rechnungen erledigt sind, sonst Nein.

@@ -417,33 +417,12 @@ End Sub
 ' erzeugte E-Rechnung der gewählten Zeile mit dem PDF-Programm öffnen. Pfad aus
 ' dem Verarbeitungsprotokoll (auch "früher" erzeugte), sonst aus dem Blatt Rechnung.
 Public Sub StapelERechnungAnzeigen(ByVal z As Long)
-    Dim reNr As String, pfad As String
     If z < 2 Then z = AktuelleZeile()
     If z < 2 Or z > StapelAnzahl() + 1 Then
         MsgBox "Bitte zuerst eine Rechnung in der Liste auswählen.", vbInformation, TOOL_NAME
         Exit Sub
     End If
-    reNr = CStr(StapelBlatt().Cells(z, S_RENR).Value)
-    pfad = VerarbeitungAusgabedatei(reNr)
-    If Len(pfad) = 0 Or Not DateiVorhanden(pfad) Then
-        On Error Resume Next
-        If CStr(Feld("f_RechNr").Value) = reNr Then pfad = CStr(Feld("f_Ausgabedatei").Value)
-        On Error GoTo 0
-    End If
-    If Len(pfad) = 0 Then
-        MsgBox "Für Rechnung " & reNr & " wurde noch keine E-Rechnung erzeugt.", vbInformation, TOOL_NAME
-        Exit Sub
-    End If
-    If Not DateiVorhanden(pfad) Then
-        MsgBox "Die E-Rechnung ist nicht mehr vorhanden:" & vbLf & pfad, vbExclamation, TOOL_NAME
-        Exit Sub
-    End If
-    On Error GoTo Fehler
-    CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
-    Exit Sub
-Fehler:
-    MsgBox "Die E-Rechnung konnte nicht geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
-           FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
+    ERechnungOeffnen CStr(StapelBlatt().Cells(z, S_RENR).Value)   ' modAnwendung
 End Sub
 
 ' Ergebnis der Verbindung aus frmStapel ins Protokoll (nur bei Fehlschlag)

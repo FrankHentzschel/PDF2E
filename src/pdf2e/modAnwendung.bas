@@ -28,6 +28,7 @@ Public Sub AnwendungStart()
     StartblattAktualisieren
     VersionshistorieAktualisieren
     EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
+    AnzeigenSchaltflaecheErgaenzen  ' ältere Mappen: "E-Rechnung anzeigen" vor "E-Mail erstellen"
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
@@ -45,6 +46,78 @@ Public Sub ProduktNachStart()
 End Sub
 
 '------------------------------------------------------------------------------
+' Schaltfläche "E-Rechnung anzeigen" (ab PDF2E 1.47.0 / XL2E 1.38.0 / TXT2E 1.19.0)
+'------------------------------------------------------------------------------
+Public Sub ERechnungAnzeigen()
+    Dim reNr As String
+    On Error Resume Next
+    reNr = CStr(Feld("f_RechNr").Value)
+    On Error GoTo 0
+    ERechnungOeffnen reNr
+End Sub
+
+' Erzeugte E-Rechnung zu einer RE-Nr mit dem PDF-Programm öffnen. Pfad aus dem
+' Verarbeitungsprotokoll (auch früher erzeugte), sonst aus dem Blatt Rechnung.
+Public Sub ERechnungOeffnen(ByVal reNr As String)
+    Dim pfad As String
+    pfad = VerarbeitungAusgabedatei(reNr)
+    If Len(pfad) = 0 Or Not DateiVorhanden(pfad) Then
+        On Error Resume Next
+        If CStr(Feld("f_RechNr").Value) = reNr Or Len(reNr) = 0 Then pfad = CStr(Feld("f_Ausgabedatei").Value)
+        On Error GoTo 0
+    End If
+    If Len(pfad) = 0 Then
+        MsgBox IIf(Len(reNr) > 0, "Für Rechnung " & reNr & " wurde noch keine E-Rechnung erzeugt.", _
+               "Es ist keine Rechnung eingelesen."), vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    If Not DateiVorhanden(pfad) Then
+        MsgBox "Die E-Rechnung ist nicht mehr vorhanden:" & vbLf & pfad, vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
+    On Error GoTo Fehler
+    CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
+    Exit Sub
+Fehler:
+    MsgBox "Die E-Rechnung konnte nicht geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
+           FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
+End Sub
+
+' Ältere Mappen: Schaltfläche vor "E-Mail erstellen" einfügen, die darunter
+' liegenden Schaltflächen rücken eine Zeile nach unten
+Private Sub AnzeigenSchaltflaecheErgaenzen()
+    Dim blatt As Variant, ws As Worksheet, mail As Shape, s As Shape, neu As Shape
+    Dim gespeichert As Boolean, oben As Double, abstand As Double
+    On Error GoTo Ende
+    gespeichert = ThisWorkbook.Saved
+    For Each blatt In Array("Start", BLATT_RECHNUNG)
+        Set ws = ThisWorkbook.Worksheets(CStr(blatt))
+        Set mail = Nothing: Set neu = Nothing
+        For Each s In ws.Shapes
+            If s.Name = TOOL_NAME & "_EMailErstellen" Then Set mail = s
+            If s.Name = TOOL_NAME & "_ERechnungAnzeigen" Then Set neu = s
+        Next s
+        If Not mail Is Nothing And neu Is Nothing Then
+            oben = mail.Top
+            abstand = mail.Height + 6
+            For Each s In ws.Shapes
+                If Left$(s.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" Then
+                    If s.Top >= oben - 1 And Abs(s.Left - mail.Left) < 5 Then s.Top = s.Top + abstand
+                End If
+            Next s
+            Set neu = mail.Duplicate
+            neu.Left = mail.Left
+            neu.Top = oben
+            neu.Name = TOOL_NAME & "_ERechnungAnzeigen"
+            neu.OnAction = "ERechnungAnzeigen"
+            neu.TextFrame2.TextRange.Text = "E-Rechnung anzeigen"
+        End If
+    Next blatt
+Ende:
+    ThisWorkbook.Saved = gespeichert
+End Sub
+
+'------------------------------------------------------------------------------
 ' Keine Speicherfrage beim Schließen (ab PDF2E 1.42.0 / XL2E 1.33.0 / TXT2E 1.15.0)
 ' Mit Backend stehen Stammdaten, Einstellungen, Mailvorlage und Verarbeitung in
 ' der Datenbank; die Blätter Rechnung, Positionen, Protokoll sind Arbeitsstand,
@@ -58,6 +131,7 @@ End Sub
 ' Ein offener Stapel wird auf Rückfrage gespeichert, damit er beim nächsten
 ' Start wieder erscheint.
 '------------------------------------------------------------------------------
+
 ' Am Ende von ProduktNachStart: Code-Stand als verborgenen Namen merken
 Private Sub CodeStandMerken()
     Dim gespeichert As Boolean
@@ -301,8 +375,8 @@ End Sub
 Private Sub SchaltflaechenAnlegen(ByVal ws As Worksheet, ByVal startZelle As String)
     Dim beschriftung As Variant, makro As Variant, i As Long
     Dim l As Double, t As Double, shp As Shape
-    beschriftung = Array(QUELLE_SCHALTFLAECHE, "Prüfen", "E-Rechnung erzeugen", "E-Mail erstellen", "Info")
-    makro = Array("RechnungEinlesen", "PruefenStarten", "ZugferdErzeugen", "EMailErstellen", "InfoAnzeigen")
+    beschriftung = Array(QUELLE_SCHALTFLAECHE, "Prüfen", "E-Rechnung erzeugen", "E-Rechnung anzeigen", "E-Mail erstellen", "Info")
+    makro = Array("RechnungEinlesen", "PruefenStarten", "ZugferdErzeugen", "ERechnungAnzeigen", "EMailErstellen", "InfoAnzeigen")
 
     ' Vorhandene Schaltflächen entfernen (auch die Formularsteuerelemente von PDF2E bis 1.0.1)
     For i = ws.Shapes.Count To 1 Step -1
