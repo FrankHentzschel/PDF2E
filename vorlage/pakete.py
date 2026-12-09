@@ -6,7 +6,7 @@ Je Produkt entsteht <NAME>_<VERSION>.zip mit
   <NAME>.xlsx          Arbeitsmappe (vorlage/build_xlsx.py)
   src/                 alle Module aus src/<produkt> (VbaSync-Format, "Alle importieren")
   logo/                Logos aus dem Logo-Ordner (optional, siehe LOGOS)
-  starter/             Starter-Mappe Start_<NAME>.xlsx und ihre Module (src/starter)
+  starter/             Starter-Mappe Start.xlsx und ihre Module (src/starter)
   ANLEITUNG.md         PDF2E: ANLEITUNG.md, XL2E: ANLEITUNG_XL2E.md, TXT2E: ANLEITUNG_TXT2E.md
   Anwenderhilfe_<NAME>_<VERSION>.pdf   aus doku/anwenderhilfe.md (doku/anwenderhilfe_pdf.py),
                        zusätzlich einzeln im Zielordner
@@ -57,11 +57,11 @@ def paket(prod, ziel, logo_ordner):
         subprocess.run([sys.executable, os.path.join(ROOT, "vorlage", "build_xlsx.py"), mappe, prod], check=True)
         hilfe = os.path.join(tmp, f"Anwenderhilfe_{name}_{ver}.pdf")
         subprocess.run([sys.executable, os.path.join(ROOT, "doku", "anwenderhilfe_pdf.py"), prod, hilfe], check=True)
-        starter = os.path.join(tmp, f"Start_{name}.xlsx")
+        starter = os.path.join(tmp, "Start.xlsx")
         subprocess.run([sys.executable, os.path.join(ROOT, "vorlage", "build_starter.py"), starter, prod], check=True)
         with zipfile.ZipFile(zip_pfad, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(mappe, f"{name}.xlsx")
-            z.write(starter, f"starter/Start_{name}.xlsx")
+            z.write(starter, "starter/Start.xlsx")
             for f in sorted(os.listdir(os.path.join(ROOT, "src", "starter"))):
                 z.writestr(f"starter/src/{f}", vba_bytes(os.path.join(ROOT, "src", "starter", f)))
             ordner = os.path.join(ROOT, "src", prod)

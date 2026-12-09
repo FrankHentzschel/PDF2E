@@ -60,3 +60,32 @@ Private Sub CodeAlsText(ByVal comp As Object, ByVal pfad As String)
     Print #f, comp.CodeModule.Lines(1, comp.CodeModule.CountOfLines)
     Close #f
 End Sub
+
+'------------------------------------------------------------------------------
+' Versionsdatei für den Update-Ordner schreiben (ab Starter 1.2.0):
+' <Produkt>.version.txt neben dieser Mappe mit Version, Dateiname und Größe.
+' Ablauf: Mappe fertig machen, Makro ausführen (speichert die Mappe vorher),
+' dann Mappe und Versionsdatei zusammen in den Update-Ordner kopieren.
+' Rückschritt: in der Versionsdatei Version und Datei auf die ältere Mappe
+' (z. B. PDF2E_1.34.0.xlsm im Update-Ordner) setzen und Groesse anpassen
+' oder die Zeile Groesse löschen. Die Starter holen dann diese Version.
+'------------------------------------------------------------------------------
+Public Sub VersionsdateiSchreiben()
+    Dim pfad As String, f As Integer
+    On Error GoTo Fehler
+    ThisWorkbook.Save
+    pfad = ThisWorkbook.Path & "\" & TOOL_NAME & ".version.txt"
+    f = FreeFile
+    Open pfad For Output As #f
+    Print #f, "Version=" & TOOL_VERSION
+    Print #f, "Datei=" & ThisWorkbook.Name
+    Print #f, "Groesse=" & FileLen(ThisWorkbook.FullName)
+    Print #f, "Stand=" & Format$(Now, "yyyy-mm-dd hh:nn")
+    Close #f
+    MsgBox "Versionsdatei geschrieben:" & vbLf & pfad & vbLf & vbLf & _
+           "Mappe (" & ThisWorkbook.Name & ") und Versionsdatei zusammen in den Update-Ordner kopieren." & vbLf & _
+           "Wird die Mappe danach noch einmal gespeichert, das Makro erneut ausführen (die Größe ändert sich).", vbInformation, TOOL_NAME
+    Exit Sub
+Fehler:
+    MsgBox "Versionsdatei nicht geschrieben:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+End Sub

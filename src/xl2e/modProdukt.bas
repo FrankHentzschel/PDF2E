@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.30.1"
+Public Const TOOL_VERSION As String = "1.31.0"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -568,6 +568,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.31.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.30.1", "09.12.2026", "Fehlerbehebung", "Rechnungshinweise standen bei mehrseitigen Rechnungen allein auf einer eigenen Seite: Seitenumbruch der BSI-Datei hinter dem Rechnungsende wird entfernt bzw. nicht mitgezählt")
     c.Add Array("1.30.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF wie in TXT2E: Einstellungen Briefpapier Seite 1 (PDF), Briefpapier Folgeseiten (PDF), qpdf-Pfad. Gesetzt = Rechnung ohne Vorlage über Microsoft Print to PDF, danach legt qpdf das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage), Anschrift-Vorgabe dann 53 mm; Einrichtung prüfen testet PDFs und qpdf (gemeinsames Modul modBriefpapierPdf)")
     c.Add Array("1.29.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")

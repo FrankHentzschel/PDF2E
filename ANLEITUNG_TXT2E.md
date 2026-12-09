@@ -1,10 +1,10 @@
-# TXT2E 1.8.1 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
+# TXT2E 1.13.0 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
 
 Stand 06.12.2026. TXT2E ist das dritte Produkt neben PDF2E und XL2E, für Brauereien, deren BSI-Software Rechnungen nur auf einen Nadeldrucker ausgibt. Statt auf den Drucker schreibt BSI dann eine **Spool-Datei** (z. B. `L400_261127_09141191`, ohne Endung): Text in Codepage 437 mit Druckersteuerzeichen (ESC/P), Seiten durch Seitenvorschub getrennt, beliebig viele Rechnungen hintereinander.
 
 Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, E-Mail-Entwurf. Neu ist das **Stapelfenster** für Spool-Dateien mit mehreren Rechnungen. Es gibt bewusst keinen Massenversand: jede Rechnung wird einzeln geprüft, erzeugt und gemailt, bei Fehlern hält der Ablauf an.
 
-> Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für TXT2E gilt sie sinngemäß mit `TXT2E.xlsm`, `Start_TXT2E.xlsm` und `TXT2E_Daten.accdb`.
+> Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für TXT2E gilt sie sinngemäß mit `TXT2E.xlsm`, `Start.xlsm` (Produkt TXT2E) und `TXT2E_Daten.accdb`.
 
 ## Inhalt
 
@@ -18,7 +18,7 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
 | `src/modParserBSI.bas` | Einlese-Vorlage, identisch mit PDF2E (Layout Flaschen/Liter) |
 | übrige Dateien in `src/` | gemeinsame Module, identisch mit PDF2E und XL2E |
 | `logo/` | Entwicklerlogo für das Info-Fenster |
-| `starter/` | Starter-Mappe `Start_TXT2E.xlsx` mit Modulen |
+| `starter/` | Starter-Mappe `Start.xlsx` (für alle Produkte) mit Modulen |
 
 ## Einrichtung
 

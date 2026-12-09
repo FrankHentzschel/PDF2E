@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.40.0 / XL2E 1.31.0 / TXT2E 1.13.0 – 09.12.2026
+
+- PR #26 (Starter 1.2/1.3: Versionsdatei, Vorversionen, Selbst-Update, Update über das Internet) mit dem aktuellen Stand zusammengeführt. Die Programmteile dafür (SchemaMinLesen in modDaten, Makro VersionsdateiSchreiben in modEntwicklung) gab es bisher nur in PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0.
+- Mappen-Änderungen: keine (geänderte Module modDaten, modEntwicklung, modProdukt importieren).
+
 ## XL2E 1.30.1 – 09.12.2026
 
 - Fehler: Bei mehrseitigen Rechnungen (RE 2602562) standen die Rechnungshinweise allein auf einer dritten Seite. Ursache vermutlich ein manueller Seitenumbruch der BSI-Datei hinter dem Rechnungsende; dieser wird jetzt vor den Hinweisen entfernt und bei der Seitenberechnung nicht mitgezählt.
@@ -112,6 +117,49 @@ Umsetzung der Antworten von Gessner (Patric Bauer, 07.12.2026):
 ## Paketaufbau (ab den nächsten Versionen)
 
 - Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.
+
+## Starter 1.3.0 – 08.12.2026
+
+Konzept: „Starter Online-Update – Konzept“, Schritt 2.
+
+- **Update über das Internet:** Der Starter liest `<Produkt>.version.txt` von `https://www.office-dev.de/updates/<Kanal>/` (Eintrag „Update-URL“, leer = Standard, `aus` = nur Update-Ordner; Zeitlimit 3 s). Bei abweichender Version lädt er `<Produkt>_<Version>.bin`, prüft Größe und HMAC-SHA256 (bcrypt.dll) und legt sie als `.xlsm` samt Versionsdatei in den Update-Ordner (Zwischenspeicher für die anderen Plätze; Temp-Name, dann Umbenennen). Ohne Schreibrechte dort lädt jeder Platz direkt nach lokal. Ohne Internet weiter wie 1.2 über den Update-Ordner. Ohne Backend-Pfad kein Web-Update.
+- Versionsdateien mit `Pruefsumme=` und `Signatur=` werden geprüft, auch im Update-Ordner. Von Hand geschriebene Versionsdateien ohne Prüfsumme gelten weiter.
+- Selbst-Update des Starters ebenfalls übers Web (`Start.version.txt`, `Start_<Version>.bin`).
+- Neues Skript `tools/veroeffentlichen/Veroeffentlichen.ps1` (FTPS-Upload, Prüfsumme, Kontrolle per HTTPS, Rückschritt mit `-Version`, Archiv der Versionsdateien) mit `Veroeffentlichen.ini`. `Schluessel.txt`, `ftp.cred.xml` und `Archiv/` sind nicht im Repo.
+- Vorlage `Start.xlsx`: neue Zeile „Update-URL“ in Bereich 1, Bereich 2 eine Zeile tiefer. Bestehende Starter brauchen die Zeile nicht (fehlt = Standard).
+- Mappen-Änderungen: keine (Programmmappen unverändert).
+- Ungetestet in Excel: Web-Abruf, bcrypt, Zeitlimit, Skript (PowerShell 5.1).
+
+## Starter 1.2.1 – 08.12.2026
+
+- **Fehler behoben:** Selbst-Update brach mit „Typen unverträglich“ ab (Starter.log: „Einstellungen übernehmen“). Ursache: Beim Übertragen der Einträge wurde auch der lange Hinweistext in A2 (über 255 Zeichen) mit `Range.Find` gesucht, das bei so langen Texten Fehler 13 auslöst. Jetzt eigener Zeilenvergleich ab Zeile 4, Fehlerwerte in Zellen werden als leer behandelt.
+- Protokoll beim Vorversionsstart ohne lokale Mappe: „bisher keine lokale Mappe“ statt „bisher “.
+- Wichtig: Die Übertragung läuft im *bisherigen* Starter. Der Code 1.2.1 muss deshalb im Platz-Starter stehen, bevor das Selbst-Update klappt.
+- Mappen-Änderungen: keine.
+
+## Starter 1.2.0 / PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0 – 07.12.2026
+
+Konzept: „Starter Online-Update – Konzept“ (Schritt 1, noch ohne Web). Ziel: Updates und Rückschritte zentral über den Update-Ordner steuern, ohne TeamViewer an jedem Platz.
+
+**Starter 1.2.0** (`src/starter/modStarter.bas`)
+
+- **Eine Starter-Mappe für alle Produkte:** `Start.xlsm`, Produkt `PDF2E`, `XL2E` oder `TXT2E` im Blatt „Starter“ (TXT2E wurde bisher abgelehnt). Vorhandene `Start_PDF2E.xlsm` laufen mit dem neuen Code weiter, der Dateiname darf bleiben.
+- **Versionsdatei** `<Produkt>.version.txt` im Update-Ordner (`Version=`, `Datei=`, `Groesse=`). Ist sie da, gilt ihre Version, **auch wenn sie niedriger ist** (Rückschritt bzw. Korrekturversion für alle Plätze). `Datei=` darf auf eine andere Mappe im Update-Ordner zeigen (z. B. `PDF2E_1.34.0.xlsm`). Ohne Versionsdatei wie bisher: nur eine neuere Mappe wird geholt.
+- **Sicheres Ersetzen:** Kopie unter `~<Produkt>_neu.xlsm`, Prüfung von Größe und Version, erst dann wird die lokale Mappe ersetzt. Bei Abbruch bleibt die bisherige unverändert.
+- **Vorversionen:** Die bisherige Mappe kommt nach `<lokal>\Vorversionen\<Produkt>_<Version>.xlsm`, die zwei neuesten bleiben. Ist eine Sicherung geöffnet oder schreibgeschützt, wird sie übersprungen (Eintrag in `Starter.log`), das Update läuft weiter. Eine alte `<Produkt>_alt.xlsm` wird einmalig dorthin übernommen.
+- **Vorversion starten:** mit gedrückter Umschalt- oder Strg-Taste öffnen, Schaltfläche „Vorversion starten“ (legt der Starter selbst an). Läuft einmalig; der nächste normale Start lädt wieder die Vorgabe.
+- **Gescheiterter Start:** Vor dem Programmstart schreibt der Starter den Merker `<Produkt>.start`, nach erfolgreichem `AnwendungStart` löscht er ihn. Steht er beim nächsten Start noch da, fragt der Starter, ob einmalig die Vorversion starten soll. Sonst bleibt der Starter unsichtbar.
+- **Selbst-Update:** Liegen `Start.xlsm` und `Start.version.txt` im Update-Ordner und weicht die Version ab, ersetzt sich der Starter nach dem Programmstart (Mappe wird schreibgeschützt gesetzt, dann ausgetauscht) und übernimmt seine Einträge (Bereich 1 je Name, Bereich 2 vollständig). Fehler nur im Protokoll.
+- **Protokoll** `Starter.log` im lokalen Programmordner (Zeit, Rechner, Benutzer, Ereignis).
+- Makro `StarterVersionsdateiSchreiben` schreibt `Start.version.txt` neben die Starter-Mappe.
+- `vorlage/build_starter.py` und `vorlage/pakete.py`: Vorlage heißt jetzt `starter/Start.xlsx`.
+
+**PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0** (gemeinsame Module)
+
+- `modDaten`: Rückkehr zu einer Vorversion trotz neuerem Backend. Neue Systeminfo `SchemaMinLesen` (Konstante `SCHEMA_MIN_LESEN = 1`), geschrieben beim Anlegen und bei jeder Umstellung. Ein Programm mit kleinerer Schema-Version arbeitet weiter, solange `SchemaMinLesen` nicht größer ist als seine Schema-Version; bisherige Umstellungen haben nur ergänzt. Erst eine nicht abwärtsverträgliche Umstellung erhöht die Konstante. Wirkt ab diesen Versionen; ältere Versionen sperren ein neueres Backend weiterhin.
+- `modEntwicklung`: Makro `VersionsdateiSchreiben` speichert die Mappe und schreibt `<Produkt>.version.txt` (Version, Dateiname, Größe, Stand) daneben.
+- Mappen-Änderungen: keine. Starter-Mappe: keine (Schaltfläche „Vorversion starten“ legt der Code an).
+- Ungetestet in Excel, insbesondere: Selbst-Update (`ChangeFileAccess` + Ersetzen der offenen Mappe), Versionslesen aus der Temp-Kopie, Rückfrage nach gescheitertem Start.
 
 ## TXT2E 1.5.1 / XL2E 1.25.1 – 06.12.2026
 
