@@ -76,6 +76,31 @@ Public Function StapelErsetzenOk(ByVal neu As String) As Boolean
     StapelErsetzenOk = True
 End Function
 
+' PDF2E/XL2E: eine einzelne Datei abgelegt, während ein Stapel besteht (ab PDF2E
+' 1.46.0 / XL2E 1.37.0). Ja = Stapel schließen und Datei einlesen, Nein = Datei
+' einlesen, Stapel behalten, Abbrechen = nichts tun (Rückgabe False).
+Public Function StapelEinzelDateiOk(ByVal datei As String) As Boolean
+    Dim n As Long, offen As Long
+    n = StapelAnzahl()
+    If n = 0 Then StapelEinzelDateiOk = True: Exit Function
+    offen = StapelOffen()
+    Select Case MsgBox("Abgelegt wurde eine einzelne Datei:" & vbLf & "  " & DateiName(datei) & vbLf & vbLf & _
+                       "Das Stapelfenster enthält noch " & n & " Rechnung(en)" & _
+                       IIf(offen > 0, ", davon " & offen & " ohne E-Rechnung", ", alle erledigt") & "." & vbLf & vbLf & _
+                       "Ja = Stapel schließen und die Datei einlesen" & vbLf & _
+                       "Nein = Datei einlesen, Stapel behalten" & vbLf & _
+                       "Abbrechen = nichts tun", _
+                       vbYesNoCancel + vbQuestion + IIf(offen > 0, vbDefaultButton2, vbDefaultButton1), TOOL_NAME)
+        Case vbYes
+            StapelLeeren
+            StapelSchliessen
+            Protokoll "Info", "Stapel geschlossen (einzelne Datei abgelegt)."
+            StapelEinzelDateiOk = True
+        Case vbNo
+            StapelEinzelDateiOk = True
+    End Select
+End Function
+
 ' Neuen Stapel anlegen: dateien = je Rechnung eine Datei (Teildatei bzw. abgelegte
 ' Datei), nummern = RE-Nr bzw. Dateiname bis zum Einlesen; quelle = Spool-Datei
 ' bzw. Bezeichnung, art = "Spool" oder "Dateien". Prüft alle vorab und gibt die

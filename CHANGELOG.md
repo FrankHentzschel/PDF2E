@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.46.0 / XL2E 1.37.0 / TXT2E 1.18.2 – 09.12.2026
+
+- PDF2E/XL2E: Wird bei bestehendem Stapel eine einzelne Datei ins Ablagefenster gezogen, fragt das Programm: Ja = Stapel schließen und die Datei einlesen, Nein = Datei einlesen und Stapel behalten, Abbrechen = nichts tun. Vorgabe ist Ja, wenn alle Stapel-Rechnungen erledigt sind, sonst Nein.
+- Jede abgelegte Einzeldatei steht im Protokoll („Abgelegt: …“).
+- Mappen-Änderungen: keine (`modStapel.bas`, `modAblage.bas` ersetzen).
+
 ## PDF2E 1.45.1 / XL2E 1.36.1 / TXT2E 1.18.1 – 09.12.2026
 
 - Ablagefenster blinkt beim Einlesen und Erzeugen nicht mehr: wie beim Stapelfenster wird es während einer Aktion nicht aus- und wieder eingeblendet.

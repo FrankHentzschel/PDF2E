@@ -452,6 +452,10 @@ Public Sub AblageVerarbeiten()
                   "Danach bitte einzeln ablegen:" & liste, vbOKCancel + vbInformation, TOOL_NAME) <> vbOK Then Exit Sub
     End If
 
+    Protokoll "Info", "Abgelegt: " & dat(1)
+    If ABLAGE_ENDUNGEN <> "*" Then
+        If Not StapelEinzelDateiOk(dat(1)) Then Exit Sub   ' Stapel offen: Rückfrage
+    End If
     mVorgabe = dat(1)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString
