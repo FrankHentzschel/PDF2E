@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.10.3 / PDF2E 1.39.1 / XL2E 1.29.1 – 09.12.2026
+
+- Gemeinsamer Kern (modPruefen): Bei SEPA-Lastschrift schreibt „Prüfen“ eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht. Nach EN 16931 optional, nur bei XRechnung Pflicht (BR-DE-31). Keine Warnung, erscheint nicht im Stapelfenster.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.10.2 – 09.12.2026
 
 - Einstellung „qpdf-Pfad“ darf auch der Ordner sein (z. B. `E:\TXT2E\qpdf`); darin wird `bin\qpdf.exe` bzw. `qpdf.exe` gesucht.
