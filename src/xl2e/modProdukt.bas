@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.34.0"
+Public Const TOOL_VERSION As String = "1.35.0"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -591,6 +591,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.35.0", "09.12.2026", "Neue Funktion", "Keine Meldung mehr nach E-Rechnung erzeugen (Dateiname in Statusleiste und Protokoll); Meldung nur mit neuer Einstellung Meldung nach E-Rechnung erzeugen = Ja. Testlauf (STUB) meldet sich weiterhin")
     c.Add Array("1.34.0", "09.12.2026", "Neue Funktion", "Stapelfenster ruhiger: bei neuem Stapel erscheint zuerst die Liste, die Zeilen werden dann nacheinander geprüft und sofort aktualisiert; während Einlesen, Prüfen, E-Rechnung erzeugen und E-Mail wird das Fenster nicht mehr aus- und eingeblendet (auch beim Klick auf eine andere Zeile)")
     c.Add Array("1.33.0", "09.12.2026", "Neue Funktion", "Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist (Daten stehen in der Datenbank). Die Frage bleibt ohne Backend, nach einem Code-Import (Code-Stand seit Start geändert) und nach <Produkt>_Einrichten. Offener Stapel: Rückfrage, ob er für den nächsten Start gespeichert wird")
     c.Add Array("1.32.0", "09.12.2026", "Neue Funktion", "Stapelfenster wie in TXT2E: werden mehrere Excel-Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Prüfen, Erzeugen, E-Mail für alle). Fehler einer Datei stehen in ihrer Zeile, der Stapel läuft weiter; falsche Dateitypen und doppelte Dateien werden übersprungen. Höchstzahl über Einstellung „Stapel max. Dateien“ (leer = 50)")

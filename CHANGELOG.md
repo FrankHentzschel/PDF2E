@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.44.0 / XL2E 1.35.0 / TXT2E 1.17.0 – 09.12.2026
+
+- „E-Rechnung erzeugen“ zeigt keine Erfolgsmeldung mehr. Der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. Neue Einstellung „Meldung nach E-Rechnung erzeugen“ = Ja bringt die Meldung zurück. Ein Testlauf (STUB) und Fehler melden sich weiterhin.
+- Mappen-Änderungen: keine (`modZugferd.bas` ersetzen; Zeile im Blatt Einstellungen nur, wenn die Meldung gewünscht ist).
+
 ## PDF2E 1.43.0 / XL2E 1.34.0 / TXT2E 1.16.0 – 09.12.2026
 
 - Stapelfenster blinkt nicht mehr: Solange eine Aktion läuft (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail, Klick auf eine andere Zeile), wird es bei Blatt- und Mappenwechseln nicht aus- und wieder eingeblendet. Am Ende der Aktion wird es einmal aufgefrischt.

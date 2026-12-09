@@ -212,6 +212,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
+| Meldung nach E-Rechnung erzeugen | Ja = nach jeder erzeugten E-Rechnung erscheint eine Meldung mit dem Dateinamen. Leer oder Nein = keine Meldung, der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. |
 | Stapel max. Dateien | Nur PDF2E und XL2E. Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden. Leer = 50 |
 | Vermerk PDF per Mail ausblenden | Nur TXT2E. Leer oder `Ja`: Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht im PDF der Rechnung. `Nein`: Vermerk bleibt sichtbar |
 | Mandatsreferenz aus Kundennummer | `Ja` = bei Lastschrift-Kunden ohne Mandat auf der Rechnung gilt die Kundennummer als Mandatsreferenz (siehe Bankkonten und Zahlungskonditionen). Leer = aus |
