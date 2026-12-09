@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.30.0 / TXT2E 1.12.0 – 09.12.2026
+
+- XL2E: Briefpapier als PDF wie in TXT2E (Fiedler). Ist „Briefpapier Seite 1 (PDF)“ gesetzt, entsteht die Rechnung in einer leeren Mappe (ohne .xltx-Vorlage), wird über „Microsoft Print to PDF“ exportiert, und qpdf legt das Briefpapier darunter (Seite 1 / Folgeseiten). Vorgabe „Briefpapier-Anschrift ab (mm)“ dann 53 statt 57 (kein Versatz des Kopfzeilenbilds). Ohne die Einstellung bleibt alles wie bisher.
+- „Einrichtung prüfen“ in XL2E zeigt dieselben Zeilen wie TXT2E (Briefpapier-PDFs, qpdf mit Version).
+- Neues gemeinsames Modul `modBriefpapierPdf` (XL2E und TXT2E), bisher in `modProdukt` von TXT2E. TXT2E ändert sich im Verhalten nicht.
+- Mappen-Änderungen: neues Modul `modBriefpapierPdf` importieren (beide Produkte). Einstellungen für XL2E nur bei Bedarf anlegen: „Briefpapier Seite 1 (PDF)“, „Briefpapier Folgeseiten (PDF)“, „qpdf-Pfad“.
+
 ## TXT2E 1.11.3 – 09.12.2026
 
 - Folgeseiten im PDF: Es bleiben nur die Blatt-Zeile und Kunden-Nr., Rechnungsnummer und Datum. Text links davon (z. B. „Rechnungsempfänger-ILN“, „Wir lieferten an:“) und die Lieferanschrift bis zur Spaltenüberschrift „ARTNR“ entfallen (RE 2606809). Wird der Kopf nicht erkannt, gilt das Verhalten von 1.11.2.
