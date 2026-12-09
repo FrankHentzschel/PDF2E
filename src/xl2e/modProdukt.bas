@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.30.0"
+Public Const TOOL_VERSION As String = "1.30.1"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -240,7 +240,7 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet, Option
     Dim i As Long, breite As Double, vorne As Double, platz As Double, zoom As Long
     Dim ueber As Double, soll As Double, adrSp As Long
     Dim umbruch() As Long, nU As Long, s As Long, e As Long, k As Long, j As Long
-    Dim hoehe As Double, verfuegbar As Double, zoomH As Long
+    Dim hoehe As Double, verfuegbar As Double, zoomH As Long, inhaltBis As Long
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
     li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
@@ -258,6 +258,7 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet, Option
         End If
     Next c
     If letzteSp = 0 Then Exit Sub
+    inhaltBis = letzteZe
     If hinweisBis > letzteZe Then letzteZe = hinweisBis      ' Rechnungshinweise unter der Rechnung (ab 1.29.0)
 
     For i = 1 To ersteSp - 1
@@ -280,7 +281,8 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet, Option
     ReDim umbruch(0 To 0)
     On Error Resume Next
     For i = 1 To q.HPageBreaks.Count
-        If q.HPageBreaks(i).Type = xlPageBreakManual Then
+        ' Umbruch hinter dem Rechnungsende (BSI) zählt nicht, sonst stünden die Hinweise allein auf einer Seite (1.30.1)
+        If q.HPageBreaks(i).Type = xlPageBreakManual And q.HPageBreaks(i).Location.Row <= inhaltBis Then
             nU = nU + 1
             ReDim Preserve umbruch(0 To nU)
             umbruch(nU) = q.HPageBreaks(i).Location.Row
@@ -411,6 +413,13 @@ Private Function HinweiseAnfuegen(ByVal ws As Worksheet) As Long
     If ersteSp = 0 Then Exit Function
 
     On Error Resume Next                          ' Hinweise dürfen das PDF nicht verhindern
+    ' Manuelle Umbrüche hinter dem Rechnungsende entfernen, sonst kommen die Hinweise
+    ' allein auf eine eigene Seite (RE 2602562, 1.30.1)
+    For i = ws.HPageBreaks.Count To 1 Step -1
+        If ws.HPageBreaks(i).Type = xlPageBreakManual Then
+            If ws.HPageBreaks(i).Location.Row > letzteZe Then ws.HPageBreaks(i).Delete
+        End If
+    Next i
     zeilen = Split(text, "|")
     z = letzteZe + 1
     For i = 0 To UBound(zeilen)
@@ -559,6 +568,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.30.1", "09.12.2026", "Fehlerbehebung", "Rechnungshinweise standen bei mehrseitigen Rechnungen allein auf einer eigenen Seite: Seitenumbruch der BSI-Datei hinter dem Rechnungsende wird entfernt bzw. nicht mitgezählt")
     c.Add Array("1.30.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF wie in TXT2E: Einstellungen Briefpapier Seite 1 (PDF), Briefpapier Folgeseiten (PDF), qpdf-Pfad. Gesetzt = Rechnung ohne Vorlage über Microsoft Print to PDF, danach legt qpdf das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage), Anschrift-Vorgabe dann 53 mm; Einrichtung prüfen testet PDFs und qpdf (gemeinsames Modul modBriefpapierPdf)")
     c.Add Array("1.29.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
     c.Add Array("1.29.0", "07.12.2026", "Neue Funktion", "Fiedler: alle Lieferscheine mit Liefertag in die E-Rechnung, Hinweis ""Es bestehen Vereinbarungen ... Minderungen des Entgeltes"" als AAK-Freitext, Rechnungshinweise (Einstellung ""Rechnungshinweise"", z. B. Eigentumsvorbehalt und Leergut, **fett**) unter der Rechnung im PDF. Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")

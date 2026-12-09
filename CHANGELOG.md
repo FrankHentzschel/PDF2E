@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.30.1 – 09.12.2026
+
+- Fehler: Bei mehrseitigen Rechnungen (RE 2602562) standen die Rechnungshinweise allein auf einer dritten Seite. Ursache vermutlich ein manueller Seitenumbruch der BSI-Datei hinter dem Rechnungsende; dieser wird jetzt vor den Hinweisen entfernt und bei der Seitenberechnung nicht mitgezählt.
+- Mappen-Änderungen: keine.
+
 ## XL2E 1.30.0 / TXT2E 1.12.0 – 09.12.2026
 
 - XL2E: Briefpapier als PDF wie in TXT2E (Fiedler). Ist „Briefpapier Seite 1 (PDF)“ gesetzt, entsteht die Rechnung in einer leeren Mappe (ohne .xltx-Vorlage), wird über „Microsoft Print to PDF“ exportiert, und qpdf legt das Briefpapier darunter (Seite 1 / Folgeseiten). Vorgabe „Briefpapier-Anschrift ab (mm)“ dann 53 statt 57 (kein Versatz des Kopfzeilenbilds). Ohne die Einstellung bleibt alles wie bisher.
