@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.11.0"
+Public Const TOOL_VERSION As String = "1.11.1"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -480,9 +480,10 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
         For i = von To bis
             s = RTrim$(zeilen(i))
             ws.Cells(z, 1).Value = s
+            ws.Rows(z).RowHeight = groesse * ZEILENFAKTOR
+            ' Hidden erst NACH RowHeight: eine neue Zeilenhöhe blendet die Zeile wieder ein (Fehler bis 1.11.0)
             If blatt > von And i < blatt Then ws.Rows(z).Hidden = True
             If vermerkWeg And IstMailVermerk(zeilen(i)) Then ws.Rows(z).Hidden = True
-            ws.Rows(z).RowHeight = groesse * ZEILENFAKTOR
             z = z + 1
         Next i
         endZeile(p) = z - 1
@@ -527,7 +528,7 @@ naechsteSeite:
                               "Ränder prüfen (Einstellung 'Briefpapier-Ränder (mm)')."
                 End If
                 For i = startZeile(p) To endZeile(p)
-                    ws.Rows(i).RowHeight = ws.Rows(i).RowHeight * faktor
+                    If Not ws.Rows(i).Hidden Then ws.Rows(i).RowHeight = ws.Rows(i).RowHeight * faktor
                 Next i
             End If
         End If
@@ -762,6 +763,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.11.1", "09.12.2026", "Fehlerbehebung", "Ausgeblendete Zeilen im PDF wurden wieder sichtbar, weil die Zeilenhöhe danach gesetzt wurde: betrifft den Vermerk PDF-Format per mail und den wiederholten Rechnungskopf (Anschrift) auf Folgeseiten")
     c.Add Array("1.11.0", "09.12.2026", "Neue Funktion", "Vermerk ""!!! PDF-Format per mail !!!"" aus dem Spool erscheint nicht mehr im PDF (Zeile ausgeblendet). Neue Einstellung Vermerk PDF per Mail ausblenden: Nein = Vermerk bleibt sichtbar, leer oder fehlend = ausblenden")
     c.Add Array("1.10.3", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
     c.Add Array("1.10.2", "09.12.2026", "Verbesserung", "Einstellung qpdf-Pfad darf auch der Ordner sein (z. B. E:\TXT2E\qpdf), darin wird bin\qpdf.exe bzw. qpdf.exe gesucht")

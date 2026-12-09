@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.11.1 – 09.12.2026
+
+- Fehler: Ausgeblendete Zeilen erschienen trotzdem im PDF, weil die Zeilenhöhe nach dem Ausblenden gesetzt wurde (Excel blendet die Zeile dann wieder ein). Betrifft den Vermerk „!!! PDF-Format per mail !!!“ und den wiederholten Kopf (Anschrift, „R E C H N U N G“) auf Folgeseiten bis vor „Blatt:“.
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.11.0 – 09.12.2026
 
 - Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht mehr im PDF (Zeile wird ausgeblendet, die Spool-Datei bleibt unverändert).
