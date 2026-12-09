@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.42.0 / XL2E 1.33.0 / TXT2E 1.15.0 – 09.12.2026
+
+- Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist. Stammdaten, Einstellungen, Mailvorlage und Verarbeitung stehen in der Datenbank, das Blatt Arbeitsplatz setzt der Starter bei jedem Start.
+- Die Frage bleibt ohne Backend (Einzelplatz), wenn der VBA-Code seit dem Start geändert wurde (Code-Import; erkannt über eine Prüfsumme, nur mit Zugriff auf das VBA-Projekt) und nach `<Produkt>_Einrichten`.
+- Offener Stapel: Rückfrage, ob die Mappe gespeichert werden soll, damit der Stapel beim nächsten Start wieder erscheint.
+- Mappen-Änderungen: `modAnwendung.bas` ersetzen und in **DieseArbeitsmappe** in `Workbook_BeforeClose` als letzte Zeile `ProduktAufruf "SpeicherfrageVermeiden"` ergänzen (ohne diese Zeile bleibt die Speicherfrage wie bisher).
+
 ## PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0 – 09.12.2026
 
 - PDF2E/XL2E: Stapelfenster wie in TXT2E. Werden mehrere Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Status, Prüfen, Erzeugen, E-Mail). Bisher wurde nur die erste Datei verarbeitet.

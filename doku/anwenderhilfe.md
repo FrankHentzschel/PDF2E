@@ -87,6 +87,7 @@ Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster ei
 - Neue Kunden, Lieferorte und Pfandartikel legt das Programm beim Einlesen selbst an. Man ergänzt dort nur, was fehlt.
 - Leer heißt: es gilt der Standard. Nur Abweichungen eintragen.
 - Bei Mehrplatzbetrieb wird jede Änderung sofort zentral gespeichert und gilt an allen Plätzen. Zeilen nur über **Rechtsklick > „Datensatz löschen (Datenbank)“** löschen. Rückgängig (Strg+Z) gibt es in diesen Blättern nicht.
+- Beim Schließen fragt Excel bei Mehrplatzbetrieb (mit Datenbank) nicht mehr nach dem Speichern: alles Wichtige steht schon in der Datenbank. Nur wenn im Stapel noch Rechnungen ohne E-Rechnung stehen, fragt das Programm, ob der Stapel für den nächsten Start behalten werden soll.
 - Nach einer Änderung **Prüfen** drücken. Das Programm übernimmt nachgetragene Werte in die geöffnete Rechnung.
 <!-- nur pdf2e txt2e -->
 - **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Teilkästen (z. B. 10 Flaschen aus einem 20er-Kasten) stehen als Bruchteil (0,5). Bei PDF2E fehlt beim Lieferort die PLZ, weil sie nicht auf der Rechnung steht; TXT2E liest sie aus dem Block „Wir lieferten an:“. Steht auf der Rechnung kein Leergut-Konto, sondern nur eine Pfandsumme, übernimmt das Programm diese als eine Position „Pfand (Saldo laut Rechnung)“.

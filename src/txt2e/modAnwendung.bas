@@ -13,6 +13,8 @@ Attribute VB_Name = "modAnwendung"
 Option Explicit
 
 Private Const SPLASH_SEKUNDEN As Long = 3
+Private Const NAME_CODESTAND As String = "_CodeStand"     ' verborgener Name, siehe SpeicherfrageVermeiden
+Private mCodeStandGemerkt As Boolean                    ' False nach Projekt-Reset (z. B. Modul importiert)
 ' Hersteller: fest im Programm (gehört zum Produkt, nicht zu den Kundendaten)
 Public Const HERSTELLER_ENTWICKLER As String = "Frank Hentzschel"
 Public Const HERSTELLER_FIRMA As String = "office & database development"
@@ -39,7 +41,80 @@ Public Sub ProduktNachStart()
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+    CodeStandMerken                 ' für SpeicherfrageVermeiden
 End Sub
+
+'------------------------------------------------------------------------------
+' Keine Speicherfrage beim Schließen (ab PDF2E 1.42.0 / XL2E 1.33.0 / TXT2E 1.15.0)
+' Mit Backend stehen Stammdaten, Einstellungen, Mailvorlage und Verarbeitung in
+' der Datenbank; die Blätter Rechnung, Positionen, Protokoll sind Arbeitsstand,
+' das Blatt Arbeitsplatz setzt der Starter bei jedem Start. Speichern ist dann
+' unnötig. Die Frage bleibt, wenn
+'   - kein Backend eingetragen ist (Einzelplatz: Daten nur in den Blättern),
+'   - der VBA-Code seit dem Start geändert wurde (Code-Import der Betreuung;
+'     erkannt über Prüfsumme mit Zugriff auf das VBA-Projekt, Trust Center,
+'     sonst nur am zurückgesetzten Projekt, z. B. nach Import eines Moduls),
+'   - <Produkt>_Einrichten lief (Schaltflächen sollen erhalten bleiben).
+' Ein offener Stapel wird auf Rückfrage gespeichert, damit er beim nächsten
+' Start wieder erscheint.
+'------------------------------------------------------------------------------
+' Am Ende von ProduktNachStart: Code-Stand als verborgenen Namen merken
+Private Sub CodeStandMerken()
+    Dim gespeichert As Boolean
+    On Error Resume Next
+    gespeichert = ThisWorkbook.Saved
+    ThisWorkbook.Names.Add Name:=NAME_CODESTAND, RefersTo:="=""" & CodeStand() & """", Visible:=False
+    mCodeStandGemerkt = True
+    ThisWorkbook.Saved = gespeichert
+End Sub
+
+' Nach bewussten Änderungen an der Mappe (Einrichten): Speicherfrage behalten
+Public Sub SpeicherfrageBehalten()
+    On Error Resume Next
+    ThisWorkbook.Names(NAME_CODESTAND).Delete
+End Sub
+
+' Aus Workbook_BeforeClose (als Letztes)
+Public Sub SpeicherfrageVermeiden()
+    Dim gemerkt As String, offen As Long
+    On Error GoTo Ende
+    If ThisWorkbook.Saved Then Exit Sub
+    If Not DatenAktiv() Then Exit Sub
+    If Not mCodeStandGemerkt Then Exit Sub                  ' Projekt zurückgesetzt: Code evtl. geändert
+    gemerkt = ThisWorkbook.Names(NAME_CODESTAND).RefersTo      ' fehlt: Fehler -> Frage bleibt
+    If gemerkt <> "=""" & CodeStand() & """" Then Exit Sub
+    offen = StapelOffen()
+    If offen > 0 Then
+        If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung." & vbLf & vbLf & _
+                  "Stapel für den nächsten Start behalten (Mappe speichern)?", _
+                  vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then
+            ThisWorkbook.Save
+            Exit Sub                                            ' Speichern fehlgeschlagen: Excel fragt selbst
+        End If
+    End If
+    ThisWorkbook.Saved = True
+Ende:
+End Sub
+
+' Prüfsumme über den VBA-Code aller Module; "" ohne Zugriff auf das VBA-Projekt
+Private Function CodeStand() As String
+    Dim k As Object, b() As Byte, i As Long, n As Long, h As Double, txt As String
+    On Error GoTo Ende
+    For Each k In ThisWorkbook.VBProject.VBComponents
+        n = k.CodeModule.CountOfLines
+        txt = k.Name & vbLf
+        If n > 0 Then txt = txt & k.CodeModule.Lines(1, n)
+        b = txt
+        For i = 0 To UBound(b)
+            h = h * 31 + b(i)
+            h = h - Int(h / 2147483647#) * 2147483647#
+        Next i
+    Next k
+    CodeStand = CStr(h)
+    Exit Function
+Ende:
+    CodeStand = ""
+End Function
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
 ' f_Quelldatei oder f_Ausgabedatei des Blatts Rechnung, wird die Datei mit dem
@@ -217,6 +292,7 @@ Public Sub Einrichten()
     EinrichtungSchaltflaeche
     StartblattAktualisieren
     MailvorlageSicherstellen
+    SpeicherfrageBehalten
     MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME
 End Sub
 
