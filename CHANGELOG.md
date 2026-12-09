@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.48.1 / XL2E 1.39.1 / TXT2E 1.20.1 – 10.12.2026
+
+- Speicherfrage: Die Prüfung läuft jetzt aus `StapelEntladen` (steht schon in `Workbook_BeforeClose`), die zusätzliche Zeile in DieseArbeitsmappe ist nicht mehr nötig (schadet aber nicht).
+- Mit Zugriff auf das VBA-Projekt entscheidet allein die Code-Prüfsumme; ein zurückgesetztes Projekt (z. B. durch das Anlegen des Listenfelds) hält die Frage nicht mehr fest.
+- Bleibt die Frage, steht der Grund in der Statusleiste („Speicherfrage bleibt, weil …“).
+- Mappen-Änderungen: keine (`modAnwendung.bas`, `modStapel.bas` ersetzen).
+
 ## PDF2E 1.48.0 / XL2E 1.39.0 / TXT2E 1.20.0 – 10.12.2026
 
 - Sanduhr als Mauszeiger über Stapel- und Ablagefenster (und im Excel-Fenster), solange eine Aktion läuft; danach wieder der normale Zeiger.

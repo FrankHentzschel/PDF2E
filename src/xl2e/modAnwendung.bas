@@ -153,13 +153,27 @@ End Sub
 
 ' Aus Workbook_BeforeClose (als Letztes)
 Public Sub SpeicherfrageVermeiden()
-    Dim gemerkt As String, offen As Long
+    Dim gemerkt As String, aktuell As String, offen As Long, grund As String
     On Error GoTo Ende
     If ThisWorkbook.Saved Then Exit Sub
-    If Not DatenAktiv() Then Exit Sub
-    If Not mCodeStandGemerkt Then Exit Sub                  ' Projekt zurückgesetzt: Code evtl. geändert
-    gemerkt = ThisWorkbook.Names(NAME_CODESTAND).RefersTo      ' fehlt: Fehler -> Frage bleibt
-    If gemerkt <> "=""" & CodeStand() & """" Then Exit Sub
+    grund = "kein Backend eingetragen (Einzelplatz)"
+    If Not DatenAktiv() Then GoTo Bleibt
+    grund = "Mappe beim Start ergänzt oder Einrichten ausgeführt"
+    gemerkt = ""
+    On Error Resume Next
+    gemerkt = ThisWorkbook.Names(NAME_CODESTAND).RefersTo
+    On Error GoTo Ende
+    If Len(gemerkt) = 0 Then GoTo Bleibt
+    aktuell = CodeStand()
+    If Len(aktuell) > 0 Then
+        ' Zugriff auf das VBA-Projekt: die Prüfsumme entscheidet allein (ein
+        ' zurückgesetztes Projekt, z. B. durch ein Steuerelement, ist dann egal)
+        grund = "VBA-Code seit dem Start geändert"
+        If gemerkt <> "=""" & aktuell & """" Then GoTo Bleibt
+    Else
+        grund = "VBA-Projekt seit dem Start zurückgesetzt (ohne Zugriff auf das VBA-Projekt nicht unterscheidbar von einem Code-Import)"
+        If Not mCodeStandGemerkt Then GoTo Bleibt
+    End If
     offen = StapelOffen()
     If offen > 0 Then
         If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung." & vbLf & vbLf & _
@@ -170,6 +184,10 @@ Public Sub SpeicherfrageVermeiden()
         End If
     End If
     ThisWorkbook.Saved = True
+    Exit Sub
+Bleibt:
+    ' Grund sichtbar, ohne die Mappe zu ändern (Statusleiste hinter der Excel-Frage)
+    Application.StatusBar = TOOL_NAME & ": Speicherfrage bleibt, weil " & grund & "."
 Ende:
 End Sub
 

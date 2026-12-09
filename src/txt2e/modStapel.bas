@@ -562,6 +562,7 @@ End Sub
 ' Beim Schließen der Mappe
 Public Sub StapelEntladen()
     StapelSchliessen
+    SpeicherfrageVermeiden                  ' modAnwendung; so auch ohne eigene Zeile in DieseArbeitsmappe
 End Sub
 
 Private Sub FensterZeigen()
