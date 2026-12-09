@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.43.0 / XL2E 1.34.0 / TXT2E 1.16.0 – 09.12.2026
+
+- Stapelfenster blinkt nicht mehr: Solange eine Aktion läuft (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail, Klick auf eine andere Zeile), wird es bei Blatt- und Mappenwechseln nicht aus- und wieder eingeblendet. Am Ende der Aktion wird es einmal aufgefrischt.
+- Neuer Stapel: Das Fenster erscheint zuerst mit der ganzen Liste, danach werden die Zeilen nacheinander geprüft und sofort aktualisiert.
+- Mappen-Änderungen: keine (`modHilfen.bas` und `modStapel.bas` ersetzen).
+
 ## PDF2E 1.42.0 / XL2E 1.33.0 / TXT2E 1.15.0 – 09.12.2026
 
 - Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist. Stammdaten, Einstellungen, Mailvorlage und Verarbeitung stehen in der Datenbank, das Blatt Arbeitsplatz setzt der Starter bei jedem Start.

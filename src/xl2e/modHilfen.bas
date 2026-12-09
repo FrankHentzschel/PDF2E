@@ -679,7 +679,15 @@ End Function
 
 Public Sub AktionBeenden()
     mAktion = ""
+    ProduktAufruf "StapelAuffrischen"      ' Stapelfenster blieb während der Aktion unverändert stehen
 End Sub
+
+' True, solange eine Schaltflächen-Aktion läuft. Das Stapelfenster wird dann bei
+' Blatt- und Mappenwechseln (Einlesen, PDF-Erzeugung, Quelldatei öffnen) nicht
+' aus- und wieder eingeblendet (ab PDF2E 1.43.0 / XL2E 1.34.0 / TXT2E 1.16.0).
+Public Function AktionLaeuft() As Boolean
+    AktionLaeuft = Len(mAktion) > 0 And (Now - mAktionSeit) < TimeSerial(0, 10, 0)
+End Function
 
 ' Excel in den Normalzustand: nach einem Fehler sonst evtl. ohne Bildschirm-
 ' aktualisierung, ohne Ereignisse (Eingabeprüfungen) oder mit manueller Berechnung

@@ -93,6 +93,11 @@ Public Function StapelAnlegen(ByVal dateien As Collection, ByVal nummern As Coll
         ws.Cells(i + 1, S_RENR).Value = "'" & CStr(nummern(i))
         ws.Cells(i + 1, S_TEIL).Value = CStr(dateien(i))
     Next i
+    mGeschlossen = False
+    On Error Resume Next                    ' Liste zuerst zeigen, dann Zeile für Zeile prüfen
+    If ActiveSheet.Name <> BLATT_RECHNUNG Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+    FensterZeigen
+    On Error GoTo 0
     StapelVorpruefen
     z = NaechsteOffene(2)
     If z = 0 Then
@@ -186,6 +191,7 @@ Private Sub StapelVorpruefen()
                 ws.Cells(z, S_HINWEIS).Value = info
             End If
         End If
+        ListeAktualisieren
     Next z
     Application.StatusBar = False
     Protokoll "Info", "Stapel: " & n & " Rechnungen vorab geprüft."
@@ -486,6 +492,7 @@ End Sub
 ' Stapel offen ist, sonst verbergen (wie das Ablagefenster)
 Public Sub StapelAuffrischen()
     On Error Resume Next
+    If AktionLaeuft() Then Exit Sub         ' kein Flackern; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If Not mGeschlossen And StapelAnzahl() > 0 Then FensterZeigen
     Else
@@ -494,6 +501,12 @@ Public Sub StapelAuffrischen()
 End Sub
 
 Public Sub StapelVerbergen()
+    On Error Resume Next
+    If AktionLaeuft() Then Exit Sub         ' Mappenwechsel während einer Aktion
+    FensterVerbergen
+End Sub
+
+Private Sub FensterVerbergen()
     On Error Resume Next
     If Not FensterGeladen() Then Exit Sub
     If frmStapel.Visible Then
@@ -506,7 +519,7 @@ End Sub
 ' Schließen/X im Fenster: bis "Stapel anzeigen" (oder neuer Stapel) nicht mehr zeigen
 Public Sub StapelGeschlossen()
     mGeschlossen = True
-    StapelVerbergen
+    FensterVerbergen
 End Sub
 
 ' Beim Schließen der Mappe
@@ -569,6 +582,15 @@ Public Sub StapelNachStart()
         Protokoll "Info", "Offener Stapel aus " & DateiName(CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)) & ": " & StapelOffen() & " Rechnung(en) ohne E-Rechnung."
         StapelAuffrischen                   ' erscheint beim Blatt Rechnung
     End If
+End Sub
+
+' Während der Vorprüfung: geprüfte Zeile sofort im Fenster zeigen
+Private Sub ListeAktualisieren()
+    On Error Resume Next
+    If Not FensterGeladen() Then Exit Sub
+    If Not frmStapel.Visible Then Exit Sub
+    frmStapel.ListeFuellen
+    frmStapel.Repaint
 End Sub
 
 Private Function FensterGeladen() As Boolean
