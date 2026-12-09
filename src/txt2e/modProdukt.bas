@@ -14,14 +14,20 @@ Attribute VB_Name = "modProdukt"
 ' Gelesen wird mit modParserBSI (gemeinsam mit PDF2E, Layout Flaschen/Liter).
 '
 ' Die Spool-Datei hat keinen Briefkopf (vorgedrucktes Papier). Das PDF entsteht
-' wie bei XL2E: Text der Rechnung in eine neue Mappe aus der Briefpapier-Vorlage
-' (.xltx, Kopfzeilen-Grafik "Erste Seite anders"), sonst Briefkopf als Text.
+' aus dem Text der Rechnung in einer neuen Mappe, das Briefpapier kommt (in
+' dieser Reihenfolge) aus:
+' 1. Briefpapier als PDF (ab 1.10.0, Einstellungen "Briefpapier Seite 1 (PDF)"
+'    und "Briefpapier Folgeseiten (PDF)"): Excel erzeugt nur den Text, qpdf.exe
+'    legt das Briefpapier-PDF darunter. Lage unabhängig von Drucker, Excel-
+'    Version und Bildschirmskalierung.
+' 2. Briefpapier-Vorlage (.xltx, Kopfzeilen-Grafik "Erste Seite anders")
+' 3. Briefkopf als Text aus den Stammdaten
 '==============================================================================
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.6.0"
-Public Const TOOL_STAND As String = "07.12.2026"
+Public Const TOOL_VERSION As String = "1.13.0"
+Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
 ' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
@@ -33,10 +39,8 @@ Public Const ABLAGE_EINSTELLUNG As String = "Spool-Ablagefeld"
 Private Const PDF_SCHRIFT As String = "Courier New"
 Private Const ZEICHENBREITE As Double = 0.6
 Private Const ZEICHEN_NORMAL As Long = 96      ' so viele Zeichen je Zeile in normaler Größe
-Private Const PDF_DRUCKER As String = "Microsoft Print to PDF"
-Private mPdfDrucker As String       ' gefundener Name samt Anschluss (Ne..:)
-Private mPdfDruckerFehlt As Boolean ' einmal gesucht, nicht vorhanden
 Private Const ZEILENFAKTOR As Double = 1.12    ' Zeilenhöhe = Schriftgröße x Faktor
+Private Const VERMERK_EINSTELLUNG As String = "Vermerk PDF per Mail ausblenden"
 
 Public Sub TXT2E_Start()
     AnwendungStart
@@ -58,6 +62,10 @@ End Sub
 
 Public Sub TXT2E_Selbsttest()
     Selbsttest
+End Sub
+
+Public Sub TXT2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
 End Sub
 
 Public Sub TXT2E_EinrichtungPruefen()
@@ -84,6 +92,7 @@ End Sub
 ' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
 Public Sub EinrichtungProdukt()
     Dim ordner As String
+    EinrichtungBriefpapierPdf             ' Briefpapier als PDF und qpdf (modBriefpapierPdf)
     EinrichtungDatei "PDF-Ausgabe", "Briefpapier-Vorlage", False, "Briefpapier (Excel-Vorlage .xltx)"
     If Len(PfadEinstellung("Briefpapier-Vorlage")) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then
         If Len(PfadEinstellung("Briefkopf-Logo")) > 0 Then EinrichtungDatei "PDF-Ausgabe", "Briefkopf-Logo", False, "Logo im Text-Briefkopf"
@@ -159,26 +168,34 @@ End Sub
 ' Briefkopf aus den Stammdaten
 Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     Dim wbN As Workbook, ws As Worksheet, nr As Long, txt As String, vorlage As String, text As String
-    Dim vorher As String
+    Dim vorher As String, bp As Variant
 
     text = SpoolTeilLesen(quelle)
+    bp = BriefpapierPdf()                   ' Array(qpdf, Seite 1, Folgeseiten) oder Empty
     Application.ScreenUpdating = False
-    vorher = PdfDruckerSetzen()             ' gleiche Lage des Briefpapiers auf jedem PC
+    vorher = PdfDruckerSetzen()             ' gleiche Lage des Textes auf jedem PC
     On Error GoTo Fehler
-    vorlage = BriefpapierVorlage()
-    If Len(vorlage) > 0 Then
-        Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
-        NormalAnsicht wbN
+    If Not IsEmpty(bp) Then
+        Set wbN = Workbooks.Add(xlWBATWorksheet)     ' nur Text, Briefpapier kommt danach per qpdf
     Else
-        Set wbN = Workbooks.Add(xlWBATWorksheet)
+        vorlage = BriefpapierVorlage()
+        If Len(vorlage) > 0 Then
+            Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
+            NormalAnsicht wbN
+        Else
+            Set wbN = Workbooks.Add(xlWBATWorksheet)
+        End If
     End If
     Set ws = wbN.Worksheets(1)
-    TextSetzen ws, text, Len(vorlage) > 0
-    If Len(vorlage) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then BriefkopfSetzen ws
+    TextSetzen ws, text, (Len(vorlage) > 0) Or Not IsEmpty(bp)
+    If IsEmpty(bp) And Len(vorlage) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then BriefkopfSetzen ws
     ws.ExportAsFixedFormat Type:=xlTypePDF, Filename:=ziel, Quality:=xlQualityStandard, _
                            IncludeDocProperties:=False, IgnorePrintAreas:=False, OpenAfterPublish:=False
     wbN.Close SaveChanges:=False
+    Set wbN = Nothing
     DruckerZurueck vorher
+    vorher = vbNullString
+    If Not IsEmpty(bp) Then BriefpapierUnterlegen ziel, CStr(bp(0)), CStr(bp(1)), CStr(bp(2))
     Application.ScreenUpdating = True
     Exit Sub
 
@@ -189,44 +206,6 @@ Fehler:
     DruckerZurueck vorher
     Application.ScreenUpdating = True
     Err.Raise nr, , "PDF aus der Spool-Rechnung (" & ziel & "): " & txt
-End Sub
-
-' Excel richtet auch "Als PDF speichern" am aktiven Drucker aus: Mit einem
-' Bürodrucker (z. B. HP) lag das Briefpapier 4 mm tiefer als mit "Microsoft
-' Print to PDF" (gemessen 06.12.2026). Daher für den Export kurz auf diesen
-' Drucker umschalten. Rückgabe: bisheriger Drucker ("" = nichts umgeschaltet).
-Private Function PdfDruckerSetzen() As String
-    Dim alt As String, i As Long, drucker As String, wort As Variant
-    On Error Resume Next
-    alt = Application.ActivePrinter
-    If InStr(1, alt, PDF_DRUCKER, vbTextCompare) = 1 Then Exit Function     ' schon aktiv
-    If Len(mPdfDrucker) > 0 Then
-        Application.ActivePrinter = mPdfDrucker
-        If Err.Number = 0 Then PdfDruckerSetzen = alt: Exit Function
-        Err.Clear: mPdfDrucker = vbNullString
-    End If
-    If mPdfDruckerFehlt Then Exit Function
-    For Each wort In Array(" auf ", " on ")         ' Excel deutsch bzw. englisch
-        For i = 0 To 30
-            drucker = PDF_DRUCKER & wort & "Ne" & Format$(i, "00") & ":"
-            Err.Clear
-            Application.ActivePrinter = drucker
-            If Err.Number = 0 Then
-                mPdfDrucker = drucker
-                PdfDruckerSetzen = alt
-                Exit Function
-            End If
-        Next i
-    Next wort
-    Err.Clear
-    mPdfDruckerFehlt = True
-    Protokoll "Info", "PDF: Drucker '" & PDF_DRUCKER & "' nicht gefunden, das Briefpapier wird mit dem aktuellen Drucker ausgerichtet (" & alt & ")."
-End Function
-
-Private Sub DruckerZurueck(ByVal alt As String)
-    If Len(alt) = 0 Then Exit Sub
-    On Error Resume Next
-    Application.ActivePrinter = alt
 End Sub
 
 ' Pfad der Briefpapier-Vorlage (.xltx) aus der Einstellung, leer = keine oder
@@ -255,7 +234,8 @@ End Function
 ' - Leerzeilen am Seitenanfang (Platz für das vorgedruckte Briefpapier) und am
 '   Seitenende entfallen; auf Seite 1 setzt eine Abstandszeile die Anschrift auf
 '   "Briefpapier-Anschrift ab (mm)" (Vorgabe 55).
-' - Folgeseiten: Anschrift und "R E C H N U N G" bis vor die Zeile "Blatt:" ausgeblendet.
+' - Folgeseiten: Anschrift und "R E C H N U N G" bis vor die Zeile "Blatt:" entfallen,
+'   ebenso der Vermerk "!!! PDF-Format per mail !!!" (Einstellung, siehe VERMERK_EINSTELLUNG).
 ' - Schriftgröße so, dass ZEICHEN_NORMAL Zeichen in die Breite passen; längere
 '   Zeilen (Leergut-Konto mit Spalte STOCK) blockweise kleiner, damit die
 '   Spalten untereinander bleiben.
@@ -269,6 +249,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     Dim platz As Double, hoehe As Double, groesse As Double, s As String
     Dim von As Long, bis As Long, blatt As Long, startZeile() As Long, endZeile() As Long
     Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
+    Dim vermerkWeg As Boolean, kopfBis As Long, artnr As Long, spalte As Long
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
     li = MmWert(r(0), 14): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
@@ -278,6 +259,10 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     hoehe = Application.CentimetersToPoints((297 - ob - un) / 10)
     groesse = Int(platz * 0.98 / (ZEICHEN_NORMAL * ZEICHENBREITE) * 2) / 2      ' auf 0,5 pt abrunden
     If groesse > 10 Then groesse = 10
+
+    ' Vermerk "!!! PDF-Format per mail !!!" (BSI-Hinweis für den Versand) nicht ins PDF (ab 1.11.0);
+    ' Einstellung "Vermerk PDF per Mail ausblenden": nur "Nein" zeigt ihn, leer/fehlend = ausblenden
+    vermerkWeg = (StrComp(Trim$(EinstellungOderLeer(VERMERK_EINSTELLUNG)), "Nein", vbTextCompare) <> 0)
 
     seiten = Split(Replace(text, vbCr, ""), Chr$(12))
     TextEinzugEntfernen seiten
@@ -313,19 +298,25 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
         Loop
         If von > bis Then GoTo naechsteSeite
         startZeile(p) = z
-        blatt = -1
-        If p > 0 Then
-            For i = von To bis
-                If InStr(zeilen(i), "Blatt:") > 0 Then blatt = i: Exit For
-            Next i
-        End If
+        blatt = -1: kopfBis = -1: artnr = -1: spalte = 1
+        If p > 0 Then FolgeKopf zeilen, von, bis, blatt, kopfBis, artnr, spalte
         For i = von To bis
+            ' Folgeseite: nur Blatt-Zeile und Kunden-/Rechnungsnummer/Datum (rechter Teil ab spalte),
+            ' Anschrift davor und Lieferanschrift danach bis "ARTNR" entfallen (ab 1.11.3);
+            ' Mail-Vermerk entfällt per Einstellung (ab 1.11.2)
+            If blatt >= von And i < blatt Then GoTo naechsteZeile
+            If kopfBis >= 0 And i > kopfBis And i < artnr Then GoTo naechsteZeile
+            If vermerkWeg Then If IstMailVermerk(zeilen(i)) Then GoTo naechsteZeile
             s = RTrim$(zeilen(i))
+            If kopfBis >= 0 And i >= blatt And i <= kopfBis And spalte > 1 Then
+                If Len(s) >= spalte Then s = Space$(spalte - 1) & Mid$(s, spalte) Else s = vbNullString
+            End If
             ws.Cells(z, 1).Value = s
-            If blatt > von And i < blatt Then ws.Rows(z).Hidden = True
             ws.Rows(z).RowHeight = groesse * ZEILENFAKTOR
             z = z + 1
+naechsteZeile:
         Next i
+        If z = startZeile(p) Then startZeile(p) = 0: GoTo naechsteSeite   ' nichts ausgegeben
         endZeile(p) = z - 1
         If p > 0 And startZeile(p) > 1 Then ws.HPageBreaks.Add Before:=ws.Rows(startZeile(p))
 naechsteSeite:
@@ -397,6 +388,39 @@ naechsteSeite:
     On Error GoTo 0
 End Sub
 
+' Kopf einer Folgeseite finden (ab 1.11.3): blatt = Zeile mit "Blatt:", kopfBis = Zeile
+' mit Kunden-Nr., Rechnungsnummer und Datum, artnr = Spaltenüberschrift "ARTNR",
+' spalte = Beginn der Nummern-Überschrift ("Kun..."); links davon steht bei BSI die
+' Lieferanschrift ("Wir lieferten an:"). Wird etwas nicht gefunden, bleibt kopfBis = -1
+' und nur die Zeilen vor "Blatt:" entfallen.
+Private Sub FolgeKopf(zeilen() As String, ByVal von As Long, ByVal bis As Long, ByRef blatt As Long, _
+                      ByRef kopfBis As Long, ByRef artnr As Long, ByRef spalte As Long)
+    Dim i As Long, re As Object, k As Long
+    For i = von To bis
+        If InStr(zeilen(i), "Blatt:") > 0 Then blatt = i: Exit For
+    Next i
+    If blatt < 0 Then Exit Sub
+    Set re = NeuesRegex("\d+\s+\d{5,}\s+\d{1,2}\.\d{1,2}\.\d{4}\s*$")
+    For i = blatt To bis
+        If InStr(zeilen(i), "ARTNR") > 0 Then Exit For
+        If k = 0 And InStr(zeilen(i), "Kun") > 0 Then k = InStr(zeilen(i), "Kun")
+        If re.Test(zeilen(i)) Then kopfBis = i: Exit For
+    Next i
+    If kopfBis < 0 Or k = 0 Then kopfBis = -1: Exit Sub
+    For i = kopfBis + 1 To bis
+        If InStr(zeilen(i), "ARTNR") > 0 Then artnr = i: Exit For
+    Next i
+    If artnr < 0 Then kopfBis = -1: Exit Sub
+    spalte = k
+End Sub
+
+' Zeile ist der BSI-Versandvermerk "!!! PDF-Format per mail !!!" (ab 1.11.0)
+Private Function IstMailVermerk(ByVal zeile As String) As Boolean
+    Dim t As String
+    t = LCase$(Replace(Replace(Trim$(zeile), "!", ""), " ", ""))
+    IstMailVermerk = (t = "pdf-formatpermail" Or t = "pdf-formatpere-mail")
+End Function
+
 ' Linken Rand des Spool-Texts an das Briefpapier anpassen (BSI rückt für das
 ' vorgedruckte Papier ein):
 ' - gemeinsamer Einzug aller Zeilen entfällt, die Tabelle beginnt am linken Rand;
@@ -419,7 +443,10 @@ Private Sub TextEinzugEntfernen(ByRef seiten() As String)
         rechnung = -1: anschrift = -1
         If p = 0 Then
             For i = 0 To UBound(zeilen)
-                If InStr(zeilen(i), "R E C H N U N G") > 0 Or InStr(zeilen(i), "G U T - S C H R I F T") > 0 Then rechnung = i: Exit For
+                If InStr(zeilen(i), "ARTNR") > 0 Then Exit For
+                ' Überschrift auch "GUTSCHRIFT" (Spool 261201 RE 2606995, ab 1.7.1)
+                If InStr(zeilen(i), "R E C H N U N G") > 0 Or InStr(zeilen(i), "G U T - S C H R I F T") > 0 _
+                   Or InStr(zeilen(i), " GUTSCHRIFT ") > 0 Then rechnung = i: Exit For
             Next i
             For i = 0 To rechnung - 1
                 If Trim$(zeilen(i)) = "An" Then
@@ -593,7 +620,21 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.6.0", "07.12.2026", "Neue Funktion", "Für Starter 1.2.0: Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
+    c.Add Array("1.13.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
+    c.Add Array("1.12.0", "09.12.2026", "Verbesserung", "Briefpapier als PDF (qpdf) und Umschalten auf Microsoft Print to PDF in das gemeinsame Modul modBriefpapierPdf verschoben (gleicher Code wie XL2E), Verhalten unverändert")
+    c.Add Array("1.11.3", "09.12.2026", "Verbesserung", "Folgeseiten im PDF: nur Blatt-Zeile und Kunden-Nr./Rechnungsnummer/Datum, Lieferanschrift (Wir lieferten an) und Empfänger-ILN bis zur Spaltenüberschrift entfallen")
+    c.Add Array("1.11.2", "09.12.2026", "Verbesserung", "Kopf der Folgeseiten und Vermerk PDF-Format per mail werden nicht mehr ausgeblendet, sondern gar nicht erst ins PDF-Blatt geschrieben")
+    c.Add Array("1.11.1", "09.12.2026", "Fehlerbehebung", "Ausgeblendete Zeilen im PDF wurden wieder sichtbar, weil die Zeilenhöhe danach gesetzt wurde: betrifft den Vermerk PDF-Format per mail und den wiederholten Rechnungskopf (Anschrift) auf Folgeseiten")
+    c.Add Array("1.11.0", "09.12.2026", "Neue Funktion", "Vermerk ""!!! PDF-Format per mail !!!"" aus dem Spool erscheint nicht mehr im PDF (Zeile ausgeblendet). Neue Einstellung Vermerk PDF per Mail ausblenden: Nein = Vermerk bleibt sichtbar, leer oder fehlend = ausblenden")
+    c.Add Array("1.10.3", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
+    c.Add Array("1.10.2", "09.12.2026", "Verbesserung", "Einstellung qpdf-Pfad darf auch der Ordner sein (z. B. E:\TXT2E\qpdf), darin wird bin\qpdf.exe bzw. qpdf.exe gesucht")
+    c.Add Array("1.10.1", "09.12.2026", "Verbesserung", "Einrichtung prüfen startet qpdf.exe --version zur Probe und zeigt die Version; startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, Virenschutz), Fehler mit Abhilfe")
+    c.Add Array("1.10.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF: Einstellungen Briefpapier Seite 1 (PDF) und Briefpapier Folgeseiten (PDF). Excel erzeugt nur den Rechnungstext, qpdf.exe legt das Briefpapier-PDF darunter. Lage unabhängig von Drucker, Excel-Version und Bildschirmskalierung, Briefpapier bleibt Vektorgrafik. qpdf wird im Ordner qpdf neben der Programmmappe gesucht (oder Einstellung qpdf-Pfad). Fehlt etwas: Rückfrage, dann Briefpapier-Vorlage bzw. Briefkopf als Text. Einrichtung prüfen meldet fehlendes qpdf/Briefpapier")
+    c.Add Array("1.9.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
+    c.Add Array("1.8.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
+    c.Add Array("1.8.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro TXT2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
+    c.Add Array("1.7.1", "07.12.2026", "Fehlerbehebung", "Spool 261201: Minus-Rechnung mit Überschrift GUTSCHRIFT wird automatisch Gutschrift 381 (Vorgabe GUTSCHRIFT dafür nicht nötig); Skonto-Basis = Summe der Warenpositionen ohne Aufschläge gilt als richtig (keine Fehlwarnung); ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt; Anschrift bei Überschrift GUTSCHRIFT bündig wie bei R E C H N U N G")
+    c.Add Array("1.7.0", "07.12.2026", "Neue Funktion", "Gessner-Antworten: Hinweis auf Entgeltminderungen von der Rechnung als Freitext mit Code AAK; Bestellnummer (Be.Nr.) als BT-13; Zahlungsziel mit Skonto als strukturierte Skonto-Angabe (#SKONTO#, Basis ohne Pfand), nicht wenn der Skonto schon abgezogen ist; Belege ohne Betrag und ohne MwSt (Gratisware, Umtausch) mit 19 % und Summe 0; Vorgabe EDI (EDIFACT aus BSI, keine ZUGFeRD-Datei nötig); Vorgabe GUTSCHRIFT (Minus-Rechnung als Gutschrift 381 mit positiven Beträgen)")
     c.Add Array("1.5.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, Excel fragt nicht mehr nach der Spaltenbreite (breiter als eine Seite)")
     c.Add Array("1.5.0", "06.12.2026", "Neue Funktion", "Gratisware ohne Preis (z. B. 8003 Gessner Premium 30 l  1  30,000 mit ** gratis **) wird eigene Position mit Preis 0,00 und dem Vermerk (gratis) in der Bezeichnung, statt an die Position davor angehängt zu werden. Zahlungsziel: 18 Tage, 2 % Skonto wird Zahlungsfrist und Zahlungstext der E-Rechnung (Skonto nur als Text). Gemeinsamer Parser mit PDF2E 1.35.0")
     c.Add Array("1.4.1", "06.12.2026", "Verbesserung", "PDF: Für den Export schaltet TXT2E kurz auf den Drucker Microsoft Print to PDF um (und danach zurück), damit das Briefpapier auf jedem PC gleich liegt. Fehlt der Drucker, Info im Protokoll")

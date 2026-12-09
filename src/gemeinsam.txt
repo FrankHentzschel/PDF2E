@@ -23,4 +23,6 @@ modAblageKlasse.bas
 modEinrichtung.bas
 modDiagnose.bas
 modSelbsttest.bas
+modImport.bas
 modParserBSI.bas pdf2e txt2e
+modBriefpapierPdf.bas xl2e txt2e

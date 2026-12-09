@@ -258,7 +258,8 @@ def parse(text, fl=False):
                 r["nachlaesse"].append((m[1], basis, proz, wert))
                 if abs(kfm(abs(basis) * proz / 100) - abs(wert)) > 0.005:
                     r["warnungen"].append("Skonto Prozent x Basis: " + s)
-                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005:
+                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005 \
+                        and abs(basis - r.get("nurware", 0)) > 0.005:   # ab 1.37.1: Summe der Warenpositionen (RE 2606989)
                     r["warnungen"].append("Skonto Basis <> Warenwert: " + s)
                 r["pdf_warenwert"] = round(r["pdf_warenwert"] + wert, 2)
                 continue
@@ -336,6 +337,7 @@ def parse(text, fl=False):
                         else:
                             menge = teil_kasten(m, menge, betrag)
                     r["ware"] += betrag
+                    r["nurware"] = round(r.get("nurware", 0) + betrag, 2)
                     r["zeilen"].append(("Ware", menge, preis, betrag))
                     if abs(kfm(menge * preis) - betrag) > 0.005:
                         r["zeilenfehler"].append(s)
@@ -352,6 +354,7 @@ def parse(text, fl=False):
                         if betrag < 0 and menge > 0:
                             menge = -menge
                         r["ware"] += betrag
+                        r["nurware"] = round(r.get("nurware", 0) + betrag, 2)
                         r["zeilen"].append(("Ware", menge, preis, betrag))
                         if abs(round(menge * preis, 2) - betrag) > 0.005:
                             r["zeilenfehler"].append(s)
@@ -406,6 +409,10 @@ def parse(text, fl=False):
                     lg_abschliessen()
                     lg_offen = l
                     continue
+            m = RE_BESTELL.match(s)                 # "Be.Nr.: 7100384616" -> Bestellnummer (BT-13)
+            if m:
+                r.setdefault("bestellnr", m[1])
+                continue
             if fl and vorher and not s.endswith(".") and ":" not in s:
                 if vorher == "OhneBetrag":
                     r.setdefault("ohne_betrag", []).append(s)   # Zusatzzeile zu einem Artikel ohne Betrag
@@ -1060,6 +1067,27 @@ def test_flaschen_liter():
 # Zahlungsfrist aus dem Rechnungstext (modParserBSI.ZahlungszielLesen, ab 1.26.0)
 RE_FRIST_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
 RE_FRIST_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
+RE_BESTELL = re.compile(r"^Be\.?\s*Nr\.?\s*:\s*(\S+)$")   # Bestellnummer (Gessner, ab 1.36.0)
+
+
+def entgelt_hinweis(text):
+    """Wie modParserBSI.EntgeltHinweisLesen: Satz über höchstens 3 Zeilen bis zum Punkt."""
+    z = [" ".join(x.split()) for x in text.replace("\r", "").split("\n")]
+    for i, h in enumerate(z):
+        if "es bestehen vereinbarungen" in h.lower() or "bezüglich der entgeltminderung" in h.lower():
+            j = i
+            while not h.endswith(".") and j < i + 2 and j < len(z) - 1:
+                j += 1
+                h = h + " " + z[j]
+            return h.strip()
+    return ""
+
+
+def null_beleg(r):
+    """Wie modParserBSI.NullBeleg: Summe der Positionen 0 und Rechnungsbetrag leer oder 0."""
+    return bool(r["zeilen"]) and abs(sum(z[3] for z in r["zeilen"])) < 0.005 and not r.get("pdf_brutto")
+
+
 RE_FRIST_ZIEL = re.compile(r"^Zahlungsziel:?\s*(\d{1,3})\s+Tag(?:e|en)?\b")   # Spool, TXT2E 1.5.0
 
 

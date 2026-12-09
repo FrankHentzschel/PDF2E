@@ -178,6 +178,15 @@ Public Function GlaeubigerId() As String
     If Len(GlaeubigerId) = 0 Then GlaeubigerId = Trim$(StammOderLeer("Gläubiger-ID"))
 End Function
 
+' Freitext mit allen Lieferscheinen (Feld f_Lieferscheine), nur ab zwei
+' Lieferscheinen; bei einem genügen BT-16 und BT-72. Leer = keiner/einer.
+Public Function LieferscheinText() As String
+    Dim t As String
+    If Not NameVorhanden("f_Lieferscheine") Then Exit Function
+    t = Trim$(CStr(Feld("f_Lieferscheine").Value))
+    If InStr(t, ";") > 0 Then LieferscheinText = "Lieferscheine: " & t
+End Function
+
 ' Mandatsreferenz (BT-89), leer = unbekannt
 Public Function Mandatsreferenz() As String
     If NameVorhanden("f_Mandat") Then Mandatsreferenz = Trim$(CStr(Feld("f_Mandat").Value))
@@ -213,7 +222,7 @@ Public Function Zahlungsbedingung() As String
     If IstLastschrift() Then
         If IsDate(Feld("f_Einzug").Value) Then einzug = " am " & Format$(Feld("f_Einzug").Value, "dd.mm.yyyy")
         Zahlungsbedingung = "Der Betrag wird per SEPA-Lastschrift" & einzug & " eingezogen (Mandatsreferenz " & _
-            Trim$(CStr(Feld("f_Mandat").Value)) & ", Gläubiger-ID " & Trim$(CStr(Feld("f_GlaeubigerId").Value)) & _
+            Trim$(CStr(Feld("f_Mandat").Value)) & ", Gläubiger-ID " & GlaeubigerId() & _
             "). Fällt der Termin auf ein Wochenende oder einen Feiertag, wird am nächstmöglichen Termin eingezogen."
         Exit Function
     End If

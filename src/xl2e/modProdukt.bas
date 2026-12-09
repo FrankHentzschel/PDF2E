@@ -19,14 +19,16 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.26.0"
-Public Const TOOL_STAND As String = "07.12.2026"
+Public Const TOOL_VERSION As String = "1.31.0"
+Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
 Public Const ABLAGE_DATEIART As String = "Excel"
 Public Const ABLAGE_ENDUNGEN As String = ".xlsx;.xlsm;.xls"
 Public Const ABLAGE_EINSTELLUNG As String = "Excel-Ablagefeld"
+
+Private mPdfBriefpapier As Boolean      ' PDF entsteht ohne Vorlage, Briefpapier per qpdf (ab 1.30.0)
 
 Public Sub XL2E_Start()
     AnwendungStart
@@ -50,6 +52,10 @@ Public Sub XL2E_Selbsttest()
     Selbsttest
 End Sub
 
+Public Sub XL2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
+End Sub
+
 Public Sub XL2E_EinrichtungPruefen()
     EinrichtungPruefen
 End Sub
@@ -57,6 +63,7 @@ End Sub
 ' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
 Public Sub EinrichtungProdukt()
     Dim blatt As String
+    EinrichtungBriefpapierPdf             ' Briefpapier als PDF und qpdf (modBriefpapierPdf, ab 1.30.0)
     EinrichtungDatei "PDF-Ausgabe", "Briefpapier-Vorlage", False, "Briefpapier (Excel-Vorlage .xltx)"
     If Len(PfadEinstellung("Briefpapier-Vorlage")) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then
         If Len(PfadEinstellung("Briefkopf-Logo")) > 0 Then EinrichtungDatei "PDF-Ausgabe", "Briefkopf-Logo", False, "Logo im Text-Briefkopf"
@@ -114,13 +121,22 @@ End Sub
 ' PDF der Rechnung mit Briefpapier (Vorlage) oder Briefkopf aus den Stammdaten erzeugen
 Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     Dim wbQ As Workbook, wbN As Workbook, ws As Worksheet
-    Dim nr As Long, txt As String, vorlage As String
+    Dim nr As Long, txt As String, vorlage As String, bp As Variant, vorher As String
 
+    bp = BriefpapierPdf()                   ' Array(qpdf, Seite 1, Folgeseiten) oder Empty (ab 1.30.0)
+    mPdfBriefpapier = Not IsEmpty(bp)
     Application.ScreenUpdating = False
     Set wbQ = QuelleOeffnen(quelle)
     On Error GoTo Fehler
-    vorlage = BriefpapierVorlage()
-    If Len(vorlage) > 0 Then
+    If Not mPdfBriefpapier Then vorlage = BriefpapierVorlage()
+    If mPdfBriefpapier Then
+        ' Briefpapier kommt danach per qpdf: leere Mappe, Rechnung wie bei der Vorlage ausrichten,
+        ' Export über "Microsoft Print to PDF" (gleiche Lage auf jedem PC)
+        vorher = PdfDruckerSetzen()
+        Set wbN = Workbooks.Add(xlWBATWorksheet)
+        Set ws = wbN.Worksheets(1)
+        InhaltUebertragen QuellBlatt(wbQ), ws
+    ElseIf Len(vorlage) > 0 Then
         Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
         NormalAnsicht wbN
         Set ws = wbN.Worksheets(1)
@@ -130,11 +146,16 @@ Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
         Set wbN = ActiveWorkbook
         Set ws = wbN.Worksheets(1)
         If UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then BriefkopfSetzen ws
+        HinweiseAnfuegen ws
     End If
     ws.ExportAsFixedFormat Type:=xlTypePDF, Filename:=ziel, Quality:=xlQualityStandard, _
                            IncludeDocProperties:=False, IgnorePrintAreas:=False, OpenAfterPublish:=False
     wbN.Close SaveChanges:=False
+    Set wbN = Nothing
     wbQ.Close SaveChanges:=False
+    DruckerZurueck vorher
+    vorher = vbNullString
+    If mPdfBriefpapier Then BriefpapierUnterlegen ziel, CStr(bp(0)), CStr(bp(1)), CStr(bp(2))
     Application.ScreenUpdating = True
     Exit Sub
 
@@ -144,6 +165,7 @@ Fehler:
     If Not wbN Is Nothing Then wbN.Close SaveChanges:=False
     wbQ.Close SaveChanges:=False
     Application.CutCopyMode = False
+    DruckerZurueck vorher
     Application.ScreenUpdating = True
     Err.Raise nr, , "PDF aus der Excel-Rechnung (" & ziel & "): " & txt
 End Sub
@@ -199,7 +221,7 @@ Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
     For i = 1 To q.HPageBreaks.Count
         If q.HPageBreaks(i).Type = xlPageBreakManual Then z.HPageBreaks.Add Before:=z.Rows(q.HPageBreaks(i).Location.Row)
     Next i
-    BriefpapierLayout q, z
+    BriefpapierLayout q, z, HinweiseAnfuegen(z)
     On Error GoTo 0
 End Sub
 
@@ -212,17 +234,18 @@ End Sub
 ' Leere Randspalten (BSI: Spalte A) ragen in den linken Rand. Die Breite wird
 ' auf den Platz zwischen den Rändern verkleinert (nie vergrößert), Zeile 1 so
 ' hoch gesetzt, dass die Anschrift im Fenster des Umschlags steht.
-Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
+Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet, Optional ByVal hinweisBis As Long = 0)
     Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
     Dim c As Range, ersteSp As Long, letzteSp As Long, ersteZe As Long, letzteZe As Long
     Dim i As Long, breite As Double, vorne As Double, platz As Double, zoom As Long
     Dim ueber As Double, soll As Double, adrSp As Long
     Dim umbruch() As Long, nU As Long, s As Long, e As Long, k As Long, j As Long
-    Dim hoehe As Double, verfuegbar As Double, zoomH As Long
+    Dim hoehe As Double, verfuegbar As Double, zoomH As Long, inhaltBis As Long
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
     li = MmWert(r(0), 25): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 29)
-    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 57)
+    ' Briefpapier als PDF liegt exakt (kein Versatz des Kopfzeilenbilds): Vorgabe 53 statt 57 (ab 1.30.0)
+    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), IIf(mPdfBriefpapier, 53, 57))
 
     ' sichtbarer Inhalt: erste/letzte Spalte und Zeile mit Text (" " zählt nicht)
     ersteSp = 0: letzteSp = 0: ersteZe = 0: letzteZe = 0
@@ -235,6 +258,8 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
         End If
     Next c
     If letzteSp = 0 Then Exit Sub
+    inhaltBis = letzteZe
+    If hinweisBis > letzteZe Then letzteZe = hinweisBis      ' Rechnungshinweise unter der Rechnung (ab 1.29.0)
 
     For i = 1 To ersteSp - 1
         vorne = vorne + z.Columns(i).Width
@@ -256,7 +281,8 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
     ReDim umbruch(0 To 0)
     On Error Resume Next
     For i = 1 To q.HPageBreaks.Count
-        If q.HPageBreaks(i).Type = xlPageBreakManual Then
+        ' Umbruch hinter dem Rechnungsende (BSI) zählt nicht, sonst stünden die Hinweise allein auf einer Seite (1.30.1)
+        If q.HPageBreaks(i).Type = xlPageBreakManual And q.HPageBreaks(i).Location.Row <= inhaltBis Then
             nU = nU + 1
             ReDim Preserve umbruch(0 To nU)
             umbruch(nU) = q.HPageBreaks(i).Location.Row
@@ -363,6 +389,77 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet)
         Format$(breite / 28.35, "0.0") & " cm, Platz " & Format$(platz / 28.35, "0.0") & " cm)."
     On Error GoTo 0
 End Sub
+
+' Rechnungshinweise unter die Rechnung schreiben (ab 1.29.0, Fiedler 07.12.2026:
+' Eigentumsvorbehalt und Leergut-Hinweis). Text aus der Einstellung
+' "Rechnungshinweise": "|" trennt Zeilen, **fett** markiert fett gesetzte Wörter, z. B.
+'   Die gelieferte Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.|Leergut
+'   bleibt **unveräußerlich** und wird bei Verlust zum Wiederbeschaffungswert berechnet!
+' Zwei Zeilen unter dem letzten Text, ab der ersten Inhaltsspalte, 8 pt. Ein
+' Druckbereich wird nach unten verlängert. Rückgabe: letzte Hinweiszeile, 0 = keine.
+Private Function HinweiseAnfuegen(ByVal ws As Worksheet) As Long
+    Dim text As String, zeilen() As String, c As Range, ersteSp As Long, letzteZe As Long
+    Dim i As Long, z As Long, roh As String, klar As String, fett As Collection, p As Long, a As Long
+    Dim f As Variant, pa As Range
+
+    text = Trim$(EinstellungOderLeer("Rechnungshinweise"))
+    If Len(text) = 0 Then Exit Function
+    For Each c In ws.UsedRange.Cells
+        If Len(Trim$(CStr(c.Text))) > 0 Then
+            If ersteSp = 0 Or c.Column < ersteSp Then ersteSp = c.Column
+            If c.Row > letzteZe Then letzteZe = c.Row
+        End If
+    Next c
+    If ersteSp = 0 Then Exit Function
+
+    On Error Resume Next                          ' Hinweise dürfen das PDF nicht verhindern
+    ' Manuelle Umbrüche hinter dem Rechnungsende entfernen, sonst kommen die Hinweise
+    ' allein auf eine eigene Seite (RE 2602562, 1.30.1)
+    For i = ws.HPageBreaks.Count To 1 Step -1
+        If ws.HPageBreaks(i).Type = xlPageBreakManual Then
+            If ws.HPageBreaks(i).Location.Row > letzteZe Then ws.HPageBreaks(i).Delete
+        End If
+    Next i
+    zeilen = Split(text, "|")
+    z = letzteZe + 1
+    For i = 0 To UBound(zeilen)
+        z = z + 1
+        ' **...** entfernen und die Stellen für Fettdruck merken
+        roh = Trim$(zeilen(i)): klar = "": Set fett = New Collection
+        Do
+            p = InStr(roh, "**")
+            If p = 0 Then klar = klar & roh: Exit Do
+            klar = klar & Left$(roh, p - 1)
+            roh = Mid$(roh, p + 2)
+            p = InStr(roh, "**")
+            If p = 0 Then klar = klar & roh: Exit Do
+            fett.Add Array(Len(klar) + 1, p - 1)
+            klar = klar & Left$(roh, p - 1)
+            roh = Mid$(roh, p + 2)
+        Loop
+        With ws.Cells(z, ersteSp)
+            .NumberFormat = "@"
+            .Value = klar
+            .WrapText = False
+            .HorizontalAlignment = xlLeft
+            .Font.Size = 8
+            .Font.Bold = False
+            For Each f In fett
+                .Characters(f(0), f(1)).Font.Bold = True
+            Next f
+        End With
+    Next i
+    If Len(ws.PageSetup.PrintArea) > 0 Then
+        Set pa = ws.Range(ws.PageSetup.PrintArea)
+        If Not pa Is Nothing Then
+            If pa.Row + pa.Rows.Count - 1 < z Then
+                ws.PageSetup.PrintArea = ws.Range(pa.Cells(1, 1), ws.Cells(z, pa.Column + pa.Columns.Count - 1)).Address
+            End If
+        End If
+    End If
+    On Error GoTo 0
+    HinweiseAnfuegen = z
+End Function
 
 ' Text einer Zeile (Spalten 1 bis bisSp) zum Suchen von Kennwörtern
 Private Function ZeilenText(ByVal ws As Worksheet, ByVal zeile As Long, ByVal bisSp As Long) As String
@@ -471,7 +568,15 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.26.0", "07.12.2026", "Neue Funktion", "Für Starter 1.2.0: Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
+    c.Add Array("1.31.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
+    c.Add Array("1.30.1", "09.12.2026", "Fehlerbehebung", "Rechnungshinweise standen bei mehrseitigen Rechnungen allein auf einer eigenen Seite: Seitenumbruch der BSI-Datei hinter dem Rechnungsende wird entfernt bzw. nicht mitgezählt")
+    c.Add Array("1.30.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF wie in TXT2E: Einstellungen Briefpapier Seite 1 (PDF), Briefpapier Folgeseiten (PDF), qpdf-Pfad. Gesetzt = Rechnung ohne Vorlage über Microsoft Print to PDF, danach legt qpdf das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage), Anschrift-Vorgabe dann 53 mm; Einrichtung prüfen testet PDFs und qpdf (gemeinsames Modul modBriefpapierPdf)")
+    c.Add Array("1.29.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
+    c.Add Array("1.29.0", "07.12.2026", "Neue Funktion", "Fiedler: alle Lieferscheine mit Liefertag in die E-Rechnung, Hinweis ""Es bestehen Vereinbarungen ... Minderungen des Entgeltes"" als AAK-Freitext, Rechnungshinweise (Einstellung ""Rechnungshinweise"", z. B. Eigentumsvorbehalt und Leergut, **fett**) unter der Rechnung im PDF. Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
+    c.Add Array("1.28.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
+    c.Add Array("1.28.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro XL2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
+    c.Add Array("1.27.1", "07.12.2026", "Fehlerbehebung", "Gemeinsamer Kern: Skonto-Angabe ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt")
+    c.Add Array("1.27.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: Bestellnummer (BT-13) und Hinweis Entgeltminderung (AAK) als neue Felder, Vorgaben EDI und GUTSCHRIFT, Skonto-Zahlungsbedingung, Nullbelege mit 19 %")
     c.Add Array("1.25.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, keine Excel-Rückfrage zur Spaltenbreite")
     c.Add Array("1.25.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.24.6", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")

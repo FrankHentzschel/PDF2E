@@ -8,8 +8,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.36.0"
-Public Const TOOL_STAND As String = "07.12.2026"
+Public Const TOOL_VERSION As String = "1.40.0"
+Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit XL2E)
@@ -38,6 +38,10 @@ End Sub
 
 Public Sub PDF2E_Selbsttest()
     Selbsttest
+End Sub
+
+Public Sub PDF2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
 End Sub
 
 Public Sub PDF2E_EinrichtungPruefen()
@@ -117,7 +121,13 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.36.0", "07.12.2026", "Neue Funktion", "Für Starter 1.2.0: Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
+    c.Add Array("1.40.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
+    c.Add Array("1.39.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
+    c.Add Array("1.39.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
+    c.Add Array("1.38.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
+    c.Add Array("1.38.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro PDF2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
+    c.Add Array("1.37.1", "07.12.2026", "Fehlerbehebung", "Spool 261201: Minus-Rechnung mit Überschrift GUTSCHRIFT wird automatisch Gutschrift 381 (Vorgabe GUTSCHRIFT dafür nicht nötig); Skonto-Basis = Summe der Warenpositionen ohne Aufschläge gilt als richtig (keine Fehlwarnung); ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt")
+    c.Add Array("1.37.0", "07.12.2026", "Neue Funktion", "Gessner-Antworten: Hinweis auf Entgeltminderungen von der Rechnung als Freitext mit Code AAK; Bestellnummer (Be.Nr.) als BT-13; Zahlungsziel mit Skonto als strukturierte Skonto-Angabe (#SKONTO#, Basis ohne Pfand), nicht wenn der Skonto schon abgezogen ist; Belege ohne Betrag und ohne MwSt (Gratisware, Umtausch) mit 19 % und Summe 0; Vorgabe EDI (EDIFACT aus BSI, keine ZUGFeRD-Datei nötig); Vorgabe GUTSCHRIFT (Minus-Rechnung als Gutschrift 381 mit positiven Beträgen)")
     c.Add Array("1.35.0", "06.12.2026", "Neue Funktion", "BSI-Parser (gemeinsam mit TXT2E 1.5.0): Gratisware ohne Preis wird Position mit Preis 0,00 und Vermerk (gratis); Zahlungsziel: n Tage wird als Zahlungsfrist erkannt")
     c.Add Array("1.34.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
     c.Add Array("1.33.9", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")

@@ -62,15 +62,18 @@ def rumpf(layout):
 
 RE_KOPF_ILN = re.compile(r"^ILN(?:-Nr\.)?:\s*(\d{13})?$")
 RE_LIEF_GLN = re.compile(r"^ILN(?:-Nr\.)?:\s*(\d{13})?")
+RE_TITEL_GS = re.compile(r"(?:^|\s)(?:GUTSCHRIFT|G U T - S C H R I F T)(?:\s|$)")   # wie reTitelGS (1.37.1)
 
 
 def kopf(layout):
     """Nachbau des Kopfteils von ParseBSI (kopfAusLayout), EmpfaengerSetzen (Auszug) und LieferortBlockLesen."""
     r = {"kunde": None, "nr": None, "datum": None, "kgln": None, "name": None, "strasse": None, "plz": None,
-         "ort": None, "zr": None, "lname": None, "lstrasse": None, "lplz": None, "lort": None, "lgln": None}
+         "ort": None, "zr": None, "lname": None, "lstrasse": None, "lplz": None, "lort": None, "lgln": None,
+         "gutschrift": False}
     zeilen = layout.split("\f")[0].split("\n")
     links = []
     for i, l in enumerate(zeilen):
+        r["gutschrift"] = r["gutschrift"] or bool(RE_TITEL_GS.search(l))
         m = P.RE_KOPF.search(l)
         if m and not r["nr"]:
             r["kunde"], r["nr"], r["datum"] = m[1], m[2], m[3]
@@ -211,9 +214,38 @@ def test_muster():
     soll("Gratisware", ([z for z in rg["zeilen"] if z[0] == "Ware"], rg.get("folgezeilen"), rg.get("nicht")),
          ([("Ware", 9.0, 44.11, 396.99), ("Ware", 1.0, 0.0, 0.0), ("Ware", 1.0, 0.0, 0.0)],
           ["(gratis)", "für TK", "(gratis)"], None))
+    # Gessner-Antworten 07.12.2026 (TXT2E 1.6.0): Hinweis Entgeltminderung (AAK), Bestellnummer, Nullbelege
+    soll("Hinweis Entgeltminderung", (
+        P.entgelt_hinweis("  WARENWERT: 1,00\n   Es bestehen Vereinbarungen, aus denen sich nachträglich\n"
+                          "   Minderungen des Entgelts ergeben können.\n  ****\n"),
+        P.entgelt_hinweis("   Bezüglich der Entgeltminderung verweisen wir auf die\n   aktuellen Zahlungs-und Konditionsvereinbarungen.\n"),
+        P.entgelt_hinweis("Zahlungsziel: 10 Tage\n")),
+        ("Es bestehen Vereinbarungen, aus denen sich nachträglich Minderungen des Entgelts ergeben können.",
+         "Bezüglich der Entgeltminderung verweisen wir auf die aktuellen Zahlungs-und Konditionsvereinbarungen.", ""))
+    rb = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\nLiefertag: 23.06.2026 Nr: 3291\n"
+                 "Be.Nr.: 7100384616\n3900 Gessner Bock 20/0,5 BV 40 800 400,000 10,90 436,00\n", fl=True)
+    soll("Bestellnummer", (rb.get("bestellnr"), rb.get("nicht")), ("7100384616", None))
+    rk = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
+                 "6540 Gessner Festbier 30 l 1 30,000\n** gratis **\n", fl=True)
+    ru = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
+                 "6540 Gessner Festbier 30 l 1 30,000 44,11 44,11\n8003 Gessner Premium 30 l 1 30,000 44,11 44,11-\n** Rückware **\n", fl=True)
+    soll("Nullbeleg (Kirmesbier, Umtausch)", (P.null_beleg(rk), P.null_beleg(ru), P.null_beleg(rb)), (True, True, False))
     soll("Zahlungsziel", (P.zahlungsziel("    Zahlungsziel: 18 Tage, 2 % Skonto\n"), P.zahlungsziel("Zahlungsziel: 10 Tage")),
          ((18, "Zahlungsziel: 18 Tage, 2 % Skonto"), (10, "Zahlungsziel: 10 Tage")))
-    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen, Gratisware, Zahlungsziel")
+    # Spool 261201 (TXT2E 1.7.1): Überschrift GUTSCHRIFT (RE 2606995), Skonto-Basis ohne Aufschlag (RE 2606989)
+    kg = kopf("         An\n         Muster Verlag GmbH\n         Musterweg 1\n         99999 Musterstadt\n\n"
+              "         ILN-Nr.:                                \x01   \x01 \x01 GUTSCHRIFT                    \n"
+              "                                       Kunden-Nr.  Rechnung-Nr.  Rech.Datum\n"
+              "         Wir lieferten an:                           35034      2606995     30.11.2026\n")
+    soll("Überschrift GUTSCHRIFT", (kg["gutschrift"], kg["nr"], kg["name"], kopf("R E C H N U N G\n")["gutschrift"]),
+         (True, "2606995", "Muster Verlag GmbH", False))
+    rs = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\n"
+                 "8000 Gessner Premium 20/0,5 5- 100- 50,000- 10,29 51,45-\n"
+                 "6500 Gessner Orig. Festbier 20/0,5 5- 100- 50,000- 10,29 51,45-\n"
+                 "Aufschlag RR Flaschenbier eigen 10-Ka 1,20 12,00-\nWARENWERT: 100,000- 114,90-\n"
+                 "Skonto Ges. Vergütungssor 102,90-EU 2,00 2,06\nNETTOWERT: 112,84-\n", fl=True)
+    soll("Skonto-Basis = Warenpositionen", (rs["warnungen"], rs.get("nurware")), ([], -102.9))
+    print(("OK    " if ok else "FEHLER") + "  Spool-Muster: 2 Rechnungen, Duplikat und Regulierer-Kopie übersprungen, Kopf, Lieferort, Summen, Gratisware, Zahlungsziel, Hinweis, Bestellnummer, Nullbelege")
     return ok
 
 

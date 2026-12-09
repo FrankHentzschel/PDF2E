@@ -1,4 +1,4 @@
-# TXT2E 1.6.0 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
+# TXT2E 1.13.0 – BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)
 
 Stand 06.12.2026. TXT2E ist das dritte Produkt neben PDF2E und XL2E, für Brauereien, deren BSI-Software Rechnungen nur auf einen Nadeldrucker ausgibt. Statt auf den Drucker schreibt BSI dann eine **Spool-Datei** (z. B. `L400_261127_09141191`, ohne Endung): Text in Codepage 437 mit Druckersteuerzeichen (ESC/P), Seiten durch Seitenvorschub getrennt, beliebig viele Rechnungen hintereinander.
 
@@ -29,12 +29,23 @@ Ablauf wie bei PDF2E und XL2E: Rechnung einlesen, prüfen, E-Rechnung erzeugen, 
 5. Einstellungen:
    - **Eingangsordner**: Ordner, in den BSI die Spool-Dateien schreibt.
    - **Ausgabeordner**, **E-Rechnung-Adapter** `SMARTTOOLS`.
-   - **Briefpapier-Vorlage** (empfohlen): Excel-Vorlage `.xltx` mit dem Briefpapier als Kopfzeilen-Grafik, siehe unten. Leer = Briefkopf als Text aus den Stammdaten (Einstellungen **Briefkopf**, **Briefkopf-Logo**).
+   - **Briefpapier Seite 1 (PDF)** und **Briefpapier Folgeseiten (PDF)** (empfohlen, ab 1.10.0): Briefpapier als PDF, siehe unten. Vorrang vor der Briefpapier-Vorlage.
+   - **Briefpapier-Vorlage**: Excel-Vorlage `.xltx` mit dem Briefpapier als Kopfzeilen-Grafik, siehe unten. Leer = Briefkopf als Text aus den Stammdaten (Einstellungen **Briefkopf**, **Briefkopf-Logo**).
    - **Briefpapier-Ränder (mm)** (leer = 14;20;30;45) und **Briefpapier-Anschrift ab (mm)** (leer = 55): Lage des Rechnungstexts auf dem Briefpapier.
 6. Alt+F8 > `TXT2E_Einrichten`. Legt die Schaltflächen *Spool einlesen*, *Prüfen*, *E-Rechnung erzeugen*, *E-Mail erstellen*, *Info* und zusätzlich **Stapel anzeigen** an (im Blatt Start und Rechnung).
 7. Speichern, schließen, neu öffnen. *Einrichtung prüfen* ausführen.
 
 Das Blatt **Stapel** (verborgen) und die Schaltfläche **Stapel anzeigen** legt der Code bei Bedarf selbst an.
+
+## Briefpapier als PDF (empfohlen, ab 1.10.0)
+
+Excel erzeugt nur den Rechnungstext, danach legt **qpdf** das Briefpapier-PDF darunter: Seite 1 unter die erste Seite, die Folgeseite unter alle weiteren. Die Lage hängt so nicht mehr vom Drucker, von der Excel-Version oder der Bildschirmskalierung ab (bei der Excel-Vorlage verschob Excel 2019 die Fußzeile), und das Briefpapier bleibt Vektorgrafik.
+
+1. **Briefpapier-PDFs:** je Seite eine Datei, genau A4 (210 × 297 mm, ohne Beschnitt und Schnittmarken), RGB statt CMYK/Sonderfarben (sonst PDF/A-Fehler), Schriften eingebettet. Ablage z. B. `\\SERVER\TXT2E\Programm\Briefpapier_Seite1.pdf` und `…_Folgeseite.pdf`, Pfade in **Briefpapier Seite 1 (PDF)** und **Briefpapier Folgeseiten (PDF)** (leer = Folgeseiten ohne Briefpapier).
+2. **qpdf** (kostenlos, Apache-2.0): https://github.com/qpdf/qpdf/releases, Datei `qpdf-<Version>-msvc64.zip` entpacken und als Ordner `qpdf` neben die Programmmappe legen (`C:\TXT2E\qpdf\bin\qpdf.exe`, den ganzen Ordner `bin` mit DLLs). Keine Installation; `Unblock-File` wie bei den anderen Dateien. Test: `C:\TXT2E\qpdf\bin\qpdf.exe --version`. Anderer Ort: Einstellung **qpdf-Pfad** (auch je Platz über den Starter, Bereich 2).
+3. *Einrichtung prüfen* zeigt, ob Briefpapier-PDFs und qpdf gefunden werden.
+
+Ränder und Anschrift wie bei der Excel-Vorlage (**Briefpapier-Ränder (mm)**, **Briefpapier-Anschrift ab (mm)**). Fehlt ein Briefpapier-PDF oder qpdf, fragt TXT2E: OK = weiter mit Briefpapier-Vorlage bzw. Briefkopf als Text, Abbrechen = abbrechen.
 
 ## Briefpapier als Excel-Vorlage
 

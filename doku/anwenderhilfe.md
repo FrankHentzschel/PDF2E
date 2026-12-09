@@ -18,6 +18,10 @@ Die meisten Angaben kommen aus der Rechnung selbst. Von Hand gepflegt werden nur
 
 Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
+<!-- nur xl2e -->
+Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
+<!-- ende -->
+
 ## Ablauf einer Rechnung
 
 <!-- nur pdf2e -->
@@ -128,6 +132,8 @@ Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsref
 
 Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**, steht in der E-Rechnung die Zahlungsart SEPA-Lastschrift (59) statt Überweisung (58), ohne Bankverbindung der Brauerei. Die Gläubiger-ID kommt dann aus dem Blatt Brauerei (Zeile Gläubiger-ID). Zahlt ein Kunde per Überweisung, beim Kunden im Blatt Empfaenger eine andere Kondition eintragen.
 
+Ist bei der Brauerei die **Kundennummer zugleich die Mandatsreferenz**, die Einstellung „Mandatsreferenz aus Kundennummer“ auf `Ja` setzen. Dann trägt das Programm bei Kunden mit Lastschrift-Kondition die Kundennummer als Mandatsreferenz ein und berechnet das Einzugsdatum: Rechnungsdatum plus „Lastschrift Einzug nach (Tagen)“ (leer = 5 Tage). Hat die Kondition des Kunden ein längeres Zahlungsziel (z. B. 10 Tage), gilt dieses. Das Einzugsdatum lässt sich im Blatt Rechnung von Hand ändern. Voraussetzung ist die **eigene Gläubiger-ID der Brauerei** (von der Deutschen Bundesbank, Form DE..ZZZ...) im Blatt Brauerei; fehlt sie, meldet die Prüfung einen Fehler.
+
 <!-- nur pdf2e txt2e -->
 Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.).
 <!-- ende -->
@@ -145,10 +151,12 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Vorgabe Bankkonto | Auswahl aus Blatt Bankkonten | Nur wenn abweichend vom Standard |
 | Vorgabe Zahlungskondition | Auswahl aus Blatt Zahlungskonditionen | Nur wenn abweichend vom Standard |
 | Bemerkung | Freitext | Beliebig |
-| Vorgaben | Genau **ein** Wert: `REWE`, `EDEKA`, `G5` oder `GLN` | Siehe „Was braucht welcher Empfänger?“ |
+| Vorgaben | Genau **ein** Wert: `REWE`, `EDEKA`, `G5`, `GLN`, `EDI` oder `GUTSCHRIFT` | Siehe „Was braucht welcher Empfänger?“ |
 | ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27) | Nur bei Vorgaben `G5` |
 | Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
+
+**Viele Empfänger auf einmal übernehmen** (z. B. Mailadressen aus der Warenwirtschaft): Makro `<Produkt>_EmpfaengerImportieren` (Alt+F8). Es liest eine Excel-Liste, deren erste Zeile dieselben Spaltenköpfe hat wie dieses Blatt (mindestens „Kundennr.“; Reihenfolge egal, andere Spalten werden ignoriert). Neue Kundennummern werden unten angefügt. Bei vorhandenen werden nur leere Felder gefüllt; nichts wird überschrieben, abweichende Werte stehen als Warnung im Blatt Protokoll.
 
 ### Lieferorte
 
@@ -196,8 +204,23 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
+| MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
+| Vermerk PDF per Mail ausblenden | Nur TXT2E. Leer oder `Ja`: Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht im PDF der Rechnung. `Nein`: Vermerk bleibt sichtbar |
+| Mandatsreferenz aus Kundennummer | `Ja` = bei Lastschrift-Kunden ohne Mandat auf der Rechnung gilt die Kundennummer als Mandatsreferenz (siehe Bankkonten und Zahlungskonditionen). Leer = aus |
+| Lastschrift Einzug nach (Tagen) | Tage zwischen Rechnungsdatum und Einzug, leer = 5. Ein längeres Zahlungsziel der Kondition hat Vorrang |
+<!-- nur xl2e -->
+| Rechnungshinweise | Text unter der Rechnung im PDF, z. B. Eigentumsvorbehalt und Leergut-Hinweis (siehe unten). Leer = keiner |
+<!-- ende -->
 | Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
+
+<!-- nur xl2e -->
+**Rechnungshinweise:** Ein senkrechter Strich trennt die Zeilen, zwei Sternchen vor und nach einem Wort setzen es fett. Beispiel:
+
+`Die gelieferte Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.|Leergut bleibt **unveräußerlich** und wird bei Verlust zum Wiederbeschaffungswert berechnet!`
+
+Die Hinweise stehen zwei Zeilen unter dem letzten Text der BSI-Rechnung, in 8 pt.
+<!-- ende -->
 
 ### Einrichtung prüfen
 
@@ -223,6 +246,8 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
 | G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
 | Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
+| Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt, „E-Mail erstellen“ legt keinen Entwurf an |
+| Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen. Ist die Rechnung schon mit der Überschrift „GUTSCHRIFT“ gedruckt, geschieht das automatisch, ohne Vorgabe |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann

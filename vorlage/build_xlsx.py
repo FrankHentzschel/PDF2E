@@ -104,6 +104,8 @@ rows=[
 ("Gläubiger-ID","f_GlaeubigerId","pdf","BT-90, aus der Rechnung"),
 ("Einzugsdatum","f_Einzug","pdf","BT-9 bei Lastschrift (statt Fälligkeitsdatum)"),
 ("Adresszusatz Empfänger","f_KZusatz","pdf","BT-51, z. B. Ortsteil (OT ...), nicht Teil des Namens"),
+("Bestellnummer","f_BestellNr","pdf","BT-13, Bestellnummer des Kunden (z. B. Be.Nr. auf der Rechnung)"),
+("Hinweis Entgeltminderung","f_Hinweis","pdf","BT-22 mit Code AAK, Text von der Rechnung"),
 ]
 r=1; cells={}
 for row in rows:
@@ -117,7 +119,7 @@ for row in rows:
 for nm in ["f_RechDatum","f_LSDatum","f_Faellig","f_Einzug"]: ws[cells[nm]].number_format="DD.MM.YYYY"
 for nm in ["f_Netto","f_MwSt","f_Brutto","f_PDF_Warenwert","f_PDF_Pfand","f_PDF_Netto","f_PDF_MwSt","f_PDF_Brutto","f_Rundung"]:
     ws[cells[nm]].number_format='#,##0.00'
-for nm in ["f_RechNr","f_KundenNr","f_KGLN","f_KPLZ","f_LPLZ","f_LGLN","f_Marktnr","f_LSNr","f_RechArt","f_Mandat","f_GlaeubigerId"]: ws[cells[nm]].number_format='@'
+for nm in ["f_RechNr","f_KundenNr","f_KGLN","f_KPLZ","f_LPLZ","f_LGLN","f_Marktnr","f_LSNr","f_RechArt","f_Mandat","f_GlaeubigerId","f_BestellNr","f_Hinweis"]: ws[cells[nm]].number_format='@'
 ws[cells["f_RechArt"]]="380"; ws[cells["f_Waehrung"]]="EUR"; ws[cells["f_KLand"]]="DE"; ws[cells["f_LLand"]]="DE"
 ws[cells["f_Faellig"]]='=IF(f_RechDatum="","",f_RechDatum+IFERROR(VLOOKUP(f_Kondition,Zahlungskonditionen!$A$2:$C$50,3,FALSE),0))'
 ws[cells["f_Netto"]]="=SUM(Positionen!$G$2:$G$1000)"
@@ -210,21 +212,31 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Sammelkundennummern","","Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"),
 ("Backup-Ordner","","Tägliche Kopie des Backends (beim ersten Start des Tages) mit Datum und Uhrzeit, darf auf einem anderen Rechner liegen. Leer = keine Tagessicherung"),
 ("Backup behalten","30","Anzahl Tagessicherungen, ältere werden gelöscht"),
+("MwSt-Satz Nullbeleg","","Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware, Umtausch mit Summe 0,00). Leer = 19"),
 ("Rückfrage bei erzeugter Rechnung","","Leer oder Nein = keine Rückfrage, wenn eine Rechnung schon erzeugt wurde (nur Info im Protokoll, vorhandene E-Rechnung wird ersetzt); Ja = immer fragen; Andere Plätze = nur fragen, wenn sie an einem anderen Rechner erzeugt wurde"),
 ("Einrichtung beim Start prüfen","Ja","Ja = beim Start still prüfen (Ordner, Backend, Verweise, Lizenz, Stammdaten), Meldung nur bei Fehlern; Nein = nur über die Schaltfläche Einrichtung prüfen"),
-("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner")]
+("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner"),
+("Mandatsreferenz aus Kundennummer","","Ja = bei Lastschrift-Kondition ohne Mandat auf der Rechnung ist die Kundennummer die Mandatsreferenz (BT-89), Einzugsdatum wird berechnet. Leer/Nein = aus"),
+("Lastschrift Einzug nach (Tagen)","","Einzugsdatum = Rechnungsdatum + Tage (nur mit Mandatsreferenz aus Kundennummer). Leer = 5; ein längeres Zahlungsziel der Kondition hat Vorrang")]
 if BRIEF:
     EINST=[e for e in EINST if e[0] not in ("pdftotext-Pfad","Layout","Layout-Variante","Textdatei behalten")]
     EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Spool" if TXT else r"C:\Rechnungen\BSI-Excel"}.get(a,b),
             {"Eingangsordner":"Ordner mit den BSI-Druckdateien (Spool, z. B. L400_...)" if TXT else "Ordner mit den BSI-Excel-Rechnungen"}.get(a,c)) for a,b,c in EINST]
     if XL:
-        EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt")]
+        EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt"),
+                ("Rechnungshinweise","","Text unter der Rechnung im PDF, z. B. Eigentumsvorbehalt. | trennt Zeilen, **Wort** = fett. Leer = keiner")]
     EINST+=[
             ("Briefkopf","Ja","Ja = Absender, Logo, Register und Bank aus den Stammdaten in Kopf- und Fußzeile des PDF"),
             ("Briefkopf-Logo","","Logo für die Kopfzeile, z. B. C:\\XL2E\\logo_hoch.png (PNG oder JPG)"),
             ("Briefpapier-Vorlage","","Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\\\server\\XL2E\\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"),
             ("Briefpapier-Ränder (mm)","","links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = "+("14;20;30;45" if TXT else "25;20;30;29")),
             ("Briefpapier-Anschrift ab (mm)","","Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = "+("55" if TXT else "57"))]
+    if TXT or XL:
+        EINST+=[("Briefpapier Seite 1 (PDF)","","Briefpapier als PDF (A4, RGB) für die erste Seite, z. B. \\\\server\\"+("TXT2E" if TXT else "XL2E")+"\\Programm\\Briefpapier_Seite1.pdf. Gesetzt = Excel erzeugt die Rechnung ohne Briefpapier, qpdf legt das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage)"),
+                ("Briefpapier Folgeseiten (PDF)","","Briefpapier als PDF für Seite 2 und folgende; leer = Folgeseiten ohne Briefpapier"),
+                ("qpdf-Pfad","","Pfad zu qpdf.exe; leer = Ordner qpdf\\bin neben der Programmmappe")]
+    if TXT:
+        EINST+=[("Vermerk PDF per Mail ausblenden","","Leer oder Ja = BSI-Vermerk \"!!! PDF-Format per mail !!!\" erscheint nicht im PDF, Nein = Vermerk bleibt sichtbar")]
 for i,(a,b,c) in enumerate(EINST,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 # Arbeitsplatz: platzbezogene Werte, setzt die Starter-Mappe bei jedem Start

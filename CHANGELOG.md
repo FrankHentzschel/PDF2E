@@ -3,6 +3,117 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.40.0 / XL2E 1.31.0 / TXT2E 1.13.0 – 09.12.2026
+
+- PR #26 (Starter 1.2/1.3: Versionsdatei, Vorversionen, Selbst-Update, Update über das Internet) mit dem aktuellen Stand zusammengeführt. Die Programmteile dafür (SchemaMinLesen in modDaten, Makro VersionsdateiSchreiben in modEntwicklung) gab es bisher nur in PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0.
+- Mappen-Änderungen: keine (geänderte Module modDaten, modEntwicklung, modProdukt importieren).
+
+## XL2E 1.30.1 – 09.12.2026
+
+- Fehler: Bei mehrseitigen Rechnungen (RE 2602562) standen die Rechnungshinweise allein auf einer dritten Seite. Ursache vermutlich ein manueller Seitenumbruch der BSI-Datei hinter dem Rechnungsende; dieser wird jetzt vor den Hinweisen entfernt und bei der Seitenberechnung nicht mitgezählt.
+- Mappen-Änderungen: keine.
+
+## XL2E 1.30.0 / TXT2E 1.12.0 – 09.12.2026
+
+- XL2E: Briefpapier als PDF wie in TXT2E (Fiedler). Ist „Briefpapier Seite 1 (PDF)“ gesetzt, entsteht die Rechnung in einer leeren Mappe (ohne .xltx-Vorlage), wird über „Microsoft Print to PDF“ exportiert, und qpdf legt das Briefpapier darunter (Seite 1 / Folgeseiten). Vorgabe „Briefpapier-Anschrift ab (mm)“ dann 53 statt 57 (kein Versatz des Kopfzeilenbilds). Ohne die Einstellung bleibt alles wie bisher.
+- „Einrichtung prüfen“ in XL2E zeigt dieselben Zeilen wie TXT2E (Briefpapier-PDFs, qpdf mit Version).
+- Neues gemeinsames Modul `modBriefpapierPdf` (XL2E und TXT2E), bisher in `modProdukt` von TXT2E. TXT2E ändert sich im Verhalten nicht.
+- Mappen-Änderungen: neues Modul `modBriefpapierPdf` importieren (beide Produkte). Einstellungen für XL2E nur bei Bedarf anlegen: „Briefpapier Seite 1 (PDF)“, „Briefpapier Folgeseiten (PDF)“, „qpdf-Pfad“.
+
+## TXT2E 1.11.3 – 09.12.2026
+
+- Folgeseiten im PDF: Es bleiben nur die Blatt-Zeile und Kunden-Nr., Rechnungsnummer und Datum. Text links davon (z. B. „Rechnungsempfänger-ILN“, „Wir lieferten an:“) und die Lieferanschrift bis zur Spaltenüberschrift „ARTNR“ entfallen (RE 2606809). Wird der Kopf nicht erkannt, gilt das Verhalten von 1.11.2.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.11.2 – 09.12.2026
+
+- Kopf der Folgeseiten (bis vor „Blatt:“) und der Vermerk „!!! PDF-Format per mail !!!“ werden nicht mehr als ausgeblendete Zeilen geführt, sondern gar nicht erst ins PDF-Blatt geschrieben (robuster als Ausblenden).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.11.1 – 09.12.2026
+
+- Fehler: Ausgeblendete Zeilen erschienen trotzdem im PDF, weil die Zeilenhöhe nach dem Ausblenden gesetzt wurde (Excel blendet die Zeile dann wieder ein). Betrifft den Vermerk „!!! PDF-Format per mail !!!“ und den wiederholten Kopf (Anschrift, „R E C H N U N G“) auf Folgeseiten bis vor „Blatt:“.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.11.0 – 09.12.2026
+
+- Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht mehr im PDF (Zeile wird ausgeblendet, die Spool-Datei bleibt unverändert).
+- Neue Einstellung „Vermerk PDF per Mail ausblenden“: `Nein` = Vermerk bleibt sichtbar; leer oder fehlende Zeile = ausblenden.
+- Mappen-Änderungen: keine nötig (Zeile in Einstellungen nur anlegen, wenn der Vermerk sichtbar bleiben soll).
+
+## TXT2E 1.10.3 / PDF2E 1.39.1 / XL2E 1.29.1 – 09.12.2026
+
+- Gemeinsamer Kern (modPruefen): Bei SEPA-Lastschrift schreibt „Prüfen“ eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht. Nach EN 16931 optional, nur bei XRechnung Pflicht (BR-DE-31). Keine Warnung, erscheint nicht im Stapelfenster.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.10.2 – 09.12.2026
+
+- Einstellung „qpdf-Pfad“ darf auch der Ordner sein (z. B. `E:\TXT2E\qpdf`); darin wird `bin\qpdf.exe` bzw. `qpdf.exe` gesucht.
+- **Mappen-Änderungen:** keine.
+
+## TXT2E 1.10.1 – 09.12.2026
+
+- *Einrichtung prüfen* startet `qpdf.exe --version` zur Probe und zeigt die Version. Startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, falsche Bitness, Virenschutz), erscheint ein Fehler mit Abhilfe.
+- **Mappen-Änderungen:** keine.
+
+## TXT2E 1.10.0 – 09.12.2026
+
+Anlass: Bei Gessner (Office 2019, 64 Bit) saß die Fußzeile des Briefpapiers im PDF zu hoch, darunter blieb ein weißer Streifen. Excel richtet Kopfzeilenbilder je nach Drucker, Excel-Version und Skalierung unterschiedlich aus.
+
+- **Briefpapier als PDF:** Neue Einstellungen „Briefpapier Seite 1 (PDF)“, „Briefpapier Folgeseiten (PDF)“ und „qpdf-Pfad“. Ist Seite 1 gesetzt, erzeugt Excel nur den Rechnungstext (Ränder wie bisher) und `qpdf.exe` legt das Briefpapier-PDF darunter (Seite 1 unter die erste Seite, Folgeseite unter alle weiteren). Hat Vorrang vor der Briefpapier-Vorlage (.xltx), die als Rückfall bleibt.
+- qpdf wird im Ordner `qpdf\bin` (oder `qpdf`) neben der Programmmappe gesucht, sonst Einstellung „qpdf-Pfad“. Fehlt qpdf oder ein Briefpapier-PDF: Rückfrage (OK = weiter mit Vorlage bzw. Text-Briefkopf, Abbrechen). Fehler von qpdf erscheinen mit dessen Meldung.
+- *Einrichtung prüfen* zeigt Briefpapier-PDFs und qpdf.
+- Gessner-Briefpapier als A4-PDF in RGB (aus den Illustrator-Dateien, 3 mm Beschnitt entfernt, CMYK und Sonderfarbe nach RGB): Projektordner `txt2e/briefpapier/pdf/` (nicht im Repo).
+- Nur TXT2E; PDF2E und XL2E unverändert.
+- **Mappen-Änderungen:** keine Pflicht. Drei neue, optionale Zeilen im Blatt Einstellungen (von Hand ergänzen): „Briefpapier Seite 1 (PDF)“, „Briefpapier Folgeseiten (PDF)“, „qpdf-Pfad“ (meist leer). Fehlen sie, bleibt alles wie bisher. Außerdem Ordner `qpdf` neben die Programmmappe auf jedem Platz.
+
+## TXT2E 1.9.0 / PDF2E 1.39.0 / XL2E 1.29.0 – 07.12.2026
+
+Umsetzung der Antworten von Privatbrauerei Fiedler (07.12.2026):
+
+- **Mandatsreferenz = Kundennummer** (gemeinsamer Kern): Neue Einstellung „Mandatsreferenz aus Kundennummer“ (`Ja`). Bei Lastschrift-Kondition ohne Mandat auf der Rechnung wird die Kundennummer Mandatsreferenz (BT-89), die Gläubiger-ID kommt aus dem Blatt Brauerei (BT-90), das Einzugsdatum (BT-9) ist Rechnungsdatum + „Lastschrift Einzug nach (Tagen)“ (leer = 5); ein längeres Zahlungsziel der Kondition hat Vorrang. Läuft beim Einlesen und vor jeder Prüfung. Die Zahlungsbedingung (BT-20) nennt jetzt auch die Gläubiger-ID aus dem Blatt Brauerei. Fehlt die Gläubiger-ID, meldet die Prüfung, wo sie einzutragen ist.
+- **Mehrere Lieferscheine:** Neues Feld „Lieferscheine“ (f_Lieferscheine, wird angelegt). Ab zwei Lieferscheinen stehen alle mit Nummer und Liefertag als Freitext (BT-22, ohne Code) in der E-Rechnung; BT-16/BT-72 bleiben beim ersten. XL2E füllt das Feld, die Protokoll-Warnung „In der E-Rechnung steht nur der erste“ entfällt (jetzt Info).
+- **XL2E: Hinweis Entgeltminderung:** „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ (zwei Zeilen unter NETTOWERT) wird ins Feld f_Hinweis übernommen und als AAK-Freitext übergeben (wie PDF2E).
+- **XL2E: Rechnungshinweise im PDF:** Neue Einstellung „Rechnungshinweise“: Text zwei Zeilen unter der Rechnung, 8 pt, `|` = neue Zeile, `**Wort**` = fett (Eigentumsvorbehalt, Leergut „unveräußerlich“). Druckbereich und Einpassen berücksichtigen die Zeilen.
+- Anwenderhilfe-PDF: Sternchen in Code-Beispielen bleiben stehen.
+- **Mappen-Änderungen:** keine Pflicht. Das Feld „Lieferscheine“ legt der Code im Blatt Rechnung selbst an. Neue, optionale Zeilen im Blatt Einstellungen: „Mandatsreferenz aus Kundennummer“, „Lastschrift Einzug nach (Tagen)“, bei XL2E zusätzlich „Rechnungshinweise“. Fehlen sie, bleibt alles wie bisher.
+
+## TXT2E 1.8.1 / PDF2E 1.38.1 / XL2E 1.28.1 – 07.12.2026
+
+- **Vorgabe EDI:** „E-Mail erstellen“ (auch im Stapelfenster) legt nie einen Mailentwurf an, auch nicht, wenn die E-Rechnung mit „Trotzdem erzeugen“ erstellt wurde. Im Stapel gelten EDI-Rechnungen nach dem Prüfen als erledigt.
+- **Mappen-Änderungen:** keine.
+
+## TXT2E 1.8.0 / PDF2E 1.38.0 / XL2E 1.28.0 – 07.12.2026
+
+- **Empfänger importieren** (neues gemeinsames Modul `modImport`, Makro `<Produkt>_EmpfaengerImportieren`): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mindestens „Kundennr.“) ins Blatt Empfaenger übernehmen. Neue Kundennummern werden angefügt, vorhandene nur in leeren Feldern ergänzt; abweichende Werte werden nicht überschrieben, sondern als Warnung protokolliert. Bei Mehrplatz wird jede Zeile ins Backend gespeichert. Anlass: Mail-Liste von Gessner (545 Kunden).
+- **Mappen-Änderungen:** keine. Neues Modul `modImport` per VbaSync mit importieren.
+
+## TXT2E 1.7.1 / PDF2E 1.37.1 / XL2E 1.27.1 – 07.12.2026
+
+Test mit den Gessner-Spools 260624, 260625, 260731, 261109, 261119, 261127 und 261201 (118 Rechnungen, im Python-Nachbau alle OK):
+
+- **Überschrift GUTSCHRIFT:** BSI druckt Minus-Rechnungen für Kunden wie Verleger Waldhoff schon mit der Überschrift „GUTSCHRIFT“ (Spool 261201, RE 2606995). Der BSI-Parser erkennt die Überschrift (`TitelGutschrift`, auch gesperrt „G U T - S C H R I F T“); eine solche Minus-Rechnung wird automatisch Rechnungsart 381 mit positiven Beträgen. Die Vorgabe `GUTSCHRIFT` ist dafür nicht mehr nötig, bleibt aber für Kunden ohne diese Überschrift.
+- **Skonto-Abzugszeile:** Basis = Summe der Warenpositionen ohne Auf-/Abschläge („Aufschlag RR“, RE 2606989) gilt als richtig, keine Fehlwarnung mehr.
+- **„Zahlungsziel: 25 Tage 2 % Skonto“** (ohne Komma) wird wie „25 Tage, 2 % Skonto“ erkannt.
+- TXT2E: Anschrift bei Überschrift GUTSCHRIFT bündig wie bei „R E C H N U N G“.
+- `NullBeleg` summiert die Positionen jetzt ohne `Val()` (Dezimalkomma).
+- **Mappen-Änderungen:** keine.
+
+## TXT2E 1.7.0 / PDF2E 1.37.0 / XL2E 1.27.0 – 07.12.2026
+
+(Die Nummern 1.6.0 / 1.36.0 / 1.26.0 sind durch Starter 1.2.0, PR #26, belegt.)
+
+Umsetzung der Antworten von Gessner (Patric Bauer, 07.12.2026):
+
+- **Hinweis auf Entgeltminderungen** („Es bestehen Vereinbarungen …“ bzw. „Bezüglich der Entgeltminderung verweisen wir …“) wird aus dem Rechnungstext gelesen (`modParserBSI.EntgeltHinweisLesen`, Satz über bis zu 3 Zeilen) und als Freitext mit Code AAK in die E-Rechnung geschrieben. Bei REWE hat der Text der Rechnung Vorrang vor dem Standardtext.
+- **Bestellnummer** „Be.Nr.: 7100384616“ → BT-13 (`BuyerOrderId`). Mehrere verschiedene: Warnung, die erste gilt.
+- **Skonto als Zahlungsbedingung:** „Zahlungsziel: 18 Tage, 2 % Skonto“ ergibt in BT-20 zusätzlich die Zeile `#SKONTO#TAGE=18#PROZENT=2.00#BASISBETRAG=…#` (Basis = Rechnungsbetrag ohne Pfand inkl. MwSt). Nicht bei Lastschrift, Gutschrift oder wenn der Skonto schon als Abzugszeile auf der Rechnung steht (dann ist er gewährt).
+- **Nullbelege** (Kirmesbier gratis, Umtausch mit Summe 0,00, keine MwSt-Zeile): Positionen mit 19 % (Einstellung „MwSt-Satz Nullbeleg“), E-Rechnung über 0,00 statt Fehler „kein MwSt-Satz“.
+- **Vorgabe `EDI`** im Blatt Empfaenger: Kunde bekommt EDIFACT aus BSI (GEVA, EDEKA, Markgrafen). Prüfung „OK - keine E-Rechnung nötig (EDIFACT über BSI)“, im Stapel erledigt; „E-Rechnung erzeugen“ fragt nach, „E-Mail erstellen“ meldet nur.
+- **Vorgabe `GUTSCHRIFT`**: Minus-Rechnung → Rechnungsart 381, alle Mengen und Beträge mit umgekehrtem Vorzeichen (Verleger Waldhoff). Das PDF bleibt wie von BSI gedruckt.
+- Neue Felder `f_BestellNr`, `f_Hinweis` (legt der Code unten im Blatt Rechnung an, wenn sie fehlen). Neue Einstellung „MwSt-Satz Nullbeleg“ (optional, leer = 19).
+- **Mappen-Änderungen:** keine nötig. Optional Zeile „MwSt-Satz Nullbeleg“ im Blatt Einstellungen.
+
 ## Paketaufbau (ab den nächsten Versionen)
 
 - Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.

@@ -35,7 +35,10 @@ Public Function RechnungPruefen() As Boolean
     Pflicht "f_Konto", "Bankkonto"
     If IstLastschrift() Then
         If Not IsDate(Feld("f_Einzug").Value) Then Fehler "SEPA-Lastschrift: Einzugsdatum fehlt."
-        Pflicht "f_GlaeubigerId", "SEPA-Lastschrift: Gläubiger-ID"
+        If Len(GlaeubigerId()) = 0 Then
+            Fehler "SEPA-Lastschrift: Gläubiger-ID fehlt. Die eigene Gläubiger-ID der Brauerei (Deutsche Bundesbank) " & _
+                   "im Blatt 'Brauerei' in die Zeile 'Gläubiger-ID' eintragen."
+        End If
     ElseIf KonditionLastschrift() Then
         ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0).
         ' Steht die Lastschrift selbst im Rechnungstext, ist sie gewollt: nur Info (ab 1.31.1 / 1.20.1)
@@ -50,6 +53,11 @@ Public Function RechnungPruefen() As Boolean
         If Len(GlaeubigerId()) = 0 Then
             Protokoll "Warnung", "Gläubiger-ID fehlt (Blatt 'Brauerei', Zeile 'Gläubiger-ID'). Für die Lastschrift empfohlen (BT-90)."
         End If
+    End If
+    ' IBAN des Kunden (BT-91) steht nicht auf der Rechnung: nur Info, keine Warnung (ab TXT2E 1.10.3 / PDF2E 1.39.1 / XL2E 1.29.1)
+    If IstLastschrift() Or KonditionLastschrift() Then
+        Protokoll "Info", "SEPA-Lastschrift: IBAN des Kunden (BT-91) ist nicht in der E-Rechnung. Nach EN 16931 (ZUGFeRD) optional, " & _
+                          "nur bei XRechnung Pflicht (Regel BR-DE-31)."
     End If
     If Len(Feld("f_Konto").Value) > 0 And TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value)) = 0 Then
         Fehler "Bankkonto '" & Feld("f_Konto").Value & "' gibt es im Blatt 'Bankkonten' nicht."
@@ -172,6 +180,9 @@ Public Function RechnungPruefen() As Boolean
         Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
     ElseIf KleinbetragOhneKaeufer() Then
         Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
+    ElseIf PerEDI() Then
+        Feld("f_Status").Value = "OK - keine E-Rechnung nötig (EDIFACT über BSI)"
+        Protokoll "Info", "Empfänger bekommt die Rechnung per EDIFACT aus BSI (Vorgabe EDI im Blatt 'Empfaenger'): keine ZUGFeRD-Datei nötig."
     Else
         n = WarnungenSeitEinlesen()
         Feld("f_Status").Value = "OK - bereit zum Erzeugen" & IIf(n > 0, " (" & n & " Warnung" & IIf(n > 1, "en", "") & " im Protokoll)", "")
@@ -200,6 +211,14 @@ Public Function KleinbetragOhneKaeufer() As Boolean
     If Not IsNumeric(Feld("f_PDF_Brutto").Value) Then Exit Function
     KleinbetragOhneKaeufer = (Abs(CCur(Feld("f_PDF_Brutto").Value)) <= KLEINBETRAG_GRENZE)
 Ende:
+End Function
+
+' Empfänger mit Vorgabe EDI (Gessner 07.12.2026: GEVA, EDEKA, Markgrafen): Die
+' Rechnung geht per EDIFACT aus BSI, das ist bereits eine E-Rechnung. Keine
+' ZUGFeRD-Datei und keine E-Mail nötig.
+Public Function PerEDI() As Boolean
+    On Error Resume Next
+    PerEDI = (EmpfaengerVorgabe() = "EDI")
 End Function
 
 Private Sub Pflicht(ByVal feldName As String, ByVal bezeichnung As String)

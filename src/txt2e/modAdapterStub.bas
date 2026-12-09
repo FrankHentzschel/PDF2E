@@ -32,7 +32,14 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
     Wert grp, "BT-9", "Faelligkeitsdatum", DatumXml(FaelligAm())
     If Len(Zahlungsbedingung()) > 0 Then Wert grp, "BT-20", "Zahlungsbedingungen", Zahlungsbedingung()
     If EmpfaengerVorgabe() = "G5" Then Wert grp, "BT-10", "ZRNummer", EmpfaengerZRNummer()
+    If NameVorhanden("f_BestellNr") Then
+        If Len(CStr(Feld("f_BestellNr").Value)) > 0 Then Wert grp, "BT-13", "Bestellnummer", Feld("f_BestellNr").Value
+    End If
+    If NameVorhanden("f_Hinweis") Then
+        If Len(CStr(Feld("f_Hinweis").Value)) > 0 Then Wert grp, "BT-22", "Hinweis AAK", Feld("f_Hinweis").Value
+    End If
     If Len(Registerangaben()) > 0 Then Wert grp, "BT-22", "Registerangaben_REG", Registerangaben()
+    If Len(LieferscheinText()) > 0 Then Wert grp, "BT-22", "Lieferscheine", LieferscheinText()
 
     Set grp = Gruppe(root, "Verkaeufer")
     Wert grp, "BT-27", "Name", Stamm("Name")
