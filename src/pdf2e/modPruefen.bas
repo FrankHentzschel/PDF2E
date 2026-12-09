@@ -54,6 +54,11 @@ Public Function RechnungPruefen() As Boolean
             Protokoll "Warnung", "Gläubiger-ID fehlt (Blatt 'Brauerei', Zeile 'Gläubiger-ID'). Für die Lastschrift empfohlen (BT-90)."
         End If
     End If
+    ' IBAN des Kunden (BT-91) steht nicht auf der Rechnung: nur Info, keine Warnung (ab TXT2E 1.10.3 / PDF2E 1.39.1 / XL2E 1.29.1)
+    If IstLastschrift() Or KonditionLastschrift() Then
+        Protokoll "Info", "SEPA-Lastschrift: IBAN des Kunden (BT-91) ist nicht in der E-Rechnung. Nach EN 16931 (ZUGFeRD) optional, " & _
+                          "nur bei XRechnung Pflicht (Regel BR-DE-31)."
+    End If
     If Len(Feld("f_Konto").Value) > 0 And TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value)) = 0 Then
         Fehler "Bankkonto '" & Feld("f_Konto").Value & "' gibt es im Blatt 'Bankkonten' nicht."
     End If

@@ -231,6 +231,12 @@ if BRIEF:
             ("Briefpapier-Vorlage","","Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\\\server\\XL2E\\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"),
             ("Briefpapier-Ränder (mm)","","links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = "+("14;20;30;45" if TXT else "25;20;30;29")),
             ("Briefpapier-Anschrift ab (mm)","","Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = "+("55" if TXT else "57"))]
+    if TXT or XL:
+        EINST+=[("Briefpapier Seite 1 (PDF)","","Briefpapier als PDF (A4, RGB) für die erste Seite, z. B. \\\\server\\"+("TXT2E" if TXT else "XL2E")+"\\Programm\\Briefpapier_Seite1.pdf. Gesetzt = Excel erzeugt die Rechnung ohne Briefpapier, qpdf legt das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage)"),
+                ("Briefpapier Folgeseiten (PDF)","","Briefpapier als PDF für Seite 2 und folgende; leer = Folgeseiten ohne Briefpapier"),
+                ("qpdf-Pfad","","Pfad zu qpdf.exe; leer = Ordner qpdf\\bin neben der Programmmappe")]
+    if TXT:
+        EINST+=[("Vermerk PDF per Mail ausblenden","","Leer oder Ja = BSI-Vermerk \"!!! PDF-Format per mail !!!\" erscheint nicht im PDF, Nein = Vermerk bleibt sichtbar")]
 for i,(a,b,c) in enumerate(EINST,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 # Arbeitsplatz: platzbezogene Werte, setzt die Starter-Mappe bei jedem Start
