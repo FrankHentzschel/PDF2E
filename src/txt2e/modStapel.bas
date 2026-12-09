@@ -1,0 +1,709 @@
+Attribute VB_Name = "modStapel"
+'==============================================================================
+' TXT2E: Stapel - mehrere Rechnungen aus einer Spool-Datei nacheinander bearbeiten
+'
+' Enthält die Spool-Datei mehrere Rechnungen, legt StapelAusSpool eine Liste an
+' (verborgenes Blatt "Stapel", legt der Code bei Bedarf selbst an), prüft alle
+' Rechnungen vorab (einlesen und prüfen wie sonst, ohne E-Rechnung) und zeigt das
+' Stapelfenster (frmStapel, nicht modal). Bearbeitet wird immer EINE Rechnung im
+' Blatt Rechnung, mit den gewohnten Schaltflächen. Es gibt bewusst keinen
+' Massenversand: jede E-Rechnung und jede Mail entsteht einzeln.
+'
+' Spalten im Fenster: Nr, RE-Nr, Kd-Nr, Name, Betrag, Geprüft, E-Rechnung, E-Mail,
+' Hinweis. Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau =
+' zurückgestellt. "Nächste Rechnung" hält an, wenn für die aktuelle Rechnung noch
+' keine E-Rechnung erzeugt ist (Rückfrage).
+'
+' Status kommt aus dem Ablauf selbst: modEinlesen, modZugferd und modMail rufen
+' über ProduktAufruf StapelEingelesen, StapelErzeugt und StapelMail auf (in
+' PDF2E/XL2E gibt es diese Makros nicht, der Aufruf bleibt dort ohne Wirkung).
+' Bei Mehrplatz zeigt das Verarbeitungsprotokoll (modDaten) zusätzlich, was
+' schon an einem anderen Platz oder früher erzeugt wurde.
+'==============================================================================
+Option Explicit
+
+Public Const BLATT_STAPEL As String = "Stapel"
+
+Private Const S_NR As Long = 1
+Private Const S_RENR As Long = 2
+Private Const S_KDNR As Long = 3
+Private Const S_NAME As Long = 4
+Private Const S_BETRAG As Long = 5
+Private Const S_PRUEF As Long = 6          ' OK, Warnung, Fehler, Keine E-Rechnung
+Private Const S_HINWEIS As Long = 7
+Private Const S_ERECH As Long = 8          ' Zeitpunkt E-Rechnung erzeugt
+Private Const S_MAIL As Long = 9           ' Zeitpunkt E-Mail-Entwurf
+Private Const S_TEIL As Long = 10          ' Teildatei (modSpool)
+Private Const S_ZURUECK As Long = 11       ' "x" = zurückgestellt
+Private Const S_LETZTE As Long = 11
+Private Const ZELLE_SPOOL As String = "N1"
+Private Const ZELLE_AKTUELL As String = "N2"
+Private Const ZELLE_ERGEBNIS As String = "N3"
+
+Public Const PRUEF_OK As String = "OK"
+Public Const PRUEF_WARNUNG As String = "Warnung"
+Public Const PRUEF_FEHLER As String = "Fehler"
+Public Const PRUEF_KEINE As String = "Keine E-Rechnung nötig"
+
+Private mVorgabe As String          ' Teildatei für den nächsten Aufruf von QuelleAuswaehlen
+Private mZeigen As Boolean          ' Fenster nach dem Einlesen anzeigen (neuer Stapel)
+Private mGeschlossen As Boolean     ' mit Schließen/X verborgen: erst "Stapel anzeigen" holt es zurück
+Private mLinks As Single            ' letzte Position des Fensters (beim Verbergen gemerkt)
+Private mOben As Single
+Private mKlickZeile As Long         ' per Klick gewählte Zeile, geladen nach dem Ereignis
+Private mAnzeigeZeile As Long       ' per Doppelklick gewählte Zeile, Datei wird im Editor gezeigt
+Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (Fehlersuche)
+
+'------------------------------------------------------------------------------
+' Stapel anlegen (aus modProdukt.QuelleAuswaehlen)
+'------------------------------------------------------------------------------
+
+' Teilt die Spool-Datei auf. Eine Rechnung: ihre Teildatei zurück, kein Stapel.
+' Mehrere: Stapel anlegen, alle vorab prüfen, Teildatei der ersten offenen
+' Rechnung zurück; das Fenster erscheint nach dem Einlesen (StapelEingelesen).
+' Leer = abgebrochen bzw. nichts erkannt (Meldung kam schon).
+Public Function StapelAusSpool(ByVal spool As String) As String
+    Dim teile As Collection, offen As Long, ws As Worksheet, i As Long, z As Variant
+
+    offen = StapelOffen()
+    If offen > 0 Then
+        If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung (Spool-Datei " & _
+                  DateiName(CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)) & ")." & vbLf & vbLf & _
+                  "Durch die neue Spool-Datei ersetzen?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Function
+    End If
+    Set teile = SpoolAufteilen(spool)
+    If teile.Count = 0 Then
+        MsgBox "In der Datei wurde keine BSI-Rechnung erkannt:" & vbLf & spool & vbLf & vbLf & _
+               "Erwartet wird die Druckdatei (Spool) der BSI-Software mit dem Kopf 'Kun-Nr. Rech-Nr. Datum'.", vbExclamation, TOOL_NAME
+        Exit Function
+    End If
+    If teile.Count = 1 Then
+        StapelLeeren
+        StapelSchliessen
+        StapelAusSpool = teile(1)
+        Exit Function
+    End If
+
+    StapelLeeren
+    Set ws = StapelBlatt()
+    ws.Range(ZELLE_SPOOL).Value = spool
+    ws.Range(ZELLE_ERGEBNIS).Value = SpoolErgebnis
+    i = 2
+    For Each z In teile
+        ws.Cells(i, S_NR).Value = i - 1
+        ws.Cells(i, S_RENR).Value = SpoolTeilNummer(CStr(z))
+        ws.Cells(i, S_TEIL).Value = CStr(z)
+        i = i + 1
+    Next z
+    StapelVorpruefen
+    mZeigen = True
+    StapelAusSpool = TeilVonZeile(NaechsteOffene(1))
+End Function
+
+' Alle Rechnungen des Stapels einlesen und prüfen (ohne E-Rechnung). Das Blatt
+' Rechnung enthält danach die letzte; der Aufrufer liest die gewünschte neu ein.
+Private Sub StapelVorpruefen()
+    Dim ws As Worksheet, z As Long, n As Long, info As String
+    Set ws = StapelBlatt()
+    n = StapelAnzahl()
+    For z = 2 To n + 1
+        Application.StatusBar = TOOL_NAME & ": Rechnung " & z - 1 & " von " & n & " wird geprüft ..."
+        If TeilSicherstellen(z) Then
+            On Error Resume Next
+            RechnungEinlesenPfad CStr(ws.Cells(z, S_TEIL).Value), True
+            If Err.Number <> 0 Then
+                ws.Cells(z, S_PRUEF).Value = PRUEF_FEHLER
+                ws.Cells(z, S_HINWEIS).Value = "Einlesen fehlgeschlagen: " & Err.Description
+                Err.Clear
+                On Error GoTo 0
+            Else
+                On Error GoTo 0
+                ZeileAusRechnung z
+            End If
+            info = VerarbeitungInfo(CStr(ws.Cells(z, S_RENR).Value))
+            If Len(info) > 0 And Len(CStr(ws.Cells(z, S_ERECH).Value)) = 0 Then
+                ws.Cells(z, S_ERECH).Value = "früher"
+                If InStr(info, "E-Mail erstellt") > 0 Then ws.Cells(z, S_MAIL).Value = "früher"
+                ws.Cells(z, S_HINWEIS).Value = info
+            End If
+        End If
+    Next z
+    Application.StatusBar = False
+    Protokoll "Info", "Stapel: " & n & " Rechnungen vorab geprüft."
+End Sub
+
+' Werte der eingelesenen Rechnung (Blatt Rechnung, Protokoll) in die Stapelzeile
+Private Sub ZeileAusRechnung(ByVal z As Long)
+    Dim ws As Worksheet, status As String, hinweis As String
+    Set ws = StapelBlatt()
+    On Error Resume Next
+    ws.Cells(z, S_KDNR).Value = "'" & CStr(Feld("f_KundenNr").Value)
+    ws.Cells(z, S_NAME).Value = CStr(Feld("f_KName").Value)
+    ws.Cells(z, S_BETRAG).Value = Zahlbetrag()
+    status = CStr(Feld("f_Status").Value)
+    On Error GoTo 0
+    If InStr(1, status, "Fehler", vbTextCompare) > 0 Then
+        ws.Cells(z, S_PRUEF).Value = PRUEF_FEHLER
+        hinweis = ErsteMeldung("Fehler")
+    ElseIf InStr(1, status, "keine E-Rechnung", vbTextCompare) > 0 Then
+        ws.Cells(z, S_PRUEF).Value = PRUEF_KEINE
+        hinweis = status
+    ElseIf InStr(1, status, "Warnung", vbTextCompare) > 0 Then
+        ws.Cells(z, S_PRUEF).Value = PRUEF_WARNUNG
+        hinweis = ErsteMeldung("Warnung")
+    ElseIf Len(status) > 0 Then
+        ws.Cells(z, S_PRUEF).Value = PRUEF_OK
+    End If
+    ws.Cells(z, S_HINWEIS).Value = hinweis
+End Sub
+
+' Erste Meldung einer Art im Blatt Protokoll (für die Spalte Hinweis)
+Private Function ErsteMeldung(ByVal art As String) As String
+    Dim ws As Worksheet, z As Long, n As Long
+    Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
+    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+        If CStr(ws.Cells(z, 2).Value) = art Then
+            n = n + 1
+            If n = 1 Then ErsteMeldung = CStr(ws.Cells(z, 3).Value)
+        End If
+    Next z
+    If n > 1 Then ErsteMeldung = ErsteMeldung & " (+" & n - 1 & " weitere)"
+End Function
+
+'------------------------------------------------------------------------------
+' Aufrufe aus dem Ablauf (ProduktAufruf in modEinlesen, modZugferd, modMail)
+'------------------------------------------------------------------------------
+
+' Nach dem Einlesen einer Rechnung (nicht im Selbsttest/in der Vorprüfung)
+Public Sub StapelEingelesen()
+    Dim z As Long
+    On Error Resume Next
+    z = AktuelleZeile()
+    If z = 0 Then mZeigen = False: Exit Sub
+    ZeileAusRechnung z
+    StapelBlatt().Range(ZELLE_AKTUELL).Value = StapelBlatt().Cells(z, S_RENR).Value
+    If mZeigen Then
+        mZeigen = False
+        mGeschlossen = False
+        StapelAnzeigen
+    Else
+        StapelAktualisieren
+    End If
+End Sub
+
+' Nach "Prüfen" (Schaltfläche im Blatt Rechnung oder im Stapelfenster)
+Public Sub StapelGeprueft()
+    Dim z As Long
+    On Error Resume Next
+    z = AktuelleZeile()
+    If z = 0 Then Exit Sub
+    ZeileAusRechnung z
+    StapelAktualisieren
+End Sub
+
+' Nach "E-Rechnung erzeugen"
+Public Sub StapelErzeugt()
+    Dim z As Long
+    On Error Resume Next
+    z = AktuelleZeile()
+    If z = 0 Then Exit Sub
+    StapelBlatt().Cells(z, S_ERECH).Value = Format$(Now, "dd.mm. hh:nn")
+    StapelBlatt().Cells(z, S_ZURUECK).Value = ""
+    StapelAktualisieren
+End Sub
+
+' Nach "E-Mail erstellen" (Outlook-Entwurf)
+Public Sub StapelMail()
+    Dim z As Long
+    On Error Resume Next
+    z = AktuelleZeile()
+    If z = 0 Then Exit Sub
+    StapelBlatt().Cells(z, S_MAIL).Value = Format$(Now, "dd.mm. hh:nn")
+    StapelAktualisieren
+End Sub
+
+'------------------------------------------------------------------------------
+' Schaltflächen im Stapelfenster
+'------------------------------------------------------------------------------
+
+' Nächste offene Rechnung laden. Hält an, wenn die aktuelle noch keine E-Rechnung hat.
+Public Sub StapelNaechste()
+    Dim z As Long, ws As Worksheet, ziel As Long, frage As String
+    If StapelAnzahl() = 0 Then Exit Sub
+    Set ws = StapelBlatt()
+    z = AktuelleZeile()
+    If z > 0 Then
+        If Not Erledigt(z) And ws.Cells(z, S_ZURUECK).Value <> "x" Then
+            If ws.Cells(z, S_PRUEF).Value = PRUEF_FEHLER Then
+                frage = "Rechnung " & ws.Cells(z, S_RENR).Value & " hat Fehler und noch keine E-Rechnung." & vbLf & vbLf & _
+                        "Zurückstellen und mit der nächsten weitermachen?"
+            Else
+                frage = "Für Rechnung " & ws.Cells(z, S_RENR).Value & " ist noch keine E-Rechnung erzeugt." & vbLf & vbLf & _
+                        "Zurückstellen und mit der nächsten weitermachen?"
+            End If
+            If MsgBox(frage, vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
+            ws.Cells(z, S_ZURUECK).Value = "x"
+        End If
+    End If
+    ziel = NaechsteOffene(IIf(z > 0, z + 1, 2))
+    If ziel = 0 Then
+        StapelAktualisieren
+        If StapelOffen() = 0 Then
+            MsgBox "Alle Rechnungen des Stapels sind erledigt.", vbInformation, TOOL_NAME
+        Else
+            MsgBox "Keine weitere offene Rechnung. Zurückgestellt: " & StapelOffen() & "." & vbLf & _
+                   "Zum Bearbeiten in der Liste auswählen und 'Ausgewählte laden'.", vbInformation, TOOL_NAME
+        End If
+        Exit Sub
+    End If
+    ZeileLaden ziel
+End Sub
+
+' Klick in der Liste (frmStapel/clsStapelListe): Rechnung nach dem Ereignis laden.
+' Direkt im Ereignis würde das Einlesen nicht sauber laufen, daher OnTime.
+Public Sub StapelKlick(ByVal z As Long)
+    If z < 2 Or z > StapelAnzahl() + 1 Then Exit Sub
+    If z = AktuelleZeile() Then Exit Sub    ' steht schon im Blatt Rechnung
+    mKlickZeile = z
+    KlickPlanen
+End Sub
+
+' Doppelklick in der Liste: Teildatei im Editor zeigen (geladen wird schon beim Klick)
+Public Sub StapelDoppelklick(ByVal z As Long)
+    If Not mDoppelGemeldet Then
+        mDoppelGemeldet = True
+        Protokoll "Info", "Stapelfenster: Doppelklick empfangen (Zeile " & z & ")."
+    End If
+    If z = 0 Then Exit Sub
+    mAnzeigeZeile = z
+    KlickPlanen
+End Sub
+
+Private Sub KlickPlanen()
+    Application.OnTime Now, "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlickAusfuehren"
+End Sub
+
+' Nach Klick bzw. Doppelklick (per OnTime): erst laden, dann ggf. Datei zeigen
+Public Sub StapelKlickAusfuehren()
+    Dim laden As Long, zeigen As Long
+    laden = mKlickZeile: mKlickZeile = 0
+    zeigen = mAnzeigeZeile: mAnzeigeZeile = 0
+    If laden > 0 Then
+        On Error Resume Next
+        AppActivate Application.Caption
+        ThisWorkbook.Activate
+        On Error GoTo 0
+        If laden <> AktuelleZeile() Then StapelZeileLaden laden
+    End If
+    If zeigen > 0 Then StapelDateiAnzeigen zeigen
+End Sub
+
+' Teildatei (TEMP) der Rechnung im Editor öffnen. Ohne Auswahl: die geladene Rechnung.
+Public Sub StapelDateiAnzeigen(ByVal z As Long)
+    Dim pfad As String
+    If z < 2 Then z = AktuelleZeile()
+    If z < 2 Or z > StapelAnzahl() + 1 Then
+        MsgBox "Bitte zuerst eine Rechnung in der Liste auswählen.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    If Not TeilSicherstellen(z) Then Exit Sub
+    pfad = TeilVonZeile(z)
+    On Error GoTo Fehler
+    Shell "notepad.exe " & Chr$(34) & pfad & Chr$(34), vbNormalFocus
+    Exit Sub
+Fehler:
+    MsgBox "Die Datei konnte nicht im Editor geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
+           FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
+End Sub
+
+' Ergebnis der Verbindung aus frmStapel ins Protokoll (nur bei Fehlschlag)
+Public Sub StapelDoppelklickVerbunden(ByVal grund As String)
+    If Len(grund) > 0 Then
+        Protokoll "Warnung", "Stapelfenster: Klick und Doppelklick nicht verfügbar, bitte die Schaltflächen 'Ausgewählte laden' und 'Datei anzeigen' nutzen. " & grund
+    Else
+        Protokoll "Info", "Stapelfenster: Doppelklick verbunden."
+    End If
+End Sub
+
+' Zeile (Blattzeile) aus dem Fenster laden
+Public Sub StapelZeileLaden(ByVal z As Long)
+    If z < 2 Or z > StapelAnzahl() + 1 Then
+        MsgBox "Bitte zuerst eine Rechnung in der Liste auswählen.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    ZeileLaden z
+End Sub
+
+' Zurückstellen bzw. Zurückstellung aufheben
+Public Sub StapelZurueckstellen(ByVal z As Long)
+    Dim ws As Worksheet
+    If z < 2 Or z > StapelAnzahl() + 1 Then
+        MsgBox "Bitte zuerst eine Rechnung in der Liste auswählen.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    Set ws = StapelBlatt()
+    ws.Cells(z, S_ZURUECK).Value = IIf(ws.Cells(z, S_ZURUECK).Value = "x", "", "x")
+    StapelAktualisieren
+End Sub
+
+' Alle Rechnungen erneut prüfen (z. B. nach Änderung der Stammdaten), danach
+' die aktuelle wieder ins Blatt Rechnung
+Public Sub StapelNeuPruefen()
+    If Not AktionBeginnen("Stapel prüfen") Then Exit Sub
+    On Error GoTo Fehler
+    StapelNeuPruefenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Stapel prüfen"
+End Sub
+
+Private Sub StapelNeuPruefenAblauf()
+    Dim z As Long
+    If StapelAnzahl() = 0 Then Exit Sub
+    z = AktuelleZeile()
+    StapelVorpruefen
+    If z = 0 Then z = NaechsteOffene(2)
+    If z > 0 Then
+        RechnungEinlesenPfad TeilVonZeile(z), True
+        ZeileAusRechnung z
+        StapelBlatt().Range(ZELLE_AKTUELL).Value = StapelBlatt().Cells(z, S_RENR).Value
+        ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+    End If
+    StapelAktualisieren
+End Sub
+
+Private Sub ZeileLaden(ByVal z As Long)
+    If Not TeilSicherstellen(z) Then Exit Sub
+    mVorgabe = TeilVonZeile(z)
+    RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
+    mVorgabe = vbNullString
+End Sub
+
+' Für modProdukt.QuelleAuswaehlen: Rechnung aus dem Stapelfenster (einmalig)
+Public Function StapelVorgabeHolen() As String
+    StapelVorgabeHolen = mVorgabe
+    mVorgabe = vbNullString
+End Function
+
+'------------------------------------------------------------------------------
+' Fenster
+'------------------------------------------------------------------------------
+
+' Fenster ausdrücklich zeigen (neuer Stapel, Schaltfläche "Stapel anzeigen",
+' Start mit offenem Stapel). Wie das Ablagefenster erscheint es nur beim Blatt
+' Rechnung; deshalb wird dieses Blatt vorher aktiviert.
+Public Sub StapelAnzeigen()
+    On Error GoTo Fehler
+    If StapelAnzahl() = 0 Then
+        MsgBox "Es gibt keinen Stapel. Eine Spool-Datei mit mehreren Rechnungen über '" & QUELLE_SCHALTFLAECHE & _
+               "' einlesen.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    mGeschlossen = False
+    If ActiveSheet.Name <> BLATT_RECHNUNG Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate   ' löst StapelAuffrischen aus
+    FensterZeigen
+    Exit Sub
+Fehler:
+    Protokoll "Warnung", "Stapelfenster nicht angezeigt (" & Err.Number & ": " & Err.Description & ")."
+    MsgBox "Das Stapelfenster konnte nicht angezeigt werden:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+End Sub
+
+' Bei jedem Blattwechsel und beim Aktivieren der Mappe (DieseArbeitsmappe):
+' Fenster zeigen, wenn das Blatt "Rechnung" dieser Mappe angezeigt wird und ein
+' Stapel offen ist, sonst verbergen (wie das Ablagefenster)
+Public Sub StapelAuffrischen()
+    On Error Resume Next
+    If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
+        If Not mGeschlossen And StapelAnzahl() > 0 Then FensterZeigen
+    Else
+        StapelVerbergen
+    End If
+End Sub
+
+Public Sub StapelVerbergen()
+    On Error Resume Next
+    If Not FensterGeladen() Then Exit Sub
+    If frmStapel.Visible Then
+        mLinks = frmStapel.Left
+        mOben = frmStapel.Top
+        frmStapel.Hide
+    End If
+End Sub
+
+' Schließen/X im Fenster: bis "Stapel anzeigen" (oder neuer Stapel) nicht mehr zeigen
+Public Sub StapelGeschlossen()
+    mGeschlossen = True
+    StapelVerbergen
+End Sub
+
+' Beim Schließen der Mappe
+Public Sub StapelEntladen()
+    StapelSchliessen
+End Sub
+
+Private Sub FensterZeigen()
+    frmStapel.ListeFuellen
+    If frmStapel.Visible Then Exit Sub
+    If Not UnterSchaltflaechen() Then       ' sonst letzte Position
+        If mLinks <> 0 Or mOben <> 0 Then
+            frmStapel.Left = mLinks
+            frmStapel.Top = mOben
+        End If
+    End If
+    frmStapel.Show vbModeless
+    On Error Resume Next
+    ' Nach dem Blattwechsel hat Excel Fenster und Bildlauf evtl. noch nicht fertig
+    ' aufgebaut: Position eine Sekunde später noch einmal setzen (wie Ablagefenster)
+    Application.OnTime Now + TimeSerial(0, 0, 1), "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelAusrichten"
+    AppActivate ActiveWindow.Caption        ' Fokus zurück an Excel (Tastatur im Blatt)
+End Sub
+
+' Fenster unter die Schaltflächen im Blatt Rechnung setzen, linksbündig mit ihnen
+' (rechts daneben steht das Ablagefenster). False, wenn sie nicht sichtbar sind.
+Private Function UnterSchaltflaechen() As Boolean
+    Dim l As Double, o As Double, r As Double, u As Double, grund As String
+    On Error GoTo Ende
+    If ActiveSheet.Name <> BLATT_RECHNUNG Then Exit Function
+    If Not SchaltflaechenBereich(l, o, r, u, grund) Then Exit Function
+    frmStapel.StartUpPosition = 0
+    frmStapel.Left = l
+    frmStapel.Top = u + 12
+    UnterSchaltflaechen = True
+Ende:
+End Function
+
+Public Sub StapelAusrichten()
+    On Error Resume Next
+    If Not FensterGeladen() Then Exit Sub
+    If frmStapel.Visible Then UnterSchaltflaechen
+End Sub
+
+' Liste neu aufbauen, wenn das Fenster offen ist
+Public Sub StapelAktualisieren()
+    On Error Resume Next
+    If FensterGeladen() Then frmStapel.ListeFuellen
+End Sub
+
+Public Sub StapelSchliessen()
+    On Error Resume Next
+    If FensterGeladen() Then Unload frmStapel
+End Sub
+
+' Nach dem Start: offenen Stapel wieder anzeigen
+Public Sub StapelNachStart()
+    On Error Resume Next
+    If StapelOffen() > 0 Then
+        Protokoll "Info", "Offener Stapel aus " & DateiName(CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)) & ": " & StapelOffen() & " Rechnung(en) ohne E-Rechnung."
+        StapelAuffrischen                   ' erscheint beim Blatt Rechnung
+    End If
+End Sub
+
+Private Function FensterGeladen() As Boolean
+    Dim f As Object
+    For Each f In VBA.UserForms
+        If f.Name = "frmStapel" Then FensterGeladen = True: Exit Function
+    Next f
+End Function
+
+' Schaltfläche "Stapel anzeigen" auf Start und Rechnung unter den vorhandenen ergänzen
+Public Sub StapelSchaltflaeche()
+    Dim blatt As Variant, ws As Worksheet, s As Shape, shp As Shape, unten As Double, links As Double
+    Dim gespeichert As Boolean, name As String
+    On Error GoTo Ende
+    gespeichert = ThisWorkbook.Saved
+    name = TOOL_NAME & "_" & TOOL_NAME & "_Stapel"
+    For Each blatt In Array("Start", BLATT_RECHNUNG)
+        Set ws = ThisWorkbook.Worksheets(CStr(blatt))
+        unten = 0: links = -1
+        For Each s In ws.Shapes
+            If s.Name = name Then GoTo naechstes
+            If Left$(s.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" Then
+                If s.Top + s.Height > unten Then unten = s.Top + s.Height
+                If links < 0 Or s.Left < links Then links = s.Left
+            End If
+        Next s
+        If links >= 0 Then
+            Set shp = ws.Shapes.AddShape(5, links, unten + 6, 160, 26)
+            With shp
+                .Name = name
+                .OnAction = TOOL_NAME & "_Stapel"
+                .Placement = xlFreeFloating
+                .Fill.ForeColor.RGB = RGB(122, 74, 18)
+                .Line.Visible = msoFalse
+                With .TextFrame2
+                    .VerticalAnchor = 3
+                    .TextRange.Text = "Stapel anzeigen"
+                    .TextRange.ParagraphFormat.Alignment = 2
+                    .TextRange.Font.Size = 10
+                    .TextRange.Font.Bold = msoTrue
+                    .TextRange.Font.Fill.ForeColor.RGB = RGB(255, 255, 255)
+                End With
+            End With
+        End If
+naechstes:
+    Next blatt
+    ThisWorkbook.Saved = gespeichert
+Ende:
+End Sub
+
+'------------------------------------------------------------------------------
+' Daten für das Fenster (frmStapel)
+'------------------------------------------------------------------------------
+
+Public Function StapelAnzahl() As Long
+    Dim ws As Worksheet
+    Set ws = StapelBlatt()
+    StapelAnzahl = ws.Cells(ws.Rows.Count, S_RENR).End(xlUp).Row - 1
+    If StapelAnzahl < 0 Then StapelAnzahl = 0
+End Function
+
+' Rechnungen ohne E-Rechnung (zurückgestellte zählen mit)
+Public Function StapelOffen() As Long
+    Dim z As Long
+    For z = 2 To StapelAnzahl() + 1
+        If Not Erledigt(z) Then StapelOffen = StapelOffen + 1
+    Next z
+End Function
+
+' Text für die Kopfzeile des Fensters
+Public Function StapelKopf() As String
+    Dim ws As Worksheet, n As Long, e As Long, z As Long
+    Set ws = StapelBlatt()
+    n = StapelAnzahl()
+    For z = 2 To n + 1
+        If Erledigt(z) Then e = e + 1
+    Next z
+    StapelKopf = DateiName(CStr(ws.Range(ZELLE_SPOOL).Value)) & ":  " & n & " Rechnungen, " & e & " erledigt, " & n - e & " offen." & _
+                 IIf(Len(CStr(ws.Range(ZELLE_ERGEBNIS).Value)) > 0, "  " & ws.Range(ZELLE_ERGEBNIS).Value, "")
+End Function
+
+' Werte einer Zeile für die Liste: Nr, RE-Nr, Kd-Nr, Name, Betrag, Geprüft,
+' E-Rechnung, E-Mail, Hinweis; zustand: 0 offen, 1 Warnung, 2 Fehler, 3 erledigt,
+' 4 zurückgestellt; aktuell = zuletzt ins Blatt Rechnung geladen
+Public Function StapelZeile(ByVal z As Long, ByRef zustand As Long, ByRef aktuell As Boolean) As Variant
+    Dim ws As Worksheet, w(0 To 8) As String, pr As String
+    Set ws = StapelBlatt()
+    pr = CStr(ws.Cells(z, S_PRUEF).Value)
+    w(0) = CStr(ws.Cells(z, S_NR).Value)
+    w(1) = CStr(ws.Cells(z, S_RENR).Value)
+    w(2) = CStr(ws.Cells(z, S_KDNR).Value)
+    w(3) = CStr(ws.Cells(z, S_NAME).Value)
+    If Len(CStr(ws.Cells(z, S_BETRAG).Value)) > 0 Then w(4) = Format$(ws.Cells(z, S_BETRAG).Value, "#,##0.00")
+    Select Case pr
+        Case PRUEF_OK, PRUEF_KEINE: w(5) = "OK"
+        Case PRUEF_WARNUNG: w(5) = "Warnung"
+        Case PRUEF_FEHLER: w(5) = "Fehler"
+    End Select
+    If Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Then w(6) = CStr(ws.Cells(z, S_ERECH).Value)
+    If pr = PRUEF_KEINE And Len(w(6)) = 0 Then w(6) = "nicht nötig"
+    If Len(CStr(ws.Cells(z, S_MAIL).Value)) > 0 Then w(7) = CStr(ws.Cells(z, S_MAIL).Value)
+    w(8) = CStr(ws.Cells(z, S_HINWEIS).Value)
+    If ws.Cells(z, S_ZURUECK).Value = "x" Then w(8) = "zurückgestellt" & IIf(Len(w(8)) > 0, ": " & w(8), "")
+    If Erledigt(z) Then
+        zustand = 3
+    ElseIf ws.Cells(z, S_ZURUECK).Value = "x" Then
+        zustand = 4
+    ElseIf pr = PRUEF_FEHLER Then
+        zustand = 2
+    ElseIf pr = PRUEF_WARNUNG Then
+        zustand = 1
+    Else
+        zustand = 0
+    End If
+    aktuell = (CStr(ws.Cells(z, S_RENR).Value) = CStr(ws.Range(ZELLE_AKTUELL).Value)) And _
+              (CStr(ws.Cells(z, S_RENR).Value) = CStr(Feld("f_RechNr").Value))
+    StapelZeile = w
+End Function
+
+'------------------------------------------------------------------------------
+' Hilfen
+'------------------------------------------------------------------------------
+
+' Blatt "Stapel" (verborgen); fehlt es, wird es angelegt
+Public Function StapelBlatt() As Worksheet
+    Dim ws As Worksheet, gespeichert As Boolean, vorher As Object
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(BLATT_STAPEL)
+    Set vorher = ActiveSheet
+    On Error GoTo 0
+    If ws Is Nothing Then
+        gespeichert = ThisWorkbook.Saved
+        Set ws = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
+        ws.Name = BLATT_STAPEL
+        ws.Range("A1:K1").Value = Array("Nr", "RE-Nr", "Kd-Nr", "Name", "Betrag", "Prüfung", "Hinweis", _
+                                        "E-Rechnung", "E-Mail", "Teildatei", "Zurückgestellt")
+        ws.Range("M1:M3").Value = Application.WorksheetFunction.Transpose(Array("Spool-Datei", "Aktuell", "Ergebnis"))
+        ws.Visible = xlSheetHidden
+        On Error Resume Next
+        If Not vorher Is Nothing Then vorher.Activate
+        On Error GoTo 0
+        ThisWorkbook.Saved = gespeichert
+    End If
+    Set StapelBlatt = ws
+End Function
+
+Private Sub StapelLeeren()
+    Dim ws As Worksheet
+    Set ws = StapelBlatt()
+    ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
+    ws.Range("N1:N3").ClearContents
+End Sub
+
+' E-Rechnung erzeugt (auch früher/anderer Platz) oder keine nötig
+Private Function Erledigt(ByVal z As Long) As Boolean
+    Dim ws As Worksheet
+    Set ws = StapelBlatt()
+    Erledigt = Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Or ws.Cells(z, S_PRUEF).Value = PRUEF_KEINE
+End Function
+
+' Nächste Zeile ab "ab", die nicht erledigt und nicht zurückgestellt ist; danach
+' von vorn. 0 = keine.
+Private Function NaechsteOffene(ByVal ab As Long) As Long
+    Dim n As Long, i As Long, z As Long
+    n = StapelAnzahl()
+    If n = 0 Then Exit Function
+    If ab < 2 Or ab > n + 1 Then ab = 2
+    For i = 0 To n - 1
+        z = 2 + ((ab - 2 + i) Mod n)
+        If Not Erledigt(z) And StapelBlatt().Cells(z, S_ZURUECK).Value <> "x" Then NaechsteOffene = z: Exit Function
+    Next i
+End Function
+
+' Stapelzeile der Rechnung im Blatt Rechnung (nur wenn sie aus diesem Stapel stammt)
+Private Function AktuelleZeile() As Long
+    Dim ws As Worksheet, z As Long, nr As String, quelle As String
+    nr = CStr(Feld("f_RechNr").Value)
+    quelle = LCase$(PfadBereinigt(CStr(Feld("f_Quelldatei").Value)))
+    If Len(nr) = 0 Then Exit Function
+    Set ws = StapelBlatt()
+    For z = 2 To StapelAnzahl() + 1
+        If CStr(ws.Cells(z, S_RENR).Value) = nr And LCase$(CStr(ws.Cells(z, S_TEIL).Value)) = quelle Then
+            AktuelleZeile = z
+            Exit Function
+        End If
+    Next z
+End Function
+
+Private Function TeilVonZeile(ByVal z As Long) As String
+    If z >= 2 Then TeilVonZeile = CStr(StapelBlatt().Cells(z, S_TEIL).Value)
+End Function
+
+' Teildatei vorhanden? Fehlt sie (TEMP-Ordner aufgeräumt), wird die Spool-Datei
+' erneut aufgeteilt. False = nicht möglich (Meldung kam schon).
+Private Function TeilSicherstellen(ByVal z As Long) As Boolean
+    Dim spool As String
+    If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
+    spool = CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)
+    If DateiVorhanden(spool) Then
+        SpoolAufteilen spool
+        If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
+    End If
+    MsgBox "Die Rechnung " & StapelBlatt().Cells(z, S_RENR).Value & " ist nicht mehr vorhanden, und die Spool-Datei wurde nicht gefunden:" & _
+           vbLf & spool & vbLf & vbLf & "Bitte die Spool-Datei erneut einlesen.", vbExclamation, TOOL_NAME
+End Function
+
+Private Function DateiName(ByVal pfad As String) As String
+    DateiName = Mid$(pfad, InStrRev(pfad, "\") + 1)
+End Function

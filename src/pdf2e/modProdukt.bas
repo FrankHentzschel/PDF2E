@@ -8,8 +8,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.32.0"
-Public Const TOOL_STAND As String = "05.12.2026"
+Public Const TOOL_VERSION As String = "1.38.1"
+Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit XL2E)
@@ -38,6 +38,10 @@ End Sub
 
 Public Sub PDF2E_Selbsttest()
     Selbsttest
+End Sub
+
+Public Sub PDF2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
 End Sub
 
 Public Sub PDF2E_EinrichtungPruefen()
@@ -117,6 +121,22 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.38.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
+    c.Add Array("1.38.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro PDF2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
+    c.Add Array("1.37.1", "07.12.2026", "Fehlerbehebung", "Spool 261201: Minus-Rechnung mit Überschrift GUTSCHRIFT wird automatisch Gutschrift 381 (Vorgabe GUTSCHRIFT dafür nicht nötig); Skonto-Basis = Summe der Warenpositionen ohne Aufschläge gilt als richtig (keine Fehlwarnung); ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt")
+    c.Add Array("1.37.0", "07.12.2026", "Neue Funktion", "Gessner-Antworten: Hinweis auf Entgeltminderungen von der Rechnung als Freitext mit Code AAK; Bestellnummer (Be.Nr.) als BT-13; Zahlungsziel mit Skonto als strukturierte Skonto-Angabe (#SKONTO#, Basis ohne Pfand), nicht wenn der Skonto schon abgezogen ist; Belege ohne Betrag und ohne MwSt (Gratisware, Umtausch) mit 19 % und Summe 0; Vorgabe EDI (EDIFACT aus BSI, keine ZUGFeRD-Datei nötig); Vorgabe GUTSCHRIFT (Minus-Rechnung als Gutschrift 381 mit positiven Beträgen)")
+    c.Add Array("1.35.0", "06.12.2026", "Neue Funktion", "BSI-Parser (gemeinsam mit TXT2E 1.5.0): Gratisware ohne Preis wird Position mit Preis 0,00 und Vermerk (gratis); Zahlungsziel: n Tage wird als Zahlungsfrist erkannt")
+    c.Add Array("1.34.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
+    c.Add Array("1.33.9", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")
+    c.Add Array("1.33.8", "06.12.2026", "Fehlerbehebung", "Anschrift: gleiche Zeilen direkt hintereinander (z. B. zweimal 'Abteilung Streckenfaktura' bei EDEKA, RE 2603569) werden nur einmal übernommen")
+    c.Add Array("1.33.7", "06.12.2026", "Fehlerbehebung", "Spool-/Layout-Kopf: Steht die Zeile mit Kunden-, Rechnungsnummer und Datum erst neben 'Wir lieferten an:' (z. B. EDEKA-Streckenrechnung RE 2603569), werden sie jetzt gelesen (bisher Fehler Rechnungsnummer/-datum fehlt). GLN ohne Beschriftung unter der Anschrift wird als GLN des Rechnungsempfängers bzw. Lieferorts übernommen")
+    c.Add Array("1.33.6", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
+    c.Add Array("1.33.5", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.2: Lage der Schaltflächen als eigene Funktion (SchaltflaechenBereich), Ablagefenster unverändert")
+    c.Add Array("1.33.4", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.0 (DieseArbeitsmappe ruft das Stapelfenster beim Blattwechsel auf, in PDF2E ohne Wirkung)")
+    c.Add Array("1.33.3", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.1.0: nach Prüfen Aufruf für das Stapelfenster (in PDF2E ohne Wirkung)")
+    c.Add Array("1.33.2", "06.12.2026", "Fehlerbehebung", "Leergut-Konto: Steht vor den Mengen noch ein Rest der Bezeichnung (z. B. '202 Fass 30,00 EU 1  37  2  39  2', RE 2603540), werden Lieferung und Rücknahme jetzt trotzdem erkannt. Bisher Warnung 'Pfand nicht in Lieferung und Rücknahme aufteilbar' und nur die Differenz als Position (Betrag war richtig)")
+    c.Add Array("1.33.1", "06.12.2026", "Fehlerbehebung", "Backend-Pfad: Steht dort nur ein Ordner, gilt <Ordner>\PDF2E_Daten.accdb; fehlt die Endung, wird .accdb angehängt (Hinweis im Protokoll). Bisher legte Access die Datei mit Endung an und das Programm wollte danach den Ordner öffnen (Fehler 3051 beim Anlegen des Backends)")
+    c.Add Array("1.33.0", "06.12.2026", "Funktion", "Gemeinsamer Kern mit dem neuen Produkt TXT2E (BSI-Spool-Dateien): Parser liest auch den Spaltenkopf FASS/KA FLASCHEN LITER, Liefertag ohne Nummer davor, Teil eines Kastens (10 von 20 Flaschen = 0,5), Pfand als Saldo ohne Leergut-Konto, Leergutzeile mit Rest der Bezeichnung, Skonto auf den Warenwert vor Rückvergütung ohne Warnung. Ablage und Selbsttest kennen Dateien ohne Endung (TXT2E). Für PDF2E sonst keine Änderung im Ablauf")
     c.Add Array("1.32.0", "05.12.2026", "Neue Funktion", "Diagnose exportieren (Schaltfläche im Blatt Start, Makro PDF2E_DiagnoseExportieren): Version, Excel, Rechner, Einrichtung, Einstellungen, Verweise, letzte Rechnung und Protokoll in eine Textdatei für den Betreuer. Selbsttest (Makro PDF2E_Selbsttest): alle Rechnungen im Musterrechnungen-Ordner einlesen und prüfen, Vergleich mit Erwartung.csv. Einrichtung prüfen meldet Internet-Markierung (Mark of the Web), Backend-Sperre durch Access mit klarer Meldung")
     c.Add Array("1.31.1", "05.12.2026", "Fehlerbehebung", "Prüfen: Steht die Lastschrift im Rechnungstext (z. B. 'Betrag wird durch SEPA-Basislastschrift erhoben'), ist der Hinweis zur Lastschrift-Kondition nur noch Info statt Warnung. Warnung bleibt, wenn die Lastschrift nur aus der hinterlegten Kondition kommt")
     c.Add Array("1.31.0", "05.12.2026", "Neue Funktion", "Robustheit: Zeilen der Rechnung, die nicht zugeordnet werden konnten, werden nach dem Einlesen gezählt; enthält eine davon einen Betrag, wird sie als Warnung markiert und am Ende zusammengefasst. Der Prüfstatus zeigt die Anzahl der Warnungen seit dem Einlesen (OK - bereit zum Erzeugen (n Warnungen im Protokoll))")

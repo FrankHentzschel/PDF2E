@@ -38,6 +38,8 @@ Private Const DATENSATZ_MENUE As String = "Datensatz löschen (Datenbank)"
 
 Private mEngine As Object
 Private mIntern As Boolean              ' True = Blatt wird vom Programm geschrieben
+Private mBackendRoh As String           ' Backend-Pfad wie eingetragen (Zwischenspeicher BackendPfad)
+Private mBackendPfad As String          ' daraus ermittelter Dateipfad
 
 '------------------------------------------------------------------------------
 ' Tabellenbeschreibung: Blatt, Tabelle, Felder (Name:Typ, erste = Schlüssel)
@@ -98,8 +100,25 @@ Public Function DatenAktiv() As Boolean
     DatenAktiv = Len(BackendPfad()) > 0
 End Function
 
+' Dateipfad des Backends. Steht in "Backend-Pfad" nur ein Ordner, gilt
+' <Ordner>\<TOOL_NAME>_Daten.accdb; fehlt die Endung, wird .accdb angehängt
+' (so legt DAO die Datei ohnehin an; sonst danach Fehler 3051 beim Öffnen).
 Public Function BackendPfad() As String
-    BackendPfad = PfadBereinigt(EinstellungOderLeer("Backend-Pfad"))
+    Dim roh As String, datei As String
+    roh = PfadBereinigt(EinstellungOderLeer("Backend-Pfad"))
+    If roh <> mBackendRoh Or Len(mBackendPfad) = 0 Then
+        mBackendRoh = roh
+        mBackendPfad = roh
+        If Len(roh) > 0 Then
+            If OrdnerVorhanden(roh) Then
+                mBackendPfad = roh & IIf(Right$(roh, 1) = "\", "", "\") & TOOL_NAME & "_Daten.accdb"
+            Else
+                datei = Mid$(roh, InStrRev(roh, "\") + 1)
+                If InStr(datei, ".") = 0 Then mBackendPfad = roh & ".accdb"
+            End If
+        End If
+    End If
+    BackendPfad = mBackendPfad
 End Function
 
 Public Function Benutzer() As String
@@ -140,6 +159,11 @@ Public Sub DatenStart()
     If Not DatenAktiv() Then Exit Sub
     pfad = BackendPfad()
     On Error GoTo Fehler
+    If pfad <> PfadBereinigt(EinstellungOderLeer("Backend-Pfad")) Then
+        Protokoll "Info", "Backend-Pfad '" & PfadBereinigt(EinstellungOderLeer("Backend-Pfad")) & _
+                  "' ist ein Ordner bzw. ohne Endung. Verwendet wird: " & pfad & _
+                  " (vollständigen Dateinamen eintragen, dann entfällt dieser Hinweis)."
+    End If
 
     schritt = "Backend-Ordner prüfen"
     If Not PfadGueltig(pfad) Then
@@ -937,7 +961,19 @@ End Sub
 ' Verarbeitungsprotokoll (Tabelle Verarbeitung)
 '------------------------------------------------------------------------------
 ' Text "erzeugt am ... von ... (Rechner)" oder leer, wenn unbekannt
-Public Function VerarbeitungInfo(ByVal rechNr As String) As String
+' Rückfrage, wenn eine Rechnung schon erzeugt wurde (beim Einlesen und beim
+' Überschreiben der E-Rechnung)? Einstellung "Rückfrage bei erzeugter Rechnung":
+' leer/Nein = nie (nur Info im Protokoll), Ja = immer, Andere Plätze = nur wenn
+' die Rechnung an einem anderen Rechner erzeugt wurde (fremd).
+Public Function ErzeugtRueckfrage(ByVal fremd As Boolean) As Boolean
+    Select Case UCase$(Trim$(EinstellungOderLeer("Rückfrage bei erzeugter Rechnung")))
+        Case "JA": ErzeugtRueckfrage = True
+        Case "ANDERE PLÄTZE", "ANDERE PLAETZE", "ANDERE": ErzeugtRueckfrage = fremd
+    End Select
+End Function
+
+' fremd = True, wenn sie an einem anderen Rechner erzeugt wurde
+Public Function VerarbeitungInfo(ByVal rechNr As String, Optional ByRef fremd As Boolean) As String
     Dim db As Object, rs As Object
     If Not DatenAktiv() Or Len(rechNr) = 0 Then Exit Function
     On Error GoTo Fehler
@@ -946,6 +982,7 @@ Public Function VerarbeitungInfo(ByVal rechNr As String) As String
     If Not rs.EOF Then
         VerarbeitungInfo = "Rechnung " & rechNr & " wurde am " & Format$(rs.Fields("ErzeugtAm").Value, "dd.mm.yyyy hh:nn") & _
             " von " & Nz0(rs.Fields("ErzeugtVon").Value) & " (Platz " & Nz0(rs.Fields("Rechner").Value) & ") erzeugt"
+        fremd = (StrComp(Nz0(rs.Fields("Rechner").Value), Rechner(), vbTextCompare) <> 0)
         If Not IsNull(rs.Fields("MailAm").Value) Then
             VerarbeitungInfo = VerarbeitungInfo & ", E-Mail erstellt am " & Format$(rs.Fields("MailAm").Value, "dd.mm.yyyy hh:nn") & _
                 " von " & Nz0(rs.Fields("MailVon").Value)

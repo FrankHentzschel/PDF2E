@@ -1,6 +1,6 @@
 """Erzeugt die Anwenderhilfe als PDF aus doku/anwenderhilfe.md.
 
-Aufruf:  python doku/anwenderhilfe_pdf.py <pdf2e|xl2e> <Ziel.pdf>
+Aufruf:  python doku/anwenderhilfe_pdf.py <pdf2e|xl2e|txt2e> <Ziel.pdf>
 
 Layout: Liegt doku/briefkopf.pdf vor (Kopfbereich von Franks Briefbogen Office-Dev),
 kommt er auf Seite 1. Ohne die Datei: eigener Kopf mit Produkt- und Firmenlogo auf
@@ -38,7 +38,7 @@ QUELLE = os.path.join(ROOT, "doku", "anwenderhilfe.md")
 BRIEFPAPIER = os.path.join(ROOT, "doku", "briefkopf.pdf")
 LOGO_PRODUKT = os.path.join(ROOT, "assets", "pdf2e_logo.jpg")
 LOGO_FIRMA = os.path.join(ROOT, "assets", "officedev_logo.jpg")
-NAMEN = {"pdf2e": "PDF2E", "xl2e": "XL2E"}
+NAMEN = {"pdf2e": "PDF2E", "xl2e": "XL2E", "txt2e": "TXT2E"}
 
 # Farben: mit Briefpapier die Farben von Office-Dev (Logo), sonst die von PDF2E
 if os.path.exists(BRIEFPAPIER):
@@ -104,9 +104,9 @@ def quelltext(prod):
     text = re.sub(r"\A\s*<!--.*?\n-->[ \t]*\n", "", text, flags=re.S)   # Kopfkommentar (endet mit Zeile "-->")
     zeilen, aktiv = [], True
     for z in text.splitlines():
-        m = re.match(r"\s*<!--\s*nur\s+(\w+)\s*-->\s*$", z)
+        m = re.match(r"\s*<!--\s*nur\s+([\w ]+?)\s*-->\s*$", z)      # "nur xl2e txt2e" = mehrere Produkte
         if m:
-            aktiv = m.group(1).lower() == prod
+            aktiv = prod in m.group(1).lower().split()
             continue
         if re.match(r"\s*<!--\s*ende\s*-->\s*$", z):
             aktiv = True

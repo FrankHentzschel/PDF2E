@@ -15,9 +15,9 @@ Die Excel-Rechnung hat keinen Briefkopf, weil sie für vorgedrucktes Papier geda
 | Datei | Zweck |
 | --- | --- |
 | `XL2E.xlsx` | Arbeitsmappe ohne Makros, mit Platzhaltern in den Stammdaten |
-| `vba/modProdukt.bas` | **nur XL2E:** Name, Version, Dateiauswahl, PDF mit Briefkopf erzeugen |
-| `vba/modParserXL.bas` | **nur XL2E:** Einlese-Vorlage für das Blatt `PA400_00` |
-| übrige Dateien in `vba/` | gemeinsame Module, identisch mit PDF2E (Einlesen, Prüfen, Smart Tools, E-Mail, Info-Fenster `frmInfo.frm`/`.frx`, `DieseArbeitsmappe.doccls`) |
+| `src/modProdukt.bas` | **nur XL2E:** Name, Version, Dateiauswahl, PDF mit Briefkopf erzeugen |
+| `src/modParserXL.bas` | **nur XL2E:** Einlese-Vorlage für das Blatt `PA400_00` |
+| übrige Dateien in `src/` | gemeinsame Module, identisch mit PDF2E (Einlesen, Prüfen, Smart Tools, E-Mail, Info-Fenster `frmInfo.frm`/`.frx`, `DieseArbeitsmappe.doccls`) |
 | `logo/` | Logo der Brauerei für den Briefkopf, Entwicklerlogo für das Info-Fenster |
 
 ## Diagnose und Selbsttest (ab 1.23.0)
@@ -40,7 +40,7 @@ Im ZIP liegt `Anwenderhilfe_XL2E_<Version>.pdf` für die Sachbearbeiter: welche 
 
 ## Update auf 1.6.x (PDF/A-Korrektur, Registerangaben)
 
-1. VbaSync „Alle importieren“ aus `vba`. **Neu ist das Modul `modPdfA.bas`.** Kompilieren.
+1. VbaSync „Alle importieren“ aus `src`. **Neu ist das Modul `modPdfA.bas`.** Kompilieren.
 2. Blatt „Brauerei“: Zeilen **Registernummer** und **Geschäftsführer** füllen. Optional neue Zeilen **Sitz** (leer = Ort) und **Registerangaben** (ersetzt den ganzen Text). Daraus entsteht der Freitext mit Code REG (BT-22) in der E-Rechnung.
 3. Die PDF/A-Korrektur nach dem Speichern ist automatisch an (Einstellung **PDF/A-Korrektur** = `Nein` schaltet sie ab). Einzelheiten in der PDF2E-Anleitung.
 
@@ -48,7 +48,7 @@ Im ZIP liegt `Anwenderhilfe_XL2E_<Version>.pdf` für die Sachbearbeiter: welche 
 
 1. **Mappe vorbereiten:** `XL2E.xlsx` öffnen und als **Excel-Arbeitsmappe mit Makros (.xlsm)** speichern.
 2. **Smart-Tools-Verweis:** VBA-Editor (Alt+F11) > *Extras > Verweise* > **SmartTools E-Rechnung-Bibliothek** anhaken. Ohne diesen Verweis lässt sich das Projekt nicht kompilieren.
-3. **Module importieren:** Mit VbaSync „Alle importieren“ aus dem Ordner `vba`. Das übernimmt alle `.bas`-Module, das Info-Fenster `frmInfo.frm` (mit `.frx`) und den Code für *DieseArbeitsmappe*.
+3. **Module importieren:** Mit VbaSync „Alle importieren“ aus dem Ordner `src`. Das übernimmt alle `.bas`-Module, das Info-Fenster `frmInfo.frm` (mit `.frx`) und den Code für *DieseArbeitsmappe*.
 4. Ohne VbaSync: *Datei > Datei importieren* für alle `.bas` und `frmInfo.frm`; den Inhalt von `DieseArbeitsmappe.doccls` per Doppelklick auf *DieseArbeitsmappe* einfügen.
 5. Blatt **Pfandartikel**: entsteht beim ersten Einlesen. Dort die GTIN der Leergutartikel eintragen, wenn ein Empfänger sie verlangt (z. B. EDEKA).
 6. *Debuggen > Kompilieren VBAProject*. Es dürfen keine Fehler erscheinen.

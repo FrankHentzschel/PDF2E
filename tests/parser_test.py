@@ -16,7 +16,7 @@ import sys
 RE_KOPF = re.compile(r"(\d+)\s+(\d{5,})\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*$")   # Kunde, RE-Nr., Datum (auch "8.11.2026")
 RE_LS = re.compile(r"^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
 # "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Datum, Lieferschein-Nr.
-RE_LT = re.compile(r"^\s*\d+\s+Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
+RE_LT = re.compile(r"^\s*(?:\d+\s+)?Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
 # Layout mit Spalten Flaschen/Liter (RE 2625469 u. a.), Positionen aus pdftotext -raw
 RE_POS_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_LG_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
@@ -40,6 +40,11 @@ RE_RUECKWARE = re.compile(r"^(?:\d+\s+)?\*+\s*(?:Rückware|leihweise[^*]*?)\s*\*
 RE_STK_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_OHNE_BETRAG_FL = re.compile(r"^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
 RE_GRATIS_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
+# Gratisware ohne Preis (Spool, TXT2E 1.5.0): "8003 Gessner Premium 30 l 1 30,000",
+# "8000 Gessner Premium 20/0,5 1 20 10,000" -> Position mit Preis 0,00
+RE_OHNE_PREIS_FL = re.compile(r"^\s*(\d{2,6})\s+(.+?)\s+(\d[\d.]*-?)((?:\s+\d[\d.]*-?)*)\s+([\d.]*\d,\d{3}-?)\s*$")
+# "** gratis **", "001 ** gratis **" ohne Betrag: Vermerk zur Position davor
+RE_GRATIS_VERMERK_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+$")
 RE_RUECKGABE_FL = re.compile(r"^(?:Rückgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
 # Nachlass auf den Warenwert, z. B. Skonto: Art, Text, Basis, Prozent, Betrag
 RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
@@ -82,23 +87,44 @@ def leergut_aufteilen(mitte, diff):
     werte = [zahl(t) for t in mitte.split()] if mitte else []
     if not werte:
         return None
-    neu, vorne = werte[-1], werte[:-1]
-    if len(vorne) > 3:
-        return None
-    loesungen = set()
-    for maske in range(8):                      # Bit 0 = ALT, 1 = LIEF, 2 = ZUR
-        if bin(maske).count("1") != len(vorne):
-            continue
-        it = iter(vorne)
-        alt, lief, zur = [next(it) if maske & (1 << k) else 0.0 for k in range(3)]
-        if abs(lief - zur - diff) < 1e-9 and abs(alt + diff - neu) < 1e-9:
-            loesungen.add((lief, zur))
-    return loesungen.pop() if len(loesungen) == 1 else None
+    neu, alle = werte[-1], werte[:-1]
+    # vorne kann ein Rest der Bezeichnung stehen (Spool: "Fass 30,00 EU 1  37 2 39 2"):
+    # höchstens 3 Werte vor NEU; ohne eindeutige Lösung vordere Werte weglassen
+    for s in range(max(len(alle) - 3, 0), len(alle)):
+        vorne = alle[s:]
+        loesungen = set()
+        for maske in range(8):                      # Bit 0 = ALT, 1 = LIEF, 2 = ZUR
+            if bin(maske).count("1") != len(vorne):
+                continue
+            it = iter(vorne)
+            alt, lief, zur = [next(it) if maske & (1 << k) else 0.0 for k in range(3)]
+            if abs(lief - zur - diff) < 1e-9 and abs(alt + diff - neu) < 1e-9:
+                loesungen.add((lief, zur))
+        if len(loesungen) == 1:
+            return loesungen.pop()
+    return None
 
 
 def ist_flaschen_liter(text):
     z = next((z for z in text.split("\n") if "ARTNR" in z and "BEZEICHNUNG" in z), "")
-    return "Flaschen" in z and "Liter" in z
+    return "flaschen" in z.lower() and "liter" in z.lower()      # auch "FASS/KA FLASCHEN LITER" (Spool)
+
+
+RE_PACK = re.compile(r"(\d{1,2})\s*[/x]\s*0?,\d")
+
+
+def teil_kasten(m, menge, betrag):
+    """Nachbau TeilKasten: Menge bei Teil eines Kastens (10 von 20 Flaschen = 0,5)."""
+    preis = zahl(m[5])
+    t = m[4].split()
+    fl = abs(zahl(t[0])) if len(t) >= 2 else abs(menge)
+    mp = RE_PACK.search(m[2])
+    for gr in ([int(mp[1])] if mp else [20, 24, 12, 6, 30, 10]):
+        if fl and gr:
+            k = round(fl / gr, 4) * (-1 if betrag < 0 or menge < 0 else 1)
+            if abs(kfm(k * preis) - betrag) < 0.005:
+                return k
+    return menge
 
 
 def parse(text, fl=False):
@@ -171,6 +197,7 @@ def parse(text, fl=False):
                 continue
             if s.startswith("LEERGUT-KONTO"):
                 modus = "lg"
+                r["lg_konto"] = True
                 continue
             if modus == "lg" and s.startswith("SALDO"):
                 continue
@@ -188,7 +215,7 @@ def parse(text, fl=False):
                 continue
             m = RE_WW.search(l)
             if m:
-                r["pdf_warenwert"] = zahl(m[1])
+                r["pdf_warenwert"] = r["ww_zeile"] = zahl(m[1])
                 modus = "summen"
                 continue
             if RE_WW_LEER.search(l):
@@ -231,7 +258,8 @@ def parse(text, fl=False):
                 r["nachlaesse"].append((m[1], basis, proz, wert))
                 if abs(kfm(abs(basis) * proz / 100) - abs(wert)) > 0.005:
                     r["warnungen"].append("Skonto Prozent x Basis: " + s)
-                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005:
+                if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005 \
+                        and abs(basis - r.get("nurware", 0)) > 0.005:   # ab 1.37.1: Summe der Warenpositionen (RE 2606989)
                     r["warnungen"].append("Skonto Basis <> Warenwert: " + s)
                 r["pdf_warenwert"] = round(r["pdf_warenwert"] + wert, 2)
                 continue
@@ -306,9 +334,12 @@ def parse(text, fl=False):
                         liter = abs(zahl(m[4].split()[-1])) / 100 * (1 if menge > 0 else -1)   # Fassbier: Preis je hl
                         if abs(kfm(liter * preis) - betrag) < 0.005:
                             menge = liter
+                        else:
+                            menge = teil_kasten(m, menge, betrag)
                     r["ware"] += betrag
+                    r["nurware"] = round(r.get("nurware", 0) + betrag, 2)
                     r["zeilen"].append(("Ware", menge, preis, betrag))
-                    if abs(round(menge * preis, 2) - betrag) > 0.005:
+                    if abs(kfm(menge * preis) - betrag) > 0.005:
                         r["zeilenfehler"].append(s)
                     letzte = "Ware"
                     continue
@@ -323,10 +354,22 @@ def parse(text, fl=False):
                         if betrag < 0 and menge > 0:
                             menge = -menge
                         r["ware"] += betrag
+                        r["nurware"] = round(r.get("nurware", 0) + betrag, 2)
                         r["zeilen"].append(("Ware", menge, preis, betrag))
                         if abs(round(menge * preis, 2) - betrag) > 0.005:
                             r["zeilenfehler"].append(s)
                         letzte = "Ware"
+                        continue
+                    m = RE_OHNE_PREIS_FL.match(l)   # Gratisware "8003 Gessner Premium 30 l 1 30,000": Preis 0,00
+                    if m:
+                        menge = zahl(m[3])
+                        r["zeilen"].append(("Ware", menge, 0.0, 0.0))
+                        r.setdefault("gratis", []).append(s)
+                        letzte = "Ware"
+                        continue
+                    if RE_GRATIS_VERMERK_FL.match(s):   # "** gratis **" ohne Betrag: an die Bezeichnung
+                        r.setdefault("folgezeilen", []).append("(gratis)")
+                        letzte = vorher
                         continue
                     m = RE_GRATIS_FL.match(s)       # "001 ** gratis ** 48,45-": Nachlass auf Belegebene
                     if m:
@@ -366,6 +409,10 @@ def parse(text, fl=False):
                     lg_abschliessen()
                     lg_offen = l
                     continue
+            m = RE_BESTELL.match(s)                 # "Be.Nr.: 7100384616" -> Bestellnummer (BT-13)
+            if m:
+                r.setdefault("bestellnr", m[1])
+                continue
             if fl and vorher and not s.endswith(".") and ":" not in s:
                 if vorher == "OhneBetrag":
                     r.setdefault("ohne_betrag", []).append(s)   # Zusatzzeile zu einem Artikel ohne Betrag
@@ -374,6 +421,12 @@ def parse(text, fl=False):
                 letzte = vorher                     # mehrere Folgezeilen ("mit Premix-Anlage", "SLF-BS 131")
                 continue
             r.setdefault("nicht", []).append(s)     # in VBA: Protokoll "Nicht übernommen"
+    lg_abschliessen()
+    if fl and not r.get("lg_konto") and r.get("pdf_pfand"):
+        # ohne LEERGUT-KONTO: Pfand nur als Saldo aus der Zwischensumme (Spool, TXT2E)
+        r["pfand"] += r["pdf_pfand"]
+        r["zeilen"].append(("Pfand", 1 if r["pdf_pfand"] > 0 else -1, abs(r["pdf_pfand"]), r["pdf_pfand"]))
+        r["pfand_saldo"] = True
     return r
 
 
@@ -1014,6 +1067,28 @@ def test_flaschen_liter():
 # Zahlungsfrist aus dem Rechnungstext (modParserBSI.ZahlungszielLesen, ab 1.26.0)
 RE_FRIST_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
 RE_FRIST_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
+RE_BESTELL = re.compile(r"^Be\.?\s*Nr\.?\s*:\s*(\S+)$")   # Bestellnummer (Gessner, ab 1.36.0)
+
+
+def entgelt_hinweis(text):
+    """Wie modParserBSI.EntgeltHinweisLesen: Satz über höchstens 3 Zeilen bis zum Punkt."""
+    z = [" ".join(x.split()) for x in text.replace("\r", "").split("\n")]
+    for i, h in enumerate(z):
+        if "es bestehen vereinbarungen" in h.lower() or "bezüglich der entgeltminderung" in h.lower():
+            j = i
+            while not h.endswith(".") and j < i + 2 and j < len(z) - 1:
+                j += 1
+                h = h + " " + z[j]
+            return h.strip()
+    return ""
+
+
+def null_beleg(r):
+    """Wie modParserBSI.NullBeleg: Summe der Positionen 0 und Rechnungsbetrag leer oder 0."""
+    return bool(r["zeilen"]) and abs(sum(z[3] for z in r["zeilen"])) < 0.005 and not r.get("pdf_brutto")
+
+
+RE_FRIST_ZIEL = re.compile(r"^Zahlungsziel:?\s*(\d{1,3})\s+Tag(?:e|en)?\b")   # Spool, TXT2E 1.5.0
 
 
 def zahlungsziel(text):
@@ -1023,6 +1098,8 @@ def zahlungsziel(text):
         while "  " in l:
             l = l.replace("  ", " ")
         m = RE_FRIST_NACH.search(l)
+        if not m:
+            m = RE_FRIST_ZIEL.search(l)
         if m:
             return int(m.group(1)), l
         if RE_FRIST_SOFORT.search(l):

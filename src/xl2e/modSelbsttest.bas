@@ -131,16 +131,23 @@ Private Sub SelbsttestAblauf()
     End If
 End Sub
 
-' Dateien im Ordner mit einer Endung aus ABLAGE_ENDUNGEN, ohne Sperrdateien (~$), sortiert
+' Dateien im Ordner mit einer Endung aus ABLAGE_ENDUNGEN, ohne Sperrdateien (~$), sortiert.
+' ABLAGE_ENDUNGEN = "*" (TXT2E, Spool-Dateien ohne Endung): jede Datei außer Erwartung.csv
 Private Function Musterdateien(ByVal ordner As String) As Collection
     Dim fso As Object, f As Object, n As String, endung As String, c As New Collection
     Dim arr() As String, i As Long, j As Long, tmp As String, anzahl As Long
     Set fso = CreateObject("Scripting.FileSystemObject")
     For Each f In fso.GetFolder(ordner).Files
         n = f.Name
-        If InStr(n, ".") > 0 And Left$(n, 2) <> "~$" Then
+        If ABLAGE_ENDUNGEN = "*" Then
+            endung = IIf(Left$(n, 2) = "~$" Or StrComp(n, ERWARTUNG_DATEI, vbTextCompare) = 0, "", "*")
+        ElseIf InStr(n, ".") > 0 And Left$(n, 2) <> "~$" Then
             endung = LCase$(Mid$(n, InStrRev(n, ".")))
-            If InStr(1, ";" & LCase$(ABLAGE_ENDUNGEN) & ";", ";" & endung & ";") > 0 Then
+        Else
+            endung = ""
+        End If
+        If Len(endung) > 0 Then
+            If endung = "*" Or InStr(1, ";" & LCase$(ABLAGE_ENDUNGEN) & ";", ";" & endung & ";") > 0 Then
                 anzahl = anzahl + 1
                 ReDim Preserve arr(1 To anzahl)
                 arr(anzahl) = n

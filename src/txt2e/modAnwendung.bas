@@ -1,0 +1,256 @@
+Attribute VB_Name = "modAnwendung"
+'==============================================================================
+' Gemeinsamer Rahmen für PDF2E und XL2E: Start (Splash), Info, Prüfen,
+' Einrichtung der Schaltflächen. Name, Version und Quelle stehen je Produkt im
+' Modul modProdukt (src/pdf2e bzw. src/xl2e).
+'
+' Versionierung nach Semantic Versioning (HAUPT.NEBEN.KORREKTUR):
+'   Fehlerbehebung          -> dritte Stelle +1          (1.0.0 -> 1.0.1)
+'   neue Funktion           -> zweite Stelle +1, dritte 0 (1.0.1 -> 1.1.0)
+'   inkompatible Änderung   -> erste Stelle +1, Rest 0   (1.4.2 -> 2.0.0)
+' Jede Änderung zusätzlich im Blatt "Versionshistorie" eintragen.
+'==============================================================================
+Option Explicit
+
+Private Const SPLASH_SEKUNDEN As Long = 3
+' Hersteller: fest im Programm (gehört zum Produkt, nicht zu den Kundendaten)
+Public Const HERSTELLER_ENTWICKLER As String = "Frank Hentzschel"
+Public Const HERSTELLER_FIRMA As String = "office & database development"
+Public Const HERSTELLER_KONTAKT As String = "Frank.Hentzschel@gmx.de"
+Public Const VERSION_ZELLE As String = "Z1"     ' Blatt Start, von der Starter-Mappe gelesen (R1C26)
+
+' Aufruf aus ThisWorkbook.Workbook_Open
+Public Sub AnwendungStart()
+    DatenStart                      ' Backend prüfen, anlegen, migrieren, sichern (modDaten, meldet selbst)
+    On Error Resume Next            ' Ein fehlender Splash darf den Start nie verhindern
+    StartblattAktualisieren
+    VersionshistorieAktualisieren
+    EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
+    ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
+    frmInfo.Anzeigen True
+    Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
+    Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN + 1), "ProduktNachStart"
+End Sub
+
+' Nach dem Splash: Erweiterungen, die nur ein Produkt hat (PDF2E: Ablagefeld,
+' modAblage). Getrennt vom Start, weil das Anlegen eines ActiveX-Felds den
+' Zustand des VBA-Projekts zurücksetzt.
+Public Sub ProduktNachStart()
+    EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
+    ProduktAufruf "AblageStart"
+    ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+End Sub
+
+' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
+' f_Quelldatei oder f_Ausgabedatei des Blatts Rechnung, wird die Datei mit dem
+' zugehörigen Programm geöffnet (z. B. PDF-Anzeige). True = Doppelklick erledigt,
+' Excel soll die Zelle nicht bearbeiten.
+Public Function DateifeldOeffnen(ByVal Sh As Object, ByVal Target As Range) As Boolean
+    Dim feldName As Variant, r As Range, pfad As String
+    On Error GoTo Ende
+    If Sh.Name <> BLATT_RECHNUNG Then Exit Function
+    For Each feldName In Array("f_Quelldatei", "f_Ausgabedatei")
+        Set r = Nothing
+        On Error Resume Next
+        Set r = Feld(CStr(feldName))
+        On Error GoTo Ende
+        If Not r Is Nothing Then
+            If Not Intersect(r, Target) Is Nothing Then
+                DateifeldOeffnen = True
+                pfad = PfadBereinigt(CStr(r.Cells(1, 1).Value))
+                If Len(pfad) = 0 Then Exit Function
+                If Not DateiVorhanden(pfad) Then
+                    MsgBox "Datei nicht gefunden:" & vbLf & pfad & vbLf & vbLf & _
+                           "Wurde sie verschoben, umbenannt oder gelöscht, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
+                Else
+                    CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
+                End If
+                Exit Function
+            End If
+        End If
+    Next feldName
+Ende:
+End Function
+
+' Makro des Produkts ausführen, falls es dort existiert (XL2E hat kein modAblage).
+' Fehler werden bewusst ignoriert: Erweiterungen dürfen den Ablauf nie stören.
+Public Sub ProduktAufruf(ByVal makro As String)
+    On Error Resume Next
+    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro
+End Sub
+
+Public Sub SplashSchliessen()
+    Dim f As Object
+    On Error Resume Next
+    For Each f In VBA.UserForms
+        If f.Name = "frmInfo" Then
+            If f.AlsSplash Then Unload f
+        End If
+    Next f
+End Sub
+
+' Makro für die Schaltfläche "Info"
+Public Sub InfoAnzeigen()
+    SplashSchliessen
+    frmInfo.Anzeigen False
+End Sub
+
+' Makro für die Schaltfläche "Prüfen"
+Public Sub PruefenStarten()
+    If Not AktionBeginnen("Prüfen") Then Exit Sub
+    On Error GoTo Fehler
+    PruefenStartenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Prüfen"
+End Sub
+
+Private Sub PruefenStartenAblauf()
+    Dim ok As Boolean
+    ok = RechnungPruefen()
+    ProduktAufruf "StapelGeprueft"          ' TXT2E: Stapelfenster nachführen (sonst ohne Wirkung)
+    If ok Then
+        If KleinbetragOhneKaeufer() Then
+            MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
+                   "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
+                   "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", vbInformation, TOOL_NAME
+        Else
+            If PerEDI() Then
+                MsgBox "Prüfung ohne Fehler. Dieser Empfänger bekommt die Rechnung per EDIFACT aus BSI, " & _
+                       "eine ZUGFeRD-Datei ist nicht nötig.", vbInformation, TOOL_NAME
+            Else
+                MsgBox "Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.", vbInformation, TOOL_NAME
+            End If
+        End If
+    Else
+        MsgBox "Die Prüfung meldet Fehler. Details im Blatt 'Protokoll'.", vbExclamation, TOOL_NAME
+        ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
+    End If
+End Sub
+
+' Lizenznehmer = Name der Brauerei aus den Stammdaten (Backend, beim Start geladen).
+' Die Programmmappe selbst enthält keine Kundendaten.
+Public Function LizenzText() As String
+    LizenzText = StammOderLeer("Name")
+    If Len(LizenzText) = 0 Then LizenzText = "(Stammdaten nicht verfügbar)"
+End Function
+
+Public Function VersionText() As String
+    VersionText = "Version " & TOOL_VERSION & "  |  Stand " & TOOL_STAND
+End Function
+
+' Systemangaben für Support-Anfragen
+Public Function SystemText() As String
+    Dim bit As String
+    #If Win64 Then
+        bit = "64-Bit"
+    #Else
+        bit = "32-Bit"
+    #End If
+    SystemText = "Excel " & Application.Version & " (" & bit & ")  |  Adapter: " & EinstellungOderLeer("E-Rechnung-Adapter") & _
+                 "  |  Arbeitsplatz: " & Environ$("COMPUTERNAME")
+End Function
+
+' Versionszeile im Blatt "Start" aus TOOL_VERSION nachführen (nur bei Abweichung,
+' damit die Mappe nicht bei jedem Öffnen als geändert gilt)
+Private Sub StartblattAktualisieren()
+    Dim c As Range, soll As String
+    soll = TOOL_UNTERTITEL & "  |  Version " & TOOL_VERSION
+    Set c = ThisWorkbook.Worksheets("Start").UsedRange.Find(What:="|  Version", LookIn:=xlValues, LookAt:=xlPart)
+    If Not c Is Nothing Then
+        If CStr(c.Value) <> soll Then c.Value = soll
+    End If
+    VersionszelleSchreiben
+End Sub
+
+' Blatt "Versionshistorie" aus modProdukt.Versionen nachführen. Nur wenn die
+' oberste Zeile nicht zur Programmversion passt (z. B. nach einem Update),
+' damit die Mappe nicht bei jedem Öffnen als geändert gilt.
+Public Sub VersionshistorieAktualisieren()
+    Dim ws As Worksheet, v As Variant, z As Long, t() As String
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets("Versionshistorie")
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Sub
+    If CStr(ws.Range("A2").Value) = TOOL_VERSION And IsDate(ws.Range("B2").Value) Then Exit Sub
+    If ws.Cells(ws.Rows.Count, 1).End(xlUp).Row > 1 Then ws.Range("A2:D" & ws.Cells(ws.Rows.Count, 1).End(xlUp).Row).ClearContents
+    z = 2
+    For Each v In Versionen()
+        t = Split(v(1), ".")
+        ws.Cells(z, 1).NumberFormat = "@"
+        ws.Cells(z, 1).Value = v(0)
+        ws.Cells(z, 2).NumberFormat = "dd.mm.yyyy"
+        ws.Cells(z, 2).Value = DateSerial(CInt(t(2)), CInt(t(1)), CInt(t(0)))      ' echtes Datum, kein Text
+        ws.Cells(z, 3).Value = v(2)
+        ws.Cells(z, 4).Value = v(3)
+        z = z + 1
+    Next v
+End Sub
+
+' Version für die Starter-Mappe in die feste Zelle Start!Z1 (VERSION_ZELLE).
+' Die Starter-Mappe liest sie aus der geschlossenen Datei. Aufruf auch aus
+' Workbook_BeforeSave, damit Code und Zelle nie auseinanderlaufen.
+Public Sub VersionszelleSchreiben()
+    With ThisWorkbook.Worksheets("Start").Range(VERSION_ZELLE)
+        If CStr(.Value) <> TOOL_VERSION Then
+            .NumberFormat = "@"
+            .Value = TOOL_VERSION
+            .Font.Color = RGB(255, 255, 255)        ' unauffällig
+        End If
+    End With
+End Sub
+
+Public Function EinstellungOderLeer(ByVal schluessel As String) As String
+    On Error Resume Next
+    EinstellungOderLeer = Einstellung(schluessel)
+End Function
+
+'------------------------------------------------------------------------------
+' Einmalig ausführen (über PDF2E_Einrichten bzw. XL2E_Einrichten): legt die
+' Schaltflächen auf den Blättern "Start" und "Rechnung" an (vorhandene werden ersetzt).
+'------------------------------------------------------------------------------
+Public Sub Einrichten()
+    SchaltflaechenAnlegen ThisWorkbook.Worksheets("Start"), "B2"
+    SchaltflaechenAnlegen ThisWorkbook.Worksheets(BLATT_RECHNUNG), "E2"
+    EinrichtungSchaltflaeche
+    StartblattAktualisieren
+    MailvorlageSicherstellen
+    MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME
+End Sub
+
+' Schaltflächen als abgerundete Formen statt Formularsteuerelementen: Diese werden
+' in neueren Excel-Versionen teils als "Das Bild kann nicht angezeigt werden" dargestellt.
+Private Sub SchaltflaechenAnlegen(ByVal ws As Worksheet, ByVal startZelle As String)
+    Dim beschriftung As Variant, makro As Variant, i As Long
+    Dim l As Double, t As Double, shp As Shape
+    beschriftung = Array(QUELLE_SCHALTFLAECHE, "Prüfen", "E-Rechnung erzeugen", "E-Mail erstellen", "Info")
+    makro = Array("RechnungEinlesen", "PruefenStarten", "ZugferdErzeugen", "EMailErstellen", "InfoAnzeigen")
+
+    ' Vorhandene Schaltflächen entfernen (auch die Formularsteuerelemente von PDF2E bis 1.0.1)
+    For i = ws.Shapes.Count To 1 Step -1
+        If Left$(ws.Shapes(i).Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" Then ws.Shapes(i).Delete
+    Next i
+
+    l = ws.Range(startZelle).Left
+    t = ws.Range(startZelle).Top
+    For i = 0 To UBound(beschriftung)
+        Set shp = ws.Shapes.AddShape(5, l, t + i * 32, 160, 26)     ' 5 = msoShapeRoundedRectangle
+        With shp
+            .Name = TOOL_NAME & "_" & makro(i)
+            .OnAction = makro(i)
+            .Placement = xlFreeFloating
+            .Fill.ForeColor.RGB = RGB(122, 74, 18)                  ' Braun wie die Tabellenköpfe
+            .Line.Visible = msoFalse
+            With .TextFrame2
+                .VerticalAnchor = 3                                 ' msoAnchorMiddle
+                .TextRange.Text = beschriftung(i)
+                .TextRange.ParagraphFormat.Alignment = 2            ' msoAlignCenter
+                .TextRange.Font.Size = 10
+                .TextRange.Font.Bold = msoTrue
+                .TextRange.Font.Fill.ForeColor.RGB = RGB(255, 255, 255)
+            End With
+        End With
+    Next i
+End Sub

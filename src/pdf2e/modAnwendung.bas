@@ -38,6 +38,7 @@ End Sub
 Public Sub ProduktNachStart()
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
+    ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
 End Sub
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
@@ -107,13 +108,21 @@ Fehler:
 End Sub
 
 Private Sub PruefenStartenAblauf()
-    If RechnungPruefen() Then
+    Dim ok As Boolean
+    ok = RechnungPruefen()
+    ProduktAufruf "StapelGeprueft"          ' TXT2E: Stapelfenster nachführen (sonst ohne Wirkung)
+    If ok Then
         If KleinbetragOhneKaeufer() Then
             MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                    "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
                    "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", vbInformation, TOOL_NAME
         Else
-            MsgBox "Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.", vbInformation, TOOL_NAME
+            If PerEDI() Then
+                MsgBox "Prüfung ohne Fehler. Dieser Empfänger bekommt die Rechnung per EDIFACT aus BSI, " & _
+                       "eine ZUGFeRD-Datei ist nicht nötig.", vbInformation, TOOL_NAME
+            Else
+                MsgBox "Prüfung ohne Fehler. Die E-Rechnung kann erzeugt werden.", vbInformation, TOOL_NAME
+            End If
         End If
     Else
         MsgBox "Die Prüfung meldet Fehler. Details im Blatt 'Protokoll'.", vbExclamation, TOOL_NAME

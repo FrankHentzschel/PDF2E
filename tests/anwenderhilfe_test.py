@@ -1,6 +1,6 @@
 """Prüft, ob die Anwenderhilfe (doku/anwenderhilfe.md) zum Code passt.
 
-Für PDF2E und XL2E muss im gefilterten Hilfetext vorkommen:
+Für PDF2E, XL2E und TXT2E muss im gefilterten Hilfetext vorkommen:
 - jedes Stammdatenblatt (modDaten.Tabellen),
 - jede Spalte der Blätter Empfaenger, Bankkonten, Zahlungskonditionen (vorlage/build_xlsx.py),
   Lieferorte und Pfandartikel (modEinlesen),
@@ -56,14 +56,16 @@ def build_listen(prod):
         m = re.search(r'create_sheet\("%s"\)\s*\n(?:.*\n)*?header\(ws,\[([^\]]*)\]' % blatt, s)
         koepfe[blatt] = re.findall(r'"([^"]+)"', m.group(1))
     m = re.search(r'ws=wb.create_sheet\("Brauerei"\)(.*?)\nfor i,\(a,b,c\)', s, re.S)
-    teil_xl, teil_pdf = m.group(1).split(" if XL else ")
-    brauerei = re.findall(r'\("([^"]+)","', teil_xl if prod == "xl2e" else teil_pdf)
+    teil_xl, teil_pdf = m.group(1).split(" if BRIEF else ")
+    brauerei = re.findall(r'\("([^"]+)","', teil_xl if prod in ("xl2e", "txt2e") else teil_pdf)
     m = re.search(r"EINST=\[(.*?)\]\n", s, re.S)
     einst = re.findall(r'^\("([^"]+)"', m.group(1), re.M)
-    if prod == "xl2e":
+    if prod in ("xl2e", "txt2e"):
         einst = [e for e in einst if e not in ("pdftotext-Pfad", "Layout", "Layout-Variante", "Textdatei behalten")]
-        m = re.search(r"EINST\+=\[(.*?)\]\n", s, re.S)
-        einst += re.findall(r'\("([^"]+)"', m.group(1))
+        if prod == "xl2e":
+            einst += re.findall(r'EINST\+=\[\("([^"]+)"', s)
+        m = re.search(r"    EINST\+=\[\n(.*?)\]\n", s, re.S)
+        einst += re.findall(r'^\s*\("([^"]+)"', m.group(1), re.M)
     return koepfe, brauerei, einst
 
 
@@ -146,7 +148,7 @@ def pruefen(prod):
 
 def main():
     gesamt = 0
-    for prod in ("pdf2e", "xl2e"):
+    for prod in ("pdf2e", "xl2e", "txt2e"):
         fehlt, n = pruefen(prod)
         if fehlt:
             gesamt += len(fehlt)

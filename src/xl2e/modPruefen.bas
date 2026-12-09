@@ -172,6 +172,9 @@ Public Function RechnungPruefen() As Boolean
         Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
     ElseIf KleinbetragOhneKaeufer() Then
         Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
+    ElseIf PerEDI() Then
+        Feld("f_Status").Value = "OK - keine E-Rechnung nötig (EDIFACT über BSI)"
+        Protokoll "Info", "Empfänger bekommt die Rechnung per EDIFACT aus BSI (Vorgabe EDI im Blatt 'Empfaenger'): keine ZUGFeRD-Datei nötig."
     Else
         n = WarnungenSeitEinlesen()
         Feld("f_Status").Value = "OK - bereit zum Erzeugen" & IIf(n > 0, " (" & n & " Warnung" & IIf(n > 1, "en", "") & " im Protokoll)", "")
@@ -200,6 +203,14 @@ Public Function KleinbetragOhneKaeufer() As Boolean
     If Not IsNumeric(Feld("f_PDF_Brutto").Value) Then Exit Function
     KleinbetragOhneKaeufer = (Abs(CCur(Feld("f_PDF_Brutto").Value)) <= KLEINBETRAG_GRENZE)
 Ende:
+End Function
+
+' Empfänger mit Vorgabe EDI (Gessner 07.12.2026: GEVA, EDEKA, Markgrafen): Die
+' Rechnung geht per EDIFACT aus BSI, das ist bereits eine E-Rechnung. Keine
+' ZUGFeRD-Datei und keine E-Mail nötig.
+Public Function PerEDI() As Boolean
+    On Error Resume Next
+    PerEDI = (EmpfaengerVorgabe() = "EDI")
 End Function
 
 Private Sub Pflicht(ByVal feldName As String, ByVal bezeichnung As String)

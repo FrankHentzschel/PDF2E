@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.23.0"
-Public Const TOOL_STAND As String = "05.12.2026"
+Public Const TOOL_VERSION As String = "1.28.1"
+Public Const TOOL_STAND As String = "06.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
@@ -48,6 +48,10 @@ End Sub
 
 Public Sub XL2E_Selbsttest()
     Selbsttest
+End Sub
+
+Public Sub XL2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
 End Sub
 
 Public Sub XL2E_EinrichtungPruefen()
@@ -122,6 +126,7 @@ Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     vorlage = BriefpapierVorlage()
     If Len(vorlage) > 0 Then
         Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
+        NormalAnsicht wbN
         Set ws = wbN.Worksheets(1)
         InhaltUebertragen QuellBlatt(wbQ), ws
     Else
@@ -470,6 +475,19 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.28.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
+    c.Add Array("1.28.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro XL2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
+    c.Add Array("1.27.1", "07.12.2026", "Fehlerbehebung", "Gemeinsamer Kern: Skonto-Angabe ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt")
+    c.Add Array("1.27.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: Bestellnummer (BT-13) und Hinweis Entgeltminderung (AAK) als neue Felder, Vorgaben EDI und GUTSCHRIFT, Skonto-Zahlungsbedingung, Nullbelege mit 19 %")
+    c.Add Array("1.25.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, keine Excel-Rückfrage zur Spaltenbreite")
+    c.Add Array("1.25.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
+    c.Add Array("1.24.6", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Nach bestätigter Rückfrage beim Einlesen steht der Hinweis als Info im Protokoll statt als Warnung (die Daten sind unverändert, Prüfen zeigt OK)")
+    c.Add Array("1.24.5", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
+    c.Add Array("1.24.4", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.2: Lage der Schaltflächen als eigene Funktion (SchaltflaechenBereich), Ablagefenster unverändert")
+    c.Add Array("1.24.3", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.2.0 (DieseArbeitsmappe ruft das Stapelfenster beim Blattwechsel auf, in XL2E ohne Wirkung)")
+    c.Add Array("1.24.2", "06.12.2026", "Wartung", "Gemeinsamer Code mit TXT2E 1.1.0: nach Prüfen Aufruf für das Stapelfenster (in XL2E ohne Wirkung)")
+    c.Add Array("1.24.1", "06.12.2026", "Fehlerbehebung", "Backend-Pfad: Steht dort nur ein Ordner, gilt <Ordner>\XL2E_Daten.accdb; fehlt die Endung, wird .accdb angehängt (Hinweis im Protokoll). Bisher legte Access die Datei mit Endung an und das Programm wollte danach den Ordner öffnen (Fehler 3051 beim Anlegen des Backends)")
+    c.Add Array("1.24.0", "06.12.2026", "Wartung", "Gemeinsame Module aus PDF2E 1.33.0 (Kern für das neue Produkt TXT2E: Aufrufpunkte für das Stapelfenster, Ablage und Selbsttest für Dateien ohne Endung). Für XL2E keine Änderung im Ablauf")
     c.Add Array("1.23.0", "05.12.2026", "Neue Funktion", "Diagnose exportieren (Schaltfläche im Blatt Start, Makro XL2E_DiagnoseExportieren): Version, Excel, Rechner, Einrichtung, Einstellungen, Verweise, letzte Rechnung und Protokoll in eine Textdatei für den Betreuer. Selbsttest (Makro XL2E_Selbsttest): alle Rechnungen im Musterrechnungen-Ordner einlesen und prüfen, Vergleich mit Erwartung.csv. Einrichtung prüfen meldet Internet-Markierung (Mark of the Web), Backend-Sperre durch Access mit klarer Meldung")
     c.Add Array("1.22.0", "05.12.2026", "Funktion", "Briefpapier: mehrseitige BSI-Rechnungen behalten ihre Seiten (ÜBERTRAG), jede Seite wird passend verkleinert; auf Folgeseiten entfallen die wiederholte Anschrift und RECHNUNG. Ränder-Vorgabe 25;20;30;29")
     c.Add Array("1.21.1", "05.12.2026", "Fehlerbehebung", "Briefpapier: Anschrift beginnt am linken Textrand und 57 mm von oben (unter der Rücksendezeile), Euro-Spalte passt mit 3 % Reserve auf Seite 1")
@@ -536,3 +554,11 @@ Public Function Versionen() As Collection
     c.Add Array("1.0.0", "17.11.2026", "Erstversion", "BSI-Excel-Rechnung (Blatt PA400_00) einlesen, PDF mit Briefkopf aus den Stammdaten, ZUGFeRD EN16931 mit Smart Tools, Fassbier je hl, Pfand getrennt, Sammelkundennummern; gemeinsamer Kern mit PDF2E 1.6.0")
     Set Versionen = c
 End Function
+
+' Vorlage in der Seitenlayout-Ansicht gespeichert: Excel fragt sonst beim Setzen
+' breiter Spalten "Die von Ihnen ausgewählte Spaltenbreite ist breiter als eine
+' Seite ..." (Frank 06.12.2026). Für den Export reicht die Ansicht Normal.
+Private Sub NormalAnsicht(ByVal wb As Workbook)
+    On Error Resume Next
+    wb.Windows(1).View = xlNormalView
+End Sub

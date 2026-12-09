@@ -1,6 +1,6 @@
 import sys
 # Erzeugt die Vorlage PDF2E.xlsx bzw. XL2E.xlsx (Blätter, Feldnamen, Formeln, Auswahllisten).
-# Aufruf: python build_xlsx.py <Zieldatei.xlsx> [pdf2e|xl2e]   (benötigt openpyxl)
+# Aufruf: python build_xlsx.py <Zieldatei.xlsx> [pdf2e|xl2e|txt2e]   (benötigt openpyxl)
 # Die Programmversion steht in src/<produkt>/modProdukt.bas.
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -10,11 +10,13 @@ import os, re
 out=sys.argv[1]
 PROD=(sys.argv[2] if len(sys.argv)>2 else "pdf2e").lower()
 XL=PROD=="xl2e"
+TXT=PROD=="txt2e"          # TXT2E: BSI-Spool-Datei, PDF entsteht wie bei XL2E aus dem Text
+BRIEF=XL or TXT            # PDF mit Briefkopf/Briefpapier aus den Stammdaten
 _mp=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","src",PROD,"modProdukt.bas"),encoding="cp1252").read()
 VERSION=re.search(r'TOOL_VERSION As String = "([^"]+)"',_mp)[1]
-NAME="XL2E" if XL else "PDF2E"
+NAME={"xl2e":"XL2E","txt2e":"TXT2E"}.get(PROD,"PDF2E")
 UNTERTITEL=re.search(r'TOOL_UNTERTITEL As String = "([^"]+)"',_mp)[1]
-LAUT="laut Rechnung" if XL else "laut PDF"
+LAUT="laut Rechnung" if BRIEF else "laut PDF"
 wb=Workbook()
 H=Font(bold=True,color="FFFFFF"); HF=PatternFill("solid",fgColor="7A4A12")
 SEC=Font(bold=True,size=12,color="7A4A12")
@@ -33,15 +35,15 @@ lines=[(NAME,Font(bold=True,size=22,color="7A4A12")),
 (f"{UNTERTITEL}  |  Version {VERSION}",Font(size=11,color="555555")),
 ("",None),
 ("Ablauf",SEC),
-(("1. 'Excel einlesen' und die BSI-Excel-Rechnung auswählen (z. B. Blatt PA400_00)." if XL else "1. 'PDF einlesen' und die BSI-PDF auswählen."),None),
+(("1. 'Excel einlesen' und die BSI-Excel-Rechnung auswählen (z. B. Blatt PA400_00)." if XL else "1. 'Spool einlesen' und die BSI-Druckdatei auswählen (z. B. L400_...). Enthält sie mehrere Rechnungen, öffnet sich das Stapelfenster: dort mit 'Nächste Rechnung' eine nach der anderen bearbeiten." if TXT else "1. 'PDF einlesen' und die BSI-PDF auswählen."),None),
 ("2. Blatt 'Rechnung' und 'Positionen' prüfen, gelb hinterlegte Felder bei Bedarf ergänzen (Zahlungskondition, Bankkonto).",None),
 ("3. Status im Blatt 'Rechnung' muss 'OK' zeigen. Bei Fehlern das Blatt 'Protokoll' ansehen; nach Korrekturen 'RechnungPruefen' erneut ausführen.",None),
-(("4. 'E-Rechnung erzeugen': XL2E macht aus der Excel-Rechnung ein PDF mit Briefkopf aus den Stammdaten und bettet die E-Rechnung ein. Das Original bleibt unverändert." if XL else "4. 'E-Rechnung erzeugen'. Die ZUGFeRD-PDF landet im Ausgabeordner, das Original bleibt unverändert."),None),
+(("4. 'E-Rechnung erzeugen': TXT2E macht aus dem Rechnungstext ein PDF auf dem Briefpapier (oder mit Briefkopf aus den Stammdaten) und bettet die E-Rechnung ein. Die Spool-Datei bleibt unverändert." if TXT else "4. 'E-Rechnung erzeugen': XL2E macht aus der Excel-Rechnung ein PDF mit Briefkopf aus den Stammdaten und bettet die E-Rechnung ein. Das Original bleibt unverändert." if XL else "4. 'E-Rechnung erzeugen'. Die ZUGFeRD-PDF landet im Ausgabeordner, das Original bleibt unverändert."),None),
 ("   Solange in 'Einstellungen' der Adapter STUB eingestellt ist, entsteht nur ein PDF ohne E-Rechnung plus Datei *.daten.xml zur Kontrolle.",Font(bold=True,color="B00000")),
 ("5. 'E-Mail erstellen': Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Prüfen, ggf. ergänzen und selbst senden. Betreff und Text im Blatt 'Mailvorlage' pflegen.",None),
 ("",None),
 ("Einrichtung (einmalig)",SEC),
-(("- Blatt 'Einstellungen': Eingangs- und Ausgabeordner, Briefkopf-Logo, Sammelkundennummern." if XL else "- Blatt 'Einstellungen': Pfad zu pdftotext.exe, Eingangs- und Ausgabeordner."),None),
+(("- Blatt 'Einstellungen': Eingangs- und Ausgabeordner, Briefpapier-Vorlage oder Briefkopf-Logo, Sammelkundennummern." if TXT else "- Blatt 'Einstellungen': Eingangs- und Ausgabeordner, Briefkopf-Logo, Sammelkundennummern." if XL else "- Blatt 'Einstellungen': Pfad zu pdftotext.exe, Eingangs- und Ausgabeordner."),None),
 ("- Blätter 'Brauerei', 'Bankkonten', 'Zahlungskonditionen' pflegen; Standard-Einträge mit 'x' markieren.",None),
 ("- Blatt 'Empfaenger': neue Kunden werden beim Einlesen automatisch angelegt. Nur abweichendes Konto, Kondition oder E-Mail eintragen (leer = Standard).",None),
 (f"- Schaltflächen: einmalig das Makro '{NAME}_Einrichten' ausführen (Alt+F8). Es legt die Schaltflächen hier und im Blatt 'Rechnung' an.",None),
@@ -102,6 +104,8 @@ rows=[
 ("Gläubiger-ID","f_GlaeubigerId","pdf","BT-90, aus der Rechnung"),
 ("Einzugsdatum","f_Einzug","pdf","BT-9 bei Lastschrift (statt Fälligkeitsdatum)"),
 ("Adresszusatz Empfänger","f_KZusatz","pdf","BT-51, z. B. Ortsteil (OT ...), nicht Teil des Namens"),
+("Bestellnummer","f_BestellNr","pdf","BT-13, Bestellnummer des Kunden (z. B. Be.Nr. auf der Rechnung)"),
+("Hinweis Entgeltminderung","f_Hinweis","pdf","BT-22 mit Code AAK, Text von der Rechnung"),
 ]
 r=1; cells={}
 for row in rows:
@@ -115,7 +119,7 @@ for row in rows:
 for nm in ["f_RechDatum","f_LSDatum","f_Faellig","f_Einzug"]: ws[cells[nm]].number_format="DD.MM.YYYY"
 for nm in ["f_Netto","f_MwSt","f_Brutto","f_PDF_Warenwert","f_PDF_Pfand","f_PDF_Netto","f_PDF_MwSt","f_PDF_Brutto","f_Rundung"]:
     ws[cells[nm]].number_format='#,##0.00'
-for nm in ["f_RechNr","f_KundenNr","f_KGLN","f_KPLZ","f_LPLZ","f_LGLN","f_Marktnr","f_LSNr","f_RechArt","f_Mandat","f_GlaeubigerId"]: ws[cells[nm]].number_format='@'
+for nm in ["f_RechNr","f_KundenNr","f_KGLN","f_KPLZ","f_LPLZ","f_LGLN","f_Marktnr","f_LSNr","f_RechArt","f_Mandat","f_GlaeubigerId","f_BestellNr","f_Hinweis"]: ws[cells[nm]].number_format='@'
 ws[cells["f_RechArt"]]="380"; ws[cells["f_Waehrung"]]="EUR"; ws[cells["f_KLand"]]="DE"; ws[cells["f_LLand"]]="DE"
 ws[cells["f_Faellig"]]='=IF(f_RechDatum="","",f_RechDatum+IFERROR(VLOOKUP(f_Kondition,Zahlungskonditionen!$A$2:$C$50,3,FALSE),0))'
 ws[cells["f_Netto"]]="=SUM(Positionen!$G$2:$G$1000)"
@@ -144,7 +148,7 @@ header(ws,["Angabe","Wert","Hinweis"],[22,45,45])
 data=[("Name","","BT-27"),("Straße","","BT-35"),("PLZ","","BT-38"),("Ort","","BT-37"),("Land","DE","BT-40"),
 ("USt-IdNr","","BT-31"),("Steuernummer","","BT-32"),("Registernummer","","BT-30, z. B. HRB 1234, Amtsgericht Musterstadt"),
 ("Geschäftsführer","","für Registerangaben (BT-22, Code REG)"),("Sitz","","Sitz der Gesellschaft, leer = Ort"),("Registerangaben","","optional: ganzer Text für BT-22 REG, leer = aus Name, Sitz, Registernummer, Geschäftsführer"),("Kontakt Name","","BT-41"),("Telefon","","BT-42"),("E-Mail","","BT-43"),
-("Internet","","nur Briefkopf"),("GLN","","BT-29, Schema 0088; leer = keine")] if XL else [("Name","","BT-27"),("Straße","","BT-35"),("PLZ","","BT-38"),("Ort","","BT-37"),("Land","DE","BT-40"),
+("Internet","","nur Briefkopf"),("GLN","","BT-29, Schema 0088; leer = keine")] if BRIEF else [("Name","","BT-27"),("Straße","","BT-35"),("PLZ","","BT-38"),("Ort","","BT-37"),("Land","DE","BT-40"),
 ("USt-IdNr","","BT-31"),("Steuernummer","","BT-32"),("Registernummer","","BT-30, z. B. HRB 1234, Amtsgericht Musterstadt"),
 ("Geschäftsführer","","für Registerangaben (BT-22, Code REG)"),("Sitz","","Sitz der Gesellschaft, leer = Ort"),("Registerangaben","","optional: ganzer Text für BT-22 REG, leer = aus Name, Sitz, Registernummer, Geschäftsführer"),("GLN","","BT-29, Schema 0088; eigene GLN der Brauerei (z. B. von REWE und Getränke Hoffmann verlangt), leer = keine"),("Kontakt Name","","BT-41"),("Telefon","","BT-42"),("E-Mail","","BT-43")]
 
@@ -199,33 +203,38 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("G5 Lieferantennummer","","Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0). Pflicht für Empfänger mit Vorgaben = G5 (BT-29)"),
 ("G5 E-Mail","g5.e-invoice@documents.sgh-net.de","Zentrale Adresse der G5-Zentralregulierung (SGH Service) für alle Empfänger mit Vorgaben = G5"),
 ("REWE Hinweis AAK","Bezüglich der Entgeltminderungen verweisen wir auf die aktuellen Zahlungs- und Konditionsvereinbarungen","Pflichttext für Empfänger mit Vorgaben = REWE (BT-22, Code AAK)"),
-("Quellcode-Ordner","","Nur Entwicklung: Zielordner für PDF2E_Exportieren (leer = Unterordner src neben der Mappe)"),
+("Quellcode-Ordner","","Nur Entwicklung: Zielordner für "+PROD.upper()+"_Exportieren (leer = Unterordner src neben der Mappe)"),
 ("Textdatei behalten","Nein","Ja = pdftotext-Ausgabe im TEMP-Ordner behalten (Fehlersuche), Pfad steht im Protokoll"),
-("Anwendungslogo","","Logo von PDF2E oben im Info-Fenster (BMP, JPG oder GIF, kein PNG), z. B. C:\\PDF2E\\pdf2e_logo.jpg"),
+("Anwendungslogo","","Logo von "+PROD.upper()+" oben im Info-Fenster (BMP, JPG oder GIF, kein PNG), z. B. C:\\"+PROD.upper()+"\\"+PROD+"_logo.jpg"),
 ("Firmenlogo","","Logo des Entwicklers unten im Info-Fenster (BMP, JPG oder GIF, kein PNG)"),
 ("Firmenlogo-Position","LINKS","LINKS (Standard) oder RECHTS neben den Entwicklerangaben"),
 ("E-Rechnung-Adapter","STUB","STUB = Testlauf ohne Smart Tools (keine gültige E-Rechnung), SMARTTOOLS = echte Erzeugung"),
 ("Sammelkundennummern","","Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"),
 ("Backup-Ordner","","Tägliche Kopie des Backends (beim ersten Start des Tages) mit Datum und Uhrzeit, darf auf einem anderen Rechner liegen. Leer = keine Tagessicherung"),
 ("Backup behalten","30","Anzahl Tagessicherungen, ältere werden gelöscht"),
+("MwSt-Satz Nullbeleg","","Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware, Umtausch mit Summe 0,00). Leer = 19"),
+("Rückfrage bei erzeugter Rechnung","","Leer oder Nein = keine Rückfrage, wenn eine Rechnung schon erzeugt wurde (nur Info im Protokoll, vorhandene E-Rechnung wird ersetzt); Ja = immer fragen; Andere Plätze = nur fragen, wenn sie an einem anderen Rechner erzeugt wurde"),
 ("Einrichtung beim Start prüfen","Ja","Ja = beim Start still prüfen (Ordner, Backend, Verweise, Lizenz, Stammdaten), Meldung nur bei Fehlern; Nein = nur über die Schaltfläche Einrichtung prüfen"),
 ("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner")]
-if XL:
+if BRIEF:
     EINST=[e for e in EINST if e[0] not in ("pdftotext-Pfad","Layout","Layout-Variante","Textdatei behalten")]
-    EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Excel"}.get(a,b),{"Eingangsordner":"Ordner mit den BSI-Excel-Rechnungen"}.get(a,c)) for a,b,c in EINST]
-    EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt"),
+    EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Spool" if TXT else r"C:\Rechnungen\BSI-Excel"}.get(a,b),
+            {"Eingangsordner":"Ordner mit den BSI-Druckdateien (Spool, z. B. L400_...)" if TXT else "Ordner mit den BSI-Excel-Rechnungen"}.get(a,c)) for a,b,c in EINST]
+    if XL:
+        EINST+=[("Quellblatt","PA400_00","Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt")]
+    EINST+=[
             ("Briefkopf","Ja","Ja = Absender, Logo, Register und Bank aus den Stammdaten in Kopf- und Fußzeile des PDF"),
             ("Briefkopf-Logo","","Logo für die Kopfzeile, z. B. C:\\XL2E\\logo_hoch.png (PNG oder JPG)"),
             ("Briefpapier-Vorlage","","Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\\\server\\XL2E\\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"),
-            ("Briefpapier-Ränder (mm)","","links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 25;20;30;29"),
-            ("Briefpapier-Anschrift ab (mm)","","Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = 57")]
+            ("Briefpapier-Ränder (mm)","","links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = "+("14;20;30;45" if TXT else "25;20;30;29")),
+            ("Briefpapier-Anschrift ab (mm)","","Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = "+("55" if TXT else "57"))]
 for i,(a,b,c) in enumerate(EINST,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 # Arbeitsplatz: platzbezogene Werte, setzt die Starter-Mappe bei jedem Start
 ws=wb.create_sheet("Arbeitsplatz")
 header(ws,["Einstellung","Wert","Hinweis"],[22,60,70])
-for i,(a,b,c) in enumerate([("Backend-Pfad","","Access-Datei mit Einstellungen, Stammdaten und Verarbeitungsprotokoll (wird beim ersten Start angelegt). Leer = ohne Backend, alles nur in dieser Mappe"),
-                            ("pdftotext-Pfad" if not XL else "","","Nur wenn auf diesem Platz abweichend; leer = Wert aus 'Einstellungen'" if not XL else "")],2):
+for i,(a,b,c) in enumerate([("Backend-Pfad","",f"Access-Datei mit Einstellungen, Stammdaten und Verarbeitungsprotokoll (wird beim ersten Start angelegt), z. B. \\\\SERVER\\{NAME}\\Daten\\{NAME}_Daten.accdb. Nur ein Ordner = {NAME}_Daten.accdb darin. Leer = ohne Backend, alles nur in dieser Mappe"),
+                            ("pdftotext-Pfad" if not BRIEF else "","","Nur wenn auf diesem Platz abweichend; leer = Wert aus 'Einstellungen'" if not BRIEF else "")],2):
     if not a: continue
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; x.number_format='@'; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 ws.cell(5,1,"Diese Werte setzt die Starter-Mappe bei jedem Start (Bereich 'Einstellung für die Programmmappe'). Sie haben Vorrang vor dem Blatt 'Einstellungen'.").font=Font(italic=True,color="777777")

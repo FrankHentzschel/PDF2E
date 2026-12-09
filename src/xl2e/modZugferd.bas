@@ -24,6 +24,7 @@ End Sub
 
 Private Sub ZugferdErzeugenAblauf()
     Dim quelle As String, ziel As String, adapter As String, info As String, ordner As String, datei As String
+    Dim fremd As Boolean
     Dim nr As Long, txt As String, arbeit As String
 
     If Not RechnungPruefen() Then
@@ -37,6 +38,12 @@ Private Sub ZugferdErzeugenAblauf()
                "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", _
                vbInformation, TOOL_NAME
         Exit Sub
+    End If
+
+    If PerEDI() Then
+        If MsgBox("Dieser Empfänger bekommt die Rechnung per EDIFACT aus BSI (Vorgabe EDI im Blatt 'Empfaenger'). " & _
+                  "Eine ZUGFeRD-Datei ist nicht nötig." & vbLf & vbLf & "Trotzdem erzeugen?", _
+                  vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
     End If
 
     adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
@@ -64,10 +71,14 @@ Private Sub ZugferdErzeugenAblauf()
     ziel = ziel & ".pdf"
     On Error GoTo Fehler
     If DateiVorhanden(ziel) Then
-        info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value))      ' Mehrplatz: wer hat sie erzeugt?
-        If Len(info) = 0 And DatenAktiv() Then info = "Herkunft der Datei unbekannt."
-        If MsgBox("Die Datei existiert bereits:" & vbLf & ziel & vbLf & vbLf & IIf(Len(info) > 0, info & vbLf & vbLf, "") & _
-                  "Überschreiben?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
+        info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value), fremd)    ' Mehrplatz: wer hat sie erzeugt?
+        If Len(info) = 0 And DatenAktiv() Then info = "Herkunft der Datei unbekannt.": fremd = True
+        If ErzeugtRueckfrage(fremd) Then        ' Einstellung "Rückfrage bei erzeugter Rechnung"
+            If MsgBox("Die Datei existiert bereits:" & vbLf & ziel & vbLf & vbLf & IIf(Len(info) > 0, info & vbLf & vbLf, "") & _
+                      "Überschreiben?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
+        Else
+            Protokoll "Info", "Vorhandene Datei wird ersetzt: " & ziel & IIf(Len(info) > 0, " (" & info & ")", "")
+        End If
         DateiLoeschen ziel          ' wartet, falls die Datei auf dem Netzlaufwerk noch gesperrt ist
     End If
 
@@ -99,6 +110,7 @@ Private Sub ZugferdErzeugenAblauf()
     Protokoll "Info", "ZUGFeRD erzeugt: " & ziel
     VerarbeitungErzeugt CStr(Feld("f_RechNr").Value), quelle, ziel, CStr(Feld("f_KName").Value), _
                         Zahlbetrag(), IIf(adapter = "STUB", "Test (STUB)", "erzeugt")
+    ProduktAufruf "StapelErzeugt"           ' TXT2E: Stapelfenster nachführen (modStapel)
     MsgBox IIf(adapter = "STUB", "TESTLAUF (Stub) - keine gültige E-Rechnung:", "ZUGFeRD-Rechnung erzeugt:") & vbLf & ziel, vbInformation
     Exit Sub
 

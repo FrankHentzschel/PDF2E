@@ -3,6 +3,206 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.8.1 / PDF2E 1.38.1 / XL2E 1.28.1 – 07.12.2026
+
+- **Vorgabe EDI:** „E-Mail erstellen“ (auch im Stapelfenster) legt nie einen Mailentwurf an, auch nicht, wenn die E-Rechnung mit „Trotzdem erzeugen“ erstellt wurde. Im Stapel gelten EDI-Rechnungen nach dem Prüfen als erledigt.
+- **Mappen-Änderungen:** keine.
+
+## TXT2E 1.8.0 / PDF2E 1.38.0 / XL2E 1.28.0 – 07.12.2026
+
+- **Empfänger importieren** (neues gemeinsames Modul `modImport`, Makro `<Produkt>_EmpfaengerImportieren`): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mindestens „Kundennr.“) ins Blatt Empfaenger übernehmen. Neue Kundennummern werden angefügt, vorhandene nur in leeren Feldern ergänzt; abweichende Werte werden nicht überschrieben, sondern als Warnung protokolliert. Bei Mehrplatz wird jede Zeile ins Backend gespeichert. Anlass: Mail-Liste von Gessner (545 Kunden).
+- **Mappen-Änderungen:** keine. Neues Modul `modImport` per VbaSync mit importieren.
+
+## TXT2E 1.7.1 / PDF2E 1.37.1 / XL2E 1.27.1 – 07.12.2026
+
+Test mit den Gessner-Spools 260624, 260625, 260731, 261109, 261119, 261127 und 261201 (118 Rechnungen, im Python-Nachbau alle OK):
+
+- **Überschrift GUTSCHRIFT:** BSI druckt Minus-Rechnungen für Kunden wie Verleger Waldhoff schon mit der Überschrift „GUTSCHRIFT“ (Spool 261201, RE 2606995). Der BSI-Parser erkennt die Überschrift (`TitelGutschrift`, auch gesperrt „G U T - S C H R I F T“); eine solche Minus-Rechnung wird automatisch Rechnungsart 381 mit positiven Beträgen. Die Vorgabe `GUTSCHRIFT` ist dafür nicht mehr nötig, bleibt aber für Kunden ohne diese Überschrift.
+- **Skonto-Abzugszeile:** Basis = Summe der Warenpositionen ohne Auf-/Abschläge („Aufschlag RR“, RE 2606989) gilt als richtig, keine Fehlwarnung mehr.
+- **„Zahlungsziel: 25 Tage 2 % Skonto“** (ohne Komma) wird wie „25 Tage, 2 % Skonto“ erkannt.
+- TXT2E: Anschrift bei Überschrift GUTSCHRIFT bündig wie bei „R E C H N U N G“.
+- `NullBeleg` summiert die Positionen jetzt ohne `Val()` (Dezimalkomma).
+- **Mappen-Änderungen:** keine.
+
+## TXT2E 1.7.0 / PDF2E 1.37.0 / XL2E 1.27.0 – 07.12.2026
+
+(Die Nummern 1.6.0 / 1.36.0 / 1.26.0 sind durch Starter 1.2.0, PR #26, belegt.)
+
+Umsetzung der Antworten von Gessner (Patric Bauer, 07.12.2026):
+
+- **Hinweis auf Entgeltminderungen** („Es bestehen Vereinbarungen …“ bzw. „Bezüglich der Entgeltminderung verweisen wir …“) wird aus dem Rechnungstext gelesen (`modParserBSI.EntgeltHinweisLesen`, Satz über bis zu 3 Zeilen) und als Freitext mit Code AAK in die E-Rechnung geschrieben. Bei REWE hat der Text der Rechnung Vorrang vor dem Standardtext.
+- **Bestellnummer** „Be.Nr.: 7100384616“ → BT-13 (`BuyerOrderId`). Mehrere verschiedene: Warnung, die erste gilt.
+- **Skonto als Zahlungsbedingung:** „Zahlungsziel: 18 Tage, 2 % Skonto“ ergibt in BT-20 zusätzlich die Zeile `#SKONTO#TAGE=18#PROZENT=2.00#BASISBETRAG=…#` (Basis = Rechnungsbetrag ohne Pfand inkl. MwSt). Nicht bei Lastschrift, Gutschrift oder wenn der Skonto schon als Abzugszeile auf der Rechnung steht (dann ist er gewährt).
+- **Nullbelege** (Kirmesbier gratis, Umtausch mit Summe 0,00, keine MwSt-Zeile): Positionen mit 19 % (Einstellung „MwSt-Satz Nullbeleg“), E-Rechnung über 0,00 statt Fehler „kein MwSt-Satz“.
+- **Vorgabe `EDI`** im Blatt Empfaenger: Kunde bekommt EDIFACT aus BSI (GEVA, EDEKA, Markgrafen). Prüfung „OK - keine E-Rechnung nötig (EDIFACT über BSI)“, im Stapel erledigt; „E-Rechnung erzeugen“ fragt nach, „E-Mail erstellen“ meldet nur.
+- **Vorgabe `GUTSCHRIFT`**: Minus-Rechnung → Rechnungsart 381, alle Mengen und Beträge mit umgekehrtem Vorzeichen (Verleger Waldhoff). Das PDF bleibt wie von BSI gedruckt.
+- Neue Felder `f_BestellNr`, `f_Hinweis` (legt der Code unten im Blatt Rechnung an, wenn sie fehlen). Neue Einstellung „MwSt-Satz Nullbeleg“ (optional, leer = 19).
+- **Mappen-Änderungen:** keine nötig. Optional Zeile „MwSt-Satz Nullbeleg“ im Blatt Einstellungen.
+
+## Paketaufbau (ab den nächsten Versionen)
+
+- Der Ordner mit den Quelltexten im ZIP heißt `src/` statt `vba/` (auch `starter/src/`), Wunsch Frank 06.12.2026. Inhalt unverändert, VbaSync „Alle importieren“ einfach aus `src`.
+
+## TXT2E 1.5.1 / XL2E 1.25.1 – 06.12.2026
+
+- Ist die Briefpapier-Vorlage (.xltx) in der Seitenlayout-Ansicht gespeichert, fragte Excel beim Erzeugen „Die von Ihnen ausgewählte Spaltenbreite ist breiter als eine Seite …“. Die neue PDF-Mappe wird jetzt gleich auf die Ansicht Normal umgeschaltet (`NormalAnsicht` in `modProdukt`).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.5.0 / PDF2E 1.35.0 – 06.12.2026
+
+Aus Franks Prüfung der Gessner-E-Rechnungen (RE 2603539, 2603542), gemeinsamer `modParserBSI`:
+
+- **Gratisware ohne Preis** („8003 Gessner Premium 30 l  1  30,000“, darunter „001 ** gratis **“ bzw. „für TK“ und „** gratis **“) wird eine eigene Position mit Menge Ka/Fa, Preis 0,00 und Betrag 0,00. Der Vermerk „** gratis **“ ohne Betrag hängt „(gratis)“ an ihre Bezeichnung. Bisher wurde die Zeile als Folgezeile an die Position davor angehängt.
+- **„Zahlungsziel: 18 Tage, 2 % Skonto“** wird als Zahlungsfrist erkannt (`ZahlungszielLesen`), damit Fälligkeit und Zahlungstext (BT-20) der Rechnung entsprechen. Der Skonto steht nur im Text, nicht als strukturierte Skonto-Angabe (offene Frage 3 an Gessner).
+- XL2E unverändert (Parser nicht enthalten).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.4.1 – 06.12.2026
+
+- `modProdukt.QuellPdfErstellen`: schaltet vor dem Aufbau der PDF-Mappe auf den Drucker „Microsoft Print to PDF“ (Anschluss Ne00–Ne30 wird gesucht, „auf“/„on“) und danach zurück. Excel richtet auch „Als PDF speichern“ am aktiven Drucker aus; mit Franks HP lag das Briefpapier 4 mm tiefer. Fehlt der Drucker, bleibt alles wie bisher (Info im Protokoll).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.4.0 / PDF2E 1.34.0 / XL2E 1.25.0 – 06.12.2026
+
+Franks Wunsch: keine unnötigen Klicks bei Rechnungen, die schon erzeugt wurden.
+
+- Neue Einstellung **Rückfrage bei erzeugter Rechnung** (gemeinsam `modDaten.ErzeugtRueckfrage`): leer/Nein = keine Rückfrage, nur Info im Protokoll (beim Einlesen) bzw. vorhandene E-Rechnung wird ersetzt (beim Erzeugen); Ja = immer fragen (bisheriges Verhalten); Andere Plätze = nur fragen, wenn die Rechnung laut Verarbeitungsprotokoll an einem anderen Rechner erzeugt wurde oder ihre Herkunft unbekannt ist.
+- `VerarbeitungInfo` liefert zusätzlich, ob der Rechner ein anderer war.
+- **Mappen-Änderung (optional):** Zeile „Rückfrage bei erzeugter Rechnung“ im Blatt Einstellungen. Fehlt sie, gilt „keine Rückfrage“. Empfehlung für Krug (4 Plätze): `Andere Plätze`.
+
+## TXT2E 1.3.5 – 06.12.2026
+
+Befund aus Franks Tests (RE 2603538): Excel zeichnet Kopfzeilenbilder beim PDF-Export 2,5 % breiter und 5,1 % höher (unabhängig vom Drucker; geprüft mit HP PageWide und Microsoft Print to PDF). Mit Bildgröße 20,48 × 28,26 cm in der Vorlage liegt das Briefpapier genau auf A4 (gemessen im PDF: 595,3 × 842,4 pt).
+
+- `modProdukt.TextSetzen`: setzt die Bildgröße der Folgeseiten nicht mehr auf 21 × 29,7 cm; beide Größen kommen aus der Vorlage.
+- Vorgabe linker Rand 14 mm (Text bündig mit der Absenderzeile bei 15,9 mm).
+- **Vorlage anpassen:** beide Kopfzeilenbilder auf 28,26 × 20,48 cm, Seitenverhältnis nicht gesperrt (siehe ANLEITUNG_TXT2E.md). Druckfeste Briefpapier-Bilder (Balken 5 mm vom Rand) im Projektordner `txt2e/briefpapier/v2/`.
+
+## TXT2E 1.3.4 – 06.12.2026
+
+Franks Wunsch (RE 2603546, zwei Seiten mit viel Platz und Übertrag):
+
+- `modProdukt.SeitenZusammenfassen`: Endet eine Seite mit „ÜBERTRAG:“ und passt der Rest der Folgeseite (ab ihrer Übertrag-Zeile) noch auf die PDF-Seite, wird er angehängt; wiederholter Kopf, beide Übertrag-Zeilen und eine doppelte Trennlinie entfallen. Passt es nicht, bleibt der Seitenwechsel von BSI. Echte Spool-Datei (Nachbau): 10 von 11 mehrseitigen Rechnungen werden einseitig, die dreiseitige zweiseitig.
+- Vorgabe unterer Rand 45 statt 29 mm (Fußzeile des Gessner-Briefpapiers beginnt bei ca. 254 mm). Gilt nur bei leerer Einstellung „Briefpapier-Ränder (mm)“.
+- Nur das PDF-Bild ändert sich, die E-Rechnung (XML) nicht. Mappen-Änderungen: keine.
+
+## TXT2E 1.3.3 / PDF2E 1.33.9 / XL2E 1.24.6 – 06.12.2026
+
+Franks Wunsch: Eine schon erzeugte Rechnung erneut einzulesen ist kein Datenproblem.
+
+- `modEinlesen` (gemeinsam): Nach der bestätigten Rückfrage „Rechnung … wurde am … erzeugt. Trotzdem fortfahren?“ steht der Vermerk als **Info** im Protokoll statt als Warnung. Prüfen zeigt danach OK, im Stapelfenster bleibt die Zeile grün bzw. „OK“. Die Rückfrage selbst bleibt (Schutz gegen doppelten Versand an mehreren Plätzen).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.3.2 – 06.12.2026
+
+- PDF: Leerzeilen zwischen den Anschriftzeilen (BSI druckt sie für das vorgedruckte Papier) entfallen; eine Leerzeile vor „R E C H N U N G“ bleibt.
+- Vorlage: Hinweistexte „Quellcode-Ordner“ und „Anwendungslogo“ nennen das jeweilige Produkt statt immer PDF2E (nur neue Mappen; in bestehenden Mappen ist es nur Text).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.3.1 – 06.12.2026
+
+Anlass: erste E-Rechnung auf Gessner-Briefpapier (RE 2603538, Mustang gültig): „An“ klebte an der Absenderzeile, Anschrift rund 3 cm eingerückt.
+
+- `modProdukt.TextEinzugEntfernen`: gemeinsamer Einzug aller Zeilen entfällt; auf Seite 1 wird die Anschrift (vor „R E C H N U N G“) bündig nach links gerückt, die Zeile „An“ entfällt.
+- Neue Vorgaben (nur bei leerer Einstellung): Briefpapier-Ränder 12;20;30;29 (links 12 statt 25 mm), Briefpapier-Anschrift ab 55 statt 50 mm.
+- Mappen-Änderungen: keine. Steht in den Einstellungen ein eigener Wert, gilt dieser.
+
+## TXT2E 1.3.0 – 06.12.2026
+
+Franks Wunsch: im Stapelfenster alles erledigen, ohne das Fenster zu verlassen.
+
+- Klick in der Liste lädt die Rechnung (Blatt Rechnung, Positionen, Protokoll), Doppelklick öffnet die Teildatei `RE_….txt` im Editor (Notepad). Neue Schaltfläche **Datei anzeigen** dafür.
+- Zwei Schaltflächenreihen: Nächste Rechnung, Ausgewählte laden, Datei anzeigen, Zurückstellen, Schließen; darunter Alle neu prüfen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen (rufen dieselben Abläufe wie die Schaltflächen im Blatt).
+- Geändert: `frmStapel`, `modStapel`, `clsStapelListe`. PDF2E/XL2E unverändert. Mappen-Änderungen: keine.
+
+## TXT2E 1.2.6 / PDF2E 1.33.8 – 06.12.2026
+
+- `modParserBSI.EmpfaengerSetzen`: gleiche Anschriftzeilen direkt hintereinander nur einmal (Franks Wunsch, RE 2603569: zweimal „Abteilung Streckenfaktura“). Ergebnis: Name „EDEKA … Thüringen“, Straße „Abteilung Streckenfaktura“, 97227 Rottendorf.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.2.5 / PDF2E 1.33.7 – 06.12.2026
+
+Anlass: RE 2603569 (EDEKA-Streckenrechnung, Lieferort Diska): Fehler „Rechnungsnummer fehlt“, „Rechnungsdatum fehlt“. Kopf „Kunden-Nr. Rechnung-Nr. Rech.Datum“ steht rechts neben „Wir lieferten an:“, die Werte in der Zeile des Lieferort-Namens. Mit `kopfAusLayout` brach die Kopfschleife beim Lieferort-Block ab, bevor sie diese Zeile las.
+
+- `modParserBSI` (PDF2E/TXT2E, nur mit `kopfAusLayout`): nach dem Lieferort-Block weiter nach der Kopfzeile suchen; 13-stellige GLN ohne Beschriftung unter der Anschrift → GLN Rechnungsempfänger (f_KGLN), unter dem Lieferort → f_LGLN.
+- Nachbau und Test in `tests/spool_test.py` (erfundener Kopf nach RE 2603569).
+- XL2E unverändert. Mappen-Änderungen: keine.
+
+## TXT2E 1.2.4 / PDF2E 1.33.6 / XL2E 1.24.5 – 06.12.2026
+
+Anlass: RE 2603549 (Franks TXT2E-Test): Warnung „enthält einen Betrag“ bei „Zahlungsziel: 30 Tage, 4,45 % Skonto“.
+
+- `modEinlesen.NichtUebernommenAuswerten`: Zahl mit folgendem „%“ zählt nicht als Betrag (Regex mit `(?!\s*%)`).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.2.3 – 06.12.2026
+
+Anlass: Doppelklick lädt weiter nicht (Franks Test).
+
+- `clsStapelListe.Verbinden` bekommt die Hülle (`Me.Controls("lvStapel")`) und probiert `.Object` und das Objekt selbst, genau wie `clsDateiAblage` (dort funktioniert das Ablegen).
+- Protokoll: „Stapelfenster: Doppelklick verbunden“ bzw. Warnung mit Grund beim Öffnen des Fensters, „Doppelklick empfangen“ beim ersten Doppelklick. Damit lässt sich sehen, an welcher Stelle es hängt.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.2.2 / PDF2E 1.33.5 / XL2E 1.24.4 – 06.12.2026
+
+- Stapelfenster unter den Schaltflächen im Blatt Rechnung, linksbündig (Franks Screenshot); eine Sekunde später noch einmal ausgerichtet wie das Ablagefenster. Sind die Schaltflächen nicht sichtbar, gilt die letzte Position.
+- Gemeinsames `modAblage`: Lage der Schaltflächen in Bildschirm-Punkten als `SchaltflaechenBereich` (aus `NebenSchaltflaechen` herausgelöst, Ablagefenster unverändert).
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.2.1 – 06.12.2026
+
+Anlass: Frank meldet, der Doppelklick in der Liste lädt die Rechnung nicht (1.1.0/1.2.0).
+
+- `clsStapelListe.DblClick` merkt die Zeile, geladen wird per `Application.OnTime` (`StapelDoppelklickLaden`), wie `AblageVerarbeiten` beim Ablagefenster. Einlesen direkt im ActiveX-Ereignis lief nicht.
+- `StapelKlasseVerbinden` liefert bei Fehlschlag den Grund, `frmStapel` schreibt ihn als Warnung ins Protokoll.
+- **Unsicher:** Ursache nicht in Excel nachgestellt; falls es weiter nicht geht, zeigt das Protokoll, ob das Ereignis verbunden ist.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.2.0 / PDF2E 1.33.4 / XL2E 1.24.3 – 06.12.2026
+
+Anlass: Frank möchte das Stapelfenster wie das Ablagefenster nur beim Blatt Rechnung sehen.
+
+- `modStapel`: `StapelAuffrischen` (Blattwechsel, Mappe aktiviert), `StapelVerbergen` (merkt Position), `StapelGeschlossen` (Schließen/X: verborgen bis „Stapel anzeigen“), `StapelEntladen`. „Stapel anzeigen“ wechselt ins Blatt Rechnung. Beim Start mit offenem Stapel erscheint das Fenster erst im Blatt Rechnung.
+- Gemeinsames `DieseArbeitsmappe.doccls` ruft diese Makros über `ProduktAufruf` (in PDF2E/XL2E ohne Wirkung).
+- Mappen-Änderungen: keine. Wichtig: `DieseArbeitsmappe` muss mit importiert werden (VbaSync „Alle importieren“ bzw. Text von Hand einfügen).
+
+## TXT2E 1.1.0 / PDF2E 1.33.3 / XL2E 1.24.2 – 06.12.2026
+
+Anlass: Franks Test des Stapelfensters (18 Rechnungen).
+
+- Doppelklick auf eine Rechnung lädt sie (= „Ausgewählte laden“). Ereignis über neue Module `clsStapelListe` (WithEvents ListView) und `modStapelKlasse` (Application.Run wie bei der Ablage, damit `frmStapel` ohne MSComctlLib-Verweis kompiliert).
+- Neue Schaltfläche **Prüfen** im Stapelfenster (ruft `PruefenStarten` wie die Schaltfläche im Blatt Rechnung).
+- Nach Prüfen (Blatt oder Fenster) führt `StapelGeprueft` die Zeile nach (gemeinsames `modAnwendung` ruft es über `ProduktAufruf`, in PDF2E/XL2E ohne Wirkung).
+- Das ListView zeigte ✓ und ► als „?“ (kann nur Zeichen der Windows-Codepage). Jetzt „OK“, „Warnung“, Uhrzeit und „>“ für die aktuelle Rechnung.
+- Mappen-Änderungen: keine. Neue Module `clsStapelListe.cls` und `modStapelKlasse.bas` kommen mit „Alle importieren“.
+
+## TXT2E 1.0.2 / PDF2E 1.33.2 – 06.12.2026
+
+Anlass: Franks TXT2E-Test, RE 2603540: Warnung „Pfand nicht in Lieferung und Rücknahme aufteilbar“ bei `202 Fass 30,00 EU   1   37   2   39   2   30,00   60,00`. Die „1“ gehört zur Bezeichnung und wurde als alter Saldo gelesen.
+
+- `modParserBSI.LeergutAufteilen` (gemeinsam PDF2E/TXT2E): Ohne eindeutige Zuordnung werden die vorderen Werte nacheinander weggelassen (höchstens ALT, LIEFERUNG, ZURÜCK vor NEU). Nachbau und Test in `tests/parser_test.py` / `tests/spool_test.py`.
+- XL2E unverändert (nutzt modParserBSI nicht). Mappen-Änderungen: keine.
+
+## TXT2E 1.0.1 / PDF2E 1.33.1 / XL2E 1.24.1 – 06.12.2026
+
+Anlass: Franks erster TXT2E-Test, Backend-Pfad nur als Ordner eingetragen (`D:\…\Daten`): Access legte `Daten.accdb` an, danach wollte das Programm den Ordner öffnen (Fehler 3051 „Backend anlegen“).
+
+- `modDaten.BackendPfad`: Ordner → `<Ordner>\<Produkt>_Daten.accdb`; Pfad ohne Endung → `.accdb` angehängt. Hinweis im Protokoll beim Start. Hinweistext im Blatt Arbeitsplatz ergänzt.
+- Mappen-Änderungen: keine.
+
+## TXT2E 1.0.0 / PDF2E 1.33.0 / XL2E 1.24.0 – 06.12.2026
+
+Neues drittes Produkt **TXT2E** für BSI-Druckdateien (Spool, ESC/P, Codepage 437) mit vielen Rechnungen je Datei (Franks OK 06.12.2026, Variante 2 mit Listenfenster). Anleitung: `ANLEITUNG_TXT2E.md`.
+
+- `src/txt2e/`: gemeinsame Module plus `modProdukt` (Quelle Spool, PDF aus dem Rechnungstext auf Briefpapier-Vorlage oder Text-Briefkopf), `modSpool` (aufteilen in `%TEMP%\TXT2E\<Spool>\RE_<Nr>.txt`, Duplikate und Seiten ohne Rechnungsnummer übersprungen), `modStapel` + `frmStapel` (Stapelfenster, nicht modal, ListView mit Farben, Rückfall ListBox; Nächste Rechnung mit Halt, Ausgewählte laden, Zurückstellen, Alle neu prüfen). Kein Massenversand.
+- `modParserBSI` jetzt gemeinsam für PDF2E und TXT2E (`src/gemeinsam.txt` kennt Modulgruppen: `datei produkt …`, `tools/abgleich.py` gleicht nur innerhalb der Gruppe ab).
+- Parser (wirkt auch in PDF2E, Layout Flaschen/Liter): neuer Parameter `kopfAusLayout` (Anschrift, ILN-Kopf, „An“, Lieferort-Block „Wir lieferten an:“ mit ILN-Nr. aus dem Layout-Text); Teilkästen als Bruchteil (Flaschen / Packgröße, z. B. 10 von 20 = 0,5); Pfand-Saldo als eine Position, wenn kein LEERGUT-KONTO auf der Rechnung steht; Leergutzeilen mit Rest der Bezeichnung; Liefertag-Zeile mit vorangestellter Nummer; Flaschen/Liter-Erkennung ohne Groß-/Kleinschreibung; Skonto-Basis darf auch der Warenwert vor Rückvergütung sein.
+- Gemeinsame Module: `ProduktAufruf` nach Einlesen, Erzeugen und Mail (`StapelEingelesen`, `StapelErzeugt`, `StapelMail`) und beim Start (`ProduktStart`), ohne Wirkung in PDF2E/XL2E. Ablagefenster und Selbsttest verstehen `ABLAGE_ENDUNGEN = "*"` (jede Datei).
+- Build: `vorlage/build_xlsx.py`, `build_starter.py`, `pakete.py` und `doku/anwenderhilfe_pdf.py` kennen `txt2e`; Produktmarker der Anwenderhilfe erlauben mehrere Produkte (`<!-- nur xl2e txt2e -->`).
+- Tests: `tests/spool_test.py` mit erfundener Musterdatei `tests/spool/L400_muster` (erzeugt von `muster_erzeugen.py`), echte Spool-Datei über Umgebungsvariable `TXT2E_SPOOL` (12 Rechnungen, Summen und Anschriften stimmig). Die echte Datei liegt nicht im Repo.
+- Mappen-Änderungen: TXT2E ist eine neue Mappe (`TXT2E.xlsx` im ZIP). Blatt „Stapel“ und Schaltfläche „Stapel anzeigen“ legt der Code selbst an. PDF2E und XL2E: nur Code tauschen, keine Mappen-Änderung.
+- **Unsicher:** TXT2E ist in Excel noch nicht getestet (Python-Nachbau geprüft).
+
 ## PDF2E 1.32.0 / XL2E 1.23.0 – 05.12.2026
 
 Robustheit Punkte 6, 7 und 8 (Franks OK 05.12.2026).

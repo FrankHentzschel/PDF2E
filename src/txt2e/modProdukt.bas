@@ -1,0 +1,637 @@
+Attribute VB_Name = "modProdukt"
+'==============================================================================
+' TXT2E - Produktangaben und Datenquelle (Druckdateien der BSI-Software, "Spool")
+'
+' Gegenstücke: src/pdf2e/modProdukt.bas (PDF), src/xl2e/modProdukt.bas (Excel).
+' Der gemeinsame Code ruft nur die hier definierten Konstanten und Prozeduren auf.
+'
+' Quelle ist die Spool-Datei, die die BSI-Software statt auf den Nadeldrucker in
+' eine Datei schreibt (z. B. L400_261127_09141191, ohne Dateiendung), mit beliebig
+' vielen Rechnungen. modSpool teilt sie in eine Textdatei je Rechnung auf:
+' - eine Rechnung: Ablauf wie bei PDF2E/XL2E (einlesen, prüfen, erzeugen, Mail)
+' - mehrere: Stapelfenster (modStapel, frmStapel) mit allen Rechnungen; sie werden
+'   vorab geprüft und danach einzeln nacheinander bearbeitet
+' Gelesen wird mit modParserBSI (gemeinsam mit PDF2E, Layout Flaschen/Liter).
+'
+' Die Spool-Datei hat keinen Briefkopf (vorgedrucktes Papier). Das PDF entsteht
+' wie bei XL2E: Text der Rechnung in eine neue Mappe aus der Briefpapier-Vorlage
+' (.xltx, Kopfzeilen-Grafik "Erste Seite anders"), sonst Briefkopf als Text.
+'==============================================================================
+Option Explicit
+
+Public Const TOOL_NAME As String = "TXT2E"
+Public Const TOOL_VERSION As String = "1.8.1"
+Public Const TOOL_STAND As String = "06.12.2026"
+Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
+Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
+' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
+Public Const ABLAGE_DATEIART As String = "Spool"
+Public Const ABLAGE_ENDUNGEN As String = "*"
+Public Const ABLAGE_EINSTELLUNG As String = "Spool-Ablagefeld"
+
+' Schrift für den Rechnungstext im PDF (feste Zeichenbreite: 0,6 x Schriftgröße)
+Private Const PDF_SCHRIFT As String = "Courier New"
+Private Const ZEICHENBREITE As Double = 0.6
+Private Const ZEICHEN_NORMAL As Long = 96      ' so viele Zeichen je Zeile in normaler Größe
+Private Const PDF_DRUCKER As String = "Microsoft Print to PDF"
+Private mPdfDrucker As String       ' gefundener Name samt Anschluss (Ne..:)
+Private mPdfDruckerFehlt As Boolean ' einmal gesucht, nicht vorhanden
+Private Const ZEILENFAKTOR As Double = 1.12    ' Zeilenhöhe = Schriftgröße x Faktor
+
+Public Sub TXT2E_Start()
+    AnwendungStart
+End Sub
+
+Public Sub TXT2E_Einrichten()
+    Einrichten
+    StapelSchaltflaeche
+End Sub
+
+' Ablagefenster fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
+Public Sub TXT2E_AblageDiagnose()
+    AblageDiagnose
+End Sub
+
+Public Sub TXT2E_DiagnoseExportieren()
+    DiagnoseExportieren
+End Sub
+
+Public Sub TXT2E_Selbsttest()
+    Selbsttest
+End Sub
+
+Public Sub TXT2E_EmpfaengerImportieren()
+    EmpfaengerImportieren
+End Sub
+
+Public Sub TXT2E_EinrichtungPruefen()
+    EinrichtungPruefen
+End Sub
+
+' Stapelfenster wieder anzeigen (auch über die Schaltfläche "Stapel anzeigen")
+Public Sub TXT2E_Stapel()
+    StapelAnzeigen
+End Sub
+
+Public Sub TXT2E_Exportieren()
+    Quellcode_Exportieren
+End Sub
+
+' Nach dem Start (modAnwendung.ProduktNachStart): Schaltfläche "Stapel anzeigen"
+' ergänzen (ältere Mappen) und einen offenen Stapel wieder anzeigen
+Public Sub ProduktStart()
+    On Error Resume Next
+    StapelSchaltflaeche
+    StapelNachStart
+End Sub
+
+' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
+Public Sub EinrichtungProdukt()
+    Dim ordner As String
+    EinrichtungDatei "PDF-Ausgabe", "Briefpapier-Vorlage", False, "Briefpapier (Excel-Vorlage .xltx)"
+    If Len(PfadEinstellung("Briefpapier-Vorlage")) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then
+        If Len(PfadEinstellung("Briefkopf-Logo")) > 0 Then EinrichtungDatei "PDF-Ausgabe", "Briefkopf-Logo", False, "Logo im Text-Briefkopf"
+    End If
+    ordner = SpoolArbeitsordner("Probe")
+    ordner = Left$(ordner, InStrRev(ordner, "\") - 1)
+    If OrdnerVorhanden(ordner) Or OrdnerAnlegen(ordner) Then
+        EinrichtungZeile "Spool lesen", "Arbeitsordner", "OK", ordner, "Hier entsteht je Rechnung eine Textdatei (Quelldatei im Blatt Rechnung)."
+    Else
+        EinrichtungZeile "Spool lesen", "Arbeitsordner", "Fehler", ordner, "Ordner nicht anlegbar. Umgebungsvariable TEMP und Schreibrechte prüfen."
+    End If
+End Sub
+
+' Dateiauswahl für "Spool einlesen". Reihenfolge: Rechnung aus dem Stapelfenster,
+' Datei aus dem Ablagefenster, sonst Dateiauswahl. Eine Spool-Datei wird hier
+' aufgeteilt; zurück kommt die Teildatei der Rechnung, die eingelesen wird
+' (bei mehreren die erste offene, das Stapelfenster erscheint danach).
+Public Function QuelleAuswaehlen() As String
+    Dim ordner As String, pfad As String
+    pfad = StapelVorgabeHolen()
+    If Len(pfad) > 0 Then QuelleAuswaehlen = pfad: Exit Function
+    pfad = AblageVorgabeHolen()
+    If Len(pfad) = 0 Then
+        With Application.FileDialog(msoFileDialogFilePicker)
+            .Title = "Spool-Datei der BSI-Software auswählen"
+            .AllowMultiSelect = False
+            .Filters.Clear
+            .Filters.Add "Alle Dateien", "*.*"
+            ordner = PfadEinstellung("Eingangsordner")
+            If Len(ordner) > 0 Then
+                If OrdnerVorhanden(ordner) Then
+                    .InitialFileName = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+                Else
+                    Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
+                    MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+                           "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
+                           "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
+                End If
+            End If
+            If .Show = -1 Then pfad = .SelectedItems(1)
+        End With
+    End If
+    If Len(pfad) = 0 Then Exit Function
+    If IstSpoolTeil(pfad) Then QuelleAuswaehlen = pfad: Exit Function
+    QuelleAuswaehlen = StapelAusSpool(PfadBereinigt(pfad))
+End Function
+
+' Rechnung auslesen und in die Blätter "Rechnung" und "Positionen" schreiben.
+' pfad ist normalerweise eine Teildatei (modSpool). Eine ganze Spool-Datei (z. B.
+' im Selbsttest) wird aufgeteilt, gelesen wird dann ihre erste Rechnung.
+Public Sub QuelleEinlesen(ByVal pfad As String)
+    Dim text As String, teile As Collection
+    If Not IstSpoolTeil(pfad) Then
+        Set teile = SpoolAufteilen(pfad)
+        If teile.Count = 0 Then Err.Raise vbObjectError + 72, , "In der Datei wurde keine BSI-Rechnung erkannt: " & pfad & vbLf & _
+            "Erwartet wird die Druckdatei (Spool) der BSI-Software mit Kopf 'Kun-Nr. Rech-Nr. Datum'."
+        If teile.Count > 1 Then Protokoll "Warnung", "Die Spool-Datei enthält " & teile.Count & " Rechnungen; eingelesen wird nur die erste. " & _
+            "Alle Rechnungen: Schaltfläche '" & QUELLE_SCHALTFLAECHE & "' (Stapelfenster)."
+        pfad = teile(1)
+        Feld("f_Quelldatei").Value = pfad
+    End If
+    If Not DateiVorhanden(pfad) Then Err.Raise vbObjectError + 73, , "Textdatei der Rechnung nicht gefunden: " & pfad & vbLf & _
+        "Bitte die Spool-Datei erneut einlesen."
+    text = SpoolTeilLesen(pfad)
+    If Not IstBSIFlaschenLiter(text) Then
+        Protokoll "Warnung", "Spaltenkopf 'ARTNR BEZEICHNUNG ... FLASCHEN LITER' nicht gefunden. Bitte Positionen besonders prüfen."
+    End If
+    ParseBSI text, "STANDARD", RumpfAusLayout(text), True
+    ZahlungszielLesen text
+End Sub
+
+' PDF der Rechnung: Text der Teildatei auf dem Briefpapier (Vorlage) oder mit
+' Briefkopf aus den Stammdaten
+Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
+    Dim wbN As Workbook, ws As Worksheet, nr As Long, txt As String, vorlage As String, text As String
+    Dim vorher As String
+
+    text = SpoolTeilLesen(quelle)
+    Application.ScreenUpdating = False
+    vorher = PdfDruckerSetzen()             ' gleiche Lage des Briefpapiers auf jedem PC
+    On Error GoTo Fehler
+    vorlage = BriefpapierVorlage()
+    If Len(vorlage) > 0 Then
+        Set wbN = Workbooks.Add(Template:=vorlage)   ' neue Mappe mit dem Briefpapier der Vorlage
+        NormalAnsicht wbN
+    Else
+        Set wbN = Workbooks.Add(xlWBATWorksheet)
+    End If
+    Set ws = wbN.Worksheets(1)
+    TextSetzen ws, text, Len(vorlage) > 0
+    If Len(vorlage) = 0 And UCase$(EinstellungOderLeer("Briefkopf")) <> "NEIN" Then BriefkopfSetzen ws
+    ws.ExportAsFixedFormat Type:=xlTypePDF, Filename:=ziel, Quality:=xlQualityStandard, _
+                           IncludeDocProperties:=False, IgnorePrintAreas:=False, OpenAfterPublish:=False
+    wbN.Close SaveChanges:=False
+    DruckerZurueck vorher
+    Application.ScreenUpdating = True
+    Exit Sub
+
+Fehler:
+    nr = Err.Number: txt = Err.Description
+    On Error Resume Next
+    If Not wbN Is Nothing Then wbN.Close SaveChanges:=False
+    DruckerZurueck vorher
+    Application.ScreenUpdating = True
+    Err.Raise nr, , "PDF aus der Spool-Rechnung (" & ziel & "): " & txt
+End Sub
+
+' Excel richtet auch "Als PDF speichern" am aktiven Drucker aus: Mit einem
+' Bürodrucker (z. B. HP) lag das Briefpapier 4 mm tiefer als mit "Microsoft
+' Print to PDF" (gemessen 06.12.2026). Daher für den Export kurz auf diesen
+' Drucker umschalten. Rückgabe: bisheriger Drucker ("" = nichts umgeschaltet).
+Private Function PdfDruckerSetzen() As String
+    Dim alt As String, i As Long, drucker As String, wort As Variant
+    On Error Resume Next
+    alt = Application.ActivePrinter
+    If InStr(1, alt, PDF_DRUCKER, vbTextCompare) = 1 Then Exit Function     ' schon aktiv
+    If Len(mPdfDrucker) > 0 Then
+        Application.ActivePrinter = mPdfDrucker
+        If Err.Number = 0 Then PdfDruckerSetzen = alt: Exit Function
+        Err.Clear: mPdfDrucker = vbNullString
+    End If
+    If mPdfDruckerFehlt Then Exit Function
+    For Each wort In Array(" auf ", " on ")         ' Excel deutsch bzw. englisch
+        For i = 0 To 30
+            drucker = PDF_DRUCKER & wort & "Ne" & Format$(i, "00") & ":"
+            Err.Clear
+            Application.ActivePrinter = drucker
+            If Err.Number = 0 Then
+                mPdfDrucker = drucker
+                PdfDruckerSetzen = alt
+                Exit Function
+            End If
+        Next i
+    Next wort
+    Err.Clear
+    mPdfDruckerFehlt = True
+    Protokoll "Info", "PDF: Drucker '" & PDF_DRUCKER & "' nicht gefunden, das Briefpapier wird mit dem aktuellen Drucker ausgerichtet (" & alt & ")."
+End Function
+
+Private Sub DruckerZurueck(ByVal alt As String)
+    If Len(alt) = 0 Then Exit Sub
+    On Error Resume Next
+    Application.ActivePrinter = alt
+End Sub
+
+' Pfad der Briefpapier-Vorlage (.xltx) aus der Einstellung, leer = keine oder
+' nicht gefunden (dann Briefkopf als Text, mit Warnung im Protokoll)
+Private Function BriefpapierVorlage() As String
+    Dim pfad As String
+    pfad = PfadEinstellung("Briefpapier-Vorlage")
+    If Len(pfad) = 0 Then Exit Function
+    If Not DateiVorhanden(pfad) Then
+        Protokoll "Warnung", "Briefpapier-Vorlage nicht gefunden: " & pfad
+        Application.ScreenUpdating = True
+        If MsgBox("Die Briefpapier-Vorlage wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & pfad & vbLf & vbLf & _
+                  "OK: ohne Briefpapier weiter (Briefkopf als Text)." & vbLf & _
+                  "Abbrechen: abbrechen und die Zeile 'Briefpapier-Vorlage' im Blatt 'Einstellungen' prüfen.", _
+                  vbOKCancel + vbExclamation, TOOL_NAME) <> vbOK Then
+            Err.Raise vbObjectError + 44, , "Abgebrochen: Briefpapier-Vorlage nicht gefunden: " & pfad
+        End If
+        Protokoll "Warnung", "Briefkopf wird als Text gesetzt (Briefpapier-Vorlage fehlt)."
+        Exit Function
+    End If
+    BriefpapierVorlage = pfad
+End Function
+
+' Text der Rechnung zeilenweise in Spalte A (Courier New, feste Zeichenbreite),
+' je Seite der Spool-Datei eine Seite im PDF:
+' - Leerzeilen am Seitenanfang (Platz für das vorgedruckte Briefpapier) und am
+'   Seitenende entfallen; auf Seite 1 setzt eine Abstandszeile die Anschrift auf
+'   "Briefpapier-Anschrift ab (mm)" (Vorgabe 55).
+' - Folgeseiten: Anschrift und "R E C H N U N G" bis vor die Zeile "Blatt:" ausgeblendet.
+' - Schriftgröße so, dass ZEICHEN_NORMAL Zeichen in die Breite passen; längere
+'   Zeilen (Leergut-Konto mit Spalte STOCK) blockweise kleiner, damit die
+'   Spalten untereinander bleiben.
+' - Seite zu lang: Zeilenhöhe dieser Seite verkleinert (bis zur Schriftgröße).
+' Ränder wie XL2E: "Briefpapier-Ränder (mm)" links;rechts;oben;unten, Vorgabe 14;20;30;45
+' (links 14: Text bündig mit der Absenderzeile des Briefpapiers, siehe TextEinzugEntfernen;
+' unten 45: Fußzeile des Briefpapiers beginnt bei ca. 254 mm).
+Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVorlage As Boolean)
+    Dim seiten() As String, zeilen() As String, p As Long, i As Long, j As Long, z As Long
+    Dim r() As String, li As Double, re As Double, ob As Double, un As Double, ans As Double
+    Dim platz As Double, hoehe As Double, groesse As Double, s As String
+    Dim von As Long, bis As Long, blatt As Long, startZeile() As Long, endZeile() As Long
+    Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
+
+    r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
+    li = MmWert(r(0), 14): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
+    ans = MmWert(EinstellungOderLeer("Briefpapier-Anschrift ab (mm)"), 55)
+    If Not mitVorlage Then ob = 36: un = 24     ' Text-Briefkopf braucht oben mehr Platz (BriefkopfSetzen)
+    platz = Application.CentimetersToPoints((210 - li - re) / 10)
+    hoehe = Application.CentimetersToPoints((297 - ob - un) / 10)
+    groesse = Int(platz * 0.98 / (ZEICHEN_NORMAL * ZEICHENBREITE) * 2) / 2      ' auf 0,5 pt abrunden
+    If groesse > 10 Then groesse = 10
+
+    seiten = Split(Replace(text, vbCr, ""), Chr$(12))
+    TextEinzugEntfernen seiten
+    ' BSI-Seitenwechsel mit ÜBERTRAG aufheben, wenn der Rest auf die Seite passt
+    ' (Zeilen dürfen dafür bis auf Schriftgröße x 1,05 zusammenrücken)
+    SeitenZusammenfassen seiten, _
+        Int(hoehe * 0.98 / (groesse * 1.05)) - IIf(ans > ob, Int(Application.CentimetersToPoints((ans - ob) / 10) / (groesse * 1.05)) + 1, 0), _
+        Int(hoehe * 0.98 / (groesse * 1.05))
+
+    With ws
+        .Cells.NumberFormat = "@"
+        .Cells.Font.Name = PDF_SCHRIFT
+        .Cells.Font.Size = groesse
+        .Cells.VerticalAlignment = xlTop
+        .Columns(1).ColumnWidth = 100
+        .Columns(1).ColumnWidth = .Columns(1).ColumnWidth * platz / .Columns(1).Width
+    End With
+
+    ReDim startZeile(0 To UBound(seiten))
+    ReDim endZeile(0 To UBound(seiten))
+    z = 1
+    If ans > ob Then z = 2                      ' Zeile 1: Abstand bis zur Anschrift
+    For p = 0 To UBound(seiten)
+        zeilen = Split(seiten(p), vbLf)
+        von = 0: bis = UBound(zeilen)
+        Do While von <= bis
+            If Len(Trim$(zeilen(von))) > 0 Then Exit Do
+            von = von + 1
+        Loop
+        Do While bis >= von
+            If Len(Trim$(zeilen(bis))) > 0 Then Exit Do
+            bis = bis - 1
+        Loop
+        If von > bis Then GoTo naechsteSeite
+        startZeile(p) = z
+        blatt = -1
+        If p > 0 Then
+            For i = von To bis
+                If InStr(zeilen(i), "Blatt:") > 0 Then blatt = i: Exit For
+            Next i
+        End If
+        For i = von To bis
+            s = RTrim$(zeilen(i))
+            ws.Cells(z, 1).Value = s
+            If blatt > von And i < blatt Then ws.Rows(z).Hidden = True
+            ws.Rows(z).RowHeight = groesse * ZEILENFAKTOR
+            z = z + 1
+        Next i
+        endZeile(p) = z - 1
+        If p > 0 And startZeile(p) > 1 Then ws.HPageBreaks.Add Before:=ws.Rows(startZeile(p))
+naechsteSeite:
+    Next p
+
+    ' Zeilen, die breiter als ZEICHEN_NORMAL sind, blockweise verkleinern
+    i = 1
+    Do While i < z
+        laenge = Len(CStr(ws.Cells(i, 1).Value))
+        If laenge > ZEICHEN_NORMAL Then
+            lauf = i: laufMax = 0
+            Do While lauf < z
+                If Len(CStr(ws.Cells(lauf, 1).Value)) <= ZEICHEN_NORMAL Then Exit Do
+                If Len(CStr(ws.Cells(lauf, 1).Value)) > laufMax Then laufMax = Len(CStr(ws.Cells(lauf, 1).Value))
+                lauf = lauf + 1
+            Loop
+            For j = i To lauf - 1
+                ws.Cells(j, 1).Font.Size = Application.WorksheetFunction.Max(5, Int(groesse * ZEICHEN_NORMAL / laufMax * 2) / 2)
+            Next j
+            i = lauf
+        Else
+            i = i + 1
+        End If
+    Loop
+
+    ' Seiten zu lang? Zeilenhöhe der Seite verkleinern
+    For p = 0 To UBound(seiten)
+        If startZeile(p) > 0 Then
+            summe = 0
+            For i = startZeile(p) To endZeile(p)
+                If Not ws.Rows(i).Hidden Then summe = summe + ws.Rows(i).RowHeight
+            Next i
+            h = hoehe
+            If p = 0 And z > 1 And ans > ob Then h = hoehe - Application.CentimetersToPoints((ans - ob) / 10)
+            If summe > h * 0.98 Then
+                faktor = h * 0.98 / summe
+                If faktor < 1 / ZEILENFAKTOR Then
+                    faktor = 1 / ZEILENFAKTOR
+                    Protokoll "Warnung", "PDF: Seite " & p + 1 & " der Rechnung ist länger als eine Seite, Excel bricht zusätzlich um. " & _
+                              "Ränder prüfen (Einstellung 'Briefpapier-Ränder (mm)')."
+                End If
+                For i = startZeile(p) To endZeile(p)
+                    ws.Rows(i).RowHeight = ws.Rows(i).RowHeight * faktor
+                Next i
+            End If
+        End If
+    Next p
+    If ans > ob Then ws.Rows(1).RowHeight = Application.CentimetersToPoints((ans - ob) / 10)
+
+    On Error Resume Next                        ' Seiteneinstellungen dürfen das PDF nicht verhindern
+    With ws.PageSetup
+        .PrintArea = ws.Range(ws.Cells(1, 1), ws.Cells(z - 1, 1)).Address
+        .Orientation = xlPortrait
+        .PaperSize = xlPaperA4
+        .Zoom = 100
+        .LeftMargin = Application.CentimetersToPoints(li / 10)
+        .RightMargin = Application.CentimetersToPoints(re / 10)
+        .TopMargin = Application.CentimetersToPoints(ob / 10)
+        .BottomMargin = Application.CentimetersToPoints(un / 10)
+        .CenterHorizontally = False
+        If mitVorlage Then
+            ' Briefpapier-Grafik nicht mitskalieren. Die Bildgrößen kommen aus der Vorlage:
+            ' Excel zeichnet Kopfzeilenbilder im PDF um 2,5 % breiter und 5,1 % höher
+            ' (gemessen 06.12.2026), daher stehen sie dort auf 20,48 x 28,26 cm statt A4.
+            .ScaleWithDocHeaderFooter = False
+            .AlignMarginsHeaderFooter = False
+        End If
+    End With
+    On Error GoTo 0
+End Sub
+
+' Linken Rand des Spool-Texts an das Briefpapier anpassen (BSI rückt für das
+' vorgedruckte Papier ein):
+' - gemeinsamer Einzug aller Zeilen entfällt, die Tabelle beginnt am linken Rand;
+' - Seite 1: die Anschrift (Zeilen vor "R E C H N U N G") wird bündig nach links
+'   gerückt, eine Zeile nur mit "An" und die Leerzeilen dazwischen entfallen.
+Private Sub TextEinzugEntfernen(ByRef seiten() As String)
+    Dim p As Long, i As Long, zeilen() As String, n As Long, gemeinsam As Long, anschrift As Long
+    Dim rechnung As Long, neu As String
+    gemeinsam = -1
+    For p = 0 To UBound(seiten)
+        zeilen = Split(seiten(p), vbLf)
+        For i = 0 To UBound(zeilen)
+            n = Einzug(zeilen(i))
+            If n >= 0 And (gemeinsam < 0 Or n < gemeinsam) Then gemeinsam = n
+        Next i
+    Next p
+    If gemeinsam < 0 Then Exit Sub
+    For p = 0 To UBound(seiten)
+        zeilen = Split(seiten(p), vbLf)
+        rechnung = -1: anschrift = -1
+        If p = 0 Then
+            For i = 0 To UBound(zeilen)
+                If InStr(zeilen(i), "ARTNR") > 0 Then Exit For
+                ' Überschrift auch "GUTSCHRIFT" (Spool 261201 RE 2606995, ab 1.7.1)
+                If InStr(zeilen(i), "R E C H N U N G") > 0 Or InStr(zeilen(i), "G U T - S C H R I F T") > 0 _
+                   Or InStr(zeilen(i), " GUTSCHRIFT ") > 0 Then rechnung = i: Exit For
+            Next i
+            For i = 0 To rechnung - 1
+                If Trim$(zeilen(i)) = "An" Then
+                    zeilen(i) = ""
+                Else
+                    n = Einzug(zeilen(i))
+                    If n >= 0 And (anschrift < 0 Or n < anschrift) Then anschrift = n
+                End If
+            Next i
+        End If
+        For i = 0 To UBound(zeilen)
+            If i < rechnung And anschrift > gemeinsam Then
+                zeilen(i) = Mid$(zeilen(i), anschrift + 1)
+            Else
+                zeilen(i) = Mid$(zeilen(i), gemeinsam + 1)
+            End If
+        Next i
+        If rechnung > 0 Then
+            ' Anschrift ohne die Leerzeilen, die BSI zwischen die Zeilen druckt;
+            ' eine Leerzeile vor "R E C H N U N G" bleibt
+            neu = vbNullString
+            For i = 0 To rechnung - 1
+                If Len(Trim$(zeilen(i))) > 0 Then neu = neu & zeilen(i) & vbLf
+            Next i
+            neu = neu & vbLf
+            For i = rechnung To UBound(zeilen)
+                neu = neu & zeilen(i) & IIf(i < UBound(zeilen), vbLf, "")
+            Next i
+            seiten(p) = neu
+        Else
+            seiten(p) = Join(zeilen, vbLf)
+        End If
+    Next p
+End Sub
+
+' Folgeseiten der Spool-Datei an die vorige Seite hängen, wenn die vorige Seite
+' mit "ÜBERTRAG:" endet und alles zusammen auf eine PDF-Seite passt. Von der
+' Folgeseite bleibt nur, was nach ihrer Zeile "ÜBERTRAG:" steht (wiederholter
+' Kopf entfällt); beide Übertrag-Zeilen entfallen. kapErste/kapFolge = Zeilen je Seite.
+Private Sub SeitenZusammenfassen(ByRef seiten() As String, ByVal kapErste As Long, ByVal kapFolge As Long)
+    Dim p As Long, q As Long, a() As String, b() As String, ia As Long, ib As Long
+    Dim neu As String, i As Long, k As Long
+    p = 0
+    Do While p < UBound(seiten)
+        a = Split(seiten(p), vbLf)
+        b = Split(seiten(p + 1), vbLf)
+        ia = LetzteTextzeile(a)
+        ib = -1
+        If ia >= 0 Then
+            If InStr(a(ia), "BERTRAG:") > 0 Then
+                For i = 0 To UBound(b)
+                    If InStr(b(i), "BERTRAG:") > 0 Then ib = i: Exit For
+                Next i
+            End If
+        End If
+        If ib < 0 Then
+            p = p + 1
+        Else
+            neu = vbNullString
+            For i = 0 To ia - 1
+                neu = neu & a(i) & vbLf
+            Next i
+            k = ib + 1
+            If ia > 0 And k <= UBound(b) Then           ' doppelte Trennlinie vermeiden
+                If IstTrennlinie(a(ia - 1)) And IstTrennlinie(b(k)) Then k = k + 1
+            End If
+            For i = k To UBound(b)
+                neu = neu & b(i) & IIf(i < UBound(b), vbLf, "")
+            Next i
+            If Textzeilen(neu) > IIf(p = 0, kapErste, kapFolge) Then
+                p = p + 1                               ' passt nicht: BSI-Seitenwechsel bleibt
+            Else
+                seiten(p) = neu
+                For q = p + 1 To UBound(seiten) - 1
+                    seiten(q) = seiten(q + 1)
+                Next q
+                ReDim Preserve seiten(0 To UBound(seiten) - 1)
+            End If
+        End If
+    Loop
+End Sub
+
+Private Function LetzteTextzeile(z() As String) As Long
+    Dim i As Long
+    LetzteTextzeile = -1
+    For i = UBound(z) To 0 Step -1
+        If Len(Trim$(z(i))) > 0 Then LetzteTextzeile = i: Exit Function
+    Next i
+End Function
+
+' Zeilen von der ersten bis zur letzten nicht leeren Zeile (wie TextSetzen sie setzt)
+Private Function Textzeilen(ByVal s As String) As Long
+    Dim z() As String, i As Long, von As Long
+    z = Split(s, vbLf)
+    von = -1
+    For i = 0 To UBound(z)
+        If Len(Trim$(z(i))) > 0 Then von = i: Exit For
+    Next i
+    If von >= 0 Then Textzeilen = LetzteTextzeile(z) - von + 1
+End Function
+
+Private Function IstTrennlinie(ByVal s As String) As Boolean
+    s = Trim$(s)
+    IstTrennlinie = Len(s) > 10 And Len(Replace(Replace(s, ChrW$(&H2500), ""), "-", "")) = 0
+End Function
+
+' Zahl führender Leerzeichen; -1 bei leerer Zeile
+Private Function Einzug(ByVal s As String) As Long
+    If Len(Trim$(s)) = 0 Then Einzug = -1 Else Einzug = Len(s) - Len(LTrim$(s))
+End Function
+
+' Zahl in mm aus einer Einstellung, Komma oder Punkt; leer/ungültig = Vorgabe
+Private Function MmWert(ByVal s As String, ByVal vorgabe As Double) As Double
+    s = Trim$(Replace(s, ",", "."))
+    If Len(s) = 0 Or Not IsNumeric(Replace(s, ".", "")) Then MmWert = vorgabe: Exit Function
+    MmWert = Val(s)
+    If MmWert < 0 Or MmWert > 297 Then MmWert = vorgabe
+End Function
+
+' Ohne Briefpapier-Vorlage: Absender und Logo in die Kopfzeile, Register, Steuer
+' und Bank in die Fußzeile (wie XL2E). Excel erlaubt je Abschnitt nur rund 255 Zeichen.
+Private Sub BriefkopfSetzen(ByVal ws As Worksheet)
+    Dim logo As String, bz As Long, kontakt As String, bank As String, gf As String
+
+    kontakt = "Tel. " & StammOderLeer("Telefon")
+    If Len(StammOderLeer("E-Mail")) > 0 Then kontakt = kontakt & "  " & ChrW(183) & "  " & StammOderLeer("E-Mail")
+    If Len(StammOderLeer("Internet")) > 0 Then kontakt = kontakt & "  " & ChrW(183) & "  " & StammOderLeer("Internet")
+
+    bz = TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value))
+    If bz > 0 Then
+        With ThisWorkbook.Worksheets("Bankkonten")
+            bank = .Cells(bz, 1).Value & vbLf & "IBAN " & IbanLesbar(CStr(.Cells(bz, 3).Value))
+            If Len(.Cells(bz, 4).Value) > 0 Then bank = bank & vbLf & "BIC " & .Cells(bz, 4).Value
+        End With
+    End If
+    gf = StammOderLeer("Geschäftsführer")
+    If Len(gf) > 0 Then gf = "Geschäftsführer: " & gf & vbLf
+
+    With ws.PageSetup
+        .LeftHeader = "&B&12" & Stamm("Name") & "&B" & vbLf & _
+                      "&8" & Stamm("Straße") & ", " & Stamm("PLZ") & " " & Stamm("Ort") & vbLf & kontakt
+        logo = PfadEinstellung("Briefkopf-Logo")
+        If Len(logo) > 0 And DateiVorhanden(logo) Then
+            .RightHeaderPicture.Filename = logo
+            .RightHeaderPicture.LockAspectRatio = msoTrue
+            .RightHeaderPicture.Height = Application.CentimetersToPoints(2.2)
+            .RightHeader = "&G"
+        ElseIf Len(logo) > 0 Then
+            Protokoll "Warnung", "Briefkopf-Logo nicht gefunden: " & logo
+        End If
+        .LeftFooter = "&7" & Stamm("Name") & vbLf & gf & StammOderLeer("Registernummer")
+        .CenterFooter = "&7" & "USt-IdNr. " & Stamm("USt-IdNr") & _
+                        IIf(Len(StammOderLeer("Steuernummer")) > 0, vbLf & "Steuernummer " & StammOderLeer("Steuernummer"), "") & _
+                        vbLf & "Seite &P von &N"
+        .RightFooter = "&7" & bank
+        .HeaderMargin = Application.CentimetersToPoints(0.8)
+        .FooterMargin = Application.CentimetersToPoints(0.8)
+    End With
+End Sub
+
+Private Function IbanLesbar(ByVal iban As String) As String
+    Dim i As Long
+    iban = Replace(iban, " ", "")
+    For i = 1 To Len(iban) Step 4
+        IbanLesbar = IbanLesbar & IIf(i > 1, " ", "") & Mid$(iban, i, 4)
+    Next i
+End Function
+
+'------------------------------------------------------------------------------
+' Versionshistorie (Blatt "Versionshistorie" wird daraus nachgeführt)
+'------------------------------------------------------------------------------
+Public Function Versionen() As Collection
+    Dim c As New Collection
+    c.Add Array("1.8.1", "07.12.2026", "Fehlerbehebung", "Vorgabe EDI: ""E-Mail erstellen"" legt nie einen Mailentwurf an, auch wenn die E-Rechnung mit ""Trotzdem erzeugen"" erstellt wurde")
+    c.Add Array("1.8.0", "07.12.2026", "Neue Funktion", "Empfänger importieren (Makro TXT2E_EmpfaengerImportieren): Excel-Liste mit Spaltenköpfen wie im Blatt Empfaenger (mind. Kundennr.) einlesen; neue Kunden werden angefügt, bei vorhandenen nur leere Felder gefüllt, abweichende Werte als Warnung im Protokoll, nichts überschrieben; bei Mehrplatz direkt im Backend")
+    c.Add Array("1.7.1", "07.12.2026", "Fehlerbehebung", "Spool 261201: Minus-Rechnung mit Überschrift GUTSCHRIFT wird automatisch Gutschrift 381 (Vorgabe GUTSCHRIFT dafür nicht nötig); Skonto-Basis = Summe der Warenpositionen ohne Aufschläge gilt als richtig (keine Fehlwarnung); ""Zahlungsziel: 25 Tage 2 % Skonto"" auch ohne Komma erkannt; Anschrift bei Überschrift GUTSCHRIFT bündig wie bei R E C H N U N G")
+    c.Add Array("1.7.0", "07.12.2026", "Neue Funktion", "Gessner-Antworten: Hinweis auf Entgeltminderungen von der Rechnung als Freitext mit Code AAK; Bestellnummer (Be.Nr.) als BT-13; Zahlungsziel mit Skonto als strukturierte Skonto-Angabe (#SKONTO#, Basis ohne Pfand), nicht wenn der Skonto schon abgezogen ist; Belege ohne Betrag und ohne MwSt (Gratisware, Umtausch) mit 19 % und Summe 0; Vorgabe EDI (EDIFACT aus BSI, keine ZUGFeRD-Datei nötig); Vorgabe GUTSCHRIFT (Minus-Rechnung als Gutschrift 381 mit positiven Beträgen)")
+    c.Add Array("1.5.1", "06.12.2026", "Fehlerbehebung", "Briefpapier-Vorlage in der Seitenlayout-Ansicht gespeichert: Die PDF-Mappe wird auf die Ansicht Normal umgeschaltet, Excel fragt nicht mehr nach der Spaltenbreite (breiter als eine Seite)")
+    c.Add Array("1.5.0", "06.12.2026", "Neue Funktion", "Gratisware ohne Preis (z. B. 8003 Gessner Premium 30 l  1  30,000 mit ** gratis **) wird eigene Position mit Preis 0,00 und dem Vermerk (gratis) in der Bezeichnung, statt an die Position davor angehängt zu werden. Zahlungsziel: 18 Tage, 2 % Skonto wird Zahlungsfrist und Zahlungstext der E-Rechnung (Skonto nur als Text). Gemeinsamer Parser mit PDF2E 1.35.0")
+    c.Add Array("1.4.1", "06.12.2026", "Verbesserung", "PDF: Für den Export schaltet TXT2E kurz auf den Drucker Microsoft Print to PDF um (und danach zurück), damit das Briefpapier auf jedem PC gleich liegt. Fehlt der Drucker, Info im Protokoll")
+    c.Add Array("1.4.0", "06.12.2026", "Neue Funktion", "Neue Einstellung „Rückfrage bei erzeugter Rechnung“ (leer/Nein = keine Rückfrage, nur Info im Protokoll; Ja = immer; Andere Plätze = nur wenn an einem anderen Rechner erzeugt). Gilt beim Einlesen und beim Überschreiben einer vorhandenen E-Rechnung")
+    c.Add Array("1.3.5", "06.12.2026", "Fehlerbehebung", "Briefpapier: Bildgröße der Folgeseiten wird nicht mehr auf A4 gesetzt, sondern aus der Vorlage übernommen (Excel vergrößert Kopfzeilenbilder beim PDF-Export um 2,5 %/5,1 %, beide Bilder in der Vorlage auf 20,48 x 28,26 cm). Vorgabe linker Rand 14 mm")
+    c.Add Array("1.3.4", "06.12.2026", "Verbesserung", "PDF: Folgeseiten mit ÜBERTRAG werden an die vorige Seite gehängt, wenn alles auf eine Seite passt (wiederholter Kopf und Übertrag-Zeilen entfallen). Vorgabe unterer Rand 45 statt 29 mm, damit der Text nicht in die Fußzeile des Briefpapiers läuft")
+    c.Add Array("1.3.3", "06.12.2026", "Verbesserung", "Rechnung schon erzeugt: Hinweis als Info statt Warnung, im Stapelfenster bleibt Geprüft OK (die Daten sind unverändert)")
+    c.Add Array("1.3.2", "06.12.2026", "Verbesserung", "PDF: Leerzeilen zwischen den Anschriftzeilen (aus der Spool-Datei) entfallen. Hinweistexte Quellcode-Ordner und Anwendungslogo nennen TXT2E")
+    c.Add Array("1.3.1", "06.12.2026", "Verbesserung", "PDF auf dem Briefpapier: Zeile 'An' entfällt, der Einzug aus der Spool-Datei wird entfernt, Anschrift und Tabelle stehen bündig mit der Absenderzeile. Neue Vorgaben: linker Rand 12 mm, Anschrift ab 55 mm")
+    c.Add Array("1.3.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Klick auf eine Rechnung lädt sie ins Blatt Rechnung, Doppelklick oder Schaltfläche Datei anzeigen öffnet ihre Teildatei im Editor. Schaltflächen in zwei Reihen (Nächste Rechnung, Ausgewählte laden, Datei anzeigen, Zurückstellen, Schließen / Alle neu prüfen, Prüfen, E-Rechnung erzeugen, E-Mail erstellen), damit die Rechnung im Fenster fertig bearbeitet werden kann")
+    c.Add Array("1.2.6", "06.12.2026", "Fehlerbehebung", "Anschrift: gleiche Zeilen direkt hintereinander (z. B. zweimal 'Abteilung Streckenfaktura' bei EDEKA, RE 2603569) werden nur einmal übernommen")
+    c.Add Array("1.2.5", "06.12.2026", "Fehlerbehebung", "Spool-/Layout-Kopf: Steht die Zeile mit Kunden-, Rechnungsnummer und Datum erst neben 'Wir lieferten an:' (z. B. EDEKA-Streckenrechnung RE 2603569), werden sie jetzt gelesen (bisher Fehler Rechnungsnummer/-datum fehlt). GLN ohne Beschriftung unter der Anschrift wird als GLN des Rechnungsempfängers bzw. Lieferorts übernommen")
+    c.Add Array("1.2.4", "06.12.2026", "Fehlerbehebung", "Nicht zugeordnete Zeilen: ein Prozentsatz (z. B. 'Zahlungsziel: 30 Tage, 4,45 % Skonto') gilt nicht mehr als Betrag, keine Warnung mehr dafür")
+    c.Add Array("1.2.3", "06.12.2026", "Fehlerbehebung", "Stapelfenster: Doppelklick wird wie beim Ablagefenster über die Hülle des Steuerelements verbunden. Protokoll meldet, ob der Doppelklick verbunden ist und ob er ankommt (Fehlersuche)")
+    c.Add Array("1.2.2", "06.12.2026", "Neue Funktion", "Stapelfenster erscheint unter den Schaltflächen im Blatt Rechnung, linksbündig mit ihnen (Ablagefenster bleibt rechts daneben), statt links über den Rechnungsdaten")
+    c.Add Array("1.2.1", "06.12.2026", "Fehlerbehebung", "Stapelfenster: Doppelklick lädt die Rechnung jetzt nach dem Ereignis (wie das Ablagefenster), damit Blatt Rechnung, Positionen und Protokoll die gewählte Rechnung zeigen. Lässt sich der Doppelklick nicht verbinden, steht der Grund im Protokoll")
+    c.Add Array("1.2.0", "06.12.2026", "Neue Funktion", "Stapelfenster wie das Ablagefenster nur beim Blatt Rechnung sichtbar (bei anderen Blättern und anderen Mappen verborgen, Position bleibt). Schließen/X verbirgt es, bis Stapel anzeigen gedrückt wird; Stapel anzeigen wechselt ins Blatt Rechnung")
+    c.Add Array("1.1.0", "06.12.2026", "Neue Funktion", "Stapelfenster: Doppelklick auf eine Rechnung lädt sie (wie Ausgewählte laden; neue Module clsStapelListe, modStapelKlasse). Neue Schaltfläche Prüfen im Fenster (wie Prüfen im Blatt Rechnung). Nach Prüfen wird die Liste nachgeführt (Geprüft, Hinweis, Betrag). Statt Häkchen und Pfeil (zeigte das ListView als ?) stehen OK, Warnung, Uhrzeit und > für die aktuelle Rechnung")
+    c.Add Array("1.0.2", "06.12.2026", "Fehlerbehebung", "Leergut-Konto: Steht vor den Mengen noch ein Rest der Bezeichnung (z. B. '202 Fass 30,00 EU 1  37  2  39  2', RE 2603540), werden Lieferung und Rücknahme jetzt trotzdem erkannt. Bisher Warnung 'Pfand nicht in Lieferung und Rücknahme aufteilbar' und nur die Differenz als Position (Betrag war richtig)")
+    c.Add Array("1.0.1", "06.12.2026", "Fehlerbehebung", "Backend-Pfad: Steht dort nur ein Ordner, gilt <Ordner>\TXT2E_Daten.accdb; fehlt die Endung, wird .accdb angehängt (Hinweis im Protokoll). Bisher legte Access die Datei mit Endung an und das Programm wollte danach den Ordner öffnen (Fehler 3051 beim Anlegen des Backends)")
+    c.Add Array("1.0.0", "06.12.2026", "Erstversion", "Druckdatei (Spool) der BSI-Software einlesen: Codepage 437 und Druckersteuerung (ESC/P) entfernen, in Rechnungen aufteilen, Duplikate und Kopien ohne Rechnungsnummer überspringen. Eine Rechnung: Ablauf wie PDF2E/XL2E. Mehrere: Stapelfenster mit Vorprüfung aller Rechnungen, Bearbeitung einzeln nacheinander, Status Geprüft/E-Rechnung/E-Mail. PDF auf dem Briefpapier (Vorlage .xltx) oder mit Text-Briefkopf. Gemeinsamer Kern mit PDF2E 1.33.0 / XL2E 1.24.0")
+    Set Versionen = c
+End Function
+
+' Vorlage in der Seitenlayout-Ansicht gespeichert: Excel fragt sonst beim Setzen
+' breiter Spalten "Die von Ihnen ausgewählte Spaltenbreite ist breiter als eine
+' Seite ..." (Frank 06.12.2026). Für den Export reicht die Ansicht Normal.
+Private Sub NormalAnsicht(ByVal wb As Workbook)
+    On Error Resume Next
+    wb.Windows(1).View = xlNormalView
+End Sub
