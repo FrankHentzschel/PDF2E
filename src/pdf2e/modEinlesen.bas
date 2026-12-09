@@ -37,7 +37,7 @@ Private Const FELDER_LEEREN As String = _
     "f_Quelldatei,f_RechNr,f_RechDatum,f_LSNr,f_LSDatum,f_KundenNr,f_KGLN,f_KName,f_KStrasse,f_KPLZ,f_KOrt," & _
     "f_KEmail,f_KUstId,f_LName,f_LZeile2,f_LPLZ,f_LOrt,f_LGLN,f_Marktnr,f_Kondition,f_Konto," & _
     "f_PDF_Warenwert,f_PDF_Pfand,f_PDF_Netto,f_PDF_MwSt,f_PDF_Brutto,f_Status,f_Ausgabedatei," & _
-    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz,f_BestellNr,f_Hinweis"
+    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz,f_BestellNr,f_Hinweis,f_Lieferscheine"
 
 Public Sub RechnungEinlesen()
     If Not AktionBeginnen("Einlesen") Then Exit Sub
@@ -76,6 +76,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     KZusatzFeldSicherstellen
     ZusatzfeldSicherstellen "f_BestellNr", "Bestellnummer", "BT-13, Bestellnummer des Kunden (z. B. Be.Nr. auf der Rechnung)"
     ZusatzfeldSicherstellen "f_Hinweis", "Hinweis Entgeltminderung", "BT-22 mit Code AAK, Text von der Rechnung"
+    ZusatzfeldSicherstellen "f_Lieferscheine", "Lieferscheine", "Alle Lieferscheine mit Datum; ab 2 Lieferscheinen als Freitext (BT-22) in der E-Rechnung"
     FeldnamenPruefen
     ArbeitsblaetterLeeren
     Feld("f_Quelldatei").Value = pfad
@@ -342,6 +343,7 @@ Private Sub VorgabenSetzen()
     If TabellenZeile("Empfaenger", EmpfaengerSchluessel()) = 0 Then EmpfaengerAnlegen
     ZahlungszielUebernehmen
     GlaeubigerIdUebernehmen
+    MandatAusKundennummer
     ReweErkennen
     EdekaErkennen
     G5VorgabenSetzen
@@ -395,6 +397,41 @@ Public Sub EmpfaengerNachtragen()
     If Len(Trim$(CStr(wsE.Cells(z, 6).Value))) > 0 And Len(Trim$(CStr(Feld("f_Kondition").Value))) = 0 Then Feld("f_Kondition").Value = wsE.Cells(z, 6).Value
     KaeuferGlnSetzen
     LieferortGlnNachtragen
+    MandatAusKundennummer
+End Sub
+
+' Lastschrift laut Zahlungskondition, aber keine Mandatsreferenz auf der Rechnung
+' (ab PDF2E 1.39.0 / XL2E 1.29.0, Fiedler 07.12.2026: Mandatsreferenz = Kundennummer,
+' Einzug wenige Tage nach dem Rechnungsdatum). Nur mit Einstellung
+' "Mandatsreferenz aus Kundennummer" = Ja:
+'   f_Mandat     = Kundennummer
+'   f_Einzug     = Rechnungsdatum + "Lastschrift Einzug nach (Tagen)" (Vorgabe 5);
+'                  hat die Zahlungskondition ein längeres Zahlungsziel, gilt dieses
+'   f_GlaeubigerId aus dem Blatt "Brauerei" (Zeile "Gläubiger-ID")
+' Ein Einzugsdatum, das schon im Feld steht (z. B. von Hand), bleibt.
+Private Sub MandatAusKundennummer()
+    Dim kd As String, tage As Long, ziel As Long, kz As Long, v As String
+    If IstLastschrift() Then Exit Sub
+    If Not KonditionLastschrift() Then Exit Sub
+    If UCase$(Trim$(EinstellungOderLeer("Mandatsreferenz aus Kundennummer"))) <> "JA" Then Exit Sub
+    kd = Trim$(CStr(Feld("f_KundenNr").Value))
+    If Len(kd) = 0 Then Exit Sub
+
+    Feld("f_Mandat").Value = "'" & kd
+    If Len(Trim$(CStr(Feld("f_GlaeubigerId").Value))) = 0 And Len(GlaeubigerId()) > 0 Then
+        Feld("f_GlaeubigerId").Value = "'" & GlaeubigerId()
+    End If
+    If Not IsDate(Feld("f_Einzug").Value) And IsDate(Feld("f_RechDatum").Value) Then
+        v = Trim$(EinstellungOderLeer("Lastschrift Einzug nach (Tagen)"))
+        If IsNumeric(v) Then tage = CLng(v) Else tage = 5
+        kz = TabellenZeile("Zahlungskonditionen", CStr(Feld("f_Kondition").Value))
+        If kz > 0 Then ziel = CLng(Val(CStr(ThisWorkbook.Worksheets("Zahlungskonditionen").Cells(kz, 3).Value)))
+        If ziel > tage Then tage = ziel
+        Feld("f_Einzug").Value = CDate(Feld("f_RechDatum").Value) + tage
+    End If
+    Protokoll "Info", "SEPA-Lastschrift: Mandatsreferenz = Kundennummer " & kd & _
+                      IIf(IsDate(Feld("f_Einzug").Value), ", Einzug am " & Format$(Feld("f_Einzug").Value, "dd.mm.yyyy"), "") & _
+                      " (Einstellung 'Mandatsreferenz aus Kundennummer')."
 End Sub
 
 ' Käufer-GLN (BT-46) aus dem Blatt "Empfaenger" (Spalte "Käufer-GLN"), wenn die

@@ -131,6 +131,7 @@ def parse(pfad):
                 modus = "pos"   # neuer Lieferschein beendet "Leergutrückgabe:"
                 if "ls" not in r["kopf"]:
                     r["kopf"].update(ls=m[1], lsdatum=m[2])
+                r.setdefault("lieferscheine", []).append(f"{m[1]} vom {m[2]}")   # VBA: f_Lieferscheine (ab 1.29.0)
             elif D.startswith("Lieferort:"):
                 r["kopf"]["lieferort"] = D[10:].strip()
             elif D == "Leergutrückgabe:":
@@ -180,8 +181,23 @@ def parse(pfad):
                 r.setdefault("nicht", []).append((zeile, B, D, L))
         elif modus in ("nach", "summen") and hatzahl(L):
             r.setdefault("nicht", []).append((zeile, B, D, L))   # VBA: abSummen, Betrag ohne Zuordnung
+        elif modus in ("nach", "summen") and D:
+            r.setdefault("hinweise", []).append(" ".join(D.split()))   # VBA: "Hinweis auf der Rechnung", EntgeltHinweisXL
         zeile += 1
+    r["hinweis"] = entgelt_hinweis(r.get("hinweise", []))
     return r
+
+
+def entgelt_hinweis(zeilen):
+    """Wie modParserXL.EntgeltHinweisXL: Satz ab "Es bestehen Vereinbarungen" bis zum Punkt (max. 3 Zeilen)."""
+    for i, h in enumerate(zeilen):
+        if "es bestehen vereinbarungen" in h.lower() or "bezüglich der entgeltminderung" in h.lower():
+            j = i
+            while not h.endswith(".") and j < i + 2 and j < len(zeilen) - 1:
+                j += 1
+                h += " " + zeilen[j]
+            return h
+    return ""
 
 
 def pruefe(pfad):
@@ -203,6 +219,10 @@ def pruefe(pfad):
         print(f"        Pfand {p[0]} {p[1]}: {p[2]:+g} x {p[3]:.2f} = {p[4]:.2f}")
     for n in r.get("nicht", []):
         print(f"        NICHT ZUGEORDNET (Warnung in VBA): Zeile {n[0]} {n[1]} {n[2]} | Betrag {n[3]}")
+    if len(r.get("lieferscheine", [])) > 1:
+        print("        Lieferscheine: " + "; ".join(r["lieferscheine"]))
+    if r["hinweis"]:
+        print("        Hinweis AAK: " + r["hinweis"])
     for f in fehler:
         print("        " + f)
     return not fehler

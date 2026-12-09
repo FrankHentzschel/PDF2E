@@ -18,6 +18,10 @@ Die meisten Angaben kommen aus der Rechnung selbst. Von Hand gepflegt werden nur
 
 Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
+<!-- nur xl2e -->
+Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
+<!-- ende -->
+
 ## Ablauf einer Rechnung
 
 <!-- nur pdf2e -->
@@ -128,6 +132,8 @@ Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsref
 
 Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**, steht in der E-Rechnung die Zahlungsart SEPA-Lastschrift (59) statt Überweisung (58), ohne Bankverbindung der Brauerei. Die Gläubiger-ID kommt dann aus dem Blatt Brauerei (Zeile Gläubiger-ID). Zahlt ein Kunde per Überweisung, beim Kunden im Blatt Empfaenger eine andere Kondition eintragen.
 
+Ist bei der Brauerei die **Kundennummer zugleich die Mandatsreferenz**, die Einstellung „Mandatsreferenz aus Kundennummer“ auf `Ja` setzen. Dann trägt das Programm bei Kunden mit Lastschrift-Kondition die Kundennummer als Mandatsreferenz ein und berechnet das Einzugsdatum: Rechnungsdatum plus „Lastschrift Einzug nach (Tagen)“ (leer = 5 Tage). Hat die Kondition des Kunden ein längeres Zahlungsziel (z. B. 10 Tage), gilt dieses. Das Einzugsdatum lässt sich im Blatt Rechnung von Hand ändern. Voraussetzung ist die **eigene Gläubiger-ID der Brauerei** (von der Deutschen Bundesbank, Form DE..ZZZ...) im Blatt Brauerei; fehlt sie, meldet die Prüfung einen Fehler.
+
 <!-- nur pdf2e txt2e -->
 Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.).
 <!-- ende -->
@@ -200,7 +206,20 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
+| Mandatsreferenz aus Kundennummer | `Ja` = bei Lastschrift-Kunden ohne Mandat auf der Rechnung gilt die Kundennummer als Mandatsreferenz (siehe Bankkonten und Zahlungskonditionen). Leer = aus |
+| Lastschrift Einzug nach (Tagen) | Tage zwischen Rechnungsdatum und Einzug, leer = 5. Ein längeres Zahlungsziel der Kondition hat Vorrang |
+<!-- nur xl2e -->
+| Rechnungshinweise | Text unter der Rechnung im PDF, z. B. Eigentumsvorbehalt und Leergut-Hinweis (siehe unten). Leer = keiner |
+<!-- ende -->
 | Zahlungsfrist Zusatztage | Optional. Leer oder fehlend = Fälligkeit Rechnungsdatum + n Tage bei „nach n Tagen fällig“. `1` = einen Tag später. Gilt für neu angelegte Konditionen |
+
+<!-- nur xl2e -->
+**Rechnungshinweise:** Ein senkrechter Strich trennt die Zeilen, zwei Sternchen vor und nach einem Wort setzen es fett. Beispiel:
+
+`Die gelieferte Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.|Leergut bleibt **unveräußerlich** und wird bei Verlust zum Wiederbeschaffungswert berechnet!`
+
+Die Hinweise stehen zwei Zeilen unter dem letzten Text der BSI-Rechnung, in 8 pt.
+<!-- ende -->
 
 ### Einrichtung prüfen
 

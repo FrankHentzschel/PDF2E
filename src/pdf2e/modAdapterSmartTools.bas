@@ -54,6 +54,7 @@ Public Sub SmartToolsEinbetten(ByVal zielPdf As String)
     ZahlungSetzen inv
     PositionenUndSummenSetzen inv
     RegisterangabenSetzen inv
+    LieferscheineSetzen inv
     If EmpfaengerVorgabe() = "REWE" Then
         ReweVorgabenSetzen inv
     Else
@@ -376,6 +377,18 @@ Private Sub ReweVorgabenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD
     If Len(text) = 0 Then text = EinstellungOderLeer("REWE Hinweis AAK")
     If Len(text) = 0 Then text = REWE_AAK_STANDARD
     inv.AddNote NeueNotiz(text, TEXT_AAK)                               ' BT-21 AAK, BT-22
+End Sub
+
+' Mehrere Lieferscheine auf einer Rechnung (Feld f_Lieferscheine, ab PDF2E 1.39.0 /
+' XL2E 1.29.0): BT-16 nimmt nur einen auf, daher alle mit Liefertag als Freitext
+' (BT-22, ohne Code), z. B. für das Hauptzollamt (Fiedler 07.12.2026).
+Private Sub LieferscheineSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
+    Dim text As String, n As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_InvoiceNote
+    text = LieferscheinText()
+    If Len(text) = 0 Then Exit Sub
+    Set n = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_InvoiceNote
+    n.Content = text
+    inv.AddNote n                                                       ' BT-22
 End Sub
 
 ' Hinweis auf Entgeltminderungen von der Rechnung (Feld f_Hinweis, ab 1.36.0)

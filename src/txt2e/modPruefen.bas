@@ -35,7 +35,10 @@ Public Function RechnungPruefen() As Boolean
     Pflicht "f_Konto", "Bankkonto"
     If IstLastschrift() Then
         If Not IsDate(Feld("f_Einzug").Value) Then Fehler "SEPA-Lastschrift: Einzugsdatum fehlt."
-        Pflicht "f_GlaeubigerId", "SEPA-Lastschrift: Gläubiger-ID"
+        If Len(GlaeubigerId()) = 0 Then
+            Fehler "SEPA-Lastschrift: Gläubiger-ID fehlt. Die eigene Gläubiger-ID der Brauerei (Deutsche Bundesbank) " & _
+                   "im Blatt 'Brauerei' in die Zeile 'Gläubiger-ID' eintragen."
+        End If
     ElseIf KonditionLastschrift() Then
         ' Lastschrift laut Zahlungskondition, aber kein Mandat auf der Rechnung (ab 1.26.0).
         ' Steht die Lastschrift selbst im Rechnungstext, ist sie gewollt: nur Info (ab 1.31.1 / 1.20.1)

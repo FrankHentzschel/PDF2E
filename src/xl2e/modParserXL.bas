@@ -36,6 +36,9 @@ Attribute VB_Name = "modParserXL"
 '                DAY), erhöht den Warenwert für den Abgleich (wie PDF2E)
 '   Ab 1.16.7: Zeile mit Preis und Betrag nach "Leergutrückgabe:" ist eine Ware
 '                und beendet den Leergut-Block.
+'   Ab 1.29.0: alle Lieferscheine mit Datum ins Feld f_Lieferscheine ("229437 vom
+'                27.11.2026; 229446 vom 27.11.2026"), Hinweis "Es bestehen
+'                Vereinbarungen ... Minderungen des Entgeltes ..." ins Feld f_Hinweis.
 ' Zeilensprung: "GoTo naechste" zählt selbst eine Zeile weiter, deshalb springt
 ' der Code davor nur um die zu überspringenden Zeilen minus eins.
 ' Python-Nachbau zum Testen: tests/xl_parser_test.py
@@ -57,6 +60,7 @@ Public Sub ParseXL(ByVal ws As Worksheet)
     Dim reLS As Object, reInkl As Object, reSatz As Object, gKurz As String
     Dim steuerSaetze As New Collection, mwstSumme As Currency
     Dim seitenEnde As Boolean, neueSeite As Boolean, letzteBez As String
+    Dim lsListe As String, hinweisText As String
 
     Set reLS = NeuesRegex("Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})")
     Set reInkl = NeuesRegex("\(incl\.\s+(-?[\d.,]+-?)\s+Pfand\)")
@@ -130,8 +134,11 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                     Feld("f_LSNr").Value = "'" & m.SubMatches(0)
                     Feld("f_LSDatum").Value = DatumDE(m.SubMatches(1))
                 Else
-                    Protokoll "Warnung", "Weiterer Lieferschein " & m.SubMatches(0) & ". In der E-Rechnung steht nur der erste."
+                    Protokoll "Info", "Weiterer Lieferschein " & m.SubMatches(0) & " vom " & m.SubMatches(1) & _
+                                      ". Alle Lieferscheine stehen mit Datum als Freitext in der E-Rechnung."
                 End If
+                ' alle Lieferscheine mit Liefertag (Fiedler 07.12.2026, Hauptzollamt; ab 1.29.0)
+                lsListe = lsListe & IIf(Len(lsListe) > 0, "; ", "") & m.SubMatches(0) & " vom " & m.SubMatches(1)
             ElseIf Left$(d, 10) = "Lieferort:" Then
                 Feld("f_LName").Value = Trim$(Mid$(d, 11))
             ElseIf d = "Leergutrückgabe:" Then
@@ -168,7 +175,10 @@ Public Sub ParseXL(ByVal ws As Worksheet)
         ElseIf modus = abSummen And HatZahl(l) Then
             Protokoll "Info", "Nicht übernommen: Zeile " & z & " (Summenblock): " & Application.WorksheetFunction.Trim(b & " " & d & " " & g) & " | Betrag " & l
         ElseIf modus = abSummen And Len(d) > 0 Then
-            If Not LieferortZeile(d) Then Protokoll "Info", "Hinweis auf der Rechnung: " & d
+            If Not LieferortZeile(d) Then
+                Protokoll "Info", "Hinweis auf der Rechnung: " & d
+                hinweisText = hinweisText & d & vbLf
+            End If
         End If
 naechste:
         z = z + 1
@@ -176,8 +186,35 @@ naechste:
 
     If kopfZeile = 0 Then Err.Raise vbObjectError + 40, , "Rechnungskopf (Kun-Nr./RechNr) nicht gefunden. Ist das eine BSI-Excel-Rechnung?"
     AnschriftLesen ws, kopfZeile
+    If NameVorhanden("f_Lieferscheine") Then Feld("f_Lieferscheine").Value = "'" & lsListe
+    EntgeltHinweisXL hinweisText
     Feld("f_PDF_MwSt").Value = mwstSumme
     SteuersatzSetzen steuerSaetze
+End Sub
+
+' Hinweis auf Entgeltminderungen aus den Textzeilen unter der Rechnung (ab 1.29.0,
+' Fiedler 07.12.2026): "Es bestehen Vereinbarungen, aus denen sich nachträgliche /
+' Minderungen des Entgeltes ergeben können." Der Satz steht über zwei Zeilen und
+' endet am Punkt (höchstens 3 Zeilen). Ergebnis im Feld f_Hinweis, in der
+' E-Rechnung als Freitext mit Code AAK (BT-21/BT-22), wie bei PDF2E.
+Private Sub EntgeltHinweisXL(ByVal text As String)
+    Dim z() As String, i As Long, j As Long, h As String
+    If Not NameVorhanden("f_Hinweis") Or Len(text) = 0 Then Exit Sub
+    z = Split(text, vbLf)
+    For i = 0 To UBound(z)
+        h = Application.WorksheetFunction.Trim(z(i))
+        If InStr(1, h, "Es bestehen Vereinbarungen", vbTextCompare) > 0 Or _
+           InStr(1, h, "Bez" & ChrW(252) & "glich der Entgeltminderung", vbTextCompare) > 0 Then
+            j = i
+            Do While Right$(h, 1) <> "." And j < i + 2 And j < UBound(z)
+                j = j + 1
+                h = h & " " & Application.WorksheetFunction.Trim(z(j))
+            Loop
+            Feld("f_Hinweis").Value = Trim$(h)
+            Protokoll "Info", "Hinweis auf Entgeltminderungen übernommen (BT-22, Code AAK): " & Trim$(h)
+            Exit Sub
+        End If
+    Next i
 End Sub
 
 ' "Kun-Nr.    RechNr" / "Datum" in Zeile z, Werte in der Zeile darunter

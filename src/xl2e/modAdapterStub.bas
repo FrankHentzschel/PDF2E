@@ -39,6 +39,7 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
         If Len(CStr(Feld("f_Hinweis").Value)) > 0 Then Wert grp, "BT-22", "Hinweis AAK", Feld("f_Hinweis").Value
     End If
     If Len(Registerangaben()) > 0 Then Wert grp, "BT-22", "Registerangaben_REG", Registerangaben()
+    If Len(LieferscheinText()) > 0 Then Wert grp, "BT-22", "Lieferscheine", LieferscheinText()
 
     Set grp = Gruppe(root, "Verkaeufer")
     Wert grp, "BT-27", "Name", Stamm("Name")

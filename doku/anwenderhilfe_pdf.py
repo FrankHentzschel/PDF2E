@@ -123,7 +123,8 @@ def quelltext(prod):
 def inline(s):
     """Markdown-Auszeichnung im Fließtext in ReportLab-Markup umsetzen."""
     s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    s = re.sub(r"`([^`]+)`", lambda m: f'<font face="{MONO}" color="{MONOFARBE}">{m.group(1)}</font>', s)
+    # Sternchen in Code-Spannen schützen (z. B. Beispiel für **fett** in Einstellungen)
+    s = re.sub(r"`([^`]+)`", lambda m: f'<font face="{MONO}" color="{MONOFARBE}">{m.group(1).replace("*", "&#42;")}</font>', s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
     return s
 
