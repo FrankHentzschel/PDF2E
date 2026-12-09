@@ -15,7 +15,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
 '==============================================================================
-' TXT2E: Stapelfenster (nicht modal) mit allen Rechnungen einer Spool-Datei.
+' Stapelfenster (nicht modal): alle Rechnungen einer Spool-Datei (TXT2E) oder mehrerer abgelegter Dateien (PDF2E/XL2E).
 ' Logik in modStapel. Alle Steuerelemente entstehen zur Laufzeit, auf der Form
 ' selbst liegt nichts: Die Liste ist ein ListView (MSCOMCTL.OCX, wie das
 ' Ablagefenster, späte Bindung, Farben je Zeile); fehlt es, eine ListBox ohne Farben.

@@ -1,8 +1,10 @@
 Attribute VB_Name = "modStapel"
 '==============================================================================
-' TXT2E: Stapel - mehrere Rechnungen aus einer Spool-Datei nacheinander bearbeiten
+' Stapel - mehrere Rechnungen nacheinander bearbeiten (gemeinsam für PDF2E, XL2E, TXT2E)
 '
-' Enthält die Spool-Datei mehrere Rechnungen, legt StapelAusSpool eine Liste an
+' Quellen: TXT2E eine Spool-Datei mit mehreren Rechnungen (modSpool.StapelAusSpool),
+' PDF2E/XL2E mehrere ins Ablagefenster gezogene Dateien (StapelAusDateien, ab
+' PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0). StapelAnlegen legt eine Liste an
 ' (verborgenes Blatt "Stapel", legt der Code bei Bedarf selbst an), prüft alle
 ' Rechnungen vorab (einlesen und prüfen wie sonst, ohne E-Rechnung) und zeigt das
 ' Stapelfenster (frmStapel, nicht modal). Bearbeitet wird immer EINE Rechnung im
@@ -16,7 +18,7 @@ Attribute VB_Name = "modStapel"
 '
 ' Status kommt aus dem Ablauf selbst: modEinlesen, modZugferd und modMail rufen
 ' über ProduktAufruf StapelEingelesen, StapelErzeugt und StapelMail auf (in
-' PDF2E/XL2E gibt es diese Makros nicht, der Aufruf bleibt dort ohne Wirkung).
+' allen drei Produkten, seit der Stapel gemeinsam ist).
 ' Bei Mehrplatz zeigt das Verarbeitungsprotokoll (modDaten) zusätzlich, was
 ' schon an einem anderen Platz oder früher erzeugt wurde.
 '==============================================================================
@@ -33,12 +35,16 @@ Private Const S_PRUEF As Long = 6          ' OK, Warnung, Fehler, Keine E-Rechnu
 Private Const S_HINWEIS As Long = 7
 Private Const S_ERECH As Long = 8          ' Zeitpunkt E-Rechnung erzeugt
 Private Const S_MAIL As Long = 9           ' Zeitpunkt E-Mail-Entwurf
-Private Const S_TEIL As Long = 10          ' Teildatei (modSpool)
+Private Const S_TEIL As Long = 10          ' Teildatei (modSpool) bzw. abgelegte Datei
 Private Const S_ZURUECK As Long = 11       ' "x" = zurückgestellt
 Private Const S_LETZTE As Long = 11
 Private Const ZELLE_SPOOL As String = "N1"
 Private Const ZELLE_AKTUELL As String = "N2"
 Private Const ZELLE_ERGEBNIS As String = "N3"
+Private Const ZELLE_ART As String = "N4"    ' "Spool" oder "Dateien"
+Private Const ART_DATEIEN As String = "Dateien"
+Private Const MAX_EINSTELLUNG As String = "Stapel max. Dateien"
+Private Const MAX_VORGABE As Long = 50
 
 Public Const PRUEF_OK As String = "OK"
 Public Const PRUEF_WARNUNG As String = "Warnung"
@@ -58,46 +64,98 @@ Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (F
 ' Stapel anlegen (aus modProdukt.QuelleAuswaehlen)
 '------------------------------------------------------------------------------
 
-' Teilt die Spool-Datei auf. Eine Rechnung: ihre Teildatei zurück, kein Stapel.
-' Mehrere: Stapel anlegen, alle vorab prüfen, Teildatei der ersten offenen
-' Rechnung zurück; das Fenster erscheint nach dem Einlesen (StapelEingelesen).
-' Leer = abgebrochen bzw. nichts erkannt (Meldung kam schon).
-Public Function StapelAusSpool(ByVal spool As String) As String
-    Dim teile As Collection, offen As Long, ws As Worksheet, i As Long, z As Variant
-
+' Stapel ersetzen, wenn der alte noch offene Rechnungen hat? (Rückfrage)
+Public Function StapelErsetzenOk(ByVal neu As String) As Boolean
+    Dim offen As Long
     offen = StapelOffen()
     If offen > 0 Then
-        If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung (Spool-Datei " & _
+        If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung (" & _
                   DateiName(CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)) & ")." & vbLf & vbLf & _
-                  "Durch die neue Spool-Datei ersetzen?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Function
+                  "Durch " & neu & " ersetzen?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Function
     End If
-    Set teile = SpoolAufteilen(spool)
-    If teile.Count = 0 Then
-        MsgBox "In der Datei wurde keine BSI-Rechnung erkannt:" & vbLf & spool & vbLf & vbLf & _
-               "Erwartet wird die Druckdatei (Spool) der BSI-Software mit dem Kopf 'Kun-Nr. Rech-Nr. Datum'.", vbExclamation, TOOL_NAME
-        Exit Function
-    End If
-    If teile.Count = 1 Then
-        StapelLeeren
-        StapelSchliessen
-        StapelAusSpool = teile(1)
-        Exit Function
-    End If
+    StapelErsetzenOk = True
+End Function
 
+' Neuen Stapel anlegen: dateien = je Rechnung eine Datei (Teildatei bzw. abgelegte
+' Datei), nummern = RE-Nr bzw. Dateiname bis zum Einlesen; quelle = Spool-Datei
+' bzw. Bezeichnung, art = "Spool" oder "Dateien". Prüft alle vorab und gibt die
+' Datei der ersten offenen Rechnung zurück (leer = keine offene, Fenster wird gezeigt).
+Public Function StapelAnlegen(ByVal dateien As Collection, ByVal nummern As Collection, ByVal quelle As String, _
+                              ByVal art As String, ByVal ergebnis As String) As String
+    Dim ws As Worksheet, i As Long, z As Long
     StapelLeeren
     Set ws = StapelBlatt()
-    ws.Range(ZELLE_SPOOL).Value = spool
-    ws.Range(ZELLE_ERGEBNIS).Value = SpoolErgebnis
-    i = 2
-    For Each z In teile
-        ws.Cells(i, S_NR).Value = i - 1
-        ws.Cells(i, S_RENR).Value = SpoolTeilNummer(CStr(z))
-        ws.Cells(i, S_TEIL).Value = CStr(z)
-        i = i + 1
-    Next z
+    ws.Range(ZELLE_SPOOL).Value = quelle
+    ws.Range(ZELLE_ERGEBNIS).Value = ergebnis
+    ws.Range(ZELLE_ART).Value = art
+    For i = 1 To dateien.Count
+        ws.Cells(i + 1, S_NR).Value = i
+        ws.Cells(i + 1, S_RENR).Value = "'" & CStr(nummern(i))
+        ws.Cells(i + 1, S_TEIL).Value = CStr(dateien(i))
+    Next i
     StapelVorpruefen
+    z = NaechsteOffene(2)
+    If z = 0 Then
+        mZeigen = False
+        mGeschlossen = False
+        StapelAnzeigen
+        Exit Function
+    End If
     mZeigen = True
-    StapelAusSpool = TeilVonZeile(NaechsteOffene(1))
+    StapelAnlegen = TeilVonZeile(z)
+End Function
+
+' Kein Stapel (z. B. Spool-Datei mit nur einer Rechnung): Liste leeren, Fenster schließen
+Public Sub StapelAnlegenLeer()
+    StapelLeeren
+    StapelSchliessen
+End Sub
+
+' PDF2E/XL2E: mehrere ins Ablagefenster gezogene Dateien als Stapel (aus
+' modProdukt.QuelleAuswaehlen). Doppelte fallen weg, höchstens "Stapel max.
+' Dateien" (Einstellung, Vorgabe 50). ergebnis = Hinweis aus dem Ablagefenster
+' (z. B. übersprungene Dateien). Rückgabe wie StapelAnlegen, leer = abgebrochen.
+Public Function StapelAusDateien(ByVal dateien As Collection, ByVal ergebnis As String) As String
+    Dim neu As New Collection, namen As New Collection, v As Variant, p As String, grenze As Long
+    Dim schluessel As String, doppelt As Long
+    On Error Resume Next
+    For Each v In dateien
+        p = PfadBereinigt(CStr(v))
+        schluessel = LCase$(p)
+        Err.Clear
+        namen.Add DateiName(p), schluessel
+        If Err.Number = 0 Then neu.Add p Else doppelt = doppelt + 1
+    Next v
+    Err.Clear
+    On Error GoTo 0
+    If doppelt > 0 Then ergebnis = Trim$(ergebnis & " " & doppelt & " doppelt abgelegt.")
+    grenze = StapelMax()
+    If neu.Count > grenze Then
+        If MsgBox(neu.Count & " Dateien abgelegt. Ein Stapel nimmt höchstens " & grenze & " Dateien auf " & _
+                  "(Einstellung '" & MAX_EINSTELLUNG & "')." & vbLf & vbLf & _
+                  "Mit den ersten " & grenze & " Dateien weitermachen?", vbOKCancel + vbQuestion, TOOL_NAME) <> vbOK Then Exit Function
+        Do While neu.Count > grenze
+            neu.Remove neu.Count
+            namen.Remove namen.Count
+        Loop
+        ergebnis = Trim$(ergebnis & " Nur die ersten " & grenze & " Dateien übernommen.")
+    End If
+    If Not StapelErsetzenOk("die abgelegten Dateien") Then Exit Function
+    Protokoll "Info", "Stapel aus " & neu.Count & " abgelegten Dateien." & IIf(Len(ergebnis) > 0, " " & ergebnis, "")
+    StapelAusDateien = StapelAnlegen(neu, namen, neu.Count & " abgelegte Dateien", ART_DATEIEN, ergebnis)
+End Function
+
+' Höchstzahl Dateien je Stapel: Einstellung "Stapel max. Dateien", leer/ungültig = 50
+Private Function StapelMax() As Long
+    Dim t As String
+    t = Trim$(EinstellungOderLeer(MAX_EINSTELLUNG))
+    If IsNumeric(t) And Len(t) > 0 Then StapelMax = CLng(Val(t))
+    If StapelMax < 2 Then StapelMax = MAX_VORGABE
+End Function
+
+' Spool-Datei bzw. Bezeichnung des aktuellen Stapels (für modSpool.StapelTeileNeu)
+Public Function StapelQuelle() As String
+    StapelQuelle = CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)
 End Function
 
 ' Alle Rechnungen des Stapels einlesen und prüfen (ohne E-Rechnung). Das Blatt
@@ -113,7 +171,8 @@ Private Sub StapelVorpruefen()
             RechnungEinlesenPfad CStr(ws.Cells(z, S_TEIL).Value), True
             If Err.Number <> 0 Then
                 ws.Cells(z, S_PRUEF).Value = PRUEF_FEHLER
-                ws.Cells(z, S_HINWEIS).Value = "Einlesen fehlgeschlagen: " & Err.Description
+                ws.Cells(z, S_HINWEIS).Value = "Einlesen fehlgeschlagen: " & Replace(Err.Description, vbLf, " ") & _
+                    IIf(StapelAusAblage(), " (" & DateiName(CStr(ws.Cells(z, S_TEIL).Value)) & ")", "")
                 Err.Clear
                 On Error GoTo 0
             Else
@@ -137,6 +196,8 @@ Private Sub ZeileAusRechnung(ByVal z As Long)
     Dim ws As Worksheet, status As String, hinweis As String
     Set ws = StapelBlatt()
     On Error Resume Next
+    ' abgelegte Dateien: bis zum Einlesen steht der Dateiname in RE-Nr
+    If Len(CStr(Feld("f_RechNr").Value)) > 0 Then ws.Cells(z, S_RENR).Value = "'" & CStr(Feld("f_RechNr").Value)
     ws.Cells(z, S_KDNR).Value = "'" & CStr(Feld("f_KundenNr").Value)
     ws.Cells(z, S_NAME).Value = CStr(Feld("f_KName").Value)
     ws.Cells(z, S_BETRAG).Value = Zahlbetrag()
@@ -298,7 +359,8 @@ Public Sub StapelKlickAusfuehren()
     If zeigen > 0 Then StapelDateiAnzeigen zeigen
 End Sub
 
-' Teildatei (TEMP) der Rechnung im Editor öffnen. Ohne Auswahl: die geladene Rechnung.
+' Teildatei (TEMP) der Rechnung im Editor öffnen, abgelegte PDF-/Excel-Datei mit
+' dem zugehörigen Programm. Ohne Auswahl: die geladene Rechnung.
 Public Sub StapelDateiAnzeigen(ByVal z As Long)
     Dim pfad As String
     If z < 2 Then z = AktuelleZeile()
@@ -309,10 +371,14 @@ Public Sub StapelDateiAnzeigen(ByVal z As Long)
     If Not TeilSicherstellen(z) Then Exit Sub
     pfad = TeilVonZeile(z)
     On Error GoTo Fehler
-    Shell "notepad.exe " & Chr$(34) & pfad & Chr$(34), vbNormalFocus
+    If StapelAusAblage() Then
+        CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
+    Else
+        Shell "notepad.exe " & Chr$(34) & pfad & Chr$(34), vbNormalFocus
+    End If
     Exit Sub
 Fehler:
-    MsgBox "Die Datei konnte nicht im Editor geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
+    MsgBox "Die Datei konnte nicht geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
            FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
 End Sub
 
@@ -397,8 +463,13 @@ End Function
 Public Sub StapelAnzeigen()
     On Error GoTo Fehler
     If StapelAnzahl() = 0 Then
-        MsgBox "Es gibt keinen Stapel. Eine Spool-Datei mit mehreren Rechnungen über '" & QUELLE_SCHALTFLAECHE & _
-               "' einlesen.", vbInformation, TOOL_NAME
+        If ABLAGE_ENDUNGEN = "*" Then
+            MsgBox "Es gibt keinen Stapel. Eine Spool-Datei mit mehreren Rechnungen über '" & QUELLE_SCHALTFLAECHE & _
+                   "' einlesen.", vbInformation, TOOL_NAME
+        Else
+            MsgBox "Es gibt keinen Stapel. Mehrere " & ABLAGE_DATEIART & "-Dateien auf einmal ins Ablagefenster ziehen.", _
+                   vbInformation, TOOL_NAME
+        End If
         Exit Sub
     End If
     mGeschlossen = False
@@ -634,7 +705,7 @@ Public Function StapelBlatt() As Worksheet
         ws.Name = BLATT_STAPEL
         ws.Range("A1:K1").Value = Array("Nr", "RE-Nr", "Kd-Nr", "Name", "Betrag", "Prüfung", "Hinweis", _
                                         "E-Rechnung", "E-Mail", "Teildatei", "Zurückgestellt")
-        ws.Range("M1:M3").Value = Application.WorksheetFunction.Transpose(Array("Spool-Datei", "Aktuell", "Ergebnis"))
+        ws.Range("M1:M4").Value = Application.WorksheetFunction.Transpose(Array("Spool-Datei", "Aktuell", "Ergebnis", "Art"))
         ws.Visible = xlSheetHidden
         On Error Resume Next
         If Not vorher Is Nothing Then vorher.Activate
@@ -648,7 +719,7 @@ Private Sub StapelLeeren()
     Dim ws As Worksheet
     Set ws = StapelBlatt()
     ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
-    ws.Range("N1:N3").ClearContents
+    ws.Range("N1:N4").ClearContents
 End Sub
 
 ' E-Rechnung erzeugt (auch früher/anderer Platz) oder keine nötig
@@ -690,18 +761,29 @@ Private Function TeilVonZeile(ByVal z As Long) As String
     If z >= 2 Then TeilVonZeile = CStr(StapelBlatt().Cells(z, S_TEIL).Value)
 End Function
 
-' Teildatei vorhanden? Fehlt sie (TEMP-Ordner aufgeräumt), wird die Spool-Datei
-' erneut aufgeteilt. False = nicht möglich (Meldung kam schon).
+' Datei der Zeile vorhanden? Fehlt eine Teildatei (TEMP-Ordner aufgeräumt), teilt
+' TXT2E die Spool-Datei erneut auf (modSpool.StapelTeileNeu). False = nicht möglich
+' (Meldung kam schon).
 Private Function TeilSicherstellen(ByVal z As Long) As Boolean
-    Dim spool As String
+    Dim quelle As String
     If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
-    spool = CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)
-    If DateiVorhanden(spool) Then
-        SpoolAufteilen spool
+    If StapelAusAblage() Then
+        MsgBox "Die Datei wurde nicht gefunden:" & vbLf & TeilVonZeile(z) & vbLf & vbLf & _
+               "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
+        Exit Function
+    End If
+    quelle = StapelQuelle()
+    If DateiVorhanden(quelle) Then
+        ProduktAufruf "StapelTeileNeu"
         If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
     End If
     MsgBox "Die Rechnung " & StapelBlatt().Cells(z, S_RENR).Value & " ist nicht mehr vorhanden, und die Spool-Datei wurde nicht gefunden:" & _
-           vbLf & spool & vbLf & vbLf & "Bitte die Spool-Datei erneut einlesen.", vbExclamation, TOOL_NAME
+           vbLf & quelle & vbLf & vbLf & "Bitte die Spool-Datei erneut einlesen.", vbExclamation, TOOL_NAME
+End Function
+
+' Stapel aus abgelegten Dateien (PDF2E/XL2E) statt aus einer Spool-Datei
+Private Function StapelAusAblage() As Boolean
+    StapelAusAblage = (CStr(StapelBlatt().Range(ZELLE_ART).Value) = ART_DATEIEN)
 End Function
 
 Private Function DateiName(ByVal pfad As String) As String

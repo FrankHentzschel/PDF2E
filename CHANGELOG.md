@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0 – 09.12.2026
+
+- PDF2E/XL2E: Stapelfenster wie in TXT2E. Werden mehrere Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Status, Prüfen, Erzeugen, E-Mail). Bisher wurde nur die erste Datei verarbeitet.
+- Fehler beim Einlesen einer Datei stehen als Fehlerzeile im Stapel, die übrigen Dateien laufen weiter. Dateien mit falscher Endung und doppelte Dateien werden übersprungen und gemeldet.
+- Neue Einstellung „Stapel max. Dateien“ (nur PDF2E/XL2E, leer = 50). Bei mehr Dateien fragt das Programm, ob nur die ersten verarbeitet werden sollen.
+- Schaltfläche „Stapel anzeigen“ auf dem Startblatt jetzt auch in PDF2E/XL2E (wird beim Start bzw. mit <Produkt>_Einrichten angelegt).
+- Stapel-Module (`modStapel`, `modStapelKlasse`, `clsStapelListe`, `frmStapel`) und `modAblage` sind jetzt gemeinsam für alle drei Produkte. Spool-spezifischer Teil von `modStapel` nach `modSpool` (TXT2E) verschoben. TXT2E ändert sich im Verhalten nicht.
+- Mappen-Änderungen PDF2E/XL2E: neue Module/Formular importieren (`modStapel.bas`, `modStapelKlasse.bas`, `clsStapelListe.cls`, `frmStapel.frm` mit `.frx`), geänderte `modAblage.bas` und `modProdukt.bas` ersetzen. Kein neuer Verweis nötig (Liste wird wie in TXT2E zur Laufzeit angelegt, ohne MSCOMCTL einfache Liste). Zeile „Stapel max. Dateien“ im Blatt Einstellungen optional. TXT2E: `modStapel`, `modSpool`, `modAblage`, `modProdukt` ersetzen, Formular/Klasse unverändert bis auf Kommentare.
+
 ## PDF2E 1.40.0 / XL2E 1.31.0 / TXT2E 1.13.0 – 09.12.2026
 
 - PR #26 (Starter 1.2/1.3: Versionsdatei, Vorversionen, Selbst-Update, Update über das Internet) mit dem aktuellen Stand zusammengeführt. Die Programmteile dafür (SchemaMinLesen in modDaten, Makro VersionsdateiSchreiben in modEntwicklung) gab es bisher nur in PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0.

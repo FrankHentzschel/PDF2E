@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.13.0"
+Public Const TOOL_VERSION As String = "1.14.0"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -620,6 +620,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.14.0", "09.12.2026", "Neue Funktion", "Stapelfenster-Code mit PDF2E/XL2E gemeinsam (keine Änderung im Verhalten); Rechnungsnummer im Stapel kommt aus der eingelesenen Rechnung")
     c.Add Array("1.13.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.12.0", "09.12.2026", "Verbesserung", "Briefpapier als PDF (qpdf) und Umschalten auf Microsoft Print to PDF in das gemeinsame Modul modBriefpapierPdf verschoben (gleicher Code wie XL2E), Verhalten unverändert")
     c.Add Array("1.11.3", "09.12.2026", "Verbesserung", "Folgeseiten im PDF: nur Blatt-Zeile und Kunden-Nr./Rechnungsnummer/Datum, Lieferanschrift (Wir lieferten an) und Empfänger-ILN bis zur Spaltenüberschrift entfallen")

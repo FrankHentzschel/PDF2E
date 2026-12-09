@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.40.0"
+Public Const TOOL_VERSION As String = "1.41.0"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -24,6 +24,20 @@ End Sub
 
 Public Sub PDF2E_Einrichten()
     Einrichten
+    StapelSchaltflaeche
+End Sub
+
+' Stapelfenster wieder anzeigen (Schaltfläche "Stapel anzeigen", ab 1.41.0)
+Public Sub PDF2E_Stapel()
+    StapelAnzeigen
+End Sub
+
+' Nach dem Start (modAnwendung.ProduktNachStart): Schaltfläche "Stapel anzeigen"
+' ergänzen (ältere Mappen) und einen offenen Stapel wieder anzeigen
+Public Sub ProduktStart()
+    On Error Resume Next
+    StapelSchaltflaeche
+    StapelNachStart
 End Sub
 
 ' Ablagefeld fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
@@ -65,7 +79,16 @@ End Sub
 ' Dateiauswahl für "PDF einlesen". Wurde eine PDF ins Ablagefeld gezogen
 ' (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
-    Dim ordner As String
+    Dim ordner As String, stapel As Collection, hinweis As String
+    ' Reihenfolge: Rechnung aus dem Stapelfenster, mehrere abgelegte Dateien (neuer
+    ' Stapel, ab PDF2E 1.41.0 / XL2E 1.32.0), eine abgelegte Datei, sonst Dateiauswahl
+    QuelleAuswaehlen = StapelVorgabeHolen()
+    If Len(QuelleAuswaehlen) > 0 Then Exit Function
+    Set stapel = AblageStapelHolen(hinweis)
+    If Not stapel Is Nothing Then
+        QuelleAuswaehlen = StapelAusDateien(stapel, hinweis)
+        Exit Function
+    End If
     QuelleAuswaehlen = AblageVorgabeHolen()
     If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
@@ -121,6 +144,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.41.0", "09.12.2026", "Neue Funktion", "Stapelfenster wie in TXT2E: werden mehrere PDF-Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Prüfen, Erzeugen, E-Mail für alle). Fehler einer Datei stehen in ihrer Zeile, der Stapel läuft weiter; falsche Dateitypen und doppelte Dateien werden übersprungen. Höchstzahl über Einstellung „Stapel max. Dateien“ (leer = 50)")
     c.Add Array("1.40.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.39.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
     c.Add Array("1.39.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")

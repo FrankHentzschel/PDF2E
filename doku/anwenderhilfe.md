@@ -25,10 +25,10 @@ Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und L
 ## Ablauf einer Rechnung
 
 <!-- nur pdf2e -->
-1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das kleine Fenster **„PDF2E - PDF ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest PDF2E sie genauso ein und prüft sie. Bitte immer nur eine PDF ablegen; bei mehreren liest PDF2E die erste ein und nennt die übrigen. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
+1. **PDF einlesen** und die BSI-PDF auswählen. Schneller: die PDF aus dem Explorer in das kleine Fenster **„PDF2E - PDF ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest PDF2E sie genauso ein und prüft sie. Mehrere PDFs auf einmal ablegen: PDF2E prüft alle vorab und öffnet das **Stapelfenster** (siehe unten); im Blatt Rechnung steht dann die erste. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 <!-- nur xl2e -->
-1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen. Schneller: die Excel-Datei aus dem Explorer in das kleine Fenster **„XL2E - Excel ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest XL2E sie genauso ein und prüft sie. Bitte immer nur eine Datei ablegen; bei mehreren liest XL2E die erste ein und nennt die übrigen. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
+1. **Excel einlesen** und die BSI-Excel-Rechnung auswählen. Schneller: die Excel-Datei aus dem Explorer in das kleine Fenster **„XL2E - Excel ablegen“** ziehen, das über dem Blatt Rechnung schwebt (verschiebbar). Dann liest XL2E sie genauso ein und prüft sie. Mehrere Excel-Dateien auf einmal ablegen: XL2E prüft alle vorab und öffnet das **Stapelfenster** (siehe unten); im Blatt Rechnung steht dann die erste. Fehlt das Fenster, geht es nur über die Schaltfläche (auf diesem PC nicht verfügbar).
 <!-- ende -->
 <!-- nur txt2e -->
 1. **Spool einlesen** und die BSI-Druckdatei auswählen (Dateiname z. B. `L400_…`, meist ohne Endung). Schneller: die Datei aus dem Explorer in das kleine Fenster **„TXT2E - Spool ablegen“** ziehen. Enthält die Datei nur eine Rechnung, geht es wie gewohnt weiter. Enthält sie mehrere, prüft TXT2E alle vorab und öffnet das **Stapelfenster** (siehe unten); im Blatt Rechnung steht dann die erste Rechnung.
@@ -37,10 +37,16 @@ Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und L
 3. **Prüfen** drücken. Der Status im Blatt Rechnung muss „OK“ zeigen. Warnungen und Fehler stehen im Blatt Protokoll, jeweils mit dem Hinweis, wo etwas nachzutragen ist.
 4. **E-Rechnung erzeugen.** Die E-Rechnung (PDF mit eingebettetem XML) liegt danach im Ausgabeordner.
 5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Fehlt beim Kunden eine gültige E-Mail-Adresse, kommt vorher ein Hinweis (im Blatt Empfaenger eintragen) mit der Frage, ob der Entwurf trotzdem erstellt werden soll. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
-<!-- nur txt2e -->
-6. Im Stapelfenster **Nächste Rechnung** drücken und mit Schritt 2 weitermachen, bis alle Rechnungen grün sind.
+6. Bei mehreren Rechnungen im Stapelfenster **Nächste Rechnung** drücken und mit Schritt 2 weitermachen, bis alle Rechnungen grün sind.
 
+<!-- nur txt2e -->
 ### Stapelfenster (mehrere Rechnungen in einer Spool-Datei)
+<!-- ende -->
+<!-- nur pdf2e xl2e -->
+### Stapelfenster (mehrere abgelegte Dateien)
+
+Werden mehrere Dateien auf einmal ins Ablagefenster gezogen, entsteht ein Stapel mit einer Zeile je Datei. Dateien mit anderer Endung und doppelt abgelegte Dateien werden übersprungen (die Kopfzeile des Fensters nennt sie). Ein Stapel nimmt höchstens so viele Dateien auf, wie die Einstellung **Stapel max. Dateien** erlaubt (leer = 50); bei mehr fragt das Programm, ob es mit den ersten weitermachen soll. Ist eine Datei keine lesbare BSI-Rechnung, wird nur ihre Zeile rot („Einlesen fehlgeschlagen“ mit Grund und Dateiname), der Stapel läuft weiter.
+<!-- ende -->
 
 Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur dort zu sehen; man kann im Blatt weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit > markiert. Nach **Prüfen** (im Blatt Rechnung oder im Fenster) wird ihre Zeile sofort nachgeführt.
 
@@ -52,15 +58,15 @@ Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur d
 | Grau | Zurückgestellt, später bearbeiten |
 | Schwarz | Offen, ohne Auffälligkeit |
 
-Ein **Klick** auf eine Rechnung in der Liste lädt sie ins Blatt Rechnung (Rechnung, Positionen, Protokoll). Ein **Doppelklick** öffnet zusätzlich die Rechnung als Textdatei im Editor, so wie sie aus der Spool-Datei herausgelöst wurde.
+Ein **Klick** auf eine Rechnung in der Liste lädt sie ins Blatt Rechnung (Rechnung, Positionen, Protokoll). Ein **Doppelklick** öffnet zusätzlich die Datei der Rechnung: bei TXT2E die Rechnung als Textdatei im Editor, so wie sie aus der Spool-Datei herausgelöst wurde, bei PDF2E das PDF, bei XL2E die Excel-Datei.
 
 Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die untere bearbeitet sie, sodass man das Fenster nicht verlassen muss.
 
 | Schaltfläche | Wirkung |
 | --- | --- |
-| Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt TXT2E, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
+| Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt das Programm, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
 | Ausgewählte laden | Lädt die in der Liste markierte Rechnung ins Blatt Rechnung (wie ein Klick) |
-| Datei anzeigen | Öffnet die markierte Rechnung als Textdatei im Editor (wie ein Doppelklick) |
+| Datei anzeigen | Öffnet die Datei der markierten Rechnung (wie ein Doppelklick) |
 | Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt |
 | Schließen | Verbirgt das Fenster, auch beim Blatt Rechnung. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
@@ -68,10 +74,9 @@ Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die unt
 | E-Rechnung erzeugen | Erzeugt die E-Rechnung der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 | E-Mail erstellen | Erstellt den E-Mail-Entwurf der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 
-Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei ersetzt den Stapel; sind darin noch offene Rechnungen, fragt TXT2E vorher nach.
+Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei bzw. neu abgelegte Dateien ersetzen den Stapel; sind darin noch offene Rechnungen, fragt das Programm vorher nach.
 
 Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster eine einfache Liste ohne Farben; Fehler stehen dann als „FEHLER“ in der Spalte Geprüft.
-<!-- ende -->
 <!-- nur pdf2e -->
 
 **Barverkauf / Kleinbetrag ohne Käufer:** Steht auf der Rechnung kein Käufer und beträgt sie höchstens 250 EUR brutto, ist keine E-Rechnung nötig. Der Status zeigt dann „OK - keine E-Rechnung nötig“. „E-Rechnung erzeugen“ weist nur darauf hin. „E-Mail erstellen“ fragt, ob eine E-Mail mit der Original-PDF erstellt werden soll. Will der Kunde doch eine E-Rechnung, Name, Straße, PLZ und Ort im Blatt Rechnung eintragen und erneut prüfen.
@@ -206,6 +211,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
+| Stapel max. Dateien | Nur PDF2E und XL2E. Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden. Leer = 50 |
 | Vermerk PDF per Mail ausblenden | Nur TXT2E. Leer oder `Ja`: Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht im PDF der Rechnung. `Nein`: Vermerk bleibt sichtbar |
 | Mandatsreferenz aus Kundennummer | `Ja` = bei Lastschrift-Kunden ohne Mandat auf der Rechnung gilt die Kundennummer als Mandatsreferenz (siehe Bankkonten und Zahlungskonditionen). Leer = aus |
 | Lastschrift Einzug nach (Tagen) | Tage zwischen Rechnungsdatum und Einzug, leer = 5. Ein längeres Zahlungsziel der Kondition hat Vorrang |
