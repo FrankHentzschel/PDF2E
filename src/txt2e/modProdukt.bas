@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.10.3"
+Public Const TOOL_VERSION As String = "1.11.0"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -45,6 +45,7 @@ Private mPdfDruckerFehlt As Boolean ' einmal gesucht, nicht vorhanden
 Private Const ZEILENFAKTOR As Double = 1.12    ' Zeilenhöhe = Schriftgröße x Faktor
 ' Briefpapier als PDF (ab 1.10.0): qpdf (https://qpdf.sourceforge.io, Apache-2.0)
 Private Const QPDF_EINSTELLUNG As String = "qpdf-Pfad"
+Private Const VERMERK_EINSTELLUNG As String = "Vermerk PDF per Mail ausblenden"
 Private Const BP_PDF_SEITE1 As String = "Briefpapier Seite 1 (PDF)"
 Private Const BP_PDF_FOLGE As String = "Briefpapier Folgeseiten (PDF)"
 
@@ -421,6 +422,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     Dim platz As Double, hoehe As Double, groesse As Double, s As String
     Dim von As Long, bis As Long, blatt As Long, startZeile() As Long, endZeile() As Long
     Dim laenge As Long, lauf As Long, laufMax As Long, h As Double, summe As Double, faktor As Double
+    Dim vermerkWeg As Boolean
 
     r = Split(EinstellungOderLeer("Briefpapier-Ränder (mm)") & ";;;;", ";")
     li = MmWert(r(0), 14): re = MmWert(r(1), 20): ob = MmWert(r(2), 30): un = MmWert(r(3), 45)
@@ -430,6 +432,10 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
     hoehe = Application.CentimetersToPoints((297 - ob - un) / 10)
     groesse = Int(platz * 0.98 / (ZEICHEN_NORMAL * ZEICHENBREITE) * 2) / 2      ' auf 0,5 pt abrunden
     If groesse > 10 Then groesse = 10
+
+    ' Vermerk "!!! PDF-Format per mail !!!" (BSI-Hinweis für den Versand) nicht ins PDF (ab 1.11.0);
+    ' Einstellung "Vermerk PDF per Mail ausblenden": nur "Nein" zeigt ihn, leer/fehlend = ausblenden
+    vermerkWeg = (StrComp(Trim$(EinstellungOderLeer(VERMERK_EINSTELLUNG)), "Nein", vbTextCompare) <> 0)
 
     seiten = Split(Replace(text, vbCr, ""), Chr$(12))
     TextEinzugEntfernen seiten
@@ -475,6 +481,7 @@ Private Sub TextSetzen(ByVal ws As Worksheet, ByVal text As String, ByVal mitVor
             s = RTrim$(zeilen(i))
             ws.Cells(z, 1).Value = s
             If blatt > von And i < blatt Then ws.Rows(z).Hidden = True
+            If vermerkWeg And IstMailVermerk(zeilen(i)) Then ws.Rows(z).Hidden = True
             ws.Rows(z).RowHeight = groesse * ZEILENFAKTOR
             z = z + 1
         Next i
@@ -548,6 +555,13 @@ naechsteSeite:
     End With
     On Error GoTo 0
 End Sub
+
+' Zeile ist der BSI-Versandvermerk "!!! PDF-Format per mail !!!" (ab 1.11.0)
+Private Function IstMailVermerk(ByVal zeile As String) As Boolean
+    Dim t As String
+    t = LCase$(Replace(Replace(Trim$(zeile), "!", ""), " ", ""))
+    IstMailVermerk = (t = "pdf-formatpermail" Or t = "pdf-formatpere-mail")
+End Function
 
 ' Linken Rand des Spool-Texts an das Briefpapier anpassen (BSI rückt für das
 ' vorgedruckte Papier ein):
@@ -748,6 +762,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.11.0", "09.12.2026", "Neue Funktion", "Vermerk ""!!! PDF-Format per mail !!!"" aus dem Spool erscheint nicht mehr im PDF (Zeile ausgeblendet). Neue Einstellung Vermerk PDF per Mail ausblenden: Nein = Vermerk bleibt sichtbar, leer oder fehlend = ausblenden")
     c.Add Array("1.10.3", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
     c.Add Array("1.10.2", "09.12.2026", "Verbesserung", "Einstellung qpdf-Pfad darf auch der Ordner sein (z. B. E:\TXT2E\qpdf), darin wird bin\qpdf.exe bzw. qpdf.exe gesucht")
     c.Add Array("1.10.1", "09.12.2026", "Verbesserung", "Einrichtung prüfen startet qpdf.exe --version zur Probe und zeigt die Version; startet qpdf nicht (fehlende DLL bzw. Visual-C++-Laufzeit, Virenschutz), Fehler mit Abhilfe")

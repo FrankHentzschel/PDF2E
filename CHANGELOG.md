@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.11.0 – 09.12.2026
+
+- Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht mehr im PDF (Zeile wird ausgeblendet, die Spool-Datei bleibt unverändert).
+- Neue Einstellung „Vermerk PDF per Mail ausblenden“: `Nein` = Vermerk bleibt sichtbar; leer oder fehlende Zeile = ausblenden.
+- Mappen-Änderungen: keine nötig (Zeile in Einstellungen nur anlegen, wenn der Vermerk sichtbar bleiben soll).
+
 ## TXT2E 1.10.3 / PDF2E 1.39.1 / XL2E 1.29.1 – 09.12.2026
 
 - Gemeinsamer Kern (modPruefen): Bei SEPA-Lastschrift schreibt „Prüfen“ eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht. Nach EN 16931 optional, nur bei XRechnung Pflicht (BR-DE-31). Keine Warnung, erscheint nicht im Stapelfenster.

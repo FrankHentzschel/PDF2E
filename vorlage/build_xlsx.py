@@ -234,7 +234,8 @@ if BRIEF:
     if TXT:
         EINST+=[("Briefpapier Seite 1 (PDF)","","Briefpapier als PDF (A4, RGB) für die erste Seite, z. B. \\\\server\\TXT2E\\Programm\\Briefpapier_Seite1.pdf. Gesetzt = Excel erzeugt nur den Text, qpdf legt das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage)"),
                 ("Briefpapier Folgeseiten (PDF)","","Briefpapier als PDF für Seite 2 und folgende; leer = Folgeseiten ohne Briefpapier"),
-                ("qpdf-Pfad","","Pfad zu qpdf.exe; leer = Ordner qpdf\\bin neben der Programmmappe")]
+                ("qpdf-Pfad","","Pfad zu qpdf.exe; leer = Ordner qpdf\\bin neben der Programmmappe"),
+                ("Vermerk PDF per Mail ausblenden","","Leer oder Ja = BSI-Vermerk \"!!! PDF-Format per mail !!!\" erscheint nicht im PDF, Nein = Vermerk bleibt sichtbar")]
 for i,(a,b,c) in enumerate(EINST,2):
     ws.cell(i,1,a); x=ws.cell(i,2,b); x.fill=INP; ws.cell(i,3,c).font=Font(italic=True,color="777777")
 # Arbeitsplatz: platzbezogene Werte, setzt die Starter-Mappe bei jedem Start
