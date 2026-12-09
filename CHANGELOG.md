@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.11.2 – 09.12.2026
+
+- Kopf der Folgeseiten (bis vor „Blatt:“) und der Vermerk „!!! PDF-Format per mail !!!“ werden nicht mehr als ausgeblendete Zeilen geführt, sondern gar nicht erst ins PDF-Blatt geschrieben (robuster als Ausblenden).
+- Mappen-Änderungen: keine.
+
 ## TXT2E 1.11.1 – 09.12.2026
 
 - Fehler: Ausgeblendete Zeilen erschienen trotzdem im PDF, weil die Zeilenhöhe nach dem Ausblenden gesetzt wurde (Excel blendet die Zeile dann wieder ein). Betrifft den Vermerk „!!! PDF-Format per mail !!!“ und den wiederholten Kopf (Anschrift, „R E C H N U N G“) auf Folgeseiten bis vor „Blatt:“.
