@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.17.0"
+Public Const TOOL_VERSION As String = "1.18.0"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -620,6 +620,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.18.0", "09.12.2026", "Neue Funktion", "Stapelfenster: neue Schaltfläche E-Rechnung anzeigen (zwischen E-Rechnung erzeugen und E-Mail erstellen) öffnet die erzeugte E-Rechnung der markierten Zeile, auch früher erzeugte (Pfad aus dem Verarbeitungsprotokoll)")
     c.Add Array("1.17.0", "09.12.2026", "Neue Funktion", "Keine Meldung mehr nach E-Rechnung erzeugen (Dateiname in Statusleiste und Protokoll); Meldung nur mit neuer Einstellung Meldung nach E-Rechnung erzeugen = Ja. Testlauf (STUB) meldet sich weiterhin")
     c.Add Array("1.16.0", "09.12.2026", "Neue Funktion", "Stapelfenster ruhiger: bei neuem Stapel erscheint zuerst die Liste, die Zeilen werden dann nacheinander geprüft und sofort aktualisiert; während Einlesen, Prüfen, E-Rechnung erzeugen und E-Mail wird das Fenster nicht mehr aus- und eingeblendet (auch beim Klick auf eine andere Zeile)")
     c.Add Array("1.15.0", "09.12.2026", "Neue Funktion", "Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist (Daten stehen in der Datenbank). Die Frage bleibt ohne Backend, nach einem Code-Import (Code-Stand seit Start geändert) und nach <Produkt>_Einrichten. Offener Stapel: Rückfrage, ob er für den nächsten Start gespeichert wird")

@@ -53,6 +53,8 @@ Private WithEvents btnErzeugen As MSForms.CommandButton
 Attribute btnErzeugen.VB_VarHelpID = -1
 Private WithEvents btnMail As MSForms.CommandButton
 Attribute btnMail.VB_VarHelpID = -1
+Private WithEvents btnERechnung As MSForms.CommandButton
+Attribute btnERechnung.VB_VarHelpID = -1
 Private WithEvents lstListe As MSForms.ListBox
 Attribute lstListe.VB_VarHelpID = -1
 Private mLv As Object                       ' ListView oder Nothing
@@ -129,7 +131,8 @@ Private Sub UserForm_Initialize()
     Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 0, 1)
     Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 1, 1)
     Set btnErzeugen = Knopf("btnErzeugen", "E-Rechnung erzeugen", 2, 1)
-    Set btnMail = Knopf("btnMail", "E-Mail erstellen", 3, 1)
+    Set btnERechnung = Knopf("btnERechnung", "E-Rechnung anzeigen", 3, 1)
+    Set btnMail = Knopf("btnMail", "E-Mail erstellen", 4, 1)
     btnNaechste.Font.Bold = True
 
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
@@ -280,6 +283,10 @@ End Sub
 
 Private Sub btnErzeugen_Click()
     ZugferdErzeugen
+End Sub
+
+Private Sub btnERechnung_Click()
+    StapelERechnungAnzeigen Auswahl()
 End Sub
 
 Private Sub btnMail_Click()

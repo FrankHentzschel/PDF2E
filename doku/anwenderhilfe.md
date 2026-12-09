@@ -72,9 +72,10 @@ Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die unt
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
 | Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 | E-Rechnung erzeugen | Erzeugt die E-Rechnung der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
+| E-Rechnung anzeigen | Öffnet die erzeugte E-Rechnung (PDF) der markierten Rechnung, auch eine früher erzeugte |
 | E-Mail erstellen | Erstellt den E-Mail-Entwurf der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 
-Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei bzw. neu abgelegte Dateien ersetzen den Stapel; sind darin noch offene Rechnungen, fragt das Programm vorher nach.
+Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, fragt das Programm, ob der Stapel behalten werden soll; dann erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei bzw. neu abgelegte Dateien ersetzen den Stapel; sind darin noch offene Rechnungen, fragt das Programm vorher nach.
 
 Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster eine einfache Liste ohne Farben; Fehler stehen dann als „FEHLER“ in der Spalte Geprüft.
 <!-- nur pdf2e -->

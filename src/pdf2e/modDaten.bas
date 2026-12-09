@@ -1010,6 +1010,21 @@ Fehler:
     Protokoll "Warnung", "Verarbeitungsprotokoll nicht lesbar: " & Err.Description
 End Function
 
+' Pfad der erzeugten E-Rechnung laut Verarbeitungsprotokoll ("" = keiner)
+Public Function VerarbeitungAusgabedatei(ByVal rechNr As String) As String
+    Dim db As Object, rs As Object
+    If Not DatenAktiv() Or Len(rechNr) = 0 Then Exit Function
+    On Error GoTo Fehler
+    Set db = DbOeffnen()
+    Set rs = db.OpenRecordset("SELECT Ausgabedatei FROM Verarbeitung WHERE RechNr = '" & Replace(rechNr, "'", "''") & "'")
+    If Not rs.EOF Then VerarbeitungAusgabedatei = Nz0(rs.Fields("Ausgabedatei").Value)
+    rs.Close
+    db.Close
+    Exit Function
+Fehler:
+    If Not db Is Nothing Then db.Close
+End Function
+
 ' Nach dem Erzeugen: Datensatz anlegen oder aktualisieren
 Public Sub VerarbeitungErzeugt(ByVal rechNr As String, ByVal quelle As String, ByVal ziel As String, _
                                ByVal empfaenger As String, ByVal brutto As Currency, ByVal status As String)

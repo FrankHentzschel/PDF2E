@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.45.0 / XL2E 1.36.0 / TXT2E 1.18.0 – 09.12.2026
+
+- Stapelfenster: neue Schaltfläche „E-Rechnung anzeigen“ zwischen „E-Rechnung erzeugen“ und „E-Mail erstellen“. Öffnet die erzeugte E-Rechnung der markierten Zeile mit dem PDF-Programm, auch früher erzeugte (Pfad aus dem Verarbeitungsprotokoll der Datenbank).
+- Mappen-Änderungen: `frmStapel.frm` (mit `.frx`), `modStapel.bas`, `modDaten.bas` ersetzen.
+
 ## PDF2E 1.44.0 / XL2E 1.35.0 / TXT2E 1.17.0 – 09.12.2026
 
 - „E-Rechnung erzeugen“ zeigt keine Erfolgsmeldung mehr. Der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. Neue Einstellung „Meldung nach E-Rechnung erzeugen“ = Ja bringt die Meldung zurück. Ein Testlauf (STUB) und Fehler melden sich weiterhin.
