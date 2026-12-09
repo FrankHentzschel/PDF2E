@@ -82,6 +82,7 @@ End Sub
 ' Blatt "Rechnung" dieser Mappe angezeigt wird, sonst verbergen
 Public Sub AblageAuffrischen()
     On Error Resume Next
+    If AktionLaeuft() Then Exit Sub         ' kein Flackern während Einlesen/Erzeugen; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If AblageGewuenscht() And Not mGeschlossen Then AblageZeigen
     Else
@@ -221,6 +222,12 @@ Private Function PunktSichtbar(ByVal pn As Object, ByVal l As Double, ByVal t As
 End Function
 
 Public Sub AblageVerbergen()
+    On Error Resume Next
+    If AktionLaeuft() Then Exit Sub         ' Mappenwechsel während einer Aktion
+    FensterVerbergen
+End Sub
+
+Private Sub FensterVerbergen()
     Dim f As Object
     On Error Resume Next
     Set f = Fenster()
@@ -235,7 +242,7 @@ End Sub
 ' Aus frmAblage.QueryClose (X): bis zum nächsten Öffnen der Mappe nicht mehr zeigen
 Public Sub AblageGeschlossen()
     mGeschlossen = True
-    AblageVerbergen
+    FensterVerbergen
 End Sub
 
 ' Beim Schließen der Mappe (Workbook_BeforeClose)

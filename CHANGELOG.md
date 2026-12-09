@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.45.1 / XL2E 1.36.1 / TXT2E 1.18.1 – 09.12.2026
+
+- Ablagefenster blinkt beim Einlesen und Erzeugen nicht mehr: wie beim Stapelfenster wird es während einer Aktion nicht aus- und wieder eingeblendet.
+- Mappen-Änderungen: keine (`modAblage.bas`, `modHilfen.bas` ersetzen).
+
 ## PDF2E 1.45.0 / XL2E 1.36.0 / TXT2E 1.18.0 – 09.12.2026
 
 - Stapelfenster: neue Schaltfläche „E-Rechnung anzeigen“ zwischen „E-Rechnung erzeugen“ und „E-Mail erstellen“. Öffnet die erzeugte E-Rechnung der markierten Zeile mit dem PDF-Programm, auch früher erzeugte (Pfad aus dem Verarbeitungsprotokoll der Datenbank).

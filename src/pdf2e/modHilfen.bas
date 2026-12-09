@@ -679,7 +679,8 @@ End Function
 
 Public Sub AktionBeenden()
     mAktion = ""
-    ProduktAufruf "StapelAuffrischen"      ' Stapelfenster blieb während der Aktion unverändert stehen
+    ProduktAufruf "AblageAuffrischen"      ' Ablage- und Stapelfenster blieben während der Aktion stehen
+    ProduktAufruf "StapelAuffrischen"
 End Sub
 
 ' True, solange eine Schaltflächen-Aktion läuft. Das Stapelfenster wird dann bei
