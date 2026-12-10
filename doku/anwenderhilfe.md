@@ -195,12 +195,13 @@ Die GTIN ist nur für EDEKA-Kunden Pflicht. Eine eingetragene GTIN prüft das Pr
 | Betreff | z. B. `Rechnung {Rechnungsnummer} vom {Rechnungsdatum}` |
 | Text | Mailtext, Zeilenumbruch in der Zelle mit Alt+Eingabe |
 | Text REWE | Neutraler Text ohne Rechnungsdaten für REWE |
+| Betreff REWE | Betreff für REWE, vorbelegt `ZR-Buchungsbelege;{Kreditorennummer};`. Nicht ändern, sonst lehnt REWE die Mail ab |
 | CC | Optional, mehrere Adressen mit `;` trennen |
 | BCC | Optional, z. B. eigene Adresse für die Ablage |
 | Signatur einfügen | Ja / Nein |
 | Absenderkonto | Absenderadresse, z. B. ein Sammelpostfach `rechnung@…`. Leer = eigenes Outlook-Konto |
 
-Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betrag}`, `{Faellig}`, `{Zahlungsbedingung}`, `{Kundennummer}`, `{Kunde}`, `{Lieferort}`, `{Lieferschein}`, `{Absender}`, `{Dateiname}`. Voraussetzung ist das klassische Outlook für Windows.
+Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betrag}`, `{Faellig}`, `{Zahlungsbedingung}`, `{Kundennummer}`, `{Kunde}`, `{Lieferort}`, `{Lieferschein}`, `{Absender}`, `{Dateiname}`, `{Kreditorennummer}` (REWE-Kreditorennummer aus den Einstellungen, zehnstellig). Voraussetzung ist das klassische Outlook für Windows.
 
 ### Einstellungen, die Sachbearbeiter kennen sollten
 
@@ -209,6 +210,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Pfand aufteilen | `Ja` = Leergut-Lieferung und -Rücknahme getrennt. Muss für REWE und EDEKA `Ja` sein |
 | G5 Lieferantennummer | Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0) |
 | G5 E-Mail | Zentrale G5-Adresse, vorbelegt `g5.e-invoice@documents.sgh-net.de` |
+| REWE Kreditorennummer | Lieferantennummer der Brauerei bei REWE (teilt die REWE-Zentralfinanz mit). Steht im Betreff jeder Mail an REWE |
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
@@ -252,7 +254,7 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | --- | --- | --- | --- | --- |
 | Normaler Kunde | leer | E-Mail; USt-IdNr. wenn bekannt; Konto und Kondition nur wenn abweichend | – | – |
 | Getränke Hoffmann | `GLN` | Käufer-GLN 4326325000003 bei **jeder** Hoffmann-Kundennummer (11392 und 10336) | Lieferorte: GLN und Name je Filiale. Brauerei: GLN | Warnung beim Prüfen; Hoffmann lehnt die Rechnung ab |
-| REWE | `REWE` (automatisch) | USt-IdNr. von REWE (DE812706034 bei REWE Markt GmbH) | Lieferorte: GLN, falls nicht auf der Rechnung. Brauerei: GLN. Mailvorlage: Text REWE, Absenderkonto | Fehler beim Prüfen |
+| REWE | `REWE` (automatisch) | USt-IdNr. von REWE (DE812706034 bei REWE Markt GmbH) | Lieferorte: GLN, falls nicht auf der Rechnung. Brauerei: GLN. Einstellungen: REWE Kreditorennummer. Mailvorlage: Text REWE, Betreff REWE, Absenderkonto | Fehler beim Prüfen |
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
 | G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
 | Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
@@ -279,7 +281,7 @@ Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt 
 - Das Programm setzt `REWE`, wenn der Name mit „REWE“ beginnt und auf der Rechnung eine RE-GLN steht. RE-GLN und meist auch die Lieferort-GLN kommen aus der Rechnung.
 - Einmal eintragen: die USt-IdNr. von REWE im Blatt Empfaenger. Sie steht nicht auf der BSI-Rechnung.
 - Einstellung **Pfand aufteilen** = `Ja`. Den Pflichthinweis zu Entgeltminderungen schreibt das Programm aus der Einstellung „REWE Hinweis AAK“.
-- E-Mail: REWE bekommt den neutralen „Text REWE“ ohne Betrag und Fälligkeit. REWE nimmt nur **angemeldete Absenderadressen** an. Deshalb im Blatt Mailvorlage ein festes Absenderkonto (Sammelpostfach) eintragen und diese Adresse bei REWE anmelden.
+- E-Mail: REWE bekommt den neutralen „Text REWE“ ohne Betrag und Fälligkeit. Der Betreff lautet nur `ZR-Buchungsbelege;<Kreditorennummer>;` (Zeile „Betreff REWE“, Kreditorennummer im Blatt Einstellungen), der Dateiname der E-Rechnung beginnt mit `Dokument_`. Beides verlangt REWE („Technische Anforderungen an Ihre E-Mail“), sonst lehnt REWE die Rechnung ab. Je Mail genau eine Rechnung. REWE nimmt nur **angemeldete Absenderadressen** an. Deshalb im Blatt Mailvorlage ein festes Absenderkonto (Sammelpostfach) eintragen und diese Adresse bei REWE anmelden.
 - Nicht umgesetzt, weil nicht auf der BSI-Rechnung: REWE-Bestellnummer, Kostenstelle, Konditionsschlüssel.
 
 ### EDEKA

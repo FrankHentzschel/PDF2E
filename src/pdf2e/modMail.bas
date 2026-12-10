@@ -7,6 +7,9 @@ Attribute VB_Name = "modMail"
 ' werden beim Erstellen ersetzt. Fehlt das Blatt, wird es mit einer
 ' Standardvorlage angelegt.
 '
+' REWE (Vorgabe REWE im Blatt Empfaenger): eigener Betreff "Betreff REWE"
+' (ZR-Buchungsbelege;{Kreditorennummer};) und neutraler Text "Text REWE".
+'
 ' Die Mail wird nur angezeigt, nicht gesendet: Der Anwender prüft, ergänzt
 ' bei Bedarf und sendet selbst.
 '
@@ -16,6 +19,10 @@ Attribute VB_Name = "modMail"
 Option Explicit
 
 Public Const BLATT_MAILVORLAGE As String = "Mailvorlage"
+' Betreff für REWE (e-documents@rewe-group.com), wenn die Zeile "Betreff REWE" fehlt oder leer ist
+Private Const STANDARD_BETREFF_REWE As String = "ZR-Buchungsbelege;{Kreditorennummer};"
+Private Const HINWEIS_BETREFF_REWE As String = "Betreff für REWE-Empfänger (e-documents@rewe-group.com): nur " & _
+    "ZR-Buchungsbelege;{Kreditorennummer}; - Kreditorennummer im Blatt Einstellungen"
 
 ' Makro für die Schaltfläche "E-Mail erstellen"
 Public Sub EMailErstellen()
@@ -110,8 +117,16 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Opti
         text = VorlageWert("Text REWE")
         If Len(text) = 0 Then text = StandardTextREWE()
         text = OhneBuchungsangaben(text)
-        betreff = OhneBuchungsangaben(betreff)
-        If Len(betreff) = 0 Then betreff = "Rechnung {Rechnungsnummer}"
+        ' Betreff für e-documents@rewe-group.com: nur "ZR-Buchungsbelege;<Kreditorennummer>;"
+        ' (REWE "Technische Anforderungen an Ihre E-Mail"), sonst lehnt REWE die Mail ab
+        betreff = VorlageWert("Betreff REWE")
+        If Len(betreff) = 0 Then betreff = STANDARD_BETREFF_REWE
+        If InStr(betreff, "{Kreditorennummer}") > 0 And Len(KreditorennummerREWE()) = 0 Then
+            Protokoll "Warnung", "REWE: Kreditorennummer fehlt (Blatt 'Einstellungen', Zeile 'REWE Kreditorennummer')."
+            If MsgBox("Die REWE-Kreditorennummer fehlt (Blatt 'Einstellungen', Zeile 'REWE Kreditorennummer')." & vbLf & _
+                      "Ohne sie lehnt REWE die E-Mail ab (Betreff 'ZR-Buchungsbelege;<Kreditorennummer>;')." & vbLf & vbLf & _
+                      "E-Mail-Entwurf trotzdem erstellen?", vbYesNo + vbExclamation + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
+        End If
     End If
     If original Then text = OhneEAbsatz(text)  ' Original-PDF ist keine E-Rechnung
     betreff = PlatzhalterErsetzen(betreff)
@@ -166,7 +181,10 @@ Public Sub MailvorlageSicherstellen()
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(BLATT_MAILVORLAGE)
     On Error GoTo 0
-    If Not ws Is Nothing Then Exit Sub
+    If Not ws Is Nothing Then
+        BetreffREWESicherstellen ws
+        Exit Sub
+    End If
 
     Set vorher = ActiveSheet
     Set ws = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
@@ -176,6 +194,7 @@ Public Sub MailvorlageSicherstellen()
         Array("Betreff", "Rechnung {Rechnungsnummer} vom {Rechnungsdatum}", "Platzhalter siehe unten"), _
         Array("Text", "", "Zeilenumbruch in der Zelle mit Alt+Eingabe"), _
         Array("Text REWE", "", "Text für REWE-Empfänger: ohne Rechnungsdaten (REWE: keine buchungsrelevanten Inhalte)"), _
+        Array("Betreff REWE", STANDARD_BETREFF_REWE, HINWEIS_BETREFF_REWE), _
         Array("CC", "", "optional, mehrere Adressen mit ; trennen"), _
         Array("BCC", "", "optional, z. B. eigene Adresse für die Ablage"), _
         Array("Signatur einfügen", "Ja", "Ja = Outlook-Standardsignatur unter dem Text, Nein = ohne"), _
@@ -183,7 +202,7 @@ Public Sub MailvorlageSicherstellen()
               "gemeinsames Postfach eintippen (Recht 'Senden als' nötig). Leer = Standardkonto"), _
         Array("", "", ""), _
         Array("Platzhalter", "{Rechnungsnummer} {Rechnungsdatum} {Betrag} {Faellig} {Zahlungsbedingung} " & _
-              "{Kundennummer} {Kunde} {Lieferort} {Lieferschein} {Absender} {Dateiname}", ""))
+              "{Kundennummer} {Kunde} {Lieferort} {Lieferschein} {Absender} {Dateiname} {Kreditorennummer}", ""))
     For i = 0 To UBound(zeilen)
         ws.Cells(i + 1, 1).Resize(1, 3).Value = zeilen(i)
     Next i
@@ -197,16 +216,46 @@ Public Sub MailvorlageSicherstellen()
     ws.Columns(1).ColumnWidth = 20
     ws.Columns(2).ColumnWidth = 90
     ws.Columns(3).ColumnWidth = 55
-    ws.Range("B2:B8").Interior.Color = RGB(255, 248, 225)
-    ws.Range("B2:B10").WrapText = True
-    ws.Range("A1:C10").VerticalAlignment = xlTop
-    ws.Range("C2:C10").Font.Italic = True
-    ws.Range("C2:C10").Font.Color = RGB(119, 119, 119)
+    ws.Range("B2:B9").Interior.Color = RGB(255, 248, 225)
+    ws.Range("B2:B11").WrapText = True
+    ws.Range("A1:C11").VerticalAlignment = xlTop
+    ws.Range("C2:C11").Font.Italic = True
+    ws.Range("C2:C11").Font.Color = RGB(119, 119, 119)
     ws.Rows(3).AutoFit
     ws.Rows(4).AutoFit
     If Not vorher Is Nothing Then vorher.Activate
     Protokoll "Info", "Blatt '" & BLATT_MAILVORLAGE & "' mit Standardvorlage angelegt."
 End Sub
+
+' Ältere Mappen (vor PDF2E 1.49.0 / XL2E 1.40.0 / TXT2E 1.21.0): Zeile "Betreff REWE"
+' unter "Text REWE" (sonst unter "Betreff") einfügen, damit der Anwender sie sieht
+Private Sub BetreffREWESicherstellen(ByVal ws As Worksheet)
+    Dim c As Range, z As Long
+    If Not ws.Columns(1).Find(What:="Betreff REWE", LookIn:=xlValues, LookAt:=xlWhole) Is Nothing Then Exit Sub
+    Set c = ws.Columns(1).Find(What:="Text REWE", LookIn:=xlValues, LookAt:=xlWhole)
+    If c Is Nothing Then Set c = ws.Columns(1).Find(What:="Betreff", LookIn:=xlValues, LookAt:=xlWhole)
+    If c Is Nothing Then z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1 Else z = c.Row + 1
+    On Error GoTo Fehler
+    If Not c Is Nothing Then ws.Rows(z).Insert
+    ws.Cells(z, 1).Value = "Betreff REWE"
+    ws.Cells(z, 2).Value = STANDARD_BETREFF_REWE
+    ws.Cells(z, 3).Value = HINWEIS_BETREFF_REWE
+    ws.Rows(z).AutoFit
+    Protokoll "Info", "Blatt '" & BLATT_MAILVORLAGE & "': Zeile 'Betreff REWE' ergänzt (" & STANDARD_BETREFF_REWE & ")."
+    Exit Sub
+Fehler:
+    ' Blatt geschützt o. ä.: dann gilt der eingebaute Standard
+    Protokoll "Info", "Zeile 'Betreff REWE' konnte nicht ergänzt werden (" & Err.Description & "); es gilt " & STANDARD_BETREFF_REWE
+End Sub
+
+' Kreditorennummer der Brauerei bei REWE (Einstellung "REWE Kreditorennummer").
+' REWE verlangt sie zehnstellig: reine Ziffernfolgen werden mit Nullen aufgefüllt.
+Public Function KreditorennummerREWE() As String
+    Dim s As String
+    s = Replace(Trim$(EinstellungOderLeer("REWE Kreditorennummer")), " ", "")
+    If Len(s) > 0 And Len(s) < 10 And Not (s Like "*[!0-9]*") Then s = Right$(String$(10, "0") & s, 10)
+    KreditorennummerREWE = s
+End Function
 
 Private Function StandardText() As String
     StandardText = "Sehr geehrte Damen und Herren," & vbLf & vbLf & _
@@ -242,6 +291,7 @@ Private Function PlatzhalterErsetzen(ByVal s As String) As String
     s = Replace(s, "{Lieferort}", CStr(Feld("f_LName").Value))
     s = Replace(s, "{Lieferschein}", CStr(Feld("f_LSNr").Value))
     s = Replace(s, "{Absender}", Stamm("Name"))
+    s = Replace(s, "{Kreditorennummer}", KreditorennummerREWE())
     s = Replace(s, "{Dateiname}", Mid$(CStr(Feld("f_Ausgabedatei").Value), InStrRev(CStr(Feld("f_Ausgabedatei").Value), "\") + 1))
     PlatzhalterErsetzen = s
 End Function
