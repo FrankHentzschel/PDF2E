@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.20.1"
+Public Const TOOL_VERSION As String = "1.20.2"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -620,6 +620,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.20.2", "10.12.2026", "Fehlerbehebung", "Stapelfenster: schon erzeugte Rechnungen zeigen Datum und Uhrzeit aus dem Verarbeitungsprotokoll statt früher; Hinweis nur, wenn an einem anderen Platz erzeugt")
     c.Add Array("1.20.1", "10.12.2026", "Fehlerbehebung", "Speicherfrage beim Schließen: läuft jetzt auch ohne zusätzliche Zeile in DieseArbeitsmappe; mit Zugriff auf das VBA-Projekt entscheidet nur die Code-Prüfsumme; bleibt die Frage, steht der Grund in der Statusleiste")
     c.Add Array("1.20.0", "10.12.2026", "Neue Funktion", "Sanduhr als Mauszeiger über Stapel- und Ablagefenster, solange eine Aktion läuft (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail)")
     c.Add Array("1.19.1", "10.12.2026", "Fehlerbehebung", "Nach dem automatischen Einfügen der Schaltfläche E-Rechnung anzeigen fragt Excel beim Schließen nach dem Speichern, damit sie erhalten bleibt")

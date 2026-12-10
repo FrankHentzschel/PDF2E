@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.48.2 / XL2E 1.39.2 / TXT2E 1.20.2 – 10.12.2026
+
+- Stapelfenster: Rechnungen, die laut Verarbeitungsprotokoll schon erzeugt bzw. gemailt wurden, zeigen in den Spalten E-Rechnung und E-Mail Datum und Uhrzeit (dd.mm. hh:nn) statt „früher“. Die Spalte Hinweis nennt Benutzer und Platz nur noch, wenn ein anderer Platz die Rechnung erzeugt hat.
+- Mappen-Änderungen: keine (`modStapel.bas`, `modDaten.bas` ersetzen).
+
 ## PDF2E 1.48.1 / XL2E 1.39.1 / TXT2E 1.20.1 – 10.12.2026
 
 - Speicherfrage: Die Prüfung läuft jetzt aus `StapelEntladen` (steht schon in `Workbook_BeforeClose`), die zusätzliche Zeile in DieseArbeitsmappe ist nicht mehr nötig (schadet aber nicht).

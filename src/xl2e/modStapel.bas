@@ -192,6 +192,7 @@ End Function
 ' Rechnung enthält danach die letzte; der Aufrufer liest die gewünschte neu ein.
 Private Sub StapelVorpruefen()
     Dim ws As Worksheet, z As Long, n As Long, info As String
+    Dim fremd As Boolean, erzeugtAm As String, mailAm As String
     Set ws = StapelBlatt()
     n = StapelAnzahl()
     For z = 2 To n + 1
@@ -209,11 +210,15 @@ Private Sub StapelVorpruefen()
                 On Error GoTo 0
                 ZeileAusRechnung z
             End If
-            info = VerarbeitungInfo(CStr(ws.Cells(z, S_RENR).Value))
+            ' schon erzeugt (Verarbeitungsprotokoll): Zeitpunkte statt "früher" (ab PDF2E
+            ' 1.48.2 / XL2E 1.39.2 / TXT2E 1.20.2), Hinweis nur bei anderem Platz
+            info = VerarbeitungInfo(CStr(ws.Cells(z, S_RENR).Value), fremd)
             If Len(info) > 0 And Len(CStr(ws.Cells(z, S_ERECH).Value)) = 0 Then
-                ws.Cells(z, S_ERECH).Value = "früher"
-                If InStr(info, "E-Mail erstellt") > 0 Then ws.Cells(z, S_MAIL).Value = "früher"
-                ws.Cells(z, S_HINWEIS).Value = info
+                erzeugtAm = "": mailAm = ""
+                VerarbeitungZeitpunkte CStr(ws.Cells(z, S_RENR).Value), erzeugtAm, mailAm
+                ws.Cells(z, S_ERECH).Value = IIf(Len(erzeugtAm) > 0, erzeugtAm, "früher")
+                If InStr(info, "E-Mail erstellt") > 0 Then ws.Cells(z, S_MAIL).Value = IIf(Len(mailAm) > 0, mailAm, "früher")
+                ws.Cells(z, S_HINWEIS).Value = IIf(fremd, info, "")
             End If
         End If
         ListeAktualisieren
