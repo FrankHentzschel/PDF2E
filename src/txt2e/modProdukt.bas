@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.13.0"
+Public Const TOOL_VERSION As String = "1.20.2"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -620,6 +620,18 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.20.2", "10.12.2026", "Fehlerbehebung", "Stapelfenster: schon erzeugte Rechnungen zeigen Datum und Uhrzeit aus dem Verarbeitungsprotokoll statt früher; Hinweis nur, wenn an einem anderen Platz erzeugt")
+    c.Add Array("1.20.1", "10.12.2026", "Fehlerbehebung", "Speicherfrage beim Schließen: läuft jetzt auch ohne zusätzliche Zeile in DieseArbeitsmappe; mit Zugriff auf das VBA-Projekt entscheidet nur die Code-Prüfsumme; bleibt die Frage, steht der Grund in der Statusleiste")
+    c.Add Array("1.20.0", "10.12.2026", "Neue Funktion", "Sanduhr als Mauszeiger über Stapel- und Ablagefenster, solange eine Aktion läuft (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail)")
+    c.Add Array("1.19.1", "10.12.2026", "Fehlerbehebung", "Nach dem automatischen Einfügen der Schaltfläche E-Rechnung anzeigen fragt Excel beim Schließen nach dem Speichern, damit sie erhalten bleibt")
+    c.Add Array("1.19.0", "10.12.2026", "Neue Funktion", "Schaltfläche E-Rechnung anzeigen auf Start und Rechnung (vor E-Mail erstellen); ältere Mappen bekommen sie beim Start automatisch, die Schaltflächen darunter rücken nach unten")
+    c.Add Array("1.18.2", "09.12.2026", "Fehlerbehebung", "Gemeinsamer Code mit PDF2E 1.46.0 / XL2E 1.37.0; abgelegte Datei steht im Protokoll, sonst keine Änderung")
+    c.Add Array("1.18.1", "09.12.2026", "Fehlerbehebung", "Ablagefenster blinkt beim Einlesen und Erzeugen nicht mehr (wie Stapelfenster: während einer Aktion nicht aus- und einblenden)")
+    c.Add Array("1.18.0", "09.12.2026", "Neue Funktion", "Stapelfenster: neue Schaltfläche E-Rechnung anzeigen (zwischen E-Rechnung erzeugen und E-Mail erstellen) öffnet die erzeugte E-Rechnung der markierten Zeile, auch früher erzeugte (Pfad aus dem Verarbeitungsprotokoll)")
+    c.Add Array("1.17.0", "09.12.2026", "Neue Funktion", "Keine Meldung mehr nach E-Rechnung erzeugen (Dateiname in Statusleiste und Protokoll); Meldung nur mit neuer Einstellung Meldung nach E-Rechnung erzeugen = Ja. Testlauf (STUB) meldet sich weiterhin")
+    c.Add Array("1.16.0", "09.12.2026", "Neue Funktion", "Stapelfenster ruhiger: bei neuem Stapel erscheint zuerst die Liste, die Zeilen werden dann nacheinander geprüft und sofort aktualisiert; während Einlesen, Prüfen, E-Rechnung erzeugen und E-Mail wird das Fenster nicht mehr aus- und eingeblendet (auch beim Klick auf eine andere Zeile)")
+    c.Add Array("1.15.0", "09.12.2026", "Neue Funktion", "Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist (Daten stehen in der Datenbank). Die Frage bleibt ohne Backend, nach einem Code-Import (Code-Stand seit Start geändert) und nach <Produkt>_Einrichten. Offener Stapel: Rückfrage, ob er für den nächsten Start gespeichert wird")
+    c.Add Array("1.14.0", "09.12.2026", "Neue Funktion", "Stapelfenster-Code mit PDF2E/XL2E gemeinsam (keine Änderung im Verhalten); Rechnungsnummer im Stapel kommt aus der eingelesenen Rechnung")
     c.Add Array("1.13.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.12.0", "09.12.2026", "Verbesserung", "Briefpapier als PDF (qpdf) und Umschalten auf Microsoft Print to PDF in das gemeinsame Modul modBriefpapierPdf verschoben (gleicher Code wie XL2E), Verhalten unverändert")
     c.Add Array("1.11.3", "09.12.2026", "Verbesserung", "Folgeseiten im PDF: nur Blatt-Zeile und Kunden-Nr./Rechnungsnummer/Datum, Lieferanschrift (Wir lieferten an) und Empfänger-ILN bis zur Spaltenüberschrift entfallen")

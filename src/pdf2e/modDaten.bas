@@ -1010,6 +1010,44 @@ Fehler:
     Protokoll "Warnung", "Verarbeitungsprotokoll nicht lesbar: " & Err.Description
 End Function
 
+' Zeitpunkte laut Verarbeitungsprotokoll im Format des Stapelfensters (dd.mm. hh:nn,
+' aus einem anderen Jahr dd.mm.yy hh:nn); leer = keiner
+Public Sub VerarbeitungZeitpunkte(ByVal rechNr As String, ByRef erzeugtAm As String, ByRef mailAm As String)
+    Dim db As Object, rs As Object
+    If Not DatenAktiv() Or Len(rechNr) = 0 Then Exit Sub
+    On Error GoTo Fehler
+    Set db = DbOeffnen()
+    Set rs = db.OpenRecordset("SELECT ErzeugtAm, MailAm FROM Verarbeitung WHERE RechNr = '" & Replace(rechNr, "'", "''") & "'")
+    If Not rs.EOF Then
+        If Not IsNull(rs.Fields("ErzeugtAm").Value) Then erzeugtAm = StapelZeit(rs.Fields("ErzeugtAm").Value)
+        If Not IsNull(rs.Fields("MailAm").Value) Then mailAm = StapelZeit(rs.Fields("MailAm").Value)
+    End If
+    rs.Close
+    db.Close
+    Exit Sub
+Fehler:
+    If Not db Is Nothing Then db.Close
+End Sub
+
+Private Function StapelZeit(ByVal d As Date) As String
+    If Year(d) = Year(Date) Then StapelZeit = Format$(d, "dd.mm. hh:nn") Else StapelZeit = Format$(d, "dd.mm.yy hh:nn")
+End Function
+
+' Pfad der erzeugten E-Rechnung laut Verarbeitungsprotokoll ("" = keiner)
+Public Function VerarbeitungAusgabedatei(ByVal rechNr As String) As String
+    Dim db As Object, rs As Object
+    If Not DatenAktiv() Or Len(rechNr) = 0 Then Exit Function
+    On Error GoTo Fehler
+    Set db = DbOeffnen()
+    Set rs = db.OpenRecordset("SELECT Ausgabedatei FROM Verarbeitung WHERE RechNr = '" & Replace(rechNr, "'", "''") & "'")
+    If Not rs.EOF Then VerarbeitungAusgabedatei = Nz0(rs.Fields("Ausgabedatei").Value)
+    rs.Close
+    db.Close
+    Exit Function
+Fehler:
+    If Not db Is Nothing Then db.Close
+End Function
+
 ' Nach dem Erzeugen: Datensatz anlegen oder aktualisieren
 Public Sub VerarbeitungErzeugt(ByVal rechNr As String, ByVal quelle As String, ByVal ziel As String, _
                                ByVal empfaenger As String, ByVal brutto As Currency, ByVal status As String)

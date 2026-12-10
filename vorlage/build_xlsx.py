@@ -218,6 +218,8 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner"),
 ("Mandatsreferenz aus Kundennummer","","Ja = bei Lastschrift-Kondition ohne Mandat auf der Rechnung ist die Kundennummer die Mandatsreferenz (BT-89), Einzugsdatum wird berechnet. Leer/Nein = aus"),
 ("Lastschrift Einzug nach (Tagen)","","Einzugsdatum = Rechnungsdatum + Tage (nur mit Mandatsreferenz aus Kundennummer). Leer = 5; ein längeres Zahlungsziel der Kondition hat Vorrang")]
+EINST+=[("Meldung nach E-Rechnung erzeugen","","Ja = nach jeder erzeugten E-Rechnung eine Meldung (OK klicken). Leer/Nein = keine Meldung, nur Statusleiste und Protokoll")]
+if not TXT: EINST+=[("Stapel max. Dateien","","Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden (Stapelfenster); leer = 50")]
 if BRIEF:
     EINST=[e for e in EINST if e[0] not in ("pdftotext-Pfad","Layout","Layout-Variante","Textdatei behalten")]
     EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Spool" if TXT else r"C:\Rechnungen\BSI-Excel"}.get(a,b),

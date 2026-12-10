@@ -13,6 +13,9 @@ Attribute VB_Name = "modAnwendung"
 Option Explicit
 
 Private Const SPLASH_SEKUNDEN As Long = 3
+Private Const NAME_CODESTAND As String = "_CodeStand"     ' verborgener Name, siehe SpeicherfrageVermeiden
+Private mMappeErgaenzt As Boolean                       ' beim Start Schaltfläche ergänzt: Speicherfrage behalten
+Private mCodeStandGemerkt As Boolean                    ' False nach Projekt-Reset (z. B. Modul importiert)
 ' Hersteller: fest im Programm (gehört zum Produkt, nicht zu den Kundendaten)
 Public Const HERSTELLER_ENTWICKLER As String = "Frank Hentzschel"
 Public Const HERSTELLER_FIRMA As String = "office & database development"
@@ -26,6 +29,7 @@ Public Sub AnwendungStart()
     StartblattAktualisieren
     VersionshistorieAktualisieren
     EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
+    AnzeigenSchaltflaecheErgaenzen  ' ältere Mappen: "E-Rechnung anzeigen" vor "E-Mail erstellen"
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
@@ -39,7 +43,173 @@ Public Sub ProduktNachStart()
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+    CodeStandMerken                 ' für SpeicherfrageVermeiden
 End Sub
+
+'------------------------------------------------------------------------------
+' Schaltfläche "E-Rechnung anzeigen" (ab PDF2E 1.47.0 / XL2E 1.38.0 / TXT2E 1.19.0)
+'------------------------------------------------------------------------------
+Public Sub ERechnungAnzeigen()
+    Dim reNr As String
+    On Error Resume Next
+    reNr = CStr(Feld("f_RechNr").Value)
+    On Error GoTo 0
+    ERechnungOeffnen reNr
+End Sub
+
+' Erzeugte E-Rechnung zu einer RE-Nr mit dem PDF-Programm öffnen. Pfad aus dem
+' Verarbeitungsprotokoll (auch früher erzeugte), sonst aus dem Blatt Rechnung.
+Public Sub ERechnungOeffnen(ByVal reNr As String)
+    Dim pfad As String
+    pfad = VerarbeitungAusgabedatei(reNr)
+    If Len(pfad) = 0 Or Not DateiVorhanden(pfad) Then
+        On Error Resume Next
+        If CStr(Feld("f_RechNr").Value) = reNr Or Len(reNr) = 0 Then pfad = CStr(Feld("f_Ausgabedatei").Value)
+        On Error GoTo 0
+    End If
+    If Len(pfad) = 0 Then
+        MsgBox IIf(Len(reNr) > 0, "Für Rechnung " & reNr & " wurde noch keine E-Rechnung erzeugt.", _
+               "Es ist keine Rechnung eingelesen."), vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+    If Not DateiVorhanden(pfad) Then
+        MsgBox "Die E-Rechnung ist nicht mehr vorhanden:" & vbLf & pfad, vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
+    On Error GoTo Fehler
+    CreateObject("Shell.Application").ShellExecute pfad, "", "", "open", 1
+    Exit Sub
+Fehler:
+    MsgBox "Die E-Rechnung konnte nicht geöffnet werden:" & vbLf & pfad & vbLf & vbLf & _
+           FehlerMitHinweis(Err.Number, Err.Description), vbExclamation, TOOL_NAME
+End Sub
+
+' Ältere Mappen: Schaltfläche vor "E-Mail erstellen" einfügen, die darunter
+' liegenden Schaltflächen rücken eine Zeile nach unten
+Private Sub AnzeigenSchaltflaecheErgaenzen()
+    Dim blatt As Variant, ws As Worksheet, mail As Shape, s As Shape, neu As Shape
+    Dim gespeichert As Boolean, oben As Double, abstand As Double
+    On Error GoTo Ende
+    gespeichert = ThisWorkbook.Saved
+    For Each blatt In Array("Start", BLATT_RECHNUNG)
+        Set ws = ThisWorkbook.Worksheets(CStr(blatt))
+        Set mail = Nothing: Set neu = Nothing
+        For Each s In ws.Shapes
+            If s.Name = TOOL_NAME & "_EMailErstellen" Then Set mail = s
+            If s.Name = TOOL_NAME & "_ERechnungAnzeigen" Then Set neu = s
+        Next s
+        If Not mail Is Nothing And neu Is Nothing Then
+            oben = mail.Top
+            abstand = mail.Height + 6
+            For Each s In ws.Shapes
+                If Left$(s.Name, Len(TOOL_NAME) + 1) = TOOL_NAME & "_" Then
+                    If s.Top >= oben - 1 And Abs(s.Left - mail.Left) < 5 Then s.Top = s.Top + abstand
+                End If
+            Next s
+            Set neu = mail.Duplicate
+            neu.Left = mail.Left
+            neu.Top = oben
+            neu.Name = TOOL_NAME & "_ERechnungAnzeigen"
+            neu.OnAction = "ERechnungAnzeigen"
+            neu.TextFrame2.TextRange.Text = "E-Rechnung anzeigen"
+            mMappeErgaenzt = True
+        End If
+    Next blatt
+Ende:
+    ThisWorkbook.Saved = gespeichert And Not mMappeErgaenzt   ' neue Schaltfläche: Excel fragt beim Schließen
+End Sub
+
+'------------------------------------------------------------------------------
+' Keine Speicherfrage beim Schließen (ab PDF2E 1.42.0 / XL2E 1.33.0 / TXT2E 1.15.0)
+' Mit Backend stehen Stammdaten, Einstellungen, Mailvorlage und Verarbeitung in
+' der Datenbank; die Blätter Rechnung, Positionen, Protokoll sind Arbeitsstand,
+' das Blatt Arbeitsplatz setzt der Starter bei jedem Start. Speichern ist dann
+' unnötig. Die Frage bleibt, wenn
+'   - kein Backend eingetragen ist (Einzelplatz: Daten nur in den Blättern),
+'   - der VBA-Code seit dem Start geändert wurde (Code-Import der Betreuung;
+'     erkannt über Prüfsumme mit Zugriff auf das VBA-Projekt, Trust Center,
+'     sonst nur am zurückgesetzten Projekt, z. B. nach Import eines Moduls),
+'   - <Produkt>_Einrichten lief (Schaltflächen sollen erhalten bleiben).
+' Ein offener Stapel wird auf Rückfrage gespeichert, damit er beim nächsten
+' Start wieder erscheint.
+'------------------------------------------------------------------------------
+
+' Am Ende von ProduktNachStart: Code-Stand als verborgenen Namen merken
+Private Sub CodeStandMerken()
+    Dim gespeichert As Boolean
+    On Error Resume Next
+    If mMappeErgaenzt Then Exit Sub         ' ohne Merker bleibt die Speicherfrage
+    gespeichert = ThisWorkbook.Saved
+    ThisWorkbook.Names.Add Name:=NAME_CODESTAND, RefersTo:="=""" & CodeStand() & """", Visible:=False
+    mCodeStandGemerkt = True
+    ThisWorkbook.Saved = gespeichert
+End Sub
+
+' Nach bewussten Änderungen an der Mappe (Einrichten): Speicherfrage behalten
+Public Sub SpeicherfrageBehalten()
+    On Error Resume Next
+    ThisWorkbook.Names(NAME_CODESTAND).Delete
+End Sub
+
+' Aus Workbook_BeforeClose (als Letztes)
+Public Sub SpeicherfrageVermeiden()
+    Dim gemerkt As String, aktuell As String, offen As Long, grund As String
+    On Error GoTo Ende
+    If ThisWorkbook.Saved Then Exit Sub
+    grund = "kein Backend eingetragen (Einzelplatz)"
+    If Not DatenAktiv() Then GoTo Bleibt
+    grund = "Mappe beim Start ergänzt oder Einrichten ausgeführt"
+    gemerkt = ""
+    On Error Resume Next
+    gemerkt = ThisWorkbook.Names(NAME_CODESTAND).RefersTo
+    On Error GoTo Ende
+    If Len(gemerkt) = 0 Then GoTo Bleibt
+    aktuell = CodeStand()
+    If Len(aktuell) > 0 Then
+        ' Zugriff auf das VBA-Projekt: die Prüfsumme entscheidet allein (ein
+        ' zurückgesetztes Projekt, z. B. durch ein Steuerelement, ist dann egal)
+        grund = "VBA-Code seit dem Start geändert"
+        If gemerkt <> "=""" & aktuell & """" Then GoTo Bleibt
+    Else
+        grund = "VBA-Projekt seit dem Start zurückgesetzt (ohne Zugriff auf das VBA-Projekt nicht unterscheidbar von einem Code-Import)"
+        If Not mCodeStandGemerkt Then GoTo Bleibt
+    End If
+    offen = StapelOffen()
+    If offen > 0 Then
+        If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung." & vbLf & vbLf & _
+                  "Stapel für den nächsten Start behalten (Mappe speichern)?", _
+                  vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then
+            ThisWorkbook.Save
+            Exit Sub                                            ' Speichern fehlgeschlagen: Excel fragt selbst
+        End If
+    End If
+    ThisWorkbook.Saved = True
+    Exit Sub
+Bleibt:
+    ' Grund sichtbar, ohne die Mappe zu ändern (Statusleiste hinter der Excel-Frage)
+    Application.StatusBar = TOOL_NAME & ": Speicherfrage bleibt, weil " & grund & "."
+Ende:
+End Sub
+
+' Prüfsumme über den VBA-Code aller Module; "" ohne Zugriff auf das VBA-Projekt
+Private Function CodeStand() As String
+    Dim k As Object, b() As Byte, i As Long, n As Long, h As Double, txt As String
+    On Error GoTo Ende
+    For Each k In ThisWorkbook.VBProject.VBComponents
+        n = k.CodeModule.CountOfLines
+        txt = k.Name & vbLf
+        If n > 0 Then txt = txt & k.CodeModule.Lines(1, n)
+        b = txt
+        For i = 0 To UBound(b)
+            h = h * 31 + b(i)
+            h = h - Int(h / 2147483647#) * 2147483647#
+        Next i
+    Next k
+    CodeStand = CStr(h)
+    Exit Function
+Ende:
+    CodeStand = ""
+End Function
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
 ' f_Quelldatei oder f_Ausgabedatei des Blatts Rechnung, wird die Datei mit dem
@@ -217,6 +387,7 @@ Public Sub Einrichten()
     EinrichtungSchaltflaeche
     StartblattAktualisieren
     MailvorlageSicherstellen
+    SpeicherfrageBehalten
     MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME
 End Sub
 
@@ -225,8 +396,8 @@ End Sub
 Private Sub SchaltflaechenAnlegen(ByVal ws As Worksheet, ByVal startZelle As String)
     Dim beschriftung As Variant, makro As Variant, i As Long
     Dim l As Double, t As Double, shp As Shape
-    beschriftung = Array(QUELLE_SCHALTFLAECHE, "Prüfen", "E-Rechnung erzeugen", "E-Mail erstellen", "Info")
-    makro = Array("RechnungEinlesen", "PruefenStarten", "ZugferdErzeugen", "EMailErstellen", "InfoAnzeigen")
+    beschriftung = Array(QUELLE_SCHALTFLAECHE, "Prüfen", "E-Rechnung erzeugen", "E-Rechnung anzeigen", "E-Mail erstellen", "Info")
+    makro = Array("RechnungEinlesen", "PruefenStarten", "ZugferdErzeugen", "ERechnungAnzeigen", "EMailErstellen", "InfoAnzeigen")
 
     ' Vorhandene Schaltflächen entfernen (auch die Formularsteuerelemente von PDF2E bis 1.0.1)
     For i = ws.Shapes.Count To 1 Step -1

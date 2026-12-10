@@ -111,7 +111,15 @@ Private Sub ZugferdErzeugenAblauf()
     VerarbeitungErzeugt CStr(Feld("f_RechNr").Value), quelle, ziel, CStr(Feld("f_KName").Value), _
                         Zahlbetrag(), IIf(adapter = "STUB", "Test (STUB)", "erzeugt")
     ProduktAufruf "StapelErzeugt"           ' TXT2E: Stapelfenster nachführen (modStapel)
-    MsgBox IIf(adapter = "STUB", "TESTLAUF (Stub) - keine gültige E-Rechnung:", "ZUGFeRD-Rechnung erzeugt:") & vbLf & ziel, vbInformation
+    ' Erfolgsmeldung nur mit Einstellung "Meldung nach E-Rechnung erzeugen" = Ja
+    ' (ab PDF2E 1.44.0 / XL2E 1.35.0 / TXT2E 1.17.0), sonst nur Statusleiste und
+    ' Protokoll. Ein Testlauf (STUB) meldet sich immer.
+    Application.StatusBar = TOOL_NAME & ": E-Rechnung erzeugt: " & Mid$(ziel, InStrRev(ziel, "\") + 1)
+    If adapter = "STUB" Then
+        MsgBox "TESTLAUF (Stub) - keine gültige E-Rechnung:" & vbLf & ziel, vbInformation
+    ElseIf LCase$(Trim$(EinstellungOderLeer("Meldung nach E-Rechnung erzeugen"))) = "ja" Then
+        MsgBox "ZUGFeRD-Rechnung erzeugt:" & vbLf & ziel, vbInformation
+    End If
     Exit Sub
 
 Fehler:

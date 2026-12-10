@@ -8,7 +8,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 '==============================================================================
-' TXT2E: Doppelklick in der Liste des Stapelfensters (ListView aus MSCOMCTL.OCX)
+' Doppelklick in der Liste des Stapelfensters (ListView aus MSCOMCTL.OCX)
 ' = "Ausgewählte laden". Braucht den Verweis "Microsoft Windows Common Controls
 ' 6.0 (SP6)" wie clsDateiAblage. Wird nur über modStapelKlasse (Application.Run)
 ' erzeugt, damit frmStapel auch ohne Verweis kompiliert (Rückfall ListBox).

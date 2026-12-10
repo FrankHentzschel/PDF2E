@@ -107,6 +107,37 @@ Public Function SpoolAufteilen(ByVal spoolPfad As String) As Collection
     Set SpoolAufteilen = erg
 End Function
 
+' Spool-Datei aufteilen und als Stapel anlegen (aus modProdukt.QuelleAuswaehlen).
+' Eine Rechnung: ihre Teildatei zurück, kein Stapel. Mehrere: Stapel (modStapel),
+' alle vorab prüfen, Teildatei der ersten offenen Rechnung zurück; das Fenster
+' erscheint nach dem Einlesen. Leer = abgebrochen bzw. nichts erkannt (Meldung kam schon).
+Public Function StapelAusSpool(ByVal spool As String) As String
+    Dim teile As Collection, nummern As New Collection, z As Variant
+    If Not StapelErsetzenOk("die neue Spool-Datei") Then Exit Function
+    Set teile = SpoolAufteilen(spool)
+    If teile.Count = 0 Then
+        MsgBox "In der Datei wurde keine BSI-Rechnung erkannt:" & vbLf & spool & vbLf & vbLf & _
+               "Erwartet wird die Druckdatei (Spool) der BSI-Software mit dem Kopf 'Kun-Nr. Rech-Nr. Datum'.", vbExclamation, TOOL_NAME
+        Exit Function
+    End If
+    If teile.Count = 1 Then
+        StapelAnlegenLeer
+        StapelAusSpool = teile(1)
+        Exit Function
+    End If
+    For Each z In teile
+        nummern.Add SpoolTeilNummer(CStr(z))
+    Next z
+    StapelAusSpool = StapelAnlegen(teile, nummern, spool, "Spool", SpoolErgebnis)
+End Function
+
+' Teildateien fehlen (TEMP aufgeräumt): Spool-Datei des Stapels erneut aufteilen
+' (über ProduktAufruf aus modStapel)
+Public Sub StapelTeileNeu()
+    On Error Resume Next
+    If DateiVorhanden(StapelQuelle()) Then SpoolAufteilen StapelQuelle()
+End Sub
+
 ' Arbeitsordner für die Teildateien einer Spool-Datei (ohne Backslash am Ende)
 Public Function SpoolArbeitsordner(ByVal spoolPfad As String) As String
     SpoolArbeitsordner = SpoolBasisordner() & "\" & DateinameBereinigt(Mid$(spoolPfad, InStrRev(spoolPfad, "\") + 1))
