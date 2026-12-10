@@ -1,4 +1,4 @@
-# PDF2E 1.48.2 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.49.0 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -259,7 +259,8 @@ REWE (REWE-Zentralfinanz, Startpaket E-Rechnung 1.7 vom 14.07.2026) verlangt unt
 - Beim Einlesen wird ein Rechnungsempfänger, dessen Name mit „REWE“ beginnt und der eine RE-GLN hat, im Blatt „Empfaenger“ in der Spalte **Vorgaben** mit `REWE` markiert. Von Hand geht das genauso.
 - Die **USt-IdNr. von REWE** steht nicht auf der BSI-Rechnung. Sie muss einmal im Blatt „Empfaenger“ eingetragen werden, sonst meldet die Prüfung einen Fehler.
 - Der Hinweistext steht in der Einstellung „REWE Hinweis AAK“.
-- Der Mailtext an REWE darf keine buchungsrelevanten Inhalte enthalten (Startpaket: „keine buchungsrelevanten Inhalte im E-Mail-Text“, ohne nähere Festlegung). Seit 1.6.0 bekommt REWE deshalb einen neutralen Text ohne Rechnungsdaten: Anrede, „anbei erhalten Sie unsere E-Rechnung im ZUGFeRD-Format“, Gruß. Der Text steht im Blatt „Mailvorlage“ in der Zeile **Text REWE**. Fehlt die Zeile (Mappen vor 1.6.0), gilt dieser Standard. Betrag, Fälligkeit und Zahlungsbedingung werden auch dort immer entfernt. Der Betreff bleibt wie in der Vorlage, z. B. „Rechnung 2603587 vom 27.09.2026“.
+- Der Mailtext an REWE darf keine buchungsrelevanten Inhalte enthalten (Startpaket: „keine buchungsrelevanten Inhalte im E-Mail-Text“, ohne nähere Festlegung). Seit 1.6.0 bekommt REWE deshalb einen neutralen Text ohne Rechnungsdaten: Anrede, „anbei erhalten Sie unsere E-Rechnung im ZUGFeRD-Format“, Gruß. Der Text steht im Blatt „Mailvorlage“ in der Zeile **Text REWE**. Fehlt die Zeile (Mappen vor 1.6.0), gilt dieser Standard. Betrag, Fälligkeit und Zahlungsbedingung werden auch dort immer entfernt.
+- Betreff und Dateiname (ab PDF2E 1.49.0 / XL2E 1.40.0 / TXT2E 1.21.0): REWE („Technische Anforderungen an Ihre E-Mail“ für e-documents@rewe-group.com) verlangt als Betreff ausschließlich `ZR-Buchungsbelege;<zehnstellige Kreditorennummer>;` und einen Dateinamen der Rechnungs-PDF, der mit „Dokument“ beginnt. Der Betreff steht in der Mailvorlage-Zeile **Betreff REWE** (Standard `ZR-Buchungsbelege;{Kreditorennummer};`, die Zeile wird in älteren Mappen automatisch ergänzt), die Nummer in der Einstellung **REWE Kreditorennummer** (kürzere Ziffernfolgen werden mit Nullen auf 10 Stellen aufgefüllt). Fehlt sie, fragt „E-Mail erstellen“ nach. Die E-Rechnung heißt für REWE `Dokument_<Rechnungsnummer><Dateinamenszusatz>.pdf`.
 - Noch nicht umgesetzt: Bestellnummer (BT-13), Kostenstelle (BT-19), Konditionsschlüssel (OSI) und Profil EXTENDED. Die BSI-Rechnungen enthalten diese Angaben nicht.
 
 ## EDEKA-Empfänger und GTIN für Pfand
