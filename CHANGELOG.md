@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.53.1 / XL2E 1.45.1 / TXT2E 1.25.1 – 15.12.2026
+
+- Fehlerbehebung (Frank-Test Fiedler): Interne Belege aus „Kundennummern ohne E-Rechnung“ zeigten im Stapel „Fehler“ (0,00-Belege: „Keine Positionen vorhanden“, Barverkauf-Tagesbeleg: „Menge x Preis“). Prüfen endet bei diesen Belegen jetzt nach Rechnungsnummer und -datum mit „OK - keine E-Rechnung nötig (interner Beleg)“.
+- Mappen-Änderungen: keine. Module `modPruefen` und `modProdukt` ersetzen.
+
 ## PDF2E 1.53.0 / XL2E 1.45.0 / TXT2E 1.25.0 – 14.12.2026
 
 Anlass: Fiedler RE 2602557 (GW 77 Eibenstock, Schneeberger Str. 13c): Lieferort ohne PLZ, Mustang-Hinweis BR-DE-11; der Anwender konnte die PLZ nirgends dauerhaft pflegen (Frank 14.12.2026).

@@ -23,8 +23,18 @@ Public Function RechnungPruefen() As Boolean
     Pflicht "f_RechNr", "Rechnungsnummer"
     Pflicht "f_RechDatum", "Rechnungsdatum"
     If OhneERechnung() Then
+        ' Interner Beleg: keine weitere Prüfung (0,00-Belege ohne Positionen, Barverkauf-Tagesbeleg
+        ' mit Teilmengen; ab 1.45.1, Frank-Test 15.12.2026)
         Protokoll "Info", "Kundennummer " & Feld("f_KundenNr").Value & " steht in der Einstellung 'Kundennummern ohne E-Rechnung' " & _
-                          "(interner Beleg, z. B. Abfüllung, Haustrunk, Barverkauf-Tagesbeleg): keine E-Rechnung, keine E-Mail."
+                          "(interner Beleg, z. B. Abfüllung, Haustrunk, Barverkauf-Tagesbeleg): keine E-Rechnung, keine E-Mail, keine weitere Prüfung."
+        RechnungPruefen = (mFehler = 0)
+        If mFehler > 0 Then
+            Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
+        Else
+            Feld("f_Status").Value = "OK - keine E-Rechnung nötig (interner Beleg)"
+        End If
+        Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
+        Exit Function
     ElseIf KleinbetragOhneKaeufer() Then
         Protokoll "Info", "Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig " & _
                              "(§ 33, § 34a UStDV). 'E-Mail erstellen' verschickt die Original-PDF. Für eine E-Rechnung Name, PLZ und Ort " & _
