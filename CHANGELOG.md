@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.43.0 – 14.12.2026
+
+Anlass: 16 weitere Excel-Rechnungen von Fiedler (14.12.2026), Teil 2. Nur XL2E (modParserXL).
+
+- Lieferort als Textzeile im Summenblock: neben `Name, Straße` jetzt auch `Name PLZ Ort, Straße` (RE 2670 Markgrafen), `Name Straße` ohne Komma (RE 2491 bilgro Schwarzenberg), `GLN 4013118000035 Wilkauer Str.19 08064 Zwickau / OT Cainsdorf` (RE 1993) und `…, Chemn. Str. 93 ILN 431 431 850 180 4` (RE 2672 EDEKA). GLN/ILN geht als Warenempfänger-GLN (BT-71) in die E-Rechnung, PLZ und Ort in die Lieferanschrift. Vorsilben „Lieferung nach“/„Lieferort“ werden entfernt. Fehlt der Name, gilt der Kundenname.
+- „Transportkosten / Kasten“ mit Einheit `Ka` in Spalte J (RE 2491: 80 Ka × 0,60 = 48,00): Position mit Menge 80 und Preis 0,60 statt falscher Prozent-Warnung.
+- Zusatz aus Spalte F (z. B. „Vergütungssortiment“) nicht mehr in der Bezeichnung von Nachlässen (Fiedler zu RE 2389: nur „Selbstabholer“), nur im Protokoll.
+- Positionen mit Menge in Spalte Liter und Preis je Einheit (RE 2119 Lauge 30 × 3,11, RE 2368 Treber 17,4 × 20,00) sowie Menge in Spalte Flaschen (RE 2457/2075 Glas-Bruch 2 × 2,52) ohne Warnung „Menge prüfen“. Einheit Liter bei „Liter“/„Ltr“ in der Bezeichnung, sonst Stück (C62); Flaschen = XBO.
+- Mappen-Änderungen: keine. Modul `modParserXL` und `modProdukt` ersetzen.
+
 ## PDF2E 1.51.0 / XL2E 1.42.0 / TXT2E 1.23.0 – 14.12.2026
 
 Anlass: Antworten und Musterrechnungen von Fiedler (10. und 14.12.2026), Teil 1.

@@ -177,6 +177,8 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 
 Zeilen entstehen nur bei GLN-Kunden: Vorgaben `GLN`, `REWE` oder `EDEKA`, oder eine Warenempfänger- bzw. Käufer-GLN ist eingetragen. Welche Warenempfänger-GLN gilt: zuerst eine GLN im Rechnungstext, dann das Blatt Lieferorte, dann die Spalte Warenempfänger-GLN im Blatt Empfaenger.
 
+XL2E liest einen Lieferort auch aus einer Textzeile unter der Rechnung, z. B. `Markgrafen 09116 Chemnitz, Zwickauer Straße 156` oder `Simmelmarkt Grüna, Chemn. Str. 93 ILN 431 431 850 180 4`. Eine GLN/ILN in dieser Zeile gilt als Warenempfänger-GLN.
+
 ### Pfandartikel
 
 | Spalte | Inhalt |

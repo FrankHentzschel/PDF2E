@@ -193,6 +193,8 @@ naechste:
 
     If kopfZeile = 0 Then Err.Raise vbObjectError + 40, , "Rechnungskopf (Kun-Nr./RechNr) nicht gefunden. Ist das eine BSI-Excel-Rechnung?"
     AnschriftLesen ws, kopfZeile
+    If Len(Trim$(CStr(Feld("f_LName").Value))) = 0 And (Len(Trim$(CStr(Feld("f_LZeile2").Value))) > 0 Or _
+       Len(Trim$(CStr(Feld("f_LGLN").Value))) > 0) Then Feld("f_LName").Value = Feld("f_KName").Value
     If NameVorhanden("f_Lieferscheine") Then Feld("f_Lieferscheine").Value = "'" & lsListe
     EntgeltHinweisXL hinweisText
     Feld("f_PDF_MwSt").Value = mwstSumme
@@ -304,9 +306,25 @@ Private Sub PositionLesen(ByVal ws As Worksheet, ByVal z As Long)
         PositionAnhaengen "Ware", artNr, bez, vz * Abs(ka), Einstellung("Einheit Ware"), preis, betrag, IIf(Len(fl) > 0, fl & " Fl.", "") & IIf(vz < 0, IIf(Len(fl) > 0, ", ", "") & "Rückware", "")
     ElseIf liter <> 0 And RundenKfm(CCur(Abs(liter)) / 100 * preis) = Abs(betrag) Then
         PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter) / 100, "HLT", preis, betrag, Abs(ka) & " Fass, Preis je hl" & IIf(vz < 0, ", Rückware", "")
+    ElseIf liter <> 0 And RundenKfm(CCur(Abs(liter)) * preis) = Abs(betrag) Then
+        ' Menge in Spalte Liter, Preis je Einheit (Fiedler: Lauge pro Liter, Treber; ab XL2E 1.43.0)
+        If InStr(1, bez, "Liter", vbTextCompare) > 0 Or InStr(1, bez, "Ltr", vbTextCompare) > 0 Then
+            PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter), "LTR", preis, betrag, IIf(vz < 0, "Rückware", "")
+        Else
+            PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter), "C62", preis, betrag, IIf(vz < 0, "Rückware", "")
+            Protokoll "Info", "Position " & artNr & " " & bez & ": Menge " & liter & " aus Spalte Liter, Einheit 'Stück' (C62). Bei Bedarf im Blatt Positionen ändern."
+        End If
+    ElseIf IsNumeric(fl) And Len(fl) > 0 And ka = 0 And liter = 0 Then
+        If CDbl(fl) <> 0 And RundenKfm(CCur(Abs(CDbl(fl))) * preis) = Abs(betrag) Then
+            ' Menge in Spalte Flaschen (Fiedler: Glas-Bruch bzw. Fehlmenge; ab XL2E 1.43.0)
+            PositionAnhaengen "Ware", artNr, bez, vz * Abs(CDbl(fl)), "XBO", preis, betrag, IIf(vz < 0, "Rückware", "")
+        Else
+            PositionAnhaengen "Ware", artNr, bez, ka, Einstellung("Einheit Ware"), preis, betrag, "Menge prüfen"
+            Protokoll "Warnung", "Position " & artNr & " " & bez & ": Weder Ka/Fa noch Flaschen oder Liter ergeben mit dem Preis den Betrag."
+        End If
     Else
         PositionAnhaengen "Ware", artNr, bez, ka, Einstellung("Einheit Ware"), preis, betrag, "Menge prüfen"
-        Protokoll "Warnung", "Position " & artNr & " " & bez & ": Weder Ka/Fa noch Liter ergeben mit dem Preis den Betrag."
+        Protokoll "Warnung", "Position " & artNr & " " & bez & ": Weder Ka/Fa noch Flaschen oder Liter ergeben mit dem Preis den Betrag."
     End If
 End Sub
 
@@ -383,6 +401,21 @@ Private Sub NachlassLesen(ByVal ws As Worksheet, ByVal z As Long)
     basis = ZahlDE(ZellText(ws, z, 9))
     prozent = ZahlDE(ZellText(ws, z, 11))
     wert = ZahlDE(ZellText(ws, z, 12))
+    ' "Transportkosten / Kasten | 80 | Ka | 0,60 | 48,00": Menge x Satz je Kasten statt Prozent (Fiedler, ab XL2E 1.43.0)
+    If UCase$(ZellText(ws, z, 10)) = "KA" And basis <> 0 And prozent <> 0 Then
+        If RundenKfm(Abs(basis) * prozent) = Abs(wert) Then
+            If wert > 0 Then
+                PositionAnhaengen "Ware", "", bez, Abs(basis), Einstellung("Einheit Ware"), prozent, wert, ""
+                Protokoll "Info", bez & " als Position übernommen: " & Format$(Abs(basis), "#,##0") & " Ka x " & Format$(prozent, "#,##0.00") & " = " & Format$(wert, "#,##0.00") & _
+                                  IIf(Len(zusatz) > 0, " (Zusatz '" & zusatz & "' nicht in der E-Rechnung)", "")
+            Else
+                bez = bez & " " & Format$(Abs(basis), "#,##0") & " Ka x " & Format$(prozent, "#,##0.00") & " EUR"
+                PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
+                Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+            End If
+            Exit Sub
+        End If
+    End If
     If basis <> 0 And prozent <> 0 Then
         bez = bez & " " & Format$(prozent, "0.00") & " % auf " & Format$(basis, "#,##0.00") & " EUR"
         If RundenKfm(Abs(basis) * prozent / 100) <> Abs(wert) Then
@@ -397,7 +430,9 @@ Private Sub NachlassLesen(ByVal ws As Worksheet, ByVal z As Long)
             End If
         End If
     End If
-    If Len(zusatz) > 0 Then bez = bez & " (" & zusatz & ")"
+    ' Zusatz (z. B. "Vergütungssortiment") nicht in die Bezeichnung: Fiedler 14.12.2026 zu RE 2389
+    ' ("nur Selbstabholer"); bleibt im Protokoll (ab XL2E 1.43.0)
+    If Len(zusatz) > 0 Then Protokoll "Info", bez & ": Zusatz '" & zusatz & "' steht auf der Rechnung, nicht in der E-Rechnung."
     If wert < 0 Then
         PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, ""
         Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
@@ -432,26 +467,79 @@ Private Function ZahlungszielZeile(ByVal d As String) As Boolean
     ZahlungszielZeile = True
 End Function
 
-' "GW 77 Eibenstock, Schneeberger Str. 13c": Lieferort (Filiale) ohne Kennwort.
-' Nur wenn noch kein Lieferort gelesen ist und der Teil nach dem Komma eine
-' Hausnummer enthält. Die Rechnung nennt keine PLZ; als Ort gilt das letzte Wort
-' des Namens (Annahme, im Protokoll vermerkt).
+' Lieferort (Filiale) als Textzeile unter der Rechnung, ohne Kennwort. Formen:
+'   "GW 77 Eibenstock, Schneeberger Str. 13c"            Name, Straße
+'   "Markgrafen 09116 Chemnitz, Zwickauer Straße 156"    Name PLZ Ort, Straße
+'   "bilgro Schwarzenberg Sachsenfelder Str. 10"         Name Straße (ohne Komma)
+'   "GLN 4013118000035 Wilkauer Str.19 08064 Zwickau"     GLN Straße PLZ Ort
+'   "Simmelmarkt Grüna, Chemn. Str. 93  ILN  431 431 850 180 4"
+' GLN/ILN (13 Ziffern, auch mit Leerzeichen) wird zur Warenempfänger-GLN (BT-71).
+' Ohne PLZ gilt als Ort das letzte Wort des Namens (Annahme, im Protokoll vermerkt).
+' Nur wenn noch kein Lieferort gelesen ist.
 Private Function LieferortZeile(ByVal d As String) As Boolean
-    Dim m As Object, l As String, ort As String, teile() As String
-    If Len(Trim$(CStr(Feld("f_LName").Value))) > 0 Then Exit Function
+    Dim m As Object, re As Object, l As String, ort As String, teile() As String
+    Dim gln As String, name As String, strasse As String, plz As String, bu As String
+    If Len(Trim$(CStr(Feld("f_LName").Value))) > 0 Or Len(Trim$(CStr(Feld("f_LZeile2").Value))) > 0 Then Exit Function
+    bu = "A-Za-z" & ChrW(223) & ChrW(228) & ChrW(246) & ChrW(252) & ChrW(196) & ChrW(214) & ChrW(220)
     l = Application.WorksheetFunction.Trim(d)
-    Set m = Treffer(NeuesRegex("^([^,]+),\s*([^,]*[A-Za-z" & ChrW(223) & ChrW(228) & ChrW(246) & ChrW(252) & "][^,]*\d[^,]*)$"), l)
-    If m Is Nothing Then Exit Function
-    Feld("f_LName").Value = Trim$(m.SubMatches(0))
-    Feld("f_LZeile2").Value = Trim$(m.SubMatches(1))
-    teile = Split(Trim$(m.SubMatches(0)), " ")
-    ort = teile(UBound(teile))
-    If UBound(teile) > 0 And Not ort Like "*#*" Then
-        Feld("f_LOrt").Value = ort
-        If Len(Trim$(CStr(Feld("f_LLand").Value))) = 0 Then Feld("f_LLand").Value = "DE"
-        Protokoll "Info", "Lieferort von der Rechnung: " & l & " (Ort '" & ort & "' aus dem Namen abgeleitet, PLZ steht nicht auf der Rechnung; bei Bedarf im Blatt Rechnung korrigieren)."
+    Set m = Treffer(NeuesRegex("^(?:Lieferung\s+nach|Lieferort|Lieferanschrift)\s*:?\s*"), l)
+    If Not m Is Nothing Then l = Trim$(Mid$(l, m.Length + 1))
+
+    ' GLN/ILN herauslösen (ab XL2E 1.43.0, Fiedler)
+    Set m = Treffer(NeuesRegex("\b(?:GLN|ILN)\s*:?\s*((?:\d ?){12}\d)\b"), l)
+    If Not m Is Nothing Then
+        gln = Replace(m.SubMatches(0), " ", "")
+        l = Application.WorksheetFunction.Trim(Replace(l, m.Value, " "))
+        l = Trim$(l)
+        If Right$(l, 1) = "," Then l = Trim$(Left$(l, Len(l) - 1))
+    End If
+
+    Set m = Treffer(NeuesRegex("^(.+?)\s+(\d{5})\s+([^,]+),\s*([^,]*\d[^,]*)$"), l)
+    If Not m Is Nothing Then                                     ' Name PLZ Ort, Straße
+        name = m.SubMatches(0): plz = m.SubMatches(1): ort = m.SubMatches(2): strasse = m.SubMatches(3)
     Else
-        Protokoll "Info", "Lieferort von der Rechnung: " & l & " (ohne Ort und PLZ)."
+        Set m = Treffer(NeuesRegex("^([^,]*[" & bu & "][^,]*\d+\s*[a-zA-Z]?)\s+(\d{5})\s+(.+)$"), l)
+        If Not m Is Nothing Then                                 ' Straße PLZ Ort (Name fehlt)
+            strasse = m.SubMatches(0): plz = m.SubMatches(1): ort = m.SubMatches(2)
+        Else
+            Set m = Treffer(NeuesRegex("^([^,]+),\s*([^,]*[" & bu & "][^,]*\d[^,]*)$"), l)
+            If m Is Nothing Then
+                Set re = NeuesRegex("^(.+?)\s+(\S+\s+(?:Str\.|Stra" & ChrW(223) & "e|Strasse)\s*\d+\s*[a-z]?|\S+(?:str\.|stra" & ChrW(223) & "e|strasse|platz|weg|gasse|ring|allee)\s*\d+\s*[a-z]?)$")
+                re.IgnoreCase = True
+                Set m = Treffer(re, l)
+            End If
+            If Not m Is Nothing Then                             ' Name, Straße / Name Straße
+                name = m.SubMatches(0): strasse = m.SubMatches(1)
+            End If
+        End If
+    End If
+    If m Is Nothing And Len(gln) = 0 Then Exit Function
+
+    If Len(gln) > 0 Then
+        Feld("f_LGLN").Value = "'" & gln
+        Protokoll "Info", "GLN des Lieferorts von der Rechnung: " & gln)
+    End If
+    If m Is Nothing Then
+        Protokoll "Info", "Lieferort von der Rechnung: nur GLN ('" & Application.WorksheetFunction.Trim(d) & "')."
+        LieferortZeile = True
+        Exit Function
+    End If
+    Feld("f_LName").Value = Trim$(name)                         ' leer: Name des Kunden (nach dem Einlesen der Anschrift)
+    Feld("f_LZeile2").Value = Trim$(strasse)
+    If Len(Trim$(CStr(Feld("f_LLand").Value))) = 0 Then Feld("f_LLand").Value = "DE"
+    If Len(plz) > 0 Then
+        Feld("f_LPLZ").Value = "'" & plz
+        Feld("f_LOrt").Value = Trim$(ort)
+        Protokoll "Info", "Lieferort von der Rechnung: " & Application.WorksheetFunction.Trim(d)
+    Else
+        teile = Split(Trim$(name), " ")
+        ort = teile(UBound(teile))
+        If UBound(teile) > 0 And Not ort Like "*#*" Then
+            Feld("f_LOrt").Value = ort
+            Protokoll "Info", "Lieferort von der Rechnung: " & l & " (Ort '" & ort & "' aus dem Namen abgeleitet, PLZ steht nicht auf der Rechnung; bei Bedarf im Blatt Rechnung korrigieren)."
+        Else
+            Protokoll "Info", "Lieferort von der Rechnung: " & l & " (ohne Ort und PLZ)."
+        End If
     End If
     LieferortZeile = True
 End Function

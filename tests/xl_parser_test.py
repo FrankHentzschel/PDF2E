@@ -31,7 +31,6 @@ def zahl(s):
 
 RE_INNERHALB = re.compile(r"^[Zz]ahlbar\s+innerhalb\s+(?:von\s+)?(\d{1,3})\s+Tag")
 RE_NACH = re.compile(r"nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|ä)llig")
-RE_LORT = re.compile(r"^([^,]+),\s*([^,]*[A-Za-zßäöü][^,]*\d[^,]*)$")
 RE_SOFORT = re.compile(r"^[Zz]ahlbar\s+sofort\b")
 
 
@@ -125,7 +124,13 @@ def parse(pfad):
             r["warenwert"] = zahl(L)
         elif modus == "nach" and D and K and L:
             betrag = zahl(L)
-            r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
+            basis, satz = zahl(I), zahl(K)
+            if txt(ws, zeile, 10).upper() == "KA" and basis and satz and abs(round(abs(basis) * satz, 2) - abs(betrag)) < 0.005:
+                r["pos"].append(("Nachlass" if betrag < 0 else "Ware Ka", abs(basis) if betrag > 0 else 1, satz if betrag > 0 else abs(betrag), betrag))
+            else:
+                if basis and satz and abs(round(abs(basis) * satz / 100 + 1e-9, 2) - abs(betrag)) > 0.005:
+                    r["info"].append(("WARNUNG Nachlass", D, betrag))
+                r["pos"].append(("Nachlass" if betrag < 0 else "Ware LS", 1, abs(betrag), betrag))
         elif G.replace(" ", "").replace("-", "").upper() in ("RECHNUNGSBETRAG", "MINUSRECHNUNGSBETRAG", "GUTSCHRIFT"):
             r["brutto"] = zahl(L)
         elif modus in ("pos", "lginfo"):
@@ -152,6 +157,10 @@ def parse(pfad):
                     r["pos"].append(("Ware", (-1 if betrag < 0 else 1) * abs(ka), preis, betrag))
                 elif liter and abs(round(abs(liter) / 100 * preis, 2) - abs(betrag)) < 0.005:
                     r["pos"].append(("Ware hl", (-1 if betrag < 0 else 1) * abs(liter) / 100, preis, betrag))
+                elif liter and abs(round(abs(liter) * preis, 2) - abs(betrag)) < 0.005:
+                    r["pos"].append(("Ware l", (-1 if betrag < 0 else 1) * abs(liter), preis, betrag))   # ab XL2E 1.43.0
+                elif fl and not ka and not liter and abs(round(abs(fl) * preis, 2) - abs(betrag)) < 0.005:
+                    r["pos"].append(("Ware Fl", (-1 if betrag < 0 else 1) * abs(fl), preis, betrag))   # ab XL2E 1.43.0
                 else:
                     r["pos"].append(("Ware ?", ka, preis, betrag))
             elif modus == "pos" and not B and not K and L and D:
@@ -161,9 +170,8 @@ def parse(pfad):
                 r["info"].append((modus, B, D))
                 if hatzahl(L):
                     r.setdefault("nicht", []).append((zeile, B, D, L))
-        elif modus == "nach" and D and "lieferort" not in r["kopf"] and RE_LORT.match(" ".join(D.split())):
-            m = RE_LORT.match(" ".join(D.split()))
-            r["kopf"].update(lieferort=m[1].strip(), lstrasse=m[2].strip(), lort=m[1].split()[-1])
+        elif modus == "nach" and D and "lieferort" not in r["kopf"] and lieferort_zeile(D, r["kopf"]):
+            pass
         elif modus == "nach" and D.startswith("CO2-Mietabrechnung"):
             modus = "co2"
         elif modus == "co2":
@@ -192,6 +200,49 @@ def parse(pfad):
         zeile += 1
     r["hinweis"] = entgelt_hinweis(r.get("hinweise", []))
     return r
+
+
+BU = "A-Za-zßäöüÄÖÜ"
+RE_LPRAEFIX = re.compile(r"^(?:Lieferung\s+nach|Lieferort|Lieferanschrift)\s*:?\s*")
+RE_LGLN = re.compile(r"\b(?:GLN|ILN)\s*:?\s*((?:\d ?){12}\d)\b")
+RE_L_NPOS = re.compile(r"^(.+?)\s+(\d{5})\s+([^,]+),\s*([^,]*\d[^,]*)$")
+RE_L_SPO = re.compile(r"^([^,]*[" + BU + r"][^,]*\d+\s*[a-zA-Z]?)\s+(\d{5})\s+(.+)$")
+RE_L_NS = re.compile(r"^([^,]+),\s*([^,]*[" + BU + r"][^,]*\d[^,]*)$")
+RE_L_NS2 = re.compile(r"^(.+?)\s+(\S+\s+(?:Str\.|Straße|Strasse)\s*\d+\s*[a-z]?|\S+(?:str\.|straße|strasse|platz|weg|gasse|ring|allee)\s*\d+\s*[a-z]?)$", re.I)
+
+
+def lieferort_zeile(d, kopf):
+    """Wie modParserXL.LieferortZeile (ab XL2E 1.43.0)."""
+    l = " ".join(d.split())
+    m = RE_LPRAEFIX.match(l)
+    if m:
+        l = l[m.end():].strip()
+    gln = ""
+    m = RE_LGLN.search(l)
+    if m:
+        gln = m[1].replace(" ", "")
+        l = " ".join(l.replace(m[0], " ").split()).rstrip(",").strip()
+    name = plz = ort = strasse = ""
+    m = RE_L_NPOS.match(l)
+    if m:
+        name, plz, ort, strasse = m.groups()
+    else:
+        m = RE_L_SPO.match(l)
+        if m:
+            strasse, plz, ort = m.groups()
+        else:
+            m = RE_L_NS.match(l) or RE_L_NS2.match(l)
+            if m:
+                name, strasse = m.groups()
+    if not m and not gln:
+        return False
+    if gln:
+        kopf["lgln"] = gln
+    if m:
+        if not plz and len(name.split()) > 1 and not any(c.isdigit() for c in name.split()[-1]):
+            ort = name.split()[-1]
+        kopf.update(lieferort=name.strip() or "(Kundenname)", lstrasse=strasse.strip(), lplz=plz, lort=ort.strip())
+    return True
 
 
 def entgelt_hinweis(zeilen):
@@ -229,6 +280,9 @@ def pruefe(pfad):
         print("        Lieferscheine: " + "; ".join(r["lieferscheine"]))
     if r["hinweis"]:
         print("        Hinweis AAK: " + r["hinweis"])
+    for i in r["info"]:
+        if i[0].startswith("WARNUNG"):
+            print(f"        {i}")
     for f in fehler:
         print("        " + f)
     return not fehler
