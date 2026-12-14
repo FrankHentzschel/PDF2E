@@ -71,6 +71,17 @@ def logische_zeilen(text):
     return erg
 
 
+def klammern(pfad):
+    """Runde Klammern je logischer Zeile ausgeglichen (Syntaxfehler XL2E 1.43.0)."""
+    fehler = []
+    for nr, z in logische_zeilen(lesen(pfad)):
+        code = re.sub(r'"[^"]*"', '""', z)
+        code = code.split("'", 1)[0]
+        if code.count("(") != code.count(")"):
+            fehler.append(f"{os.path.relpath(pfad, ROOT)}:{nr}: Klammern nicht ausgeglichen: {z.strip()[:80]}")
+    return fehler
+
+
 def pruefe(pfad):
     fehler = []
     in_proc = False
@@ -105,7 +116,7 @@ if __name__ == "__main__":
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.frm"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.doccls"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.cls"), recursive=True))
-    alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d)]
+    alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d) + klammern(d)]
     for f in alle:
         print("FEHLER  " + f)
     print(("OK    " if not alle else "FEHLER") + f"  {len(dateien)} VBA-Dateien geprüft")

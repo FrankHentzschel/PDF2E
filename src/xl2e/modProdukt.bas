@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.43.0"
+Public Const TOOL_VERSION As String = "1.43.1"
 Public Const TOOL_STAND As String = "14.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -591,6 +591,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.43.1", "14.12.2026", "Fehlerbehebung", "Syntaxfehler in modParserXL (LieferortZeile, überzählige Klammer) behoben")
     c.Add Array("1.43.0", "14.12.2026", "Neue Funktion", "Fiedler Teil 2: Lieferort-Textzeilen mit GLN/ILN, PLZ und ohne Komma erkannt (Warenempfänger-GLN BT-71 aus dem Text); Transportkosten je Kasten (Menge x Satz) als Position; Zusatz wie Vergütungssortiment nicht mehr in der Positionsbezeichnung; Positionen mit Menge in Spalte Liter (Lauge, Treber) oder Flaschen (Glas-Bruch) ohne Warnung")
     c.Add Array("1.42.0", "14.12.2026", "Neue Funktion", "Fiedler 14.12.2026: neue Einstellung Kundennummern ohne E-Rechnung (z. B. 1-5; 10000) für interne Belege wie Abfüllung, Haustrunk, Vernichtung, Barverkauf-Tagesbeleg: keine E-Rechnung, keine E-Mail, im Stapel erledigt; Leitweg-ID öffentlicher Auftraggeber in Spalte ZR-Nummer wird erkannt, Prüfziffer geprüft und als Käuferreferenz BT-10 übergeben; XL2E: Auftragsnummer der Sofortrechnung (Spalte B) im Lieferschein-Freitext, SEPA-Basislastschrift nach n Tagen setzt Einzug n Tage nach Rechnungsdatum, interne Belege ohne Anschrift brechen nicht mehr ab")
     c.Add Array("1.41.0", "14.12.2026", "Neue Funktion", "G5 (Krug-Rückmeldung 14.12.2026): Käuferkennung ram:ID = Debitorennummer (Kundennummer) statt Käufer-GLN, da EN16931 nur eine Käuferkennung erlaubt; Skonto im G5-Format #SKONTO#TAGE=n#PROZENT=n.nn#BASISBETRAG=...# in BT-20 aus neuer Einstellung G5 Skonto (z. B. 14 Tage, 2 %), sofern die Rechnung keinen eigenen Skontotext hat; Prüfen warnt bei fehlender Kundennummer und fehlender oder unlesbarer Einstellung G5 Skonto")

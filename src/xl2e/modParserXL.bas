@@ -517,7 +517,7 @@ Private Function LieferortZeile(ByVal d As String) As Boolean
 
     If Len(gln) > 0 Then
         Feld("f_LGLN").Value = "'" & gln
-        Protokoll "Info", "GLN des Lieferorts von der Rechnung: " & gln)
+        Protokoll "Info", "GLN des Lieferorts von der Rechnung: " & gln
     End If
     If m Is Nothing Then
         Protokoll "Info", "Lieferort von der Rechnung: nur GLN ('" & Application.WorksheetFunction.Trim(d) & "')."

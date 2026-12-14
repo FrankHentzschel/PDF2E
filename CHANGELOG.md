@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.43.1 – 14.12.2026
+
+- Fehlerbehebung: Syntaxfehler beim Kompilieren in `modParserXL` (Funktion `LieferortZeile`, überzählige Klammer hinter der GLN-Meldung). `tests/vba_struktur_test.py` prüft jetzt ausgeglichene Klammern je Zeile.
+- Mappen-Änderungen: keine. Module `modParserXL` und `modProdukt` ersetzen.
+
 ## XL2E 1.43.0 – 14.12.2026
 
 Anlass: 16 weitere Excel-Rechnungen von Fiedler (14.12.2026), Teil 2. Nur XL2E (modParserXL).
