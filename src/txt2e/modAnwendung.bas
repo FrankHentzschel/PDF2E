@@ -99,12 +99,20 @@ End Sub
 ' (modHilfen.AktionBeenden), beim Start und nach dem Einrichten.
 Public Sub SchaltflaechenZustand()
     Dim p As Boolean, e As Boolean, m As Boolean, g As String, eDa As Boolean
-    Dim nr As String, gespeichert As Boolean, blatt As Variant, ws As Worksheet
+    Dim nr As String, gespeichert As Boolean, blatt As Variant, ws As Worksheet, pfad As String
     On Error GoTo Ende
     gespeichert = ThisWorkbook.Saved
     nr = Trim$(CStr(Feld("f_RechNr").Value))
-    eDa = Len(CStr(Feld("f_Ausgabedatei").Value)) > 0
-    If Not eDa And Len(nr) > 0 Then eDa = Len(VerarbeitungAusgabedatei(nr)) > 0
+    pfad = Trim$(CStr(Feld("f_Ausgabedatei").Value))
+    ' Früher erzeugte E-Rechnung (Rechnung neu eingelesen): Pfad aus dem
+    ' Verarbeitungsprotokoll ins Feld Ausgabedatei (ab PDF2E 1.54.1 / XL2E 1.46.1 / TXT2E 1.26.1)
+    If Len(pfad) = 0 And Len(nr) > 0 Then
+        pfad = VerarbeitungAusgabedatei(nr)
+        If Len(pfad) > 0 Then
+            If DateiVorhanden(pfad) Then Feld("f_Ausgabedatei").Value = pfad Else pfad = ""
+        End If
+    End If
+    eDa = Len(pfad) > 0
     SchaltZustand eDa, p, e, m, g
     For Each blatt In Array("Start", BLATT_RECHNUNG)
         Set ws = ThisWorkbook.Worksheets(CStr(blatt))

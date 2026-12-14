@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.54.1 / XL2E 1.46.1 / TXT2E 1.26.1 – 15.12.2026
+
+- Frank-Test 1.46.0: Bei einer neu eingelesenen Rechnung mit früher erzeugter E-Rechnung war „E-Rechnung anzeigen“ aktiv, das Feld **Ausgabedatei** (Blatt Rechnung, B4) aber leer. Jetzt steht dort der Pfad aus dem Verarbeitungsprotokoll, wenn die Datei noch vorhanden ist. Fehlt die Datei, bleiben das Feld leer und die Schaltflächen auf den Blättern grau.
+- Mappen-Änderungen: keine. Module `modAnwendung` und `modProdukt` ersetzen.
+
 ## PDF2E 1.54.0 / XL2E 1.46.0 / TXT2E 1.26.0 – 15.12.2026
 
 Anlass: Frank 14.12.2026: Schaltflächen ohne sinnvolle Funktion sollen grau sein, statt eine Meldung zu bringen (Bedienkomfort, weniger Fehlbedienung). Gilt für alle drei Tools.

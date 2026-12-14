@@ -48,7 +48,7 @@ Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und L
 | --- | --- |
 | Prüfen | eine Rechnung eingelesen ist |
 | E-Rechnung erzeugen | die Prüfung keine Fehler meldet. Warnungen sperren nicht. Grau bei internen Belegen und bei Barrechnungen ohne Käufer. Nach dem Beheben eines Fehlers zuerst **Prüfen** drücken, dann wird die Schaltfläche wieder aktiv |
-| E-Rechnung anzeigen | zur Rechnung eine E-Rechnung erzeugt wurde, auch früher oder an einem anderen Platz |
+| E-Rechnung anzeigen | zur Rechnung eine E-Rechnung erzeugt wurde, auch früher oder an einem anderen Platz. Eine früher erzeugte steht nach dem Einlesen auch im Feld **Ausgabedatei** |
 | E-Mail erstellen | eine E-Rechnung vorhanden ist (auch eine früher erzeugte). Ausnahme Barrechnung ohne Käufer: E-Mail mit der Original-PDF. Grau bei internen Belegen und bei EDIFACT-Empfängern |
 
 Im Stapelfenster steht unter der Liste in einer Zeile, warum eine Schaltfläche grau ist.
