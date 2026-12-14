@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.51.1 / XL2E 1.43.2 / TXT2E 1.23.1 – 14.12.2026
+
+- Fehlerbehebung SEPA-Lastschrift: Smart Tools schrieb bei Zahlungsart 59 ohne Überweisungskonto keinen Block Zahlungsanweisungen (BG-16). Mustang meldete BR-DE-1 (Fiedler RE 2602571). Jetzt wird zusätzlich die Zahlungsart als Text „SEPA-Lastschrift“ (BT-82) übergeben. Ob Smart Tools damit BG-16 schreibt, ist ohne Excel-Test nicht bestätigt (Ursache aus der DLL nicht ablesbar).
+- Mappen-Änderungen: keine. Modul `modAdapterSmartTools` (und `modProdukt`) ersetzen.
+
 ## XL2E 1.43.1 – 14.12.2026
 
 - Fehlerbehebung: Syntaxfehler beim Kompilieren in `modParserXL` (Funktion `LieferortZeile`, überzählige Klammer hinter der GLN-Meldung). `tests/vba_struktur_test.py` prüft jetzt ausgeglichene Klammern je Zeile.

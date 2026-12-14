@@ -273,6 +273,9 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
             Err.Raise vbObjectError + 111, , "Smart Tools: Objekt für die SEPA-Lastschrift (Payment.DirectDebit) fehlt."
         End If
         inv.Payment.PaymentMeansCode = PaymentMeansCode_SEPA_direct_debit                       ' BT-81 = 59
+        ' Ohne Text schrieb Smart Tools bei Lastschrift (keine CreditTransfers) kein BG-16
+        ' (Mustang BR-DE-1, Fiedler RE 2602571, 14.12.2026): Zahlungsart als Text BT-82
+        inv.Payment.PaymentMeans = "SEPA-Lastschrift"                                            ' BT-82
         If Len(Mandatsreferenz()) > 0 Then inv.Payment.DirectDebit.MandateReferenceId = Mandatsreferenz()   ' BT-89
         If Len(GlaeubigerId()) > 0 Then inv.Payment.DirectDebit.CreditorId = GlaeubigerId()                 ' BT-90
         Exit Sub
