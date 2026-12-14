@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.50.0 / XL2E 1.41.0 / TXT2E 1.22.0 – 14.12.2026
+
+Anlass: Rückmeldung von Krug zu den G5-Anforderungen (SGH Service, E-Rechnung-Guideline EN 16931 V1.1): Skonto für G5-Händler 14 Tage, 2 %; keine Boni.
+
+- G5: Käuferkennung `ram:BuyerTradeParty/ram:ID` = Debitorennummer (Kundennummer der Rechnung, ohne Schema). Das Profil EN16931 erlaubt nur eine Käuferkennung (BT-46 0..1; Smart Tools: `Buyer.Id`, kein `AddId`, geprüft an SmartTools.Invoicing.dll), daher geht bei G5 eine Käufer-GLN nicht mehr ins XML (Info im Protokoll). Andere Empfänger unverändert (GLN vor Kundennummer).
+- G5: Skonto in der Zahlungsbedingung (BT-20) als eigene Zeile `#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=…#`. Quelle: Skontotext auf der Rechnung („Zahlungsziel: n Tage, x % Skonto“, wie seit 1.36.0), sonst neue Einstellung **G5 Skonto** (z. B. `14 Tage, 2 %`, `kein` = ohne). Basisbetrag ohne Pfand. Kein Skonto bei Lastschrift mit Mandat, Gutschrift, Minus-Rechnung oder bereits abgezogenem Skonto.
+- Prüfen bei G5: Warnung, wenn die Kundennummer fehlt oder die Einstellung „G5 Skonto“ fehlt bzw. nicht lesbar ist. Die Warnung bei fehlendem Leistungsdatum gibt es seit 1.25.0.
+- Mappen-Änderungen: im Blatt **Einstellungen** eine Zeile `G5 Skonto` anlegen (Krug: `14 Tage, 2 %`). Module `modAdapterSmartTools.bas`, `modEinlesen.bas`, `modPruefen.bas`, `modProdukt.bas` ersetzen.
+
 ## PDF2E 1.49.0 / XL2E 1.40.0 / TXT2E 1.21.0 – 10.12.2026
 
 - REWE (Vorgabe `REWE`, Postfach e-documents@rewe-group.com): REWE lehnte eine Gessner-Rechnung wegen des Betreffs ab. Laut „Technische Anforderungen an Ihre E-Mail“ darf der Betreff nur `ZR-Buchungsbelege;<zehnstellige Kreditorennummer>;` enthalten, und der Name der Rechnungs-PDF muss mit „Dokument“ beginnen.

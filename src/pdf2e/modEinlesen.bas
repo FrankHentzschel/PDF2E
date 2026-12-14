@@ -736,6 +736,18 @@ Public Function EmpfaengerZRNummer() As String
     If z > 0 Then EmpfaengerZRNummer = Replace(Trim$(CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(z, SP_E_ZRNR).Value)), " ", "")
 End Function
 
+' Skonto für G5-Händler aus der Einstellung "G5 Skonto", z. B. "14 Tage, 2 %"
+' oder "14 Tage 2,5%". False = Zeile fehlt, leer, "kein" oder nicht lesbar.
+Public Function G5SkontoLesen(ByRef tage As Long, ByRef prozent As Double) As Boolean
+    Dim m As Object
+    tage = 0: prozent = 0
+    Set m = Treffer(NeuesRegex("(\d{1,3})\s*[Tt]ag\w*\D*?(\d+(?:[,.]\d+)?)\s*%"), EinstellungOderLeer("G5 Skonto"))
+    If m Is Nothing Then Exit Function
+    tage = CLng(m.SubMatches(0))
+    prozent = CDbl(Val(Replace(m.SubMatches(1), ",", ".")))
+    G5SkontoLesen = (tage > 0 And prozent > 0 And prozent < 100)
+End Function
+
 ' Ältere Arbeitsmappen: Spalte "ZR-Nummer" ergänzen (vor den Verwaltungsspalten)
 Private Sub ZRSpalteSicherstellen()
     Dim wsE As Worksheet

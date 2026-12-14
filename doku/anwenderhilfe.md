@@ -210,6 +210,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Pfand aufteilen | `Ja` = Leergut-Lieferung und -Rücknahme getrennt. Muss für REWE und EDEKA `Ja` sein |
 | G5 Lieferantennummer | Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0) |
 | G5 E-Mail | Zentrale G5-Adresse, vorbelegt `g5.e-invoice@documents.sgh-net.de` |
+| G5 Skonto | Skonto für G5-Händler, z. B. `14 Tage, 2 %`; `kein`, wenn kein Skonto gewährt wird |
 | REWE Kreditorennummer | Lieferantennummer der Brauerei bei REWE (teilt die REWE-Zentralfinanz mit). Steht im Betreff jeder Mail an REWE |
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
@@ -256,8 +257,8 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | Getränke Hoffmann | `GLN` | Käufer-GLN 4326325000003 bei **jeder** Hoffmann-Kundennummer (11392 und 10336) | Lieferorte: GLN und Name je Filiale. Brauerei: GLN | Warnung beim Prüfen; Hoffmann lehnt die Rechnung ab |
 | REWE | `REWE` (automatisch) | USt-IdNr. von REWE (DE812706034 bei REWE Markt GmbH) | Lieferorte: GLN, falls nicht auf der Rechnung. Brauerei: GLN. Einstellungen: REWE Kreditorennummer. Mailvorlage: Text REWE, Betreff REWE, Absenderkonto | Fehler beim Prüfen |
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
-| G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer | Fehler beim Prüfen; G5 lehnt automatisch ab |
-| Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
+| G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer, G5 Skonto | Fehler beim Prüfen; G5 lehnt automatisch ab |
+| Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, G5 Skonto, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
 | Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt, „E-Mail erstellen“ legt keinen Entwurf an |
 | Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen. Ist die Rechnung schon mit der Überschrift „GUTSCHRIFT“ gedruckt, geschieht das automatisch, ohne Vorgabe |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
@@ -295,10 +296,11 @@ Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt 
 
 - Steht in der Anschrift der Rechnung eine Mitgliedsnummer („Mitgl. Nr: 270 0040“), trägt das Programm sie beim Einlesen als **ZR-Nummer** ein und setzt Vorgaben `G5`, sofern dort nichts steht. Die Nummer erscheint nicht mehr im Käufernamen.
 - Ohne Mitgliedsnummer auf der Rechnung: Vorgaben `G5` und **ZR-Nummer** (7 Ziffern, beginnt mit 27) von Hand eintragen.
-- Fehlt das Leistungsdatum, warnt die Prüfung (bei G5 Pflicht).
-- Einmal im Blatt Einstellungen: **G5 Lieferantennummer** der Brauerei.
+- Fehlt das Leistungsdatum oder die Kundennummer, warnt die Prüfung (bei G5 Pflicht).
+- Die Kundennummer geht als Käuferkennung (Debitorennummer) in die E-Rechnung. Eine Käufer-GLN wird bei G5-Händlern dafür weggelassen, weil nur eine Käuferkennung möglich ist.
+- Einmal im Blatt Einstellungen: **G5 Lieferantennummer** der Brauerei und **G5 Skonto** (z. B. `14 Tage, 2 %`). Der Skonto steht dann im G5-Format in der E-Rechnung, berechnet ohne Pfand. Steht auf der Rechnung selbst ein Skontotext, gilt dieser.
 - Der Mail-Entwurf geht bei G5-Kunden immer an `g5.e-invoice@documents.sgh-net.de`, egal welche Adresse beim Empfänger steht. Jede Rechnung nur einmal senden.
-- Nicht umgesetzt: Hinweis Entgeltminderung (EGM), Skonto im G5-Format, Gutschriften. Nötig erst, wenn mit der G5 Rabatte, Skonto oder Gutschriften vereinbart sind.
+- Nicht umgesetzt: Hinweis Entgeltminderung (EGM) und Gutschriften an G5-Händler. Nötig erst, wenn mit der G5 Boni vereinbart sind bzw. Gutschriften vorkommen.
 
 ### Getränke Ziegler
 

@@ -202,6 +202,7 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("PDF/A-Korrektur","Ja","Ja = nach dem Speichern CMYK-Farben und Überdrucken aus dem Quell-PDF PDF/A-konform machen (modPdfA), Nein = aus"),
 ("G5 Lieferantennummer","","Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0). Pflicht für Empfänger mit Vorgaben = G5 (BT-29)"),
 ("G5 E-Mail","g5.e-invoice@documents.sgh-net.de","Zentrale Adresse der G5-Zentralregulierung (SGH Service) für alle Empfänger mit Vorgaben = G5"),
+("G5 Skonto","","Skonto für Empfänger mit Vorgaben = G5, z. B. 14 Tage, 2 % (kein = ohne). Geht als #SKONTO#TAGE=..#PROZENT=..# in die Zahlungsbedingung (BT-20), Basis ohne Pfand"),
 ("REWE Kreditorennummer","","Kreditorennummer (Lieferantennummer) der Brauerei bei REWE, von der REWE-Zentralfinanz mitgeteilt. Steht im Betreff der Mails an REWE (ZR-Buchungsbelege;<Nummer>;), wird auf 10 Stellen mit Nullen aufgefüllt"),
 ("REWE Hinweis AAK","Bezüglich der Entgeltminderungen verweisen wir auf die aktuellen Zahlungs- und Konditionsvereinbarungen","Pflichttext für Empfänger mit Vorgaben = REWE (BT-22, Code AAK)"),
 ("Quellcode-Ordner","","Nur Entwicklung: Zielordner für "+PROD.upper()+"_Exportieren (leer = Unterordner src neben der Mappe)"),
