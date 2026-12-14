@@ -226,6 +226,7 @@ Starter selbst ändern oder Vorversion starten: beim Öffnen Strg oder Umschalt 
 - [ ] Wohin speichert BSI die Rechnungs-PDFs (Eingangsordner je Platz oder zentral)
 - [ ] Ausgabeordner für E-Rechnungen, Absender-Mailkonto
 - [ ] Smart-Tools-Lizenzen: eine je Arbeitsplatz vorhanden
+- [ ] Kunden mit SEPA-Lastschrift: Kunden darauf hinweisen, dass im Blatt Empfaenger je Lastschrift-Kunde die **Kunden-IBAN** einzutragen ist (am besten als Liste aus der Warenwirtschaft für den Empfänger-Import, Spalte „Kunden-IBAN“); Gläubiger-ID der Brauerei erfragen
 
 ### Vorbereitung im Büro
 
@@ -260,6 +261,7 @@ Starter selbst ändern oder Vorversion starten: beim Öffnen Strg oder Umschalt 
 - [ ] Splash zeigt richtigen Brauerei-Namen
 - [ ] Brauerei-Pflichtangaben vollständig (inkl. USt-IdNr, Registerangaben)
 - [ ] Bankkonto und Zahlungskondition mit Standard `x`
+- [ ] Gläubiger-ID im Blatt Brauerei; Kunden-IBAN bei den Lastschrift-Kunden eingetragen (oder Liste beim Kunden angefordert)
 - [ ] Eingangs-, Ausgabe-, Backup-Ordner gesetzt und erreichbar
 - [ ] Mailvorlage und Absenderkonto geprüft, Mailentwurf erzeugt
 - [ ] Echte Rechnung: einlesen, Prüfen, E-Rechnung erzeugen ohne Fehler

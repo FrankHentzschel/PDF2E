@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.24.0"
+Public Const TOOL_VERSION As String = "1.24.1"
 Public Const TOOL_STAND As String = "14.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -620,6 +620,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.24.1", "14.12.2026", "Fehlerbehebung", "Anwenderhilfe und Installationsanleitung: Hinweis Kunden-IBAN bei SEPA-Lastschrift (kein Code geändert außer Versionsnummer)")
     c.Add Array("1.24.0", "14.12.2026", "Neue Funktion", "Neue Spalte Kunden-IBAN im Blatt Empfaenger (BT-91, wird automatisch angelegt, Backend Schema 6): bei SEPA-Lastschrift geht sie in die E-Rechnung, damit schreibt Smart Tools die Zahlungsart 59 (BG-16); Prüfen warnt, wenn sie bei einem Lastschrift-Kunden fehlt, und meldet einen Fehler bei ungültiger IBAN")
     c.Add Array("1.23.1", "14.12.2026", "Fehlerbehebung", "Lastschrift: Zahlungsart als Text (BT-82) übergeben, damit Smart Tools den Block Zahlungsanweisungen BG-16 mit Code 59 schreibt (fehlte bei Fiedler RE 2602571, Mustang BR-DE-1)")
     c.Add Array("1.23.0", "14.12.2026", "Neue Funktion", "Fiedler 14.12.2026: neue Einstellung Kundennummern ohne E-Rechnung (z. B. 1-5; 10000) für interne Belege wie Abfüllung, Haustrunk, Vernichtung, Barverkauf-Tagesbeleg: keine E-Rechnung, keine E-Mail, im Stapel erledigt; Leitweg-ID öffentlicher Auftraggeber in Spalte ZR-Nummer wird erkannt, Prüfziffer geprüft und als Käuferreferenz BT-10 übergeben")

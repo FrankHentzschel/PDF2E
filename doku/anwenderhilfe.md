@@ -18,6 +18,8 @@ Die meisten Angaben kommen aus der Rechnung selbst. Von Hand gepflegt werden nur
 
 Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
+> **Wichtig bei SEPA-Lastschrift:** Für jeden Kunden, bei dem die Brauerei abbucht, im Blatt Empfaenger die **Kunden-IBAN** eintragen (einmalig, gesammelt auch per Empfänger-Import). Ohne sie fehlt in der E-Rechnung die Zahlungsart Lastschrift, und „Prüfen“ zeigt bei jeder Lastschrift-Rechnung dieses Kunden eine Warnung.
+
 <!-- nur xl2e -->
 Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
 <!-- ende -->
@@ -265,6 +267,7 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | Behörde, Stadt, Gemeinde (öffentlicher Auftraggeber) | leer | Leitweg-ID in der Spalte ZR-Nummer (die Behörde teilt sie mit) | Brauerei: Kontakt Name, Telefon, E-Mail | Fehler beim Prüfen, wenn die Prüfziffer der Leitweg-ID nicht stimmt; ohne Leitweg-ID weist die Behörde die Rechnung ab |
 | Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt, „E-Mail erstellen“ legt keinen Entwurf an |
 | Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen. Ist die Rechnung schon mit der Überschrift „GUTSCHRIFT“ gedruckt, geschieht das automatisch, ohne Vorgabe |
+| Kunde mit SEPA-Lastschrift | leer | **Kunden-IBAN** (Konto, von dem abgebucht wird) | Brauerei: Gläubiger-ID. Einstellungen: Mandatsreferenz aus Kundennummer, falls zutreffend | Warnung beim Prüfen; in der E-Rechnung fehlt die Zahlungsart Lastschrift (BG-16) |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann
@@ -315,7 +318,7 @@ Getränke Ziegler gehört zur G5 und ist selbst G5-Anschlusshaus: Es gilt alles 
 1. Rechnung einlesen. Das Programm legt den Kunden im Blatt Empfaenger an, bei GLN-Kunden auch den Lieferort.
 2. Klären, zu welchem Typ der Kunde gehört (Tabelle oben). Im Zweifel beim Kunden nach seinen Vorgaben für E-Rechnungen fragen.
 3. Im Blatt Empfaenger die Spalte **Vorgaben** setzen, falls nicht automatisch geschehen.
-4. Die Pflichtangaben des Typs eintragen: USt-IdNr., Käufer-GLN, ZR-Nummer, GLN im Blatt Lieferorte oder GTIN im Blatt Pfandartikel.
+4. Die Pflichtangaben des Typs eintragen: USt-IdNr., Käufer-GLN, ZR-Nummer, Kunden-IBAN (bei Lastschrift), GLN im Blatt Lieferorte oder GTIN im Blatt Pfandartikel.
 5. E-Mail-Adresse für Rechnungen eintragen (entfällt bei G5).
 6. **Prüfen** drücken. Der Status muss „OK“ zeigen.
 7. E-Rechnung erzeugen und den E-Mail-Entwurf vor dem Senden kontrollieren.
