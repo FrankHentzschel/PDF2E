@@ -176,8 +176,9 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Name | Name des Warenempfängers in der E-Rechnung. Das Programm trägt beim Anlegen den Namen des Rechnungsempfängers ein; bei Hoffmann einmal anpassen |
 | GLN | GLN dieses Lieferorts (Filiale), 13 Ziffern |
 | Bemerkung | Freitext |
+| Straße, PLZ, Ort, Land | Anschrift des Lieferorts. Beim Anlegen aus der Rechnung übernommen. Was hier gepflegt ist, gilt für alle weiteren Rechnungen an diesen Lieferort, z. B. eine PLZ, die auf der Rechnung fehlt (rot markiert) |
 
-Zeilen entstehen nur bei GLN-Kunden: Vorgaben `GLN`, `REWE` oder `EDEKA`, oder eine Warenempfänger- bzw. Käufer-GLN ist eingetragen. Welche Warenempfänger-GLN gilt: zuerst eine GLN im Rechnungstext, dann das Blatt Lieferorte, dann die Spalte Warenempfänger-GLN im Blatt Empfaenger.
+Zeilen entstehen bei GLN-Kunden (Vorgaben `GLN`, `REWE` oder `EDEKA`, oder eine Warenempfänger- bzw. Käufer-GLN ist eingetragen) und bei jedem Lieferort, dessen PLZ nicht auf der Rechnung steht. Fehlt die PLZ, warnt „Prüfen“, bis sie hier eingetragen ist. Welche Warenempfänger-GLN gilt: zuerst eine GLN im Rechnungstext, dann das Blatt Lieferorte, dann die Spalte Warenempfänger-GLN im Blatt Empfaenger.
 
 XL2E liest einen Lieferort auch aus einer Textzeile unter der Rechnung, z. B. `Markgrafen 09116 Chemnitz, Zwickauer Straße 156` oder `Simmelmarkt Grüna, Chemn. Str. 93 ILN 431 431 850 180 4`. Eine GLN/ILN in dieser Zeile gilt als Warenempfänger-GLN.
 

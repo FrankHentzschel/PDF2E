@@ -71,6 +71,11 @@ Public Function RechnungPruefen() As Boolean
         Fehler "Bankkonto '" & Feld("f_Konto").Value & "' gibt es im Blatt 'Bankkonten' nicht."
     End If
 
+    ' Lieferort ohne PLZ (steht nicht auf der Rechnung): im Blatt Lieferorte pflegen (ab 1.45.0)
+    If Len(Trim$(CStr(Feld("f_LOrt").Value))) > 0 And Len(Trim$(CStr(Feld("f_LPLZ").Value))) = 0 Then
+        Protokoll "Warnung", "Lieferort ohne PLZ: im Blatt '" & BLATT_LIEFERORTE & "' in der Zeile " & LieferortSchluessel() & _
+                             " die PLZ eintragen (Spalte PLZ), dann erneut prüfen. Gilt danach für alle Rechnungen an diesen Lieferort."
+    End If
     ' GLN (13 Stellen mit Prüfziffer), sofern angegeben
     GlnPruefen "f_KGLN", "GLN Rechnungsempfänger"
     GlnPruefen "f_LGLN", "GLN Lieferort"

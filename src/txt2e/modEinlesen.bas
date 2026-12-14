@@ -19,6 +19,14 @@ Public Const SP_E_KGLN As Long = 11
 ' Spalte "Kunden-IBAN" im Blatt "Empfaenger": Konto des Kunden für die SEPA-Lastschrift
 ' (BT-91). Ohne sie schreibt Smart Tools keinen Block Zahlungsanweisungen BG-16 (ab 1.44.0)
 Public Const SP_E_KIBAN As Long = 12
+' Anschriftspalten im Blatt "Lieferorte" (ab 1.45.0): Straße, PLZ, Ort, Land des
+' Lieferorts. Beim Anlegen aus der Rechnung gefüllt; was der Anwender dort pflegt
+' (z. B. fehlende PLZ bei "GW 77 Eibenstock, Schneeberger Str. 13c"), gilt beim
+' nächsten Einlesen/Prüfen für die Lieferanschrift (BT-75, BT-78, BT-77, BT-80)
+Public Const SP_LO_STRASSE As Long = 5
+Public Const SP_LO_PLZ As Long = 6
+Public Const SP_LO_ORT As Long = 7
+Public Const SP_LO_LAND As Long = 8
 Private Const G5_EMAIL_STANDARD As String = "g5.e-invoice@documents.sgh-net.de"
 ' Mitgliedsnummer aus der Anschrift der Rechnung ("Mitgl. Nr: 270 0040"), vom
 ' Parser gesetzt; wird beim Einlesen in die Spalte "ZR-Nummer" übernommen
@@ -481,16 +489,63 @@ Private Sub LieferortNameSetzen(ByVal z As Long)
     Protokoll "Info", "Name des Lieferorts aus dem Blatt '" & BLATT_LIEFERORTE & "': " & name
 End Sub
 
+' Zeile des Lieferorts im Blatt "Lieferorte": zuerst über den Schlüssel aus der Rechnung;
+' hat der Anwender dort Straße/PLZ/Ort gepflegt und wurden sie schon übernommen, über
+' Kundennummer und die Anschriftspalten.
+Private Function LieferortZeileSuchen() As Long
+    Dim z As Long, ws As Worksheet, praefix As String
+    On Error Resume Next
+    z = TabellenZeile(BLATT_LIEFERORTE, LieferortSchluessel())
+    If z = 0 Then z = TabellenZeile(BLATT_LIEFERORTE, LieferortSchluessel(True))
+    If z = 0 Then
+        Set ws = ThisWorkbook.Worksheets(BLATT_LIEFERORTE)
+        If ws Is Nothing Then Exit Function
+        If CStr(ws.Cells(1, SP_LO_STRASSE).Value) <> "Straße" And CStr(ws.Cells(1, SP_LO_STRASSE).Value) <> "Strasse" Then Exit Function
+        praefix = EmpfaengerSchluessel() & " / "
+        For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+            If Left$(CStr(ws.Cells(z, 1).Value), Len(praefix)) = praefix Then
+                If Trim$(CStr(ws.Cells(z, SP_LO_STRASSE).Value)) = Trim$(CStr(Feld("f_LZeile2").Value)) And _
+                   Trim$(CStr(ws.Cells(z, SP_LO_ORT).Value)) = Trim$(CStr(Feld("f_LOrt").Value)) Then Exit For
+            End If
+        Next z
+        If z > ws.Cells(ws.Rows.Count, 1).End(xlUp).Row Then z = 0
+    End If
+    LieferortZeileSuchen = z
+End Function
+
+' Anschrift des Lieferorts aus dem Blatt "Lieferorte": gepflegte Werte haben Vorrang
+' vor der Rechnung (ab 1.45.0)
+Private Sub LieferortAnschriftSetzen(ByVal z As Long)
+    Dim ws As Worksheet
+    If z <= 0 Then Exit Sub
+    Set ws = ThisWorkbook.Worksheets(BLATT_LIEFERORTE)
+    If CStr(ws.Cells(1, SP_LO_PLZ).Value) <> "PLZ" Then Exit Sub
+    LieferortFeldAusBlatt ws, z, SP_LO_STRASSE, "f_LZeile2", "Straße"
+    LieferortFeldAusBlatt ws, z, SP_LO_PLZ, "f_LPLZ", "PLZ"
+    LieferortFeldAusBlatt ws, z, SP_LO_ORT, "f_LOrt", "Ort"
+    LieferortFeldAusBlatt ws, z, SP_LO_LAND, "f_LLand", "Land"
+End Sub
+
+Private Sub LieferortFeldAusBlatt(ByVal ws As Worksheet, ByVal z As Long, ByVal sp As Long, ByVal feldName As String, ByVal text As String)
+    Dim v As String
+    v = Trim$(CStr(ws.Cells(z, sp).Value))
+    If Len(v) = 0 Or v = Trim$(CStr(Feld(feldName).Value)) Then Exit Sub
+    Feld(feldName).Value = "'" & v
+    Protokoll "Info", text & " des Lieferorts aus dem Blatt '" & BLATT_LIEFERORTE & "': " & v
+End Sub
+
 ' GLN, die erst nach dem Einlesen im Blatt "Lieferorte" eingetragen wurde
-' und Name des Lieferorts, falls dort gepflegt
+' und Name/PLZ des Lieferorts, falls dort gepflegt
 Private Sub LieferortGlnNachtragen()
     Dim z As Long, gln As String
     If Len(Trim$(CStr(Feld("f_LOrt").Value))) > 0 Then
+        LieferorteSicherstellen
+        z = LieferortZeileSuchen()
         On Error Resume Next
-        z = TabellenZeile(BLATT_LIEFERORTE, LieferortSchluessel())
         If z > 0 Then gln = Replace(Trim$(CStr(ThisWorkbook.Worksheets(BLATT_LIEFERORTE).Cells(z, 3).Value)), " ", "")
         On Error GoTo 0
         LieferortNameSetzen z
+        LieferortAnschriftSetzen z
         If Len(Trim$(CStr(Feld("f_LGLN").Value))) > 0 Then Exit Sub
         If Len(gln) > 0 Then
             Feld("f_LGLN").Value = "'" & gln
@@ -935,18 +990,26 @@ Public Sub PfandartikelSicherstellen()
 End Sub
 
 ' Warenempfänger-GLN (BT-71) aus dem Blatt "Lieferorte", wenn die Rechnung einen
-' Lieferort ohne GLN hat (z. B. "Lieferfiliale" bei Getränke Hoffmann). Unbekannte
-' Lieferorte werden dort angelegt; der Anwender trägt die GLN einmal ein.
+' Lieferort ohne GLN hat (z. B. "Lieferfiliale" bei Getränke Hoffmann), und PLZ des
+' Lieferorts, wenn sie nicht auf der Rechnung steht. Unbekannte Lieferorte werden dort
+' angelegt: bei GLN-Kunden ohne GLN und (ab 1.45.0) bei jedem Lieferort ohne PLZ.
+' Der Anwender trägt GLN bzw. PLZ einmal ein.
 Private Sub LieferortGlnSetzen()
     Dim wsL As Worksheet, z As Long, schluessel As String, gln As String
-    If Len(Trim$(CStr(Feld("f_LGLN").Value))) > 0 Then Exit Sub
-    If Len(Trim$(CStr(Feld("f_LOrt").Value))) = 0 Then StandardWEGLNSetzen: Exit Sub
+    Dim ohneGln As Boolean, ohnePlz As Boolean
+    ohneGln = Len(Trim$(CStr(Feld("f_LGLN").Value))) = 0
+    If Len(Trim$(CStr(Feld("f_LOrt").Value))) = 0 Then
+        If ohneGln Then StandardWEGLNSetzen
+        Exit Sub
+    End If
     LieferorteSicherstellen
     Set wsL = ThisWorkbook.Worksheets(BLATT_LIEFERORTE)
     schluessel = LieferortSchluessel()
-    z = TabellenZeile(BLATT_LIEFERORTE, schluessel)
+    z = LieferortZeileSuchen()
     If z > 0 Then
         LieferortNameSetzen z
+        LieferortAnschriftSetzen z
+        If Not ohneGln Then Exit Sub
         gln = Replace(Trim$(CStr(wsL.Cells(z, 3).Value)), " ", "")
         If Len(gln) > 0 Then
             Feld("f_LGLN").Value = "'" & gln
@@ -956,17 +1019,32 @@ Private Sub LieferortGlnSetzen()
         End If
         Exit Sub
     End If
-    If Not GlnKunde() Then Exit Sub         ' Gastronomie, kleine Kunden: keine Pflege nötig
+    ohnePlz = Len(Trim$(CStr(Feld("f_LPLZ").Value))) = 0
+    If Not ((ohneGln And GlnKunde()) Or ohnePlz) Then      ' Gastronomie, kleine Kunden: keine Pflege nötig
+        If ohneGln Then StandardWEGLNSetzen
+        Exit Sub
+    End If
     z = wsL.Cells(wsL.Rows.Count, 1).End(xlUp).Row + 1
     wsL.Cells(z, 1).NumberFormat = "@"
     wsL.Cells(z, 1).Value = schluessel
     wsL.Cells(z, 2).Value = Feld("f_LName").Value
     wsL.Cells(z, 3).NumberFormat = "@"
+    If Not ohneGln Then wsL.Cells(z, 3).Value = Replace(Trim$(CStr(Feld("f_LGLN").Value)), "'", "")
     wsL.Cells(z, 4).Value = "Automatisch angelegt am " & Format$(Date, "dd.mm.yyyy") & " aus RE " & Feld("f_RechNr").Value
+    If CStr(wsL.Cells(1, SP_LO_PLZ).Value) = "PLZ" Then
+        wsL.Cells(z, SP_LO_STRASSE).Value = Trim$(CStr(Feld("f_LZeile2").Value))
+        wsL.Cells(z, SP_LO_PLZ).NumberFormat = "@"
+        wsL.Cells(z, SP_LO_PLZ).Value = Trim$(CStr(Feld("f_LPLZ").Value))
+        wsL.Cells(z, SP_LO_ORT).Value = Trim$(CStr(Feld("f_LOrt").Value))
+        wsL.Cells(z, SP_LO_LAND).Value = Trim$(CStr(Feld("f_LLand").Value))
+    End If
     wsL.Range(wsL.Cells(z, 1), wsL.Cells(z, 4)).Interior.Color = RGB(255, 248, 225)
+    If ohnePlz Then wsL.Cells(z, SP_LO_PLZ).Interior.Color = RGB(255, 200, 200)
     ZeileSpeichern BLATT_LIEFERORTE, z
-    Protokoll "Info", "Lieferort " & schluessel & " im Blatt '" & BLATT_LIEFERORTE & "' angelegt. GLN dort eintragen, falls der Kunde sie verlangt."
-    StandardWEGLNSetzen
+    Protokoll "Info", "Lieferort " & schluessel & " im Blatt '" & BLATT_LIEFERORTE & "' angelegt. " & _
+                      IIf(ohnePlz, "PLZ dort eintragen (steht nicht auf der Rechnung)" & IIf(ohneGln And GlnKunde(), ", GLN ebenso", "") & ".", _
+                          "GLN dort eintragen, falls der Kunde sie verlangt.")
+    If ohneGln Then StandardWEGLNSetzen
 End Sub
 
 ' Keine GLN für den Lieferort: Standard-Warenempfänger-GLN des Empfängers (Blatt
@@ -982,8 +1060,8 @@ Private Sub StandardWEGLNSetzen()
 End Sub
 
 ' Schlüssel eines Lieferorts: Empfänger / PLZ Ort, Straße
-Public Function LieferortSchluessel() As String
-    LieferortSchluessel = EmpfaengerSchluessel() & " / " & Trim$(CStr(Feld("f_LPLZ").Value)) & " " & _
+Public Function LieferortSchluessel(Optional ByVal ohnePLZ As Boolean = False) As String
+    LieferortSchluessel = EmpfaengerSchluessel() & " / " & IIf(ohnePLZ, "", Trim$(CStr(Feld("f_LPLZ").Value))) & " " & _
                           Trim$(CStr(Feld("f_LOrt").Value)) & ", " & Trim$(CStr(Feld("f_LZeile2").Value))
 End Function
 
@@ -993,7 +1071,7 @@ Public Sub LieferorteSicherstellen()
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(BLATT_LIEFERORTE)
     On Error GoTo 0
-    If Not ws Is Nothing Then Exit Sub
+    If Not ws Is Nothing Then LieferorteAnschriftSpaltenSicherstellen: Exit Sub
     Set vorher = ActiveSheet
     Set ws = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets("Empfaenger"))
     ws.Name = BLATT_LIEFERORTE
@@ -1013,6 +1091,40 @@ Public Sub LieferorteSicherstellen()
     ws.Columns(4).ColumnWidth = 45
     If Not vorher Is Nothing Then vorher.Activate
     Protokoll "Info", "Blatt '" & BLATT_LIEFERORTE & "' angelegt."
+    LieferorteAnschriftSpaltenSicherstellen
+End Sub
+
+' Spalten Straße, PLZ, Ort, Land im Blatt "Lieferorte" (nach Bemerkung, vor den
+' Verwaltungsspalten; ab 1.45.0)
+Private Sub LieferorteAnschriftSpaltenSicherstellen()
+    Dim ws As Worksheet, k As Variant, sp As Long
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(BLATT_LIEFERORTE)
+    On Error GoTo 0
+    If ws Is Nothing Then Exit Sub
+    If CStr(ws.Cells(1, SP_LO_LAND).Value) = "Land" Then Exit Sub
+    sp = SP_LO_STRASSE
+    For Each k In Array("Straße", "PLZ", "Ort", "Land")
+        Select Case CStr(ws.Cells(1, sp).Value)
+            Case CStr(k)
+            Case "Geändert am": ws.Columns(sp).Insert               ' Mappe mit Verwaltungsspalten
+            Case "", "Strasse": ws.Cells(1, sp).Value = ""          ' leer oder Feldname aus BlattLaden
+            Case Else: Exit Sub                                     ' unbekannte Überschrift: nichts überschreiben
+        End Select
+        With ws.Cells(1, sp)
+            .Value = CStr(k)
+            .Font.Bold = True
+            .Font.Color = ws.Cells(1, 1).Font.Color
+            .Interior.Color = ws.Cells(1, 1).Interior.Color
+        End With
+        ws.Columns(sp).NumberFormat = "@"
+        ws.Columns(sp).ColumnWidth = IIf(k = "Straße", 28, IIf(k = "Ort", 22, 8))
+        sp = sp + 1
+    Next k
+    If ws.Cells(1, SP_LO_STRASSE).Comment Is Nothing Then
+        ws.Cells(1, SP_LO_STRASSE).AddComment "Anschrift des Lieferorts (Straße, PLZ, Ort, Land). Beim Anlegen aus der Rechnung gefüllt. " & _
+            "Hier gepflegte Werte (z. B. eine fehlende PLZ) gelten für alle weiteren Rechnungen an diesen Lieferort."
+    End If
 End Sub
 
 ' GTIN eines Pfandartikels aus dem Blatt "Pfandartikel", leer wenn unbekannt

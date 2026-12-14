@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.53.0 / XL2E 1.45.0 / TXT2E 1.25.0 – 14.12.2026
+
+Anlass: Fiedler RE 2602557 (GW 77 Eibenstock, Schneeberger Str. 13c): Lieferort ohne PLZ, Mustang-Hinweis BR-DE-11; der Anwender konnte die PLZ nirgends dauerhaft pflegen (Frank 14.12.2026).
+
+- Blatt **Lieferorte**: neue Spalten **Straße, PLZ, Ort, Land** (nach Bemerkung). Werden beim Anlegen aus der Rechnung gefüllt. Was dort gepflegt ist, gilt beim Einlesen und vor jedem Prüfen für die Lieferanschrift (BT-75, BT-78, BT-77, BT-80) und hat Vorrang vor der Rechnung.
+- Lieferorte ohne PLZ auf der Rechnung werden jetzt immer im Blatt angelegt (bisher nur bei GLN-Kunden), die PLZ-Zelle rot markiert.
+- Prüfen: **Warnung** „Lieferort ohne PLZ“ mit der Zeile im Blatt Lieferorte, bis die PLZ gepflegt ist. Betrifft auch PDF2E-Lieferfilialen (dort steht die PLZ nie auf der Rechnung).
+- Die Zeile wird auch nach geänderter Anschrift wiedergefunden (Schlüssel aus der Rechnung, sonst Kundennummer + Straße + Ort).
+- Mappen-Änderungen: keine von Hand. Spalten legt der Code an; Backend-Felder `Lieferorte.Strasse/PLZ/Ort/Land` (Schema-Version 7). Module `modDaten`, `modEinlesen`, `modPruefen`, `modProdukt` ersetzen, speichern, schließen, neu öffnen.
+
 ## PDF2E 1.52.1 / XL2E 1.44.1 / TXT2E 1.24.1 – 14.12.2026
 
 - Nur Dokumentation (Frank 14.12.2026): Anwenderhilfe und Installationsanleitung weisen deutlich auf die Kunden-IBAN bei SEPA-Lastschrift hin (siehe 1.52.0). Code unverändert außer Versionsnummer (`modProdukt`).
