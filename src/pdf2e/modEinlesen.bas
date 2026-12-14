@@ -16,6 +16,9 @@ Public Const SP_E_WEGLN As Long = 10
 ' Spalte "Käufer-GLN" im Blatt "Empfaenger": GLN des Rechnungsempfängers (BT-46,
 ' Schema 0088), wenn sie nicht auf der Rechnung steht (z. B. Getränke Hoffmann)
 Public Const SP_E_KGLN As Long = 11
+' Spalte "Kunden-IBAN" im Blatt "Empfaenger": Konto des Kunden für die SEPA-Lastschrift
+' (BT-91). Ohne sie schreibt Smart Tools keinen Block Zahlungsanweisungen BG-16 (ab 1.44.0)
+Public Const SP_E_KIBAN As Long = 12
 Private Const G5_EMAIL_STANDARD As String = "g5.e-invoice@documents.sgh-net.de"
 ' Mitgliedsnummer aus der Anschrift der Rechnung ("Mitgl. Nr: 270 0040"), vom
 ' Parser gesetzt; wird beim Einlesen in die Spalte "ZR-Nummer" übernommen
@@ -799,7 +802,7 @@ Private Sub KGLNSpalteSicherstellen()
     Dim wsE As Worksheet
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
     Select Case CStr(wsE.Cells(1, SP_E_KGLN).Value)
-        Case "Käufer-GLN": Exit Sub
+        Case "Käufer-GLN": KIBANSpalteSicherstellen: Exit Sub
         Case "Geändert am": wsE.Columns(SP_E_KGLN).Insert         ' ältere Mappe mit Verwaltungsspalten
         Case "", "KGLN"                                           ' leer oder Feldname aus BlattLaden
         Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
@@ -816,7 +819,45 @@ Private Sub KGLNSpalteSicherstellen()
                         "Rechnung steht, z. B. Getränke Hoffmann. Eine RE-GLN auf der Rechnung hat Vorrang."
         End If
     End With
+    KIBANSpalteSicherstellen
 End Sub
+
+' Ältere Arbeitsmappen: Spalte "Kunden-IBAN" ergänzen (vor den Verwaltungsspalten, ab 1.44.0)
+Private Sub KIBANSpalteSicherstellen()
+    Dim wsE As Worksheet
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    If CStr(wsE.Cells(1, SP_E_KGLN).Value) <> "Käufer-GLN" And CStr(wsE.Cells(1, SP_E_KGLN).Value) <> "KGLN" Then Exit Sub
+    Select Case CStr(wsE.Cells(1, SP_E_KIBAN).Value)
+        Case "Kunden-IBAN": Exit Sub
+        Case "Geändert am": wsE.Columns(SP_E_KIBAN).Insert        ' ältere Mappe mit Verwaltungsspalten
+        Case "", "KIBAN"                                          ' leer oder Feldname aus BlattLaden
+        Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
+    End Select
+    wsE.Columns(SP_E_KIBAN).NumberFormat = "@"
+    wsE.Columns(SP_E_KIBAN).ColumnWidth = 26
+    With wsE.Cells(1, SP_E_KIBAN)
+        .Value = "Kunden-IBAN"
+        .Font.Bold = True
+        .Interior.Color = wsE.Cells(1, 1).Interior.Color
+        .Font.Color = wsE.Cells(1, 1).Font.Color
+        If .Comment Is Nothing Then
+            .AddComment "Nur bei SEPA-Lastschrift: IBAN, von der abgebucht wird (BT-91). Damit steht die Zahlungsart " & _
+                        "Lastschrift (Code 59) vollständig in der E-Rechnung."
+        End If
+    End With
+End Sub
+
+' IBAN des Kunden für die Lastschrift (Blatt "Empfaenger", Spalte "Kunden-IBAN"), leer = keine
+Public Function EmpfaengerKIBAN() As String
+    Dim z As Long
+    On Error Resume Next
+    Select Case CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(1, SP_E_KIBAN).Value)
+        Case "Kunden-IBAN", "KIBAN"
+        Case Else: Exit Function                ' ältere Mappe ohne die Spalte
+    End Select
+    z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    If z > 0 Then EmpfaengerKIBAN = UCase$(Replace(Trim$(CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(z, SP_E_KIBAN).Value)), " ", ""))
+End Function
 
 ' Verlangt der aktuelle Empfänger GLNs? Ja bei Vorgaben GLN, REWE oder EDEKA
 ' (Blatt "Empfaenger", Spalte "Vorgaben") oder wenn eine Warenempfänger- oder

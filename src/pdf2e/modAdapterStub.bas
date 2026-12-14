@@ -84,6 +84,7 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
         Wert grp, "BT-81", "Zahlungsart", "59"
         Wert grp, "BT-89", "Mandatsreferenz", Mandatsreferenz()
         Wert grp, "BT-90", "GlaeubigerID", GlaeubigerId()
+        Wert grp, "BT-91", "KundenIBAN", EmpfaengerKIBAN()
     Else
         Wert grp, "BT-81", "Zahlungsart", "58"
     End If

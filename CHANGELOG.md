@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.52.0 / XL2E 1.44.0 / TXT2E 1.24.0 – 14.12.2026
+
+- SEPA-Lastschrift: Smart Tools schreibt den Block Zahlungsanweisungen (BG-16, Code 59) nur mit der IBAN des Kunden (BT-91). Test bei Fiedler (RE 2602575 mit 1.43.2): Mandat und Gläubiger-ID im XML, BG-16 fehlte weiter (Mustang BR-DE-1).
+- Neue Spalte **Kunden-IBAN** im Blatt „Empfaenger“ (nach Käufer-GLN). Wird beim Einlesen automatisch angelegt; im Mehrplatz-Backend neues Feld `Empfaenger.KIBAN` (Schema-Version 6, ältere Programme arbeiten weiter). Auch über den Empfänger-Import füllbar (Spaltenkopf „Kunden-IBAN“).
+- Bei Lastschrift geht die IBAN als `DirectDebit.DebitedAccountId` (BT-91) in die E-Rechnung. Ob Smart Tools damit BG-16 schreibt, ist noch per Excel-Test zu bestätigen.
+- Prüfen: **Warnung**, wenn bei einem Lastschrift-Kunden die IBAN fehlt (bisher nur Info), **Fehler** bei ungültiger IBAN (Länge, Prüfziffer Mod 97).
+- Mappen-Änderungen: keine von Hand (Spalte und Backend-Feld legt der Code an). Module `modAdapterSmartTools`, `modAdapterStub`, `modDaten`, `modEinlesen`, `modHilfen`, `modImport`, `modPruefen`, `modProdukt` ersetzen, danach speichern, schließen, neu öffnen.
+
 ## PDF2E 1.51.1 / XL2E 1.43.2 / TXT2E 1.23.1 – 14.12.2026
 
 - Fehlerbehebung SEPA-Lastschrift: Smart Tools schrieb bei Zahlungsart 59 ohne Überweisungskonto keinen Block Zahlungsanweisungen (BG-16). Mustang meldete BR-DE-1 (Fiedler RE 2602571). Jetzt wird zusätzlich die Zahlungsart als Text „SEPA-Lastschrift“ (BT-82) übergeben. Ob Smart Tools damit BG-16 schreibt, ist ohne Excel-Test nicht bestätigt (Ursache aus der DLL nicht ablesbar).

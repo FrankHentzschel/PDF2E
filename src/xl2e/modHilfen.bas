@@ -229,6 +229,27 @@ End Function
 ' wird an ihrer Form erkannt: Grobadressierung (Ziffern), optional
 ' Feinadressierung, Prüfziffer (2 Ziffern), getrennt durch Bindestriche, z. B.
 ' 14521-LK01-48. Leer = keine Leitweg-ID.
+' IBAN formal gültig: Länderkennzeichen, Länge 15-34, Prüfziffer Mod 97 (ab 1.44.0)
+Public Function IbanGueltig(ByVal iban As String) As Boolean
+    Dim s As String, i As Long, c As String, r As Long, z As String
+    s = UCase$(Replace(Trim$(iban), " ", ""))
+    If Len(s) < 15 Or Len(s) > 34 Then Exit Function
+    If Not s Like "[A-Z][A-Z]##*" Then Exit Function
+    s = Mid$(s, 5) & Left$(s, 4)
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If c Like "#" Then
+            z = c
+        ElseIf c Like "[A-Z]" Then
+            z = CStr(Asc(c) - 55)
+        Else
+            Exit Function
+        End If
+        r = CLng((CStr(r) & z)) Mod 97
+    Next i
+    IbanGueltig = (r = 1)
+End Function
+
 Public Function LeitwegId() As String
     Dim v As String
     v = UCase$(Replace(EmpfaengerZRNummer(), " ", ""))

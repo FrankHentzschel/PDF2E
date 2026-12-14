@@ -28,8 +28,9 @@ Attribute VB_Name = "modDaten"
 '==============================================================================
 Option Explicit
 
-Public Const SCHEMA_VERSION As Long = 5                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
-                                                       ' 4 = Empfaenger.WEGLN (1.13.0), 5 = Empfaenger.KGLN (1.16.0)
+Public Const SCHEMA_VERSION As Long = 6                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
+                                                       ' 4 = Empfaenger.WEGLN (1.13.0), 5 = Empfaenger.KGLN (1.16.0),
+                                                       ' 6 = Empfaenger.KIBAN (XL2E 1.44.0 / PDF2E 1.52.0)
 ' Kleinste Schema-Version eines Programms, das ein so umgestelltes Backend noch
 ' nutzen darf. Bleibt gleich, solange Umstellungen nur Tabellen/Felder ergänzen
 ' (ältere Programme ignorieren neue Felder). Erst eine nicht abwärtsverträgliche
@@ -64,7 +65,7 @@ Private Function Felder(ByVal tabelle As String) As Variant
         Case "Bankkonten":          Felder = Array("Bezeichnung:T", "Kontoinhaber:T", "IBAN:T", "BIC:T", "Standard:T")
         Case "Zahlungskonditionen": Felder = Array("Bezeichnung:T", "Zahlungstext:M", "ZielTage:N", "Standard:T")
         Case "Empfaenger":          Felder = Array("Schluessel:T", "Kundenname:T", "EMail:T", "UStId:T", "Konto:T", _
-                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T")
+                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T", "KIBAN:T")
         Case "Pfandartikel":        Felder = Array("LeergutNr:T", "Bezeichnung:T", "GTIN:T", "Bemerkung:M")
         Case BLATT_LIEFERORTE:      Felder = Array("Lieferort:T", "Name:T", "GLN:T", "Bemerkung:M")
         Case Else:                  Felder = Empty
@@ -345,7 +346,9 @@ Private Sub SchemaSchritt(ByVal db As Object, ByVal v As Long)
             FeldSicherstellen db, "Empfaenger", "WEGLN:T"
         Case 5                                  ' Käufer-GLN je Empfänger (BT-46, z. B. Getränke Hoffmann)
             FeldSicherstellen db, "Empfaenger", "KGLN:T"
-        ' Case 6: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
+        Case 6                                  ' IBAN des Kunden für die Lastschrift (BT-91)
+            FeldSicherstellen db, "Empfaenger", "KIBAN:T"
+        ' Case 7: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
     End Select
 End Sub
 
