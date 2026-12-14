@@ -60,7 +60,11 @@ Public Sub SmartToolsEinbetten(ByVal zielPdf As String)
     Else
         EntgeltHinweisSetzen inv
     End If
-    If EmpfaengerVorgabe() = "G5" Then G5KennungenSetzen inv
+    If EmpfaengerVorgabe() = "G5" Then
+        G5KennungenSetzen inv
+    ElseIf Len(LeitwegId()) > 0 Then
+        inv.BuyerReference = LeitwegId()                                ' BT-10 Leitweg-ID (öffentliche Auftraggeber)
+    End If
 
     verstoesse = inv.Validate()
     If UBound(verstoesse) >= 0 Then

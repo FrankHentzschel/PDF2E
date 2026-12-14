@@ -48,6 +48,9 @@ def zahlungsziel(d, r):
     elif re.search(r"SEPA.*[Ll]astschrift|[Ll]astschrift.*(erhoben|eingezogen|abgebucht)", l):
         r["kopf"]["ziel"] = 0
         r["kopf"]["lastschrift"] = True
+        m = re.search(r"nach\s+(\d{1,3})\s+Tag", l)   # "SEPA-Basislastschrift nach 10 Tagen" (ab XL2E 1.42.0)
+        if m:
+            r["kopf"]["ziel"] = int(m[1])
     else:
         return False
     return True
@@ -131,7 +134,10 @@ def parse(pfad):
                 modus = "pos"   # neuer Lieferschein beendet "Leergutrückgabe:"
                 if "ls" not in r["kopf"]:
                     r["kopf"].update(ls=m[1], lsdatum=m[2])
-                r.setdefault("lieferscheine", []).append(f"{m[1]} vom {m[2]}")   # VBA: f_Lieferscheine (ab 1.29.0)
+                eintrag = f"{m[1]} vom {m[2]}"   # VBA: f_Lieferscheine (ab 1.29.0)
+                if B.isdigit() and B != m[1]:
+                    eintrag += f" (Auftrag {B})"   # Sofortrechnung: Auftragsnummer in Spalte B (ab XL2E 1.42.0)
+                r.setdefault("lieferscheine", []).append(eintrag)
             elif D.startswith("Lieferort:"):
                 r["kopf"]["lieferort"] = D[10:].strip()
             elif D == "Leergutrückgabe:":
@@ -206,7 +212,7 @@ def pruefe(pfad):
     nachlass = sum(p[3] for p in r["pos"] if p[0] == "Nachlass")
     pfand = sum(p[4] for p in r["pfand"])
     netto = round(ware + nachlass + pfand, 2)
-    mwst = round(netto * r["satz"] / 100 + 1e-9, 2)
+    mwst = round(netto * r.get("satz", 0) / 100 + 1e-9, 2)   # interne Belege (0,00 EUR) ohne MwSt-Zeile
     checks = [("Warenwert", ware + nachlass, r.get("warenwert")), ("Pfand", pfand, r.get("pdf_pfand")),
               ("Netto", netto, r.get("netto")), ("MwSt", mwst, r["mwst"]), ("Brutto", netto + mwst, r.get("brutto"))]
     fehler = [f"{n}: berechnet {a:.2f}, Rechnung {b}" for n, a, b in checks if b is None or abs(a - b) > 0.005]
@@ -219,7 +225,7 @@ def pruefe(pfad):
         print(f"        Pfand {p[0]} {p[1]}: {p[2]:+g} x {p[3]:.2f} = {p[4]:.2f}")
     for n in r.get("nicht", []):
         print(f"        NICHT ZUGEORDNET (Warnung in VBA): Zeile {n[0]} {n[1]} {n[2]} | Betrag {n[3]}")
-    if len(r.get("lieferscheine", [])) > 1:
+    if len(r.get("lieferscheine", [])) > 1 or any("Auftrag" in x for x in r.get("lieferscheine", [])):
         print("        Lieferscheine: " + "; ".join(r["lieferscheine"]))
     if r["hinweis"]:
         print("        Hinweis AAK: " + r["hinweis"])

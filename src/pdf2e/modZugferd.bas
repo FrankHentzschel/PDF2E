@@ -32,6 +32,11 @@ Private Sub ZugferdErzeugenAblauf()
         ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
         Exit Sub
     End If
+    If OhneERechnung() Then
+        MsgBox "Interner Beleg (Kundennummer " & Feld("f_KundenNr").Value & " in der Einstellung 'Kundennummern ohne E-Rechnung'): " & _
+               "keine E-Rechnung nötig.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
     If KleinbetragOhneKaeufer() Then
         MsgBox "Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _

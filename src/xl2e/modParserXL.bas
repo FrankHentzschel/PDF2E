@@ -139,6 +139,13 @@ Public Sub ParseXL(ByVal ws As Worksheet)
                 End If
                 ' alle Lieferscheine mit Liefertag (Fiedler 07.12.2026, Hauptzollamt; ab 1.29.0)
                 lsListe = lsListe & IIf(Len(lsListe) > 0, "; ", "") & m.SubMatches(0) & " vom " & m.SubMatches(1)
+                ' Sofortrechnung (Fiedler, Programm 200): in Spalte B steht die eigene
+                ' Auftragsnummer, die Lieferscheinnummer ist eine andere (ab XL2E 1.42.0)
+                If IsNumeric(b) And b <> m.SubMatches(0) Then
+                    lsListe = lsListe & " (Auftrag " & b & ")"
+                    Protokoll "Info", "Sofortrechnung: Auftragsnummer " & b & " zu Lieferschein " & m.SubMatches(0) & _
+                                      " steht als Freitext in der E-Rechnung."
+                End If
             ElseIf Left$(d, 10) = "Lieferort:" Then
                 Feld("f_LName").Value = Trim$(Mid$(d, 11))
             ElseIf d = "Leergutrückgabe:" Then
@@ -239,7 +246,18 @@ Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
         Set m = Treffer(NeuesRegex("^(\d{5})\s+(.+)$"), zeilen(n))
         If Not m Is Nothing Then Exit For
     Next n
-    If m Is Nothing Or n < 3 Then Err.Raise vbObjectError + 42, , "Anschrift (Name, Straße, PLZ Ort) in Spalte D nicht erkannt."
+    If m Is Nothing Or n < 3 Then
+        ' Interne Belege (Haustrunk, Vernichtung, Barverkauf ...) haben oft keine
+        ' Anschrift mit PLZ; sie bekommen keine E-Rechnung (ab XL2E 1.42.0)
+        If OhneERechnung() Then
+            For z = 1 To zeilen.Count
+                If InStr(1, Replace(zeilen(z), " ", ""), "nichtversenden", vbTextCompare) = 0 Then name = name & IIf(Len(name) > 0, " ", "") & zeilen(z)
+            Next z
+            Feld("f_KName").Value = name
+            Exit Sub
+        End If
+        Err.Raise vbObjectError + 42, , "Anschrift (Name, Straße, PLZ Ort) in Spalte D nicht erkannt."
+    End If
     ' Ortsteil ("OT Groß Kienitz") ist Adresszusatz (BT-51), kein Teil der Firmierung
     For z = 1 To n - 2
         ' Mitgliedsnummer ("Mitgl. Nr: 270 0040", G5) -> ZR-Nummer, nicht in den Namen (wie PDF2E)
@@ -402,7 +420,10 @@ Private Function ZahlungszielZeile(ByVal d As String) As Boolean
     ElseIf NeuesRegex("^[Zz]ahlbar\s+sofort\b").Test(l) Then
         ZielTageRechnung = 0
     ElseIf NeuesRegex("SEPA.*[Ll]astschrift|[Ll]astschrift.*(erhoben|eingezogen|abgebucht)").Test(l) Then
-        ZielTageRechnung = 0                    ' "Betrag wird durch SEPA-Basislastschrift erhoben": Kondition mit Lastschrift (Zahlungsart 59)
+        ZielTageRechnung = 0
+        ' "SEPA-Basislastschrift nach 10 Tagen" (Fiedler): Einzug n Tage nach Rechnungsdatum (ab XL2E 1.42.0)
+        Set m = Treffer(NeuesRegex("nach\s+(\d{1,3})\s+Tag"), l)
+        If Not m Is Nothing Then ZielTageRechnung = CLng(m.SubMatches(0))                    ' "Betrag wird durch SEPA-Basislastschrift erhoben": Kondition mit Lastschrift (Zahlungsart 59)
     Else
         Exit Function
     End If

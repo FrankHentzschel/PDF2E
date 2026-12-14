@@ -3,6 +3,17 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.51.0 / XL2E 1.42.0 / TXT2E 1.23.0 – 14.12.2026
+
+Anlass: Antworten und Musterrechnungen von Fiedler (10. und 14.12.2026), Teil 1.
+
+- Neue Einstellung **Kundennummern ohne E-Rechnung** (alle Produkte): Einzelnummern und Bereiche, z. B. `1-5; 10000`. Für interne Belege ohne Käufer (Fiedler: 1 Abfüllung, 2 Untergang, 3 Vernichtung, 4 Haustrunk, 5 Halle Markersbach, 10000 Barverkauf-Tagesbeleg „nicht versenden“). Prüfen meldet „OK - keine E-Rechnung nötig (interner Beleg)“ ohne Pflichtprüfung der Käuferanschrift, „E-Rechnung erzeugen“ und „E-Mail erstellen“ brechen mit Hinweis ab, im Stapel gilt der Beleg als erledigt.
+- Leitweg-ID öffentlicher Auftraggeber (alle Produkte): steht im Blatt „Empfaenger“ in der Spalte **ZR-Nummer** und wird an ihrer Form erkannt (`14521-LK01-48`). Prüfziffer nach ISO 7064 Mod 97-10, falsche Prüfziffer = Fehler. Geht als Käuferreferenz BT-10 in die E-Rechnung (ZUGFeRD, Profil EN16931). Warnung, wenn im Blatt Brauerei Kontakt Name, Telefon oder E-Mail fehlen (XRechnung-Regeln BR-DE-5 bis 7). Eine eigene XRechnung (Smart Tools: getrennte Klassen `XRechnung_XRechnungStandardInvoice`) ist nicht umgesetzt.
+- XL2E: Sofortrechnungen (Programm 200) haben in Spalte B eine eigene Auftragsnummer. Sie steht jetzt im Lieferschein-Freitext der E-Rechnung („Lieferschein: 523 vom 30.11.2026 (Auftrag 16121)“), auch bei nur einem Lieferschein. Auf dem PDF stand sie schon.
+- XL2E: „SEPA-Basislastschrift nach 10 Tagen“ ergibt Zahlungsziel und Einzug 10 Tage nach Rechnungsdatum (bisher 0 Tage bzw. Einstellung „Lastschrift Einzug nach (Tagen)“).
+- XL2E: Interne Belege ohne Anschrift mit PLZ (Haustrunk, Vernichtung, Untergang, Barverkauf) brechen beim Einlesen nicht mehr mit „Anschrift nicht erkannt“ ab, wenn ihre Kundennummer in der neuen Einstellung steht.
+- Mappen-Änderungen: im Blatt **Einstellungen** eine Zeile `Kundennummern ohne E-Rechnung` anlegen (Fiedler: `1-5; 10000`). Ohne Zeile ist die Funktion aus. Module: `modAdapterSmartTools`, `modAdapterStub`, `modAnwendung`, `modHilfen`, `modMail`, `modPruefen`, `modZugferd`, `modProdukt`, bei XL2E zusätzlich `modParserXL`.
+
 ## PDF2E 1.50.0 / XL2E 1.41.0 / TXT2E 1.22.0 – 14.12.2026
 
 Anlass: Rückmeldung von Krug zu den G5-Anforderungen (SGH Service, E-Rechnung-Guideline EN 16931 V1.1): Skonto für G5-Händler 14 Tage, 2 %; keine Boni.

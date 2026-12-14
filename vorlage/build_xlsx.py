@@ -211,6 +211,7 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Firmenlogo","","Logo des Entwicklers unten im Info-Fenster (BMP, JPG oder GIF, kein PNG)"),
 ("Firmenlogo-Position","LINKS","LINKS (Standard) oder RECHTS neben den Entwicklerangaben"),
 ("E-Rechnung-Adapter","STUB","STUB = Testlauf ohne Smart Tools (keine gültige E-Rechnung), SMARTTOOLS = echte Erzeugung"),
+("Kundennummern ohne E-Rechnung","","Interne Belege ohne Käufer (Abfüllung, Haustrunk, Vernichtung, Barverkauf-Tagesbeleg): Kundennummern oder Bereiche, z. B. 1-5; 10000. Keine E-Rechnung, keine E-Mail, im Stapel erledigt"),
 ("Sammelkundennummern","","Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"),
 ("Backup-Ordner","","Tägliche Kopie des Backends (beim ersten Start des Tages) mit Datum und Uhrzeit, darf auf einem anderen Rechner liegen. Leer = keine Tagessicherung"),
 ("Backup behalten","30","Anzahl Tagessicherungen, ältere werden gelöscht"),

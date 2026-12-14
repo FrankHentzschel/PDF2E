@@ -22,7 +22,10 @@ Public Function RechnungPruefen() As Boolean
     ' Pflichtangaben Rechnung
     Pflicht "f_RechNr", "Rechnungsnummer"
     Pflicht "f_RechDatum", "Rechnungsdatum"
-    If KleinbetragOhneKaeufer() Then
+    If OhneERechnung() Then
+        Protokoll "Info", "Kundennummer " & Feld("f_KundenNr").Value & " steht in der Einstellung 'Kundennummern ohne E-Rechnung' " & _
+                          "(interner Beleg, z. B. Abfüllung, Haustrunk, Barverkauf-Tagesbeleg): keine E-Rechnung, keine E-Mail."
+    ElseIf KleinbetragOhneKaeufer() Then
         Protokoll "Info", "Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig " & _
                              "(§ 33, § 34a UStDV). 'E-Mail erstellen' verschickt die Original-PDF. Für eine E-Rechnung Name, PLZ und Ort " & _
                              "des Käufers eintragen und erneut prüfen."
@@ -106,6 +109,7 @@ Public Function RechnungPruefen() As Boolean
     End If
     PfandGtinPruefen EmpfaengerVorgabe() = "EDEKA"
     If EmpfaengerVorgabe() = "G5" Then G5Pruefen
+    LeitwegPruefen
 
     ' Innergemeinschaftliche Lieferung (USt-Kategorie K, EN 16931 BR-IC)
     If KategorieVorhanden("K") Then
@@ -178,6 +182,8 @@ Public Function RechnungPruefen() As Boolean
     RechnungPruefen = (mFehler = 0)
     If mFehler > 0 Then
         Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
+    ElseIf OhneERechnung() Then
+        Feld("f_Status").Value = "OK - keine E-Rechnung nötig (interner Beleg)"
     ElseIf KleinbetragOhneKaeufer() Then
         Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
     ElseIf PerEDI() Then
@@ -212,6 +218,32 @@ Public Function KleinbetragOhneKaeufer() As Boolean
     KleinbetragOhneKaeufer = (Abs(CCur(Feld("f_PDF_Brutto").Value)) <= KLEINBETRAG_GRENZE)
 Ende:
 End Function
+
+' Leitweg-ID (öffentliche Auftraggeber, ab PDF2E 1.51.0 / XL2E 1.42.0 / TXT2E 1.23.0):
+' steht im Blatt "Empfaenger" in der Spalte "ZR-Nummer" und geht als Käuferreferenz
+' (BT-10) in die E-Rechnung. Prüfziffer falsch = Fehler (die Behörde weist die
+' Rechnung sonst ab). Die XRechnung-Regeln verlangen außerdem einen Ansprechpartner
+' des Verkäufers mit Telefon und E-Mail (BR-DE-5 bis 7): fehlt er, Warnung.
+Private Sub LeitwegPruefen()
+    Dim v As String
+    v = UCase$(Replace(EmpfaengerZRNummer(), " ", ""))
+    If Len(v) = 0 Or EmpfaengerVorgabe() = "G5" Then Exit Sub
+    If Not IstLeitwegForm(v) Then
+        If InStr(v, "-") > 0 Then Fehler "Spalte 'ZR-Nummer' beim Kunden " & EmpfaengerSchluessel() & " enthält '" & v & _
+                                         "'. Das sieht wie eine Leitweg-ID aus, hat aber nicht deren Form (z. B. 14521-LK01-48). Bitte im Blatt 'Empfaenger' prüfen."
+        Exit Sub
+    End If
+    If Not LeitwegPruefzifferOk(v) Then
+        Fehler "Leitweg-ID " & v & " beim Kunden " & EmpfaengerSchluessel() & ": Prüfziffer passt nicht. Bitte beim Kunden die " & _
+               "genaue Leitweg-ID erfragen und im Blatt 'Empfaenger' (Spalte 'ZR-Nummer') korrigieren."
+        Exit Sub
+    End If
+    Protokoll "Info", "Öffentlicher Auftraggeber: Leitweg-ID " & v & " geht als Käuferreferenz (BT-10) in die E-Rechnung (ZUGFeRD, Profil EN16931)."
+    If Len(StammOderLeer("Kontakt Name")) = 0 Or Len(StammOderLeer("Telefon")) = 0 Or Len(StammOderLeer("E-Mail")) = 0 Then
+        Protokoll "Warnung", "Behörden prüfen oft nach den XRechnung-Regeln: dafür im Blatt 'Brauerei' Kontakt Name, Telefon und E-Mail " & _
+                             "eintragen (Ansprechpartner des Verkäufers, BT-41 bis BT-43)."
+    End If
+End Sub
 
 ' Empfänger mit Vorgabe EDI (Gessner 07.12.2026: GEVA, EDEKA, Markgrafen): Die
 ' Rechnung geht per EDIFACT aus BSI, das ist bereits eine E-Rechnung. Keine

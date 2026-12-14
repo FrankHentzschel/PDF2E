@@ -282,7 +282,10 @@ Private Sub PruefenStartenAblauf()
     ok = RechnungPruefen()
     ProduktAufruf "StapelGeprueft"          ' TXT2E: Stapelfenster nachführen (sonst ohne Wirkung)
     If ok Then
-        If KleinbetragOhneKaeufer() Then
+        If OhneERechnung() Then
+            MsgBox "Prüfung ohne Fehler. Interner Beleg (Einstellung 'Kundennummern ohne E-Rechnung'): keine E-Rechnung und keine E-Mail nötig.", _
+                   vbInformation, TOOL_NAME
+        ElseIf KleinbetragOhneKaeufer() Then
             MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                    "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
                    "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", vbInformation, TOOL_NAME
