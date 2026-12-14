@@ -59,6 +59,7 @@ Private WithEvents lstListe As MSForms.ListBox
 Attribute lstListe.VB_VarHelpID = -1
 Private mLv As Object                       ' ListView oder Nothing
 Private mKopf As MSForms.Label
+Private mGrund As MSForms.Label             ' warum Schaltflächen grau sind
 Private mZeilen() As Long                   ' Listenposition -> Zeile im Blatt Stapel (Rückfall ListBox)
 Private mFuellen As Boolean                 ' True während ListeFuellen (ListBox-Click nicht auswerten)
 
@@ -87,7 +88,7 @@ Private Sub UserForm_Initialize()
     End If
     Err.Clear
     If Not mLv Is Nothing Then
-        c.Left = 8: c.Top = 26: c.Width = BREITE - 24: c.Height = HOEHE - 148
+        c.Left = 8: c.Top = 26: c.Width = BREITE - 24: c.Height = HOEHE - 164
         mLv.View = 3                        ' lvwReport
         mLv.FullRowSelect = True
         mLv.GridLines = True
@@ -105,13 +106,21 @@ Private Sub UserForm_Initialize()
     If mLv Is Nothing Then
         Set lstListe = Me.Controls.Add("Forms.ListBox.1", "lstStapel")
         With lstListe
-            .Left = 8: .Top = 26: .Width = BREITE - 24: .Height = HOEHE - 148
+            .Left = 8: .Top = 26: .Width = BREITE - 24: .Height = HOEHE - 164
             .ColumnCount = UBound(t) + 1
             .ColumnWidths = SPALTEN_BREITE
             .Font.Name = "Segoe UI Symbol"
             .Font.Size = 9
         End With
     End If
+
+    Set mGrund = Me.Controls.Add("Forms.Label.1", "lblGrund")
+    With mGrund
+        .Left = 8: .Top = HOEHE - 134: .Width = BREITE - 24: .Height = 14
+        .Font.Size = 8
+        .Font.Bold = True
+        .ForeColor = RGB(122, 74, 18)
+    End With
 
     Set lbl = Me.Controls.Add("Forms.Label.1", "lblLegende")
     With lbl
@@ -204,7 +213,7 @@ Public Sub ListeFuellen()
         Next z
     Else
         lstListe.Clear
-        If n = 0 Then Exit Sub
+        If n = 0 Then KnoepfeSetzen: Exit Sub
         ReDim daten(0 To n - 1, 0 To 8)
         ReDim mZeilen(0 To n - 1)
         sel = -1
@@ -222,6 +231,20 @@ Public Sub ListeFuellen()
         If sel >= 0 Then lstListe.ListIndex = sel
         mFuellen = False
     End If
+    KnoepfeSetzen
+End Sub
+
+' Schaltflächen ohne sinnvolle Funktion grau (ab PDF2E 1.54.0 / XL2E 1.46.0 /
+' TXT2E 1.26.0, Regeln in modStapel.StapelKnoepfe)
+Private Sub KnoepfeSetzen()
+    Dim p As Boolean, e As Boolean, a As Boolean, m As Boolean, g As String
+    On Error Resume Next
+    StapelKnoepfe Auswahl(), p, e, a, m, g
+    btnPruefenEine.Enabled = p
+    btnErzeugen.Enabled = e
+    btnERechnung.Enabled = a
+    btnMail.Enabled = m
+    mGrund.Caption = g
 End Sub
 
 Private Function Farbe(ByVal zustand As Long) As Long

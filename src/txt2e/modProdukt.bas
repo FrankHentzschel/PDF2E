@@ -26,7 +26,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.25.1"
+Public Const TOOL_VERSION As String = "1.26.0"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -620,6 +620,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.26.0", "15.12.2026", "Neue Funktion", "Schaltflächen ohne sinnvolle Funktion sind grau (Start, Rechnung, Stapelfenster): Prüfen nur mit Rechnung, E-Rechnung erzeugen nicht bei Fehlern/internen Belegen/Barrechnung ohne Käufer, E-Rechnung anzeigen nur wenn vorhanden, E-Mail nur mit E-Rechnung (Barrechnung: Original-PDF); E-Mail auch mit früher erzeugter E-Rechnung")
     c.Add Array("1.25.1", "15.12.2026", "Fehlerbehebung", "Interne Belege (Kundennummern ohne E-Rechnung): Prüfen bricht nach den Rechnungsangaben ab, keine Fehler mehr wegen fehlender Positionen (0,00-Belege) oder Teilmengen (Barverkauf-Tagesbeleg)")
     c.Add Array("1.25.0", "14.12.2026", "Neue Funktion", "Blatt Lieferorte mit Anschriftspalten Straße, PLZ, Ort, Land (Code legt sie an, Backend Schema 7): beim Anlegen aus der Rechnung gefüllt, gepflegte Werte gelten für weitere Rechnungen; Lieferorte ohne PLZ werden immer angelegt, Prüfen warnt bei fehlender PLZ")
     c.Add Array("1.24.1", "14.12.2026", "Fehlerbehebung", "Anwenderhilfe und Installationsanleitung: Hinweis Kunden-IBAN bei SEPA-Lastschrift (kein Code geändert außer Versionsnummer)")

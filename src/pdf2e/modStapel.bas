@@ -430,6 +430,30 @@ Public Sub StapelERechnungAnzeigen(ByVal z As Long)
     ERechnungOeffnen CStr(StapelBlatt().Cells(z, S_RENR).Value)   ' modAnwendung
 End Sub
 
+' Zustand der Schaltflächen im Stapelfenster (ab PDF2E 1.54.0 / XL2E 1.46.0 /
+' TXT2E 1.26.0, Regeln in modAnwendung.SchaltZustand). Prüfen, Erzeugen und
+' E-Mail wirken auf die geladene Rechnung, "E-Rechnung anzeigen" auf die in der
+' Liste gewählte Zeile (zAuswahl). grund: Text unter der Liste.
+Public Sub StapelKnoepfe(ByVal zAuswahl As Long, ByRef pruefen As Boolean, ByRef erzeugen As Boolean, _
+                         ByRef anzeigen As Boolean, ByRef mail As Boolean, ByRef grund As String)
+    Dim ws As Worksheet, z As Long, eDa As Boolean
+    pruefen = False: erzeugen = False: anzeigen = False: mail = False: grund = ""
+    On Error GoTo Ende
+    If StapelAnzahl() = 0 Then Exit Sub
+    Set ws = StapelBlatt()
+    If zAuswahl < 2 Or zAuswahl > StapelAnzahl() + 1 Then zAuswahl = AktuelleZeile()
+    If zAuswahl >= 2 Then anzeigen = Len(CStr(ws.Cells(zAuswahl, S_ERECH).Value)) > 0
+    z = AktuelleZeile()
+    If z = 0 Then
+        grund = "Keine Rechnung geladen: in der Liste anklicken oder 'Nächste Rechnung'."
+        Exit Sub
+    End If
+    eDa = Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Or Len(CStr(Feld("f_Ausgabedatei").Value)) > 0
+    SchaltZustand eDa, pruefen, erzeugen, mail, grund
+    If Len(grund) > 0 Then grund = "Rechnung " & CStr(ws.Cells(z, S_RENR).Value) & ": " & grund
+Ende:
+End Sub
+
 ' Ergebnis der Verbindung aus frmStapel ins Protokoll (nur bei Fehlschlag)
 Public Sub StapelDoppelklickVerbunden(ByVal grund As String)
     If Len(grund) > 0 Then
