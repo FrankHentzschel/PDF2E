@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.56.1"
+Public Const TOOL_VERSION As String = "1.56.2"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -144,6 +144,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.56.2", "15.12.2026", "Korrektur", "Prüfen bleibt frei, wenn eine Rechnung eingelesen ist, aber die Rechnungsnummer fehlt (Nummer von Hand eintragen, dann Prüfen)")
     c.Add Array("1.56.1", "15.12.2026", "Korrektur", "Stapelfenster: Stapel aus einer einzelnen Datei zeigt deren Namen; Zeile wird auch ohne Rechnungsnummer nachgeführt (gemeinsamer Teil für TXT2E-Gutschriften)")
     c.Add Array("1.56.0", "15.12.2026", "Neue Funktion", "Gemeinsamer Teil: Blätter Empfaenger, Pfandartikel und Zahlungskonditionen werden sortiert aus der Datenbank geladen. Neue Einstellungen Empfänger sortieren nach (Standard Kundennummer, reine Ziffern als Zahl; Name = Name, dann Kundennummer; Eingabe = wie bisher) und Pfandartikel sortieren nach (Standard Leergutnummer; Bezeichnung; Eingabe) und Zahlungskonditionen sortieren nach (Standard Zahlungsziel, dann Bezeichnung; Bezeichnung; Eingabe). Die Zeilen legt das Programm beim Start selbst im Blatt Einstellungen und im Backend an")
     c.Add Array("1.55.2", "15.12.2026", "Korrektur", "Gemeinsamer Teil: Prüfung der Gutschrift (Typ 389, TXT2E) meldet fehlende Kundennummer des Händlers als Fehler")

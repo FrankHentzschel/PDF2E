@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.28.2"
+Public Const TOOL_VERSION As String = "1.28.3"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -635,6 +635,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.28.3", "15.12.2026", "Korrektur", "Gutschrift ohne Gutschrift-Nr.: Prüfen bleibt frei, damit die von Hand eingetragene Nummer geprüft werden kann")
     c.Add Array("1.28.2", "15.12.2026", "Neue Funktion", "Gutschrift-Textdatei (Spool einlesen oder Ablagefenster) ersetzt den Stapel und erscheint dort als Stapel mit einem Eintrag (Rückfrage, wenn der alte Stapel noch offene Rechnungen hat); Stapelzeile wird auch ohne Gutschrift-Nr. nachgeführt")
     c.Add Array("1.28.1", "15.12.2026", "Korrektur", "Enthält die Korrektur aus 1.27.5 (Gutschrift: Laufzeitfehler 91 beim Einlesen behoben) zusätzlich zur Sortierung aus 1.28.0")
     c.Add Array("1.28.0", "15.12.2026", "Neue Funktion", "Gemeinsamer Teil: Blätter Empfaenger, Pfandartikel und Zahlungskonditionen werden sortiert aus der Datenbank geladen. Neue Einstellungen Empfänger sortieren nach (Standard Kundennummer, reine Ziffern als Zahl; Name = Name, dann Kundennummer; Eingabe = wie bisher) und Pfandartikel sortieren nach (Standard Leergutnummer; Bezeichnung; Eingabe) und Zahlungskonditionen sortieren nach (Standard Zahlungsziel, dann Bezeichnung; Bezeichnung; Eingabe). Die Zeilen legt das Programm beim Start selbst im Blatt Einstellungen und im Backend an")
