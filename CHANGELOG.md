@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.54.3 / XL2E 1.46.2 / TXT2E 1.26.3 – 15.12.2026
+
+- Neue Einstellung „Kunden-IBAN bei Lastschrift“: `Info` stuft die Prüfmeldung „IBAN des Kunden fehlt“ bei Lastschrift von Warnung auf Info herab (Gessner: Einzug über eigenes System). Leer oder fehlend = Warnung wie bisher. Die E-Rechnung (EN16931) bleibt ohne IBAN gültig, nur BG-16 fehlt.
+- Mappen-Änderungen: keine Pflicht. Bei Bedarf im Blatt Einstellungen Zeile „Kunden-IBAN bei Lastschrift“ mit Wert `Info` anlegen. Module `modPruefen` und `modProdukt` ersetzen.
+
 ## PDF2E 1.54.2 / TXT2E 1.26.2 – 15.12.2026 (XL2E unverändert 1.46.1)
 
 - Fehlerbehebung (Frank-Test TXT2E, Gessner RE 2604427, reine Gratisrechnung): Die Zeile „WARENWERT:   30,000“ enthält nur die Litersumme, keinen Betrag. Sie wurde als Text verworfen, die Prüfung meldete „Warenwert (Ware - Nachlässe): Wert aus der Rechnung fehlt“. Jetzt gilt WARENWERT ohne Betrag (leer oder nur mit Litersumme, drei Nachkommastellen) als Warenwert 0. Die Rechnung wird wie mit Gessner vereinbart (Antwort 9b) als E-Rechnung über 0,00 € mit 19 % erzeugt.
