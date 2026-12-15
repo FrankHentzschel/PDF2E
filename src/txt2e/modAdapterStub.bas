@@ -99,6 +99,8 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
         Wert grp, "BT-89", "Mandatsreferenz", Mandatsreferenz()
         Wert grp, "BT-90", "GlaeubigerID", GlaeubigerId()
         Wert grp, "BT-91", "KundenIBAN", EmpfaengerKIBAN()
+    ElseIf IstSelbstGutschrift() And Len(EmpfaengerKIBAN()) = 0 Then
+        Wert grp, "BT-81", "Zahlungsart", "97"                     ' Verrechnung
     Else
         Wert grp, "BT-81", "Zahlungsart", "58"
     End If

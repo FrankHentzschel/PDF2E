@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.27.0"
+Public Const TOOL_VERSION As String = "1.27.1"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -630,6 +630,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.27.1", "15.12.2026", "Korrektur", "Gutschrift ohne Kunden-IBAN im Blatt Empfaenger: Zahlungsart Verrechnung (97) mit Hinweis, nur Info statt Warnung (Händler, die Gutschriften mit Rechnungen der Brauerei verrechnen)")
     c.Add Array("1.27.0", "15.12.2026", "Neue Funktion", "Gutschriften der Treueaktion: Das Excel-Blatt Gutschrift als Text (Tabstopp-getrennt, auch MS-DOS oder Unicode) speichern und mit Spool einlesen öffnen. Erzeugt wird eine Gutschrift nach § 14 Abs. 2 Satz 2 UStG (Typ 389): Händler = Verkäufer (Steuernummer/USt-IdNr., IBAN und Mail aus dem Blatt Empfaenger, Schlüssel = Händlername), Brauerei = Käuferin; Leistungszeitraum aus dem Monat im Titel; Abzüge (Abholvergütung, Rückvergütung, Skonto) als Nachlass; PDF auf dem Briefpapier; Gutschrift-Nr. fehlt auf dem Beleg = im Blatt Rechnung eintragen. Neue Spalte Steuernummer im Blatt Empfaenger, eigener Mailtext für Gutschriften")
     c.Add Array("1.26.4", "15.12.2026", "Änderung", "Fehlende Kunden-IBAN bei Lastschrift ist jetzt standardmäßig nur eine Info (E-Rechnung bleibt gültig). Einstellung Kunden-IBAN bei Lastschrift = Warnung macht wieder eine Warnung daraus")
     c.Add Array("1.26.3", "15.12.2026", "Neue Funktion", "Einstellung Kunden-IBAN bei Lastschrift: Info stuft die Meldung 'IBAN des Kunden fehlt' von Warnung auf Info herab (z. B. Einzug über eigenes System), leer = Warnung")

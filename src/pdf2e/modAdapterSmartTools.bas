@@ -388,7 +388,13 @@ Private Sub GutschriftZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZU
     Dim konto As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_CreditTransfer, iban As String
     inv.PaymentTerms.Description = Zahlungsbedingung()                  ' BT-20
     iban = EmpfaengerKIBAN()
-    If Len(iban) = 0 Then Exit Sub
+    If Len(iban) = 0 Then
+        ' keine IBAN = Verrechnung mit Rechnungen der Brauerei (z. B. Gessner/Markgrafen 15.12.2026):
+        ' BT-81 = 97 (UNTDID 4461 "Clearing between partners"). Die Smart-Tools-Aufzählung hat dafür
+        ' keinen benannten Wert; wie bei TypeCode wird die Codezahl direkt gesetzt.
+        inv.Payment.PaymentMeansCode = 97
+        Exit Sub
+    End If
     Set konto = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_CreditTransfer
     konto.AccountId = iban                                              ' BT-84
     konto.AccountName = CStr(Feld("f_KName").Value)                     ' BT-85

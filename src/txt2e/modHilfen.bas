@@ -27,6 +27,8 @@ Private Const UST_PRAEFIXE As String = " AT BE BG CY CZ DE DK EE EL ES FI FR HR 
 ' Gutschrift im Sinne von § 14 Abs. 2 Satz 2 UStG (Abrechnung durch den Leistungsempfänger,
 ' BT-3 = 389, ab PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0): Zahlungsbedingung (BT-20)
 Public Const GUTSCHRIFT_ZAHLTEXT As String = "Gutschrift: Wir überweisen den Betrag auf Ihr Konto."
+' ohne Kunden-IBAN: Verrechnung mit Rechnungen der Brauerei (ab 1.55.1 / 1.47.1 / 1.27.1)
+Public Const GUTSCHRIFT_VERRECHNUNGSTEXT As String = "Gutschrift: Der Betrag wird mit unseren Rechnungen an Sie verrechnet."
 
 ' Laufende Aktion einer Schaltfläche (AktionBeginnen/AktionBeenden): verhindert
 ' einen zweiten Start, solange die erste noch läuft (Doppelklick, Ablagefenster)
@@ -325,7 +327,10 @@ End Function
 ' der Zahlungskondition aus dem Blatt "Zahlungskonditionen"
 Public Function Zahlungsbedingung() As String
     Dim kz As Long, einzug As String
-    If IstSelbstGutschrift() Then Zahlungsbedingung = GUTSCHRIFT_ZAHLTEXT: Exit Function
+    If IstSelbstGutschrift() Then
+        If Len(EmpfaengerKIBAN()) = 0 Then Zahlungsbedingung = GUTSCHRIFT_VERRECHNUNGSTEXT Else Zahlungsbedingung = GUTSCHRIFT_ZAHLTEXT
+        Exit Function
+    End If
     If IstLastschrift() Then
         If IsDate(Feld("f_Einzug").Value) Then einzug = " am " & Format$(Feld("f_Einzug").Value, "dd.mm.yyyy")
         Zahlungsbedingung = "Der Betrag wird per SEPA-Lastschrift" & einzug & " eingezogen (Mandatsreferenz " & _

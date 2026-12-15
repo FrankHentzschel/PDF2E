@@ -237,8 +237,8 @@ Private Sub GutschriftPruefen()
     End If
     iban = EmpfaengerKIBAN()
     If Len(iban) = 0 Then
-        Protokoll "Warnung", "Gutschrift: IBAN des Empfängers fehlt (Blatt 'Empfaenger', Spalte 'Kunden-IBAN'). Die E-Rechnung " & _
-                             "enthält dann keine Kontoverbindung für die Überweisung."
+        Protokoll "Info", "Gutschrift ohne IBAN des Empfängers (Blatt 'Empfaenger', Spalte 'Kunden-IBAN'): Der Betrag wird " & _
+                          "verrechnet (Zahlungsart 97). Für eine Überweisung die IBAN eintragen und erneut prüfen."
     ElseIf Not IbanGueltig(iban) Then
         Fehler "Gutschrift: IBAN '" & iban & "' des Empfängers im Blatt 'Empfaenger' ist ungültig (Prüfziffer oder Länge)."
     End If

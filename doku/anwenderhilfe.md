@@ -65,7 +65,7 @@ Die monatlichen Gutschriften für die Gratisware der Treueaktion (Excel-Datei je
 
 Was TXT2E daraus macht:
 
-- **Gutschrift nach § 14 Abs. 2 Satz 2 UStG** (Rechnungsart 389): In der E-Rechnung ist der **Händler der Verkäufer** und die Brauerei die Käuferin. Deshalb braucht der Händler im Blatt Empfaenger eine **Steuernummer** oder **USt-IdNr.** (Pflicht) und für die Überweisung seine IBAN in der Spalte **Kunden-IBAN**.
+- **Gutschrift nach § 14 Abs. 2 Satz 2 UStG** (Rechnungsart 389): In der E-Rechnung ist der **Händler der Verkäufer** und die Brauerei die Käuferin. Deshalb braucht der Händler im Blatt Empfaenger eine **Steuernummer** oder **USt-IdNr.** (Pflicht) und für die Überweisung seine IBAN in der Spalte **Kunden-IBAN**. Bleibt die Kunden-IBAN leer, gilt die Gutschrift als **verrechnet** (mit Rechnungen der Brauerei); das Programm meldet das nur als Info.
 - Der Händler steht im Blatt Empfaenger unter seinem **Namen** (Spalte Kundennr. = Name wie auf der Gutschrift, z. B. `Sagasser Fachmarkt Nord GmbH`). Beim ersten Einlesen legt TXT2E die Zeile an und übernimmt die Steuernummer von der Gutschrift.
 - Artikel mit 0 Kästen entfallen. Abholvergütung, Großhandels- und Logistikvergütung, Rückvergütung und Skonto stehen im Blatt Positionen als **Nachlass**.
 - Der **Leistungszeitraum** kommt aus dem Monat im Titel („… November 2026“ = 01.11.–30.11.2026, Feld Leistungszeitraum im Blatt Rechnung).
@@ -194,7 +194,7 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27), bei Behörden die **Leitweg-ID** (z. B. `14521-LK01-48`) | Bei Vorgaben `G5`; bei Behörden, Städten und Gemeinden |
 | Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
-| Kunden-IBAN | IBAN des Kunden. Bei SEPA-Lastschrift das Konto, von dem abgebucht wird; bei Gutschriften (TXT2E, Treueaktion) das Konto des Händlers, auf das überwiesen wird | Bei Lastschrift-Kunden; bei Gutschrift-Händlern |
+| Kunden-IBAN | IBAN des Kunden. Bei SEPA-Lastschrift das Konto, von dem abgebucht wird; bei Gutschriften (TXT2E, Treueaktion) das Konto des Händlers, auf das überwiesen wird (leer = Verrechnung) | Bei Lastschrift-Kunden; bei Gutschrift-Händlern |
 | Steuernummer | Steuernummer des Empfängers, z. B. `212/174/00403`. Nur für Gutschriften, bei denen der Empfänger der Leistende ist (TXT2E, Treueaktion). Wird beim Einlesen von der Gutschrift übernommen, wenn das Feld leer ist | Bei Gutschrift-Händlern ohne USt-IdNr. |
 
 **Viele Empfänger auf einmal übernehmen** (z. B. Mailadressen aus der Warenwirtschaft): Makro `<Produkt>_EmpfaengerImportieren` (Alt+F8). Es liest eine Excel-Liste, deren erste Zeile dieselben Spaltenköpfe hat wie dieses Blatt (mindestens „Kundennr.“; Reihenfolge egal, andere Spalten werden ignoriert). Neue Kundennummern werden unten angefügt. Bei vorhandenen werden nur leere Felder gefüllt; nichts wird überschrieben, abweichende Werte stehen als Warnung im Blatt Protokoll.
