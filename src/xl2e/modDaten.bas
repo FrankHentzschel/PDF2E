@@ -630,6 +630,7 @@ Public Sub StammdatenLaden()
     Dim t As Variant
     If Not DatenAktiv() Then Exit Sub
     SchemaSicherstellen                 ' z. B. nach Modulimport ohne Neustart
+    CodeEinstellungenBackend            ' zuerst: bekannte Einstellungen mit Vorgabewert, nicht mit Werten der Mappe
     NachUpdateErgaenzen                 ' neue Einstellungen der Programmversion ins Backend
     For Each t In Tabellen()
         BlattLaden CStr(t)
@@ -1015,6 +1016,7 @@ Public Sub DatenBlattAktiviert(ByVal sh As Object)
     End If
     On Error GoTo Fehler
     SchemaSicherstellen                 ' Umstellung nachholen, falls sie beim Start gescheitert ist
+    If sh.Name = "Einstellungen" Then CodeEinstellungenBackend   ' fehlende Zeilen auch ohne Neustart (z. B. nach Modulimport)
     BlattLaden sh.Name
     KontextmenueAnlegen
     Exit Sub

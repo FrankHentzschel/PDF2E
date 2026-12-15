@@ -30,8 +30,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.29.1"
-Public Const TOOL_STAND As String = "15.12.2026"
+Public Const TOOL_VERSION As String = "1.29.2"
+Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
 ' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
@@ -635,6 +635,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.29.2", "16.12.2026", "Korrektur", "Fehlende Einstellungen werden auch ohne Neustart angelegt: beim Aktivieren des Blatts Einstellungen und vor jedem Einlesen (vorher nur beim Öffnen der Mappe, nach einem Modulimport fehlten die Zeilen bis zum Neustart). Vor jedem Einlesen werden sie außerdem vor der Übernahme aus der Programmmappe angelegt, damit keine Werte der Mappe ins Backend gelangen")
     c.Add Array("1.29.1", "16.12.2026", "Korrektur", "Zusammenführung: enthält 1.28.9 (fehlende Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen")
     c.Add Array("1.29.0", "16.12.2026", "Neue Funktion", "Gemeinsamer Teil: Blatt Einstellungen wird alphabetisch nach Einstellung aus der Datenbank geladen (gleiche Einstellung: zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz), ausgeblendete Zeilen werden eingeblendet. Neue Einstellung Einstellungen sortieren nach (Standard Einstellung; Eingabe = wie bisher), Zeile legt das Programm selbst an")
     c.Add Array("1.28.9", "16.12.2026", "Neue Funktion", "Fehlende Einstellungen werden beim Start automatisch angelegt: alle Einstellungen, die das Programm kennt (z. B. REWE Kreditorennummer, Kundennummern ohne E-Rechnung, G5 Skonto, Kunden-IBAN bei Lastschrift), erscheinen mit Vorgabewert (meist leer) und Hinweis im Blatt Einstellungen und im Backend. Sie werden vor der Übernahme aus der Programmmappe angelegt, damit keine Werte einer anderen Installation ins Backend gelangen")

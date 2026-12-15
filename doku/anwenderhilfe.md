@@ -249,7 +249,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 
 ### Einstellungen, die Sachbearbeiter kennen sollten
 
-Fehlt eine Einstellung, die das Programm kennt, legt es sie beim Start selbst an: mit Vorgabewert (meist leer) und Hinweis, im Blatt Einstellungen und im Backend. Das Protokoll nennt jede neu angelegte Zeile. Nach einem Update deshalb einmal die neuen Zeilen ansehen und, wo nötig, ausfüllen (z. B. REWE Kreditorennummer).
+Fehlt eine Einstellung, die das Programm kennt, legt es sie selbst an (beim Start, beim Öffnen des Blatts Einstellungen und vor jedem Einlesen): mit Vorgabewert (meist leer) und Hinweis, im Blatt Einstellungen und im Backend. Das Protokoll nennt jede neu angelegte Zeile. Nach einem Update deshalb einmal die neuen Zeilen ansehen und, wo nötig, ausfüllen (z. B. REWE Kreditorennummer).
 
 | Einstellung | Bedeutung |
 | --- | --- |
