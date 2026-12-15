@@ -47,6 +47,7 @@ Private Const DATENSATZ_MENUE As String = "Datensatz löschen (Datenbank)"
 Private Const EINST_SORT_EMPF As String = "Empfänger sortieren nach"
 Private Const EINST_SORT_PFAND As String = "Pfandartikel sortieren nach"
 Private Const EINST_SORT_KOND As String = "Zahlungskonditionen sortieren nach"
+Private Const EINST_SORT_EINST As String = "Einstellungen sortieren nach"   ' ab PDF2E 1.57.0 / XL2E 1.49.0 / TXT2E 1.29.0
 
 Private mEngine As Object
 Private mIntern As Boolean              ' True = Blatt wird vom Programm geschrieben
@@ -722,6 +723,8 @@ Public Sub BlattLaden(ByVal blatt As String)
         Next s
         ws.Range(ws.Cells(2, 1), ws.Cells(zeilen.Count + 1, n)).Value = daten
         ws.Range(ws.Cells(2, m + 1), ws.Cells(zeilen.Count + 1, m + 4)).Value = meta
+        ' Einstellungen sortiert: ausgeblendete Zeilen zeigen sonst andere Einstellungen als vorher, daher einblenden
+        If blatt = "Einstellungen" Then ZeilenEinblenden ws, zeilen.Count + 1
     End If
 Ende:
     mIntern = False
@@ -744,7 +747,10 @@ Private Function CodeEinstellungen() As Variant
               "Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"), _
         Array(EINST_SORT_KOND, "Zahlungsziel", "Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. " & _
               "Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; " & _
-              "Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"))
+              "Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"), _
+        Array(EINST_SORT_EINST, "Einstellung", "Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. " & _
+              "Einstellung (Standard) = alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, " & _
+              "dann nach Arbeitsplatz; Eingabe = Reihenfolge der Erfassung"))
 End Function
 
 ' Fehlende Zeilen unten im Blatt Einstellungen anfügen (Betrieb ohne Backend;
@@ -794,7 +800,7 @@ Private Sub CodeEinstellungenBackend()
 End Sub
 
 '------------------------------------------------------------------------------
-' Sortierung beim Laden (Empfaenger, Pfandartikel, Zahlungskonditionen)
+' Sortierung beim Laden (Empfaenger, Pfandartikel, Zahlungskonditionen, Einstellungen)
 '   Empfaenger/Pfandartikel: Spalte 1 = Nummer (Kundennr. bzw. Leergut-Nr.),
 '     Spalte 2 = Name/Bezeichnung. Standard nach Nummer; "Name"/"Bezeichnung"
 '     = nach Spalte 2, dann Nummer.
@@ -812,13 +818,17 @@ Private Function ZeilenSortiert(ByVal blatt As String, ByVal zeilen As Collectio
         Case "Empfaenger": art = EinstellungOderLeer(EINST_SORT_EMPF)
         Case BLATT_PFANDARTIKEL: art = EinstellungOderLeer(EINST_SORT_PFAND)
         Case "Zahlungskonditionen": art = EinstellungOderLeer(EINST_SORT_KOND)
+        Case "Einstellungen": art = EinstellungOderLeer(EINST_SORT_EINST)
         Case Else: Exit Function
     End Select
     art = LCase$(Trim$(art))
     If Left$(art, 4) = "eing" Then Exit Function
     ' modus 1 = Nummer (Spalte 1), 2 = Text (Spalte 2) + Nummer,
-    '       3 = Zahlungsziel (Spalte 3) + Bezeichnung, 4 = Bezeichnung (Spalte 1)
-    If blatt = "Zahlungskonditionen" Then
+    '       3 = Zahlungsziel (Spalte 3) + Bezeichnung, 4 = Bezeichnung (Spalte 1),
+'       5 = Einstellung (Spalte 1) + Arbeitsplatz (Spalte 4)
+    If blatt = "Einstellungen" Then
+        modus = 5
+    ElseIf blatt = "Zahlungskonditionen" Then
         If Left$(art, 3) = "bez" Then modus = 4 Else modus = 3
     ElseIf Left$(art, 4) = "name" Or Left$(art, 3) = "bez" Then
         modus = 2
@@ -843,6 +853,10 @@ Private Function ZeilenSortiert(ByVal blatt As String, ByVal zeilen As Collectio
                 k2(i) = TextSortSchluessel(z(1))
             Case 4
                 k1(i) = TextSortSchluessel(z(1))
+            Case 5                          ' Einstellung, dann Arbeitsplatz (leer = alle Plätze zuerst)
+                k1(i) = TextSortSchluessel(z(1))
+                k2(i) = TextSortSchluessel(z(4))
+                If k2(i) = "1" Then k2(i) = "" Else k2(i) = "1" & k2(i)
         End Select
     Next z
     SortMischen idx, tmp, k1, k2, 1, n
@@ -912,6 +926,14 @@ Private Function SortVergleich(ByVal a As Long, ByVal b As Long, k1() As String,
     SortVergleich = StrComp(k1(a), k1(b), vbTextCompare)
     If SortVergleich = 0 Then SortVergleich = StrComp(k2(a), k2(b), vbTextCompare)
 End Function
+
+' Blatt Einstellungen nach dem sortierten Laden: ausgeblendete Zeilen einblenden (Fehler, z. B. Blattschutz, ignorieren)
+Private Sub ZeilenEinblenden(ByVal ws As Worksheet, ByVal bis As Long)
+    On Error Resume Next
+    If ws.AutoFilterMode Then Exit Sub
+    If LCase$(Left$(Trim$(EinstellungOderLeer(EINST_SORT_EINST)), 4)) = "eing" Then Exit Sub
+    ws.Range(ws.Rows(2), ws.Rows(bis)).EntireRow.Hidden = False
+End Sub
 
 Private Sub VerwaltungsspaltenSicherstellen(ByVal ws As Worksheet, ByVal m As Long)
     If CStr(ws.Cells(1, m + 3).Value) = "ID" Then Exit Sub

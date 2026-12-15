@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.0 / XL2E 1.49.0 / TXT2E 1.29.0 – 16.12.2026
+
+- Neu (Frank): Das Blatt **Einstellungen** wird alphabetisch nach Einstellung aus der Datenbank geladen. Gibt es eine Einstellung mehrfach (je Arbeitsplatz), steht die Zeile für alle Plätze zuerst, dann nach Arbeitsplatz.
+- Ausgeblendete Zeilen im Blatt Einstellungen werden dabei eingeblendet (sonst stünden darin nach dem Sortieren andere Einstellungen).
+- Neue Einstellung „Einstellungen sortieren nach“: `Einstellung` (Standard) oder `Eingabe` (wie bisher). Die Zeile legt das Programm beim Start selbst an.
+- Baut auf PR 38 auf (TXT2E 1.28.8 / PDF2E 1.56.6 / XL2E 1.48.6).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## TXT2E 1.28.1 – 15.12.2026 (PDF2E 1.56.0 / XL2E 1.48.0 unverändert)
 
 - Enthält die Korrektur aus TXT2E 1.27.5 (Gutschrift: Laufzeitfehler 91 beim Einlesen, lokale Variable verdeckte die Lesefunktion) zusätzlich zur Sortierung aus 1.28.0.
