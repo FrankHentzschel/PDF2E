@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.46.3"
+Public Const TOOL_VERSION As String = "1.46.4"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -234,6 +234,7 @@ Private Sub InhaltUebertragen(ByVal q As Worksheet, ByVal z As Worksheet)
     On Error GoTo 0
     q.Cells.Copy Destination:=z.Cells(1, 1)       ' ganzes Blatt: auch Spaltenbreiten und Zeilenhöhen
     Application.CutCopyMode = False
+    NachlassZusatzLeeren z
     For i = 1 To q.UsedRange.Column + q.UsedRange.Columns.Count     ' Sicherheitsnetz Spaltenbreiten
         z.Columns(i).ColumnWidth = q.Columns(i).ColumnWidth
     Next i
@@ -485,6 +486,29 @@ Private Function HinweiseAnfuegen(ByVal ws As Worksheet) As Long
 End Function
 
 ' Text einer Zeile (Spalten 1 bis bisSp) zum Suchen von Kennwörtern
+' Zusatz in Spalte F einer Nachlasszeile unter dem WARENWERT (z. B. "Selbstabholer |
+' Vergütungssortiment | 75,08 | EU | 2,00 | -1,50") erscheint nicht im PDF, wie schon
+' nicht in der E-Rechnung (Fiedler 15.12.2026: "Selbstabholer auch in der PDF"; ab XL2E 1.46.4).
+' Nachlasszeile = Text in D, Satz in K und Betrag in L; Suche endet am Leergut-Block.
+Private Sub NachlassZusatzLeeren(ByVal z As Worksheet)
+    Dim r As Long, letzte As Long, ab As Boolean, d As String
+    letzte = z.UsedRange.Row + z.UsedRange.Rows.Count - 1
+    For r = 1 To letzte
+        d = Trim$(CStr(z.Cells(r, 4).Text))
+        If Not ab Then
+            If d = "WARENWERT:" Then ab = True
+        Else
+            If InStr(1, CStr(z.Cells(r, 2).Text), "LEERGUT", vbTextCompare) > 0 Then Exit For
+            If InStr(1, CStr(z.Cells(r, 7).Text), "Zwischensumme", vbTextCompare) > 0 Then Exit For
+            If Len(d) > 0 And Len(Trim$(CStr(z.Cells(r, 11).Text))) > 0 And Len(Trim$(CStr(z.Cells(r, 12).Text))) > 0 _
+               And Len(Trim$(CStr(z.Cells(r, 6).Text))) > 0 Then
+                Protokoll "Info", "PDF: Zusatz '" & Trim$(CStr(z.Cells(r, 6).Text)) & "' bei '" & d & "' ausgeblendet."
+                z.Cells(r, 6).ClearContents
+            End If
+        End If
+    Next r
+End Sub
+
 Private Function ZeilenText(ByVal ws As Worksheet, ByVal zeile As Long, ByVal bisSp As Long) As String
     Dim i As Long
     For i = 1 To bisSp
@@ -591,6 +615,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.46.4", "15.12.2026", "Änderung", "Fiedler-Antworten 15.12.: Zusatz einer Nachlasszeile (z. B. Vergütungssortiment bei Selbstabholer) erscheint auch im PDF nicht mehr; Treber-Positionen mit Einheit Tonne (TNE) statt Stück")
     c.Add Array("1.46.3", "15.12.2026", "Änderung", "Fehlende Kunden-IBAN bei Lastschrift ist jetzt standardmäßig nur eine Info (E-Rechnung bleibt gültig). Einstellung Kunden-IBAN bei Lastschrift = Warnung macht wieder eine Warnung daraus")
     c.Add Array("1.46.2", "15.12.2026", "Neue Funktion", "Einstellung Kunden-IBAN bei Lastschrift: Info stuft die Meldung 'IBAN des Kunden fehlt' von Warnung auf Info herab (z. B. Einzug über eigenes System), leer = Warnung")
     c.Add Array("1.46.1", "15.12.2026", "Fehlerbehebung", "Rechnung mit früher erzeugter E-Rechnung: Feld Ausgabedatei (Blatt Rechnung) zeigt deren Pfad aus dem Verarbeitungsprotokoll, wenn die Datei vorhanden ist")

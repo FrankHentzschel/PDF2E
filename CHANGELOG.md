@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.46.4 – 15.12.2026 (PDF2E 1.54.4 / TXT2E 1.26.4 unverändert)
+
+- Fiedler-Antworten 15.12.2026: Der Zusatz einer Nachlasszeile in Spalte F (z. B. „Vergütungssortiment“ bei „Selbstabholer“, RE 2602389) wird auch im PDF ausgeblendet, nicht nur in der E-Rechnung. Protokoll-Info je ausgeblendetem Zusatz.
+- Treber (Menge in Spalte Liter, Preis je Einheit) wird mit Einheit Tonne (TNE) übernommen statt Stück (C62).
+- Mappen-Änderungen: keine. Module `modParserXL` und `modProdukt` ersetzen.
+
 ## PDF2E 1.54.4 / XL2E 1.46.3 / TXT2E 1.26.4 – 15.12.2026
 
 - Änderung (Frank): Fehlt bei einem Lastschrift-Kunden die Kunden-IBAN, meldet „Prüfen“ standardmäßig nur noch eine **Info**, für alle Kunden einheitlich. Die E-Rechnung (EN16931) bleibt gültig, nur BG-16 fehlt. Einstellung „Kunden-IBAN bei Lastschrift“ = `Warnung` macht wieder eine Warnung daraus (leer/fehlend/`Info` = Info).
