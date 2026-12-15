@@ -117,9 +117,9 @@ Private Sub UserForm_Initialize()
     Set mGrund = Me.Controls.Add("Forms.Label.1", "lblGrund")
     With mGrund
         .Left = 8: .Top = HOEHE - 134: .Width = BREITE - 24: .Height = 14
-        .Font.Size = 8
+        .Font.Size = 9
         .Font.Bold = True
-        .ForeColor = RGB(122, 74, 18)
+        .ForeColor = RGB(196, 110, 0)
     End With
 
     Set lbl = Me.Controls.Add("Forms.Label.1", "lblLegende")
@@ -207,10 +207,15 @@ Public Sub ListeFuellen()
                 For k = 1 To 8
                     li.ListSubItems(k).Bold = True
                 Next k
-                li.Selected = True
                 li.EnsureVisible
             End If
         Next z
+        ' Keine Zeile markieren: eine markierte Zeile malt Windows in Systemfarben, dann ist
+        ' Rot/Orange/Grün nicht zu sehen. Die geladene Rechnung erkennt man an ">" und Fettschrift
+        ' (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8); Auswahl() nimmt dann die geladene.
+        On Error Resume Next
+        Set mLv.SelectedItem = Nothing
+        On Error GoTo 0
     Else
         lstListe.Clear
         If n = 0 Then KnoepfeSetzen: Exit Sub
@@ -245,6 +250,12 @@ Private Sub KnoepfeSetzen()
     btnERechnung.Enabled = a
     btnMail.Enabled = m
     mGrund.Caption = g
+    ' Fehler rot, sonst Hinweis in Orange (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8)
+    If InStr(1, g, "Fehler", vbTextCompare) > 0 Or InStr(1, g, "fehlt", vbTextCompare) > 0 Then
+        mGrund.ForeColor = RGB(192, 0, 0)
+    ElseIf Len(g) > 0 Then
+        mGrund.ForeColor = RGB(196, 110, 0)
+    End If
 End Sub
 
 Private Function Farbe(ByVal zustand As Long) As Long
