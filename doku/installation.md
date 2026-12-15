@@ -226,7 +226,7 @@ Starter selbst ändern oder Vorversion starten: beim Öffnen Strg oder Umschalt 
 - [ ] Wohin speichert BSI die Rechnungs-PDFs (Eingangsordner je Platz oder zentral)
 - [ ] Ausgabeordner für E-Rechnungen, Absender-Mailkonto
 - [ ] Smart-Tools-Lizenzen: eine je Arbeitsplatz vorhanden
-- [ ] Kunden mit SEPA-Lastschrift: Kunden darauf hinweisen, dass im Blatt Empfaenger je Lastschrift-Kunde die **Kunden-IBAN** einzutragen ist (am besten als Liste aus der Warenwirtschaft für den Empfänger-Import, Spalte „Kunden-IBAN“); Gläubiger-ID der Brauerei erfragen
+- [ ] Kunden mit SEPA-Lastschrift: Kunden darauf hinweisen, dass im Blatt Empfaenger je Lastschrift-Kunde die **Kunden-IBAN** einzutragen ist (am besten als Liste aus der Warenwirtschaft für den Empfänger-Import, Spalte „Kunden-IBAN“); Gläubiger-ID der Brauerei erfragen. Klären, ob eine fehlende IBAN nur als Info (Standard) oder als Warnung gemeldet werden soll (Einstellung „Kunden-IBAN bei Lastschrift“)
 
 ### Vorbereitung im Büro
 

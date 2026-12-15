@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.54.4 / XL2E 1.46.3 / TXT2E 1.26.4 – 15.12.2026
+
+- Änderung (Frank): Fehlt bei einem Lastschrift-Kunden die Kunden-IBAN, meldet „Prüfen“ standardmäßig nur noch eine **Info**, für alle Kunden einheitlich. Die E-Rechnung (EN16931) bleibt gültig, nur BG-16 fehlt. Einstellung „Kunden-IBAN bei Lastschrift“ = `Warnung` macht wieder eine Warnung daraus (leer/fehlend/`Info` = Info).
+- Anwenderhilfe: Hinweiskasten SEPA-Lastschrift, Einstellungstabelle und Kundentyp-Tabelle angepasst.
+- Mappen-Änderungen: keine. Module `modPruefen` und `modProdukt` ersetzen.
+
 ## PDF2E 1.54.3 / XL2E 1.46.2 / TXT2E 1.26.3 – 15.12.2026
 
 - Neue Einstellung „Kunden-IBAN bei Lastschrift“: `Info` stuft die Prüfmeldung „IBAN des Kunden fehlt“ bei Lastschrift von Warnung auf Info herab (Gessner: Einzug über eigenes System). Leer oder fehlend = Warnung wie bisher. Die E-Rechnung (EN16931) bleibt ohne IBAN gültig, nur BG-16 fehlt.

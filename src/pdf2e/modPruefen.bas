@@ -68,12 +68,12 @@ Public Function RechnungPruefen() As Boolean
         End If
     End If
     ' IBAN des Kunden (BT-91) aus dem Blatt Empfaenger: ohne sie fehlt in der E-Rechnung der Block
-    ' Zahlungsanweisungen BG-16 mit Code 59 (Smart Tools; Mustang BR-DE-1). Ab XL2E 1.44.0 Warnung.
+    ' Zahlungsanweisungen BG-16 mit Code 59 (Smart Tools; Mustang BR-DE-1). Ab XL2E 1.44.0 Warnung, ab 1.46.3 standardmäßig Info.
     If IstLastschrift() Or KonditionLastschrift() Then
         If Len(EmpfaengerKIBAN()) = 0 Then
-            ' Einstellung "Kunden-IBAN bei Lastschrift": "Info" stuft die Meldung herab (z. B. Einzug über
-            ' eigenes System), leer/fehlend = Warnung.
-            Protokoll IIf(LCase$(Trim$(EinstellungOderLeer("Kunden-IBAN bei Lastschrift"))) = "info", "Info", "Warnung"), _
+            ' Einstellung "Kunden-IBAN bei Lastschrift": "Warnung" macht eine Warnung daraus,
+            ' leer/fehlend/"Info" = Info (Frank 15.12.2026: einheitlich Info, E-Rechnung bleibt gültig).
+            Protokoll IIf(LCase$(Trim$(EinstellungOderLeer("Kunden-IBAN bei Lastschrift"))) = "warnung", "Warnung", "Info"), _
                       "SEPA-Lastschrift: IBAN des Kunden fehlt (Blatt 'Empfaenger', Spalte 'Kunden-IBAN'). Ohne sie " & _
                                  "fehlt in der E-Rechnung die Zahlungsart Lastschrift (BG-16, Code 59); die Rechnung ist trotzdem gültig."
         ElseIf Not IbanGueltig(EmpfaengerKIBAN()) Then

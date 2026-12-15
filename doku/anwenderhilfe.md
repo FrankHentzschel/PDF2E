@@ -18,7 +18,7 @@ Die meisten Angaben kommen aus der Rechnung selbst. Von Hand gepflegt werden nur
 
 Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
-> **Wichtig bei SEPA-Lastschrift:** Für jeden Kunden, bei dem die Brauerei abbucht, im Blatt Empfaenger die **Kunden-IBAN** eintragen (einmalig, gesammelt auch per Empfänger-Import). Ohne sie fehlt in der E-Rechnung die Zahlungsart Lastschrift, und „Prüfen“ zeigt bei jeder Lastschrift-Rechnung dieses Kunden eine Warnung.
+> **Wichtig bei SEPA-Lastschrift:** Für jeden Kunden, bei dem die Brauerei abbucht, im Blatt Empfaenger die **Kunden-IBAN** eintragen (einmalig, gesammelt auch per Empfänger-Import). Ohne sie fehlt in der E-Rechnung die maschinenlesbare Zahlungsart Lastschrift (BG-16). Die E-Rechnung bleibt trotzdem gültig (ZUGFeRD EN16931); „Prüfen“ schreibt einen Hinweis (Info) ins Protokoll. Wer die IBAN verbindlich pflegen will, stellt im Blatt Einstellungen „Kunden-IBAN bei Lastschrift“ auf `Warnung`; dann wird die Rechnung im Stapel orange markiert.
 
 <!-- nur xl2e -->
 Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
@@ -232,7 +232,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
 | Kundennummern ohne E-Rechnung | Interne Belege ohne Käufer, z. B. `1-5; 10000` (Abfüllung, Haustrunk, Vernichtung, eigene Halle, Barverkauf-Tagesbeleg). Die Prüfung meldet „keine E-Rechnung nötig (interner Beleg)“, es entsteht keine Datei und keine E-Mail, im Stapel gilt der Beleg als erledigt |
-| Kunden-IBAN bei Lastschrift | Leer: Fehlt bei einem Lastschrift-Kunden die Kunden-IBAN, meldet die Prüfung eine Warnung. `Info`: nur ein Hinweis im Protokoll, z. B. wenn der Einzug über ein eigenes System läuft. Die E-Rechnung bleibt in beiden Fällen gültig, ohne IBAN fehlt nur die maschinenlesbare Zahlungsart Lastschrift |
+| Kunden-IBAN bei Lastschrift | Meldung, wenn bei einem Lastschrift-Kunden die Kunden-IBAN fehlt. Leer oder `Info`: nur ein Hinweis im Protokoll, der Stapel bleibt unauffällig (z. B. wenn der Einzug über ein eigenes System läuft). `Warnung`: Warnung beim Prüfen, Stapel orange. Die E-Rechnung bleibt in beiden Fällen gültig, ohne IBAN fehlt nur die maschinenlesbare Zahlungsart Lastschrift (BG-16) |
 | MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
 | Meldung nach E-Rechnung erzeugen | Ja = nach jeder erzeugten E-Rechnung erscheint eine Meldung mit dem Dateinamen. Leer oder Nein = keine Meldung, der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. |
@@ -280,7 +280,7 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | Behörde, Stadt, Gemeinde (öffentlicher Auftraggeber) | leer | Leitweg-ID in der Spalte ZR-Nummer (die Behörde teilt sie mit) | Brauerei: Kontakt Name, Telefon, E-Mail | Fehler beim Prüfen, wenn die Prüfziffer der Leitweg-ID nicht stimmt; ohne Leitweg-ID weist die Behörde die Rechnung ab |
 | Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt, „E-Mail erstellen“ legt keinen Entwurf an |
 | Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen. Ist die Rechnung schon mit der Überschrift „GUTSCHRIFT“ gedruckt, geschieht das automatisch, ohne Vorgabe |
-| Kunde mit SEPA-Lastschrift | leer | **Kunden-IBAN** (Konto, von dem abgebucht wird) | Brauerei: Gläubiger-ID. Einstellungen: Mandatsreferenz aus Kundennummer, falls zutreffend | Warnung beim Prüfen; in der E-Rechnung fehlt die Zahlungsart Lastschrift (BG-16) |
+| Kunde mit SEPA-Lastschrift | leer | **Kunden-IBAN** (Konto, von dem abgebucht wird) | Brauerei: Gläubiger-ID. Einstellungen: Mandatsreferenz aus Kundennummer, falls zutreffend | Info beim Prüfen (Warnung, wenn „Kunden-IBAN bei Lastschrift“ = `Warnung`); in der E-Rechnung fehlt die Zahlungsart Lastschrift (BG-16) |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann

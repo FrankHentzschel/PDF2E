@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.46.2"
+Public Const TOOL_VERSION As String = "1.46.3"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -591,6 +591,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.46.3", "15.12.2026", "Änderung", "Fehlende Kunden-IBAN bei Lastschrift ist jetzt standardmäßig nur eine Info (E-Rechnung bleibt gültig). Einstellung Kunden-IBAN bei Lastschrift = Warnung macht wieder eine Warnung daraus")
     c.Add Array("1.46.2", "15.12.2026", "Neue Funktion", "Einstellung Kunden-IBAN bei Lastschrift: Info stuft die Meldung 'IBAN des Kunden fehlt' von Warnung auf Info herab (z. B. Einzug über eigenes System), leer = Warnung")
     c.Add Array("1.46.1", "15.12.2026", "Fehlerbehebung", "Rechnung mit früher erzeugter E-Rechnung: Feld Ausgabedatei (Blatt Rechnung) zeigt deren Pfad aus dem Verarbeitungsprotokoll, wenn die Datei vorhanden ist")
     c.Add Array("1.46.0", "15.12.2026", "Neue Funktion", "Schaltflächen ohne sinnvolle Funktion sind grau (Start, Rechnung, Stapelfenster): Prüfen nur mit Rechnung, E-Rechnung erzeugen nicht bei Fehlern/internen Belegen/Barrechnung ohne Käufer, E-Rechnung anzeigen nur wenn vorhanden, E-Mail nur mit E-Rechnung (Barrechnung: Original-PDF); E-Mail auch mit früher erzeugter E-Rechnung")
