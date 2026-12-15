@@ -500,7 +500,7 @@ Private Sub AnschriftSetzen(ByVal a As Collection)
     name = OhneDoppelLeer(name)
     If Len(name) = 0 Then Err.Raise vbObjectError + 76, , "In der Gutschrift wurde keine Anschrift (nach 'An') gefunden."
     Feld("f_KName").Value = name
-    Feld("f_KundenNr").Value = "'" & name                ' Schlüssel im Blatt "Empfaenger"
+    Feld("f_KundenNr").Value = "'" & KundenNrZuName(name)  ' Schlüssel im Blatt "Empfaenger"
     Feld("f_KLand").Value = "DE"
 End Sub
 
@@ -518,4 +518,25 @@ Private Function ZeitraumAusTitel(ByVal t As String, ByRef von As Date, ByRef bi
     von = DateSerial(CInt(m.SubMatches(1)), monat, 1)
     bis = DateSerial(CInt(m.SubMatches(1)), monat + 1, 0)
     ZeitraumAusTitel = True
+End Function
+
+' Die Gutschrift enthält keine Kundennummer: Händler über die Spalte "Name" im Blatt
+' "Empfaenger" suchen (Groß-/Kleinschreibung und Leerzeichen egal) und dessen Kundennummer
+' nehmen, z. B. die echte BSI-Kundennummer (ab 1.27.2). Nicht gefunden = Name als Schlüssel.
+Private Function KundenNrZuName(ByVal name As String) As String
+    Dim ws As Worksheet, z As Long, letzte As Long, such As String
+    KundenNrZuName = name
+    On Error GoTo Ende
+    Set ws = ThisWorkbook.Worksheets("Empfaenger")
+    such = LCase$(OhneDoppelLeer(name))
+    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To letzte
+        If LCase$(OhneDoppelLeer(CStr(ws.Cells(z, 2).Value))) = such Then
+            If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
+                KundenNrZuName = Trim$(CStr(ws.Cells(z, 1).Value))
+                Exit Function
+            End If
+        End If
+    Next z
+Ende:
 End Function
