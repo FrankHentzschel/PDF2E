@@ -725,7 +725,10 @@ Public Sub BlattLaden(ByVal blatt As String)
         ws.Range(ws.Cells(2, 1), ws.Cells(zeilen.Count + 1, n)).Value = daten
         ws.Range(ws.Cells(2, m + 1), ws.Cells(zeilen.Count + 1, m + 4)).Value = meta
         ' Einstellungen sortiert: ausgeblendete Zeilen zeigen sonst andere Einstellungen als vorher, daher einblenden
-        If blatt = "Einstellungen" Then ZeilenEinblenden ws, zeilen.Count + 1
+        If blatt = "Einstellungen" Then
+            ZeilenEinblenden ws, zeilen.Count + 1
+            HinweiseFormatieren ws, zeilen.Count + 1
+        End If
     End If
 Ende:
     mIntern = False
@@ -747,7 +750,7 @@ Private Function CodeEinstellungen() As Collection
     If t = "pdf2e" Then EinstellungMerken c, "Layout", "BSI", "Einlese-Vorlage: BSI = Rechnungen aus der BSI-Software"
     If t = "pdf2e" Then EinstellungMerken c, "Layout-Variante", "STANDARD", "Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD passt für die bisher bekannten BSI-Layouts"
     EinstellungMerken c, "Einheit Ware", "C62", "UN/ECE-Code; C62 = Stück (Kasten/Fass)"
-    EinstellungMerken c, "Einheit Pfand", "C62", ""
+    EinstellungMerken c, "Einheit Pfand", "C62", "UN/ECE-Code der Pfandpositionen; C62 = Stück (Kasten/Fass)"
     EinstellungMerken c, "Pfand aufteilen", "Ja", "Ja = Leergut-Lieferung und -Rücknahme als getrennte Positionen (REWE-Pflicht), Nein = nur die Differenz"
     EinstellungMerken c, "Pfandart", "RETURNABLE", "Kennzeichnung der Pfandpositionen: RETURNABLE (Mehrweg) oder DISPOSABLE (Einweg)"
     EinstellungMerken c, "Profil", "EN16931", "ZUGFeRD-Profil (derzeit nur EN16931)"
@@ -793,7 +796,7 @@ Private Function CodeEinstellungen() As Collection
     If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "Briefpapier Folgeseiten (PDF)", "", "Briefpapier als PDF für Seite 2 und folgende; leer = Folgeseiten ohne Briefpapier"
     If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "qpdf-Pfad", "", "Pfad zu qpdf.exe; leer = Ordner qpdf\bin neben der Programmmappe"
     If t = "txt2e" Then EinstellungMerken c, "Eingangsordner", "", "Ordner mit den BSI-Druckdateien (Spool, z. B. L400_...)"
-    If t = "txt2e" Then EinstellungMerken c, "Briefkopf-Logo", "", "Logo für die Kopfzeile, z. B. C:\XL2E\logo_hoch.png (PNG oder JPG)"
+    If t = "txt2e" Then EinstellungMerken c, "Briefkopf-Logo", "", "Logo für die Kopfzeile, z. B. C:\{P}\logo_hoch.png (PNG oder JPG)"
     If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Vorlage", "", "Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\server\XL2E\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"
     If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Ränder (mm)", "", "links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 14;20;30;45"
     If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Anschrift ab (mm)", "", "Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = 55"
@@ -822,6 +825,9 @@ Private Sub CodeEinstellungenBlatt()
             ws.Cells(z, 2).Value = e(1)
             ws.Cells(z, 3).Value = e(2)
             Protokoll "Info", "Blatt Einstellungen: Zeile '" & e(0) & "' ergänzt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
+        Else
+            z = ws.Columns(1).Find(What:=CStr(e(0)), LookIn:=xlValues, LookAt:=xlWhole).Row
+            If Len(Trim$(CStr(ws.Cells(z, 3).Value))) = 0 Then ws.Cells(z, 3).Value = e(2)   ' leeren Hinweis nachtragen
         End If
     Next e
     mIntern = False
@@ -845,6 +851,18 @@ Private Sub CodeEinstellungenBackend()
             rs.Fields("GeaendertVon").Value = Benutzer()
             rs.Update
             Protokoll "Info", "Backend: Einstellung '" & e(0) & "' angelegt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
+        ElseIf Len(e(2)) > 0 Then
+            Do While Not rs.EOF             ' leerer Hinweis (ältere Version): Hinweistext des Programms nachtragen, Wert bleibt
+                If Len(Trim$(Nz0(rs.Fields("Hinweis").Value))) = 0 Then
+                    rs.Edit
+                    rs.Fields("Hinweis").Value = e(2)
+                    rs.Fields("Rev").Value = Val(Nz0(rs.Fields("Rev").Value)) + 1
+                    rs.Fields("GeaendertAm").Value = Now
+                    rs.Fields("GeaendertVon").Value = Benutzer()
+                    rs.Update
+                End If
+                rs.MoveNext
+            Loop
         End If
         rs.Close
     Next e
@@ -980,6 +998,16 @@ Private Function SortVergleich(ByVal a As Long, ByVal b As Long, k1() As String,
 End Function
 
 ' Blatt Einstellungen nach dem sortierten Laden: ausgeblendete Zeilen einblenden (Fehler, z. B. Blattschutz, ignorieren)
+' Blatt Einstellungen: Hinweisspalte C einheitlich grau und kursiv (nach dem Sortieren
+' stehen Zeilen an Stellen, die vorher anders formatiert waren)
+Private Sub HinweiseFormatieren(ByVal ws As Worksheet, ByVal bis As Long)
+    On Error Resume Next
+    With ws.Range(ws.Cells(2, 3), ws.Cells(bis, 3)).Font
+        .Italic = True
+        .Color = RGB(&H77, &H77, &H77)
+    End With
+End Sub
+
 Private Sub ZeilenEinblenden(ByVal ws As Worksheet, ByVal bis As Long)
     On Error Resume Next
     If ws.AutoFilterMode Then Exit Sub

@@ -194,7 +194,7 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Layout","BSI","Einlese-Vorlage: BSI = Rechnungen aus der BSI-Software"),
 ("Layout-Variante","STANDARD","Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD passt für die bisher bekannten BSI-Layouts"),
 ("Einheit Ware","C62","UN/ECE-Code; C62 = Stück (Kasten/Fass)"),
-("Einheit Pfand","C62",""),
+("Einheit Pfand","C62","UN/ECE-Code der Pfandpositionen; C62 = Stück (Kasten/Fass)"),
 ("Pfand aufteilen","Ja","Ja = Leergut-Lieferung und -Rücknahme als getrennte Positionen (REWE-Pflicht), Nein = nur die Differenz"),
 ("Pfandart","RETURNABLE","Kennzeichnung der Pfandpositionen: RETURNABLE (Mehrweg) oder DISPOSABLE (Einweg)"),
 ("Profil","EN16931","ZUGFeRD-Profil (derzeit nur EN16931)"),

@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.49.3"
+Public Const TOOL_VERSION As String = "1.49.4"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -615,6 +615,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.49.4", "16.12.2026", "Korrektur", "Blatt Einstellungen: leere Hinweistexte (z. B. Einheit Pfand, Briefpapier-PDFs, qpdf-Pfad) werden aus dem Programm nachgetragen, Werte bleiben. Hinweisspalte nach dem sortierten Laden einheitlich grau und kursiv")
     c.Add Array("1.49.3", "16.12.2026", "Korrektur", "Auslieferung: ZIP enthält wieder den Ordner logo (in 1.49.2 fehlte er). Code unverändert")
     c.Add Array("1.49.2", "16.12.2026", "Korrektur", "Fehlende Einstellungen werden auch ohne Neustart angelegt: beim Aktivieren des Blatts Einstellungen und vor jedem Einlesen (vorher nur beim Öffnen der Mappe, nach einem Modulimport fehlten die Zeilen bis zum Neustart). Vor jedem Einlesen werden sie außerdem vor der Übernahme aus der Programmmappe angelegt, damit keine Werte der Mappe ins Backend gelangen")
     c.Add Array("1.49.1", "16.12.2026", "Korrektur", "Zusammenführung: enthält 1.48.7 (fehlende Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen")

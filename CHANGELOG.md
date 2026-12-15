@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.4 / XL2E 1.49.4 / TXT2E 1.29.4 – 16.12.2026
+
+- Kosmetik Blatt Einstellungen (Frank-Screenshot): Leere Hinweistexte werden beim Start bzw. beim Öffnen des Blatts aus dem Programm nachgetragen (z. B. Einheit Pfand, Briefpapier Seite 1/Folgeseiten (PDF), qpdf-Pfad). Werte bleiben unverändert.
+- Die Hinweisspalte ist nach dem sortierten Laden in allen Zeilen grau und kursiv.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.57.3 / XL2E 1.49.3 / TXT2E 1.29.3 – 16.12.2026
 
 - Auslieferung: Das ZIP enthält wieder den Ordner `logo` (in 1.57.2 / 1.49.2 / 1.29.2 fehlte er). Code sonst unverändert.
