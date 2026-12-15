@@ -201,8 +201,8 @@ Public Sub DatenStart()
     End If
 
     schritt = "Neue Einstellungen der Programmversion übernehmen"
+    CodeEinstellungenBackend            ' zuerst: bekannte Einstellungen mit Vorgabewert, nicht mit Werten der Mappe
     NachUpdateErgaenzen
-    CodeEinstellungenBackend
     VeralteteEinstellungenEntfernen
     schritt = "Einstellungen und Brauerei laden"
     BlattLaden "Einstellungen"              ' gemeinsame Einstellungen aus dem Backend
@@ -731,27 +731,78 @@ Ende:
     Application.EnableEvents = ereignisse
     If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
 End Sub
-
-'------------------------------------------------------------------------------
-' Einstellungen, die das Programm selbst anlegt (Frank importiert bei Updates
-' nur die Module, die Mappe bleibt). Fehlt die Zeile, wird sie mit Wert und
-' Hinweis ergänzt; vorhandene Zeilen bleiben unverändert.
-'------------------------------------------------------------------------------
-Private Function CodeEinstellungen() As Variant
-    CodeEinstellungen = Array( _
-        Array(EINST_SORT_EMPF, "Kundennummer", "Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. " & _
-              "Kundennummer (Standard) = nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031); " & _
-              "Name = nach Name, bei gleichem Namen nach Kundennummer; Eingabe = Reihenfolge der Erfassung"), _
-        Array(EINST_SORT_PFAND, "Leergutnummer", "Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. " & _
-              "Leergutnummer (Standard) = nach Leergut-Nr., reine Ziffern als Zahl; " & _
-              "Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"), _
-        Array(EINST_SORT_KOND, "Zahlungsziel", "Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. " & _
-              "Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; " & _
-              "Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"), _
-        Array(EINST_SORT_EINST, "Einstellung", "Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. " & _
-              "Einstellung (Standard) = alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, " & _
-              "dann nach Arbeitsplatz; Eingabe = Reihenfolge der Erfassung"))
+' Alle Einstellungen, die das Programm kennt, mit Vorgabewert und Hinweis.
+' Fehlende Zeilen legt DatenStart im Blatt Einstellungen und im Backend an
+' (vor NachUpdateErgaenzen, damit keine Werte aus der ausgelieferten Mappe ins
+' Backend gelangen). Muss zur Vorlage passen (vorlage/build_xlsx.py, Test).
+' Pfade (Eingangs-/Ausgabeordner, pdftotext) bleiben leer: sie sind je Kunde.
+Private Function CodeEinstellungen() As Collection
+    Dim c As New Collection, t As String
+    t = LCase$(TOOL_NAME)
+    If t = "pdf2e" Then EinstellungMerken c, "pdftotext-Pfad", "", "Xpdf command line tools, 64-Bit-Version"
+    If t = "pdf2e" Then EinstellungMerken c, "Eingangsordner", "", "Ordner mit den BSI-PDFs"
+    EinstellungMerken c, "Ausgabeordner", "", "Hier werden die ZUGFeRD-PDFs abgelegt"
+    EinstellungMerken c, "Dateinamenszusatz", "_ZUGFeRD", "Dateiname = Rechnungsnummer + Zusatz + .pdf"
+    If t = "pdf2e" Then EinstellungMerken c, "Layout", "BSI", "Einlese-Vorlage: BSI = Rechnungen aus der BSI-Software"
+    If t = "pdf2e" Then EinstellungMerken c, "Layout-Variante", "STANDARD", "Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD passt für die bisher bekannten BSI-Layouts"
+    EinstellungMerken c, "Einheit Ware", "C62", "UN/ECE-Code; C62 = Stück (Kasten/Fass)"
+    EinstellungMerken c, "Einheit Pfand", "C62", ""
+    EinstellungMerken c, "Pfand aufteilen", "Ja", "Ja = Leergut-Lieferung und -Rücknahme als getrennte Positionen (REWE-Pflicht), Nein = nur die Differenz"
+    EinstellungMerken c, "Pfandart", "RETURNABLE", "Kennzeichnung der Pfandpositionen: RETURNABLE (Mehrweg) oder DISPOSABLE (Einweg)"
+    EinstellungMerken c, "Profil", "EN16931", "ZUGFeRD-Profil (derzeit nur EN16931)"
+    EinstellungMerken c, "Prüfbericht anzeigen", "Ja", "Ja = bei Regelverletzungen den Prüfbericht von Smart Tools anzeigen"
+    EinstellungMerken c, "PDF/A-Korrektur", "Ja", "Ja = nach dem Speichern CMYK-Farben und Überdrucken aus dem Quell-PDF PDF/A-konform machen (modPdfA), Nein = aus"
+    EinstellungMerken c, "G5 Lieferantennummer", "", "Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0). Pflicht für Empfänger mit Vorgaben = G5 (BT-29)"
+    EinstellungMerken c, "G5 E-Mail", "g5.e-invoice@documents.sgh-net.de", "Zentrale Adresse der G5-Zentralregulierung (SGH Service) für alle Empfänger mit Vorgaben = G5"
+    EinstellungMerken c, "G5 Skonto", "", "Skonto für Empfänger mit Vorgaben = G5, z. B. 14 Tage, 2 % (kein = ohne). Geht als #SKONTO#TAGE=..#PROZENT=..# in die Zahlungsbedingung (BT-20), Basis ohne Pfand"
+    EinstellungMerken c, "REWE Kreditorennummer", "", "Kreditorennummer (Lieferantennummer) der Brauerei bei REWE, von der REWE-Zentralfinanz mitgeteilt. Steht im Betreff der Mails an REWE (ZR-Buchungsbelege;<Nummer>;), wird auf 10 Stellen mit Nullen aufgefüllt"
+    EinstellungMerken c, "REWE Hinweis AAK", "Bezüglich der Entgeltminderungen verweisen wir auf die aktuellen Zahlungs- und Konditionsvereinbarungen", "Pflichttext für Empfänger mit Vorgaben = REWE (BT-22, Code AAK)"
+    EinstellungMerken c, "Quellcode-Ordner", "", "Nur Entwicklung: Zielordner für {P}_Exportieren (leer = Unterordner src neben der Mappe)"
+    If t = "pdf2e" Then EinstellungMerken c, "Textdatei behalten", "Nein", "Ja = pdftotext-Ausgabe im TEMP-Ordner behalten (Fehlersuche), Pfad steht im Protokoll"
+    EinstellungMerken c, "Anwendungslogo", "", "Logo von {P} oben im Info-Fenster (BMP, JPG oder GIF, kein PNG), z. B. C:\{P}\{p}_logo.jpg"
+    EinstellungMerken c, "Firmenlogo", "", "Logo des Entwicklers unten im Info-Fenster (BMP, JPG oder GIF, kein PNG)"
+    EinstellungMerken c, "Firmenlogo-Position", "LINKS", "LINKS (Standard) oder RECHTS neben den Entwicklerangaben"
+    EinstellungMerken c, "E-Rechnung-Adapter", "STUB", "STUB = Testlauf ohne Smart Tools (keine gültige E-Rechnung), SMARTTOOLS = echte Erzeugung"
+    EinstellungMerken c, "Kundennummern ohne E-Rechnung", "", "Interne Belege ohne Käufer (Abfüllung, Haustrunk, Vernichtung, Barverkauf-Tagesbeleg): Kundennummern oder Bereiche, z. B. 1-5; 10000. Keine E-Rechnung, keine E-Mail, im Stapel erledigt"
+    EinstellungMerken c, "Sammelkundennummern", "", "Kundennummern, unter denen viele Kunden abgerechnet werden (z. B. Festlichkeiten), durch Komma getrennt. Empfänger = Kundennr. / Name / PLZ"
+    EinstellungMerken c, "Backup-Ordner", "", "Tägliche Kopie des Backends (beim ersten Start des Tages) mit Datum und Uhrzeit, darf auf einem anderen Rechner liegen. Leer = keine Tagessicherung"
+    EinstellungMerken c, "Backup behalten", "30", "Anzahl Tagessicherungen, ältere werden gelöscht"
+    EinstellungMerken c, "MwSt-Satz Nullbeleg", "", "Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware, Umtausch mit Summe 0,00). Leer = 19"
+    EinstellungMerken c, "Rückfrage bei erzeugter Rechnung", "", "Leer oder Nein = keine Rückfrage, wenn eine Rechnung schon erzeugt wurde (nur Info im Protokoll, vorhandene E-Rechnung wird ersetzt); Ja = immer fragen; Andere Plätze = nur fragen, wenn sie an einem anderen Rechner erzeugt wurde"
+    EinstellungMerken c, "Einrichtung beim Start prüfen", "Ja", "Ja = beim Start still prüfen (Ordner, Backend, Verweise, Lizenz, Stammdaten), Meldung nur bei Fehlern; Nein = nur über die Schaltfläche Einrichtung prüfen"
+    EinstellungMerken c, "Musterrechnungen-Ordner", "", "Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner"
+    EinstellungMerken c, "Mandatsreferenz aus Kundennummer", "", "Ja = bei Lastschrift-Kondition ohne Mandat auf der Rechnung ist die Kundennummer die Mandatsreferenz (BT-89), Einzugsdatum wird berechnet. Leer/Nein = aus"
+    EinstellungMerken c, "Lastschrift Einzug nach (Tagen)", "", "Einzugsdatum = Rechnungsdatum + Tage (nur mit Mandatsreferenz aus Kundennummer). Leer = 5; ein längeres Zahlungsziel der Kondition hat Vorrang"
+    EinstellungMerken c, "Kunden-IBAN bei Lastschrift", "", "Meldung, wenn bei einem Lastschrift-Kunden die Kunden-IBAN (Blatt Empfaenger) fehlt: leer oder Info = nur Info im Protokoll (E-Rechnung bleibt gültig), Warnung = Warnung"
+    EinstellungMerken c, "Empfänger sortieren nach", "Kundennummer", "Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. Kundennummer (Standard) = nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031); Name = nach Name, bei gleichem Namen nach Kundennummer; Eingabe = Reihenfolge der Erfassung"
+    EinstellungMerken c, "Pfandartikel sortieren nach", "Leergutnummer", "Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. Leergutnummer (Standard) = nach Leergut-Nr., reine Ziffern als Zahl; Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"
+    EinstellungMerken c, "Zahlungskonditionen sortieren nach", "Zahlungsziel", "Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"
+    EinstellungMerken c, "Einstellungen sortieren nach", "Einstellung", "Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. Einstellung (Standard) = alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz; Eingabe = Reihenfolge der Erfassung"
+    EinstellungMerken c, "Meldung nach E-Rechnung erzeugen", "", "Ja = nach jeder erzeugten E-Rechnung eine Meldung (OK klicken). Leer/Nein = keine Meldung, nur Statusleiste und Protokoll"
+    If t = "pdf2e" Or t = "xl2e" Then EinstellungMerken c, "Stapel max. Dateien", "", "Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden (Stapelfenster); leer = 50"
+    If t = "xl2e" Then EinstellungMerken c, "Eingangsordner", "", "Ordner mit den BSI-Excel-Rechnungen"
+    If t = "xl2e" Then EinstellungMerken c, "Quellblatt", "PA400_00", "Blatt der Excel-Rechnung; fehlt es, gilt das erste Blatt"
+    If t = "xl2e" Then EinstellungMerken c, "Rechnungshinweise", "", "Text unter der Rechnung im PDF, z. B. Eigentumsvorbehalt. | trennt Zeilen, **Wort** = fett. Leer = keiner"
+    If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "Briefkopf", "Ja", "Ja = Absender, Logo, Register und Bank aus den Stammdaten in Kopf- und Fußzeile des PDF"
+    If t = "xl2e" Then EinstellungMerken c, "Briefkopf-Logo", "", "Logo für die Kopfzeile, z. B. C:\{P}\logo_hoch.png (PNG oder JPG)"
+    If t = "xl2e" Then EinstellungMerken c, "Briefpapier-Vorlage", "", "Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\server\{P}\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"
+    If t = "xl2e" Then EinstellungMerken c, "Briefpapier-Ränder (mm)", "", "links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 25;20;30;29"
+    If t = "xl2e" Then EinstellungMerken c, "Briefpapier-Anschrift ab (mm)", "", "Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = 57"
+    If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "Briefpapier Seite 1 (PDF)", "", "Briefpapier als PDF (A4, RGB) für die erste Seite, z. B. \\server\{P}\Programm\Briefpapier_Seite1.pdf. Gesetzt = Excel erzeugt die Rechnung ohne Briefpapier, qpdf legt das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage)"
+    If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "Briefpapier Folgeseiten (PDF)", "", "Briefpapier als PDF für Seite 2 und folgende; leer = Folgeseiten ohne Briefpapier"
+    If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "qpdf-Pfad", "", "Pfad zu qpdf.exe; leer = Ordner qpdf\bin neben der Programmmappe"
+    If t = "txt2e" Then EinstellungMerken c, "Eingangsordner", "", "Ordner mit den BSI-Druckdateien (Spool, z. B. L400_...)"
+    If t = "txt2e" Then EinstellungMerken c, "Briefkopf-Logo", "", "Logo für die Kopfzeile, z. B. C:\XL2E\logo_hoch.png (PNG oder JPG)"
+    If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Vorlage", "", "Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\server\XL2E\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"
+    If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Ränder (mm)", "", "links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 14;20;30;45"
+    If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Anschrift ab (mm)", "", "Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = 55"
+    If t = "txt2e" Then EinstellungMerken c, "Vermerk PDF per Mail ausblenden", "", "Leer oder Ja = BSI-Vermerk ""!!! PDF-Format per mail !!!"" erscheint nicht im PDF, Nein = Vermerk bleibt sichtbar"
+    Set CodeEinstellungen = c
 End Function
+
+Private Sub EinstellungMerken(ByVal c As Collection, ByVal einst As String, ByVal wert As String, ByVal hinweis As String)
+    c.Add Array(einst, wert, Replace(Replace(hinweis, "{P}", TOOL_NAME), "{p}", LCase$(TOOL_NAME)))
+End Sub
 
 ' Fehlende Zeilen unten im Blatt Einstellungen anfügen (Betrieb ohne Backend;
 ' mit Backend lädt BlattLaden das Blatt danach ohnehin neu)
@@ -769,7 +820,7 @@ Private Sub CodeEinstellungenBlatt()
             ws.Cells(z, 1).Value = e(0)
             ws.Cells(z, 2).Value = e(1)
             ws.Cells(z, 3).Value = e(2)
-            Protokoll "Info", "Blatt Einstellungen: Zeile '" & e(0) & "' ergänzt (Wert " & e(1) & ")."
+            Protokoll "Info", "Blatt Einstellungen: Zeile '" & e(0) & "' ergänzt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
         End If
     Next e
     mIntern = False
@@ -792,7 +843,7 @@ Private Sub CodeEinstellungenBackend()
             rs.Fields("GeaendertAm").Value = Now
             rs.Fields("GeaendertVon").Value = Benutzer()
             rs.Update
-            Protokoll "Info", "Backend: Einstellung '" & e(0) & "' angelegt (Wert " & e(1) & ")."
+            Protokoll "Info", "Backend: Einstellung '" & e(0) & "' angelegt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
         End If
         rs.Close
     Next e

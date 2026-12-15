@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.1 / XL2E 1.49.1 / TXT2E 1.29.1 – 16.12.2026
+
+- Zusammenführung: enthält den Gessner-Stand PDF2E 1.56.7 / XL2E 1.48.7 / TXT2E 1.28.9 (alle bekannten Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen aus 1.57.0 / 1.49.0 / 1.29.0.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.57.0 / XL2E 1.49.0 / TXT2E 1.29.0 – 16.12.2026
 
 - Neu (Frank): Das Blatt **Einstellungen** wird alphabetisch nach Einstellung aus der Datenbank geladen. Gibt es eine Einstellung mehrfach (je Arbeitsplatz), steht die Zeile für alle Plätze zuerst, dann nach Arbeitsplatz.
