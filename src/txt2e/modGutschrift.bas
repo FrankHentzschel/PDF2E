@@ -522,21 +522,46 @@ End Function
 
 ' Die Gutschrift enthält keine Kundennummer: Händler über die Spalte "Name" im Blatt
 ' "Empfaenger" suchen (Groß-/Kleinschreibung und Leerzeichen egal) und dessen Kundennummer
-' nehmen, z. B. die echte BSI-Kundennummer (ab 1.27.2). Nicht gefunden = Name als Schlüssel.
+' nehmen, z. B. die echte BSI-Kundennummer (ab 1.27.2). Gibt es den Namen mehrfach (z. B.
+' zwei Kundennummern für denselben Händler), gewinnt die Zeile mit Steuernummer oder
+' Kunden-IBAN, also die als Gutschrift-Händler gepflegte (ab 1.27.3). Nicht gefunden = Name.
 Private Function KundenNrZuName(ByVal name As String) As String
     Dim ws As Worksheet, z As Long, letzte As Long, such As String
+    Dim erste As String, gepflegt As String, anzahl As Long, nGepflegt As Long, kd As String
     KundenNrZuName = name
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets("Empfaenger")
     such = LCase$(OhneDoppelLeer(name))
     letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
     For z = 2 To letzte
-        If LCase$(OhneDoppelLeer(CStr(ws.Cells(z, 2).Value))) = such Then
-            If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
-                KundenNrZuName = Trim$(CStr(ws.Cells(z, 1).Value))
-                Exit Function
+        kd = Trim$(CStr(ws.Cells(z, 1).Value))
+        If Len(kd) > 0 And LCase$(OhneDoppelLeer(CStr(ws.Cells(z, 2).Value))) = such Then
+            anzahl = anzahl + 1
+            If anzahl = 1 Then erste = kd
+            If ZeileGepflegt(ws, z) Then
+                nGepflegt = nGepflegt + 1
+                If nGepflegt = 1 Then gepflegt = kd
             End If
         End If
     Next z
+    If nGepflegt > 0 Then
+        KundenNrZuName = gepflegt
+        If nGepflegt > 1 Then Protokoll "Warnung", "Gutschrift: '" & name & "' steht mehrfach mit Steuernummer/Kunden-IBAN im Blatt 'Empfaenger'. Verwendet wird Kundennr. " & gepflegt & "."
+    ElseIf anzahl > 0 Then
+        KundenNrZuName = erste
+        If anzahl > 1 Then Protokoll "Warnung", "Gutschrift: '" & name & "' steht " & anzahl & "-mal im Blatt 'Empfaenger'. Verwendet wird Kundennr. " & erste & _
+                                              ". Für eine eindeutige Zuordnung beim richtigen Eintrag Steuernummer oder Kunden-IBAN eintragen."
+    End If
 Ende:
+End Function
+
+' Hat die Empfänger-Zeile eine Steuernummer oder Kunden-IBAN (Spaltenköpfe geprüft)?
+Private Function ZeileGepflegt(ByVal ws As Worksheet, ByVal z As Long) As Boolean
+    Dim sp As Long
+    For sp = 1 To ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+        Select Case CStr(ws.Cells(1, sp).Value)
+            Case "Steuernummer", "Kunden-IBAN"
+                If Len(Trim$(CStr(ws.Cells(z, sp).Value))) > 0 Then ZeileGepflegt = True: Exit Function
+        End Select
+    Next sp
 End Function
