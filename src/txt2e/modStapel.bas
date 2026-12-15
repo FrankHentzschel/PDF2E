@@ -233,8 +233,9 @@ Private Sub ZeileAusRechnung(ByVal z As Long)
     Dim ws As Worksheet, status As String, hinweis As String
     Set ws = StapelBlatt()
     On Error Resume Next
-    ' abgelegte Dateien: bis zum Einlesen steht der Dateiname in RE-Nr
-    If Len(CStr(Feld("f_RechNr").Value)) > 0 Then ws.Cells(z, S_RENR).Value = "'" & CStr(Feld("f_RechNr").Value)
+    ' abgelegte Dateien: bis zum Einlesen steht der Dateiname in RE-Nr; danach die Nummer,
+    ' ohne Nummer (z. B. Gutschrift) bleibt die Spalte leer (ab 1.56.5 / 1.48.5 / 1.28.7)
+    ws.Cells(z, S_RENR).Value = "'" & CStr(Feld("f_RechNr").Value)
     ws.Cells(z, S_KDNR).Value = "'" & CStr(Feld("f_KundenNr").Value)
     ws.Cells(z, S_NAME).Value = CStr(Feld("f_KName").Value)
     ws.Cells(z, S_BETRAG).Value = Zahlbetrag()
@@ -451,7 +452,9 @@ Public Sub StapelKnoepfe(ByVal zAuswahl As Long, ByRef pruefen As Boolean, ByRef
     End If
     eDa = Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Or Len(CStr(Feld("f_Ausgabedatei").Value)) > 0
     SchaltZustand eDa, pruefen, erzeugen, mail, grund
-    If Len(grund) > 0 Then grund = "Rechnung " & CStr(ws.Cells(z, S_RENR).Value) & ": " & grund
+    If Len(grund) > 0 Then
+        If Len(CStr(ws.Cells(z, S_RENR).Value)) > 0 Then grund = "Rechnung " & CStr(ws.Cells(z, S_RENR).Value) & ": " & grund
+    End If
 Ende:
 End Sub
 
@@ -716,7 +719,7 @@ End Sub
 Public Function StapelAnzahl() As Long
     Dim ws As Worksheet
     Set ws = StapelBlatt()
-    StapelAnzahl = ws.Cells(ws.Rows.Count, S_RENR).End(xlUp).Row - 1
+    StapelAnzahl = ws.Cells(ws.Rows.Count, S_NR).End(xlUp).Row - 1   ' Spalte Nr ist immer gefüllt (RE-Nr kann leer sein)
     If StapelAnzahl < 0 Then StapelAnzahl = 0
 End Function
 

@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.48.4"
+Public Const TOOL_VERSION As String = "1.48.5"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -615,6 +615,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.48.5", "15.12.2026", "Korrektur", "Stapelfenster: Beleg ohne Rechnungsnummer zeigt in der Spalte RE-Nr nach dem Einlesen nichts mehr statt des Dateinamens")
     c.Add Array("1.48.4", "15.12.2026", "Korrektur", "Prüfen sucht bei Gutschriften (TXT2E) den Händler im Blatt Empfaenger erneut, wenn die Kundennummer noch fehlt")
     c.Add Array("1.48.3", "15.12.2026", "Korrektur", "Gutschrift (Typ 389, TXT2E): Kundennummer des Händlers als Verkäuferkennung BT-29 (BR-CO-26)")
     c.Add Array("1.48.2", "15.12.2026", "Korrektur", "Prüfen bleibt frei, wenn eine Rechnung eingelesen ist, aber die Rechnungsnummer fehlt (Nummer von Hand eintragen, dann Prüfen)")
