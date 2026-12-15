@@ -234,7 +234,7 @@ Private Sub GutschriftPruefen()
     If Len(Trim$(CStr(Feld("f_KundenNr").Value))) = 0 Then
         Fehler "Gutschrift: Händler '" & Feld("f_KName").Value & "' wurde im Blatt 'Empfaenger' nicht gefunden. " & _
                "Dort beim Händler mit seiner Kundennummer den Namen genau wie auf der Gutschrift eintragen " & _
-               "(Spalte 'Name'), dazu Steuernummer oder USt-IdNr., dann die Gutschrift neu einlesen."
+               "(Spalte 'Name'), dazu Steuernummer oder USt-IdNr., dann 'Prüfen'."
         Exit Sub
     End If
     If Len(UStIdBereinigt(Feld("f_KUstId").Value)) = 0 And Len(EmpfaengerStNr()) = 0 Then

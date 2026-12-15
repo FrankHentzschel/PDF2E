@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.56.3"
+Public Const TOOL_VERSION As String = "1.56.4"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -144,6 +144,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.56.4", "15.12.2026", "Korrektur", "Prüfen sucht bei Gutschriften (TXT2E) den Händler im Blatt Empfaenger erneut, wenn die Kundennummer noch fehlt")
     c.Add Array("1.56.3", "15.12.2026", "Korrektur", "Gutschrift (Typ 389, TXT2E): Kundennummer des Händlers als Verkäuferkennung BT-29 (BR-CO-26)")
     c.Add Array("1.56.2", "15.12.2026", "Korrektur", "Prüfen bleibt frei, wenn eine Rechnung eingelesen ist, aber die Rechnungsnummer fehlt (Nummer von Hand eintragen, dann Prüfen)")
     c.Add Array("1.56.1", "15.12.2026", "Korrektur", "Stapelfenster: Stapel aus einer einzelnen Datei zeigt deren Namen; Zeile wird auch ohne Rechnungsnummer nachgeführt (gemeinsamer Teil für TXT2E-Gutschriften)")

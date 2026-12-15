@@ -520,6 +520,18 @@ Private Function ZeitraumAusTitel(ByVal t As String, ByRef von As Date, ByRef bi
     ZeitraumAusTitel = True
 End Function
 
+' Beim Prüfen (modEinlesen.EmpfaengerNachtragen über ProduktAufruf): Kundennummer fehlt noch,
+' weil der Händler erst nach dem Einlesen im Blatt Empfaenger angelegt wurde: erneut suchen
+Public Sub GutschriftHaendlerNachsuchen()
+    Dim kd As String
+    On Error Resume Next
+    If Len(Trim$(CStr(Feld("f_KundenNr").Value))) > 0 Then Exit Sub
+    kd = KundenNrZuName(CStr(Feld("f_KName").Value))
+    If Len(kd) = 0 Then Exit Sub
+    Feld("f_KundenNr").Value = "'" & kd
+    Protokoll "Info", "Gutschrift: Händler '" & Feld("f_KName").Value & "' im Blatt 'Empfaenger' gefunden, Kundennummer " & kd & "."
+End Sub
+
 ' Die Gutschrift enthält keine Kundennummer: Händler über die Spalte "Name" im Blatt
 ' "Empfaenger" suchen (Groß-/Kleinschreibung und Leerzeichen egal) und dessen Kundennummer
 ' nehmen, z. B. die echte BSI-Kundennummer (ab 1.27.2). Gibt es den Namen mehrfach (z. B.
