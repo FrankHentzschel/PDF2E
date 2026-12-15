@@ -52,6 +52,7 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
         Set grp = Gruppe(root, "Gutschrift389")
         Wert grp, "Hinweis", "Rollen", "Verkaeufer = Empfaenger der Gutschrift, Kaeufer = Brauerei (Gruppen unten in normaler Belegung)"
         Wert grp, "BT-27", "VerkaeuferName", Feld("f_KName").Value
+        Wert grp, "BT-29", "VerkaeuferKennung", Feld("f_KundenNr").Value
         Wert grp, "BT-31", "VerkaeuferUStIdNr", UStIdBereinigt(Feld("f_KUstId").Value)
         Wert grp, "BT-32", "VerkaeuferSteuernummer", EmpfaengerStNr()
         Wert grp, "BT-84", "VerkaeuferIBAN", EmpfaengerKIBAN()

@@ -235,7 +235,7 @@ End Sub
 ' Gutschrift (389): Verkäufer = Empfänger der Gutschrift (Händler) aus dem Blatt "Rechnung"
 ' und dem Blatt "Empfaenger" (USt-IdNr. BT-31 oder Steuernummer BT-32, E-Mail BT-34)
 Private Sub VerkaeuferEmpfaengerSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
-    Dim ust As String, stnr As String
+    Dim ust As String, stnr As String, kd As String, gln As String, kennung As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_GlobalIdentifier
     ust = UStIdBereinigt(Feld("f_KUstId").Value)
     stnr = EmpfaengerStNr()
     With inv.Seller
@@ -247,6 +247,17 @@ Private Sub VerkaeuferEmpfaengerSetzen(ByVal inv As SmartTools_Invoicing_EN16931
         .PostalAddress.CountryCode = LandCode(CStr(Feld("f_KLand").Value))   ' BT-40
         If Len(ust) > 0 Then .VatId = ust                       ' BT-31
         If Len(stnr) > 0 Then .TaxRegistrationId = stnr         ' BT-32
+        ' BR-CO-26: Der Verkäufer braucht BT-29, BT-30 oder BT-31; die Steuernummer (BT-32)
+        ' zählt nicht. BT-29 = Kundennummer des Händlers bei der Brauerei (ohne Schema, so
+        ' kennt die Käuferin ihren Lieferanten), danach ggf. seine GLN (ID vor GlobalID, ab 1.56.3 / 1.48.3 / 1.28.5)
+        kd = Trim$(CStr(Feld("f_KundenNr").Value))
+        If Len(kd) > 0 Then
+            Set kennung = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_GlobalIdentifier
+            kennung.Value = kd
+            .AddId kennung                                      ' BT-29, ohne Schema (wie G5)
+        End If
+        gln = GlnBereinigt(Feld("f_KGLN").Value)
+        If Len(gln) > 0 Then .AddId NeueKennung(gln, ID_GLN)  ' BT-29, Schema 0088
         If Len(Feld("f_KEmail").Value) > 0 Then
             .ElectronicAddress.Value = ErsteAdresse(CStr(Feld("f_KEmail").Value))   ' BT-34
             .ElectronicAddress.SchemeCode = ElectronicAddressCode_EM

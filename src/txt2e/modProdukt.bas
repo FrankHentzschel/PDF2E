@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.28.4"
+Public Const TOOL_VERSION As String = "1.28.5"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -635,6 +635,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.28.5", "15.12.2026", "Korrektur", "Gutschrift: Smart Tools meldete BR-CO-26 (Verkäufer ohne BT-29/30/31, wenn der Händler nur eine Steuernummer hat). Jetzt steht die Kundennummer des Händlers als Verkäuferkennung (BT-29) in der E-Rechnung")
     c.Add Array("1.28.4", "15.12.2026", "Korrektur", "Spool-Datei mit nur einer Rechnung ersetzt ebenfalls den Stapel (Stapel mit einem Eintrag) statt das Stapelfenster zu schließen: jede eingelesene Datei ersetzt den Stapel")
     c.Add Array("1.28.3", "15.12.2026", "Korrektur", "Gutschrift ohne Gutschrift-Nr.: Prüfen bleibt frei, damit die von Hand eingetragene Nummer geprüft werden kann")
     c.Add Array("1.28.2", "15.12.2026", "Neue Funktion", "Gutschrift-Textdatei (Spool einlesen oder Ablagefenster) ersetzt den Stapel und erscheint dort als Stapel mit einem Eintrag (Rückfrage, wenn der alte Stapel noch offene Rechnungen hat); Stapelzeile wird auch ohne Gutschrift-Nr. nachgeführt")
