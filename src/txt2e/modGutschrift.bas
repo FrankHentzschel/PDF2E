@@ -58,7 +58,7 @@ Public Sub GutschriftEinlesen(ByVal pfad As String)
     Dim nr As String, datum As Variant, von As Date, bis As Date, hatZeitraum As Boolean
     Dim rest As String, nWare As Long, nNull As Long, nAbzug As Long, name As String
 
-    Set zeilen = Zeilen(TextLesen(pfad))
+    Set zeilen = TextZeilen(TextLesen(pfad))
     Set anschrift = New Collection
     datum = Empty: netto = Empty: mwst = Empty: brutto = Empty
     satz = 19
@@ -180,7 +180,7 @@ Public Function GutschriftDruckText(ByVal pfad As String) As String
     Dim phase As Long, breite() As Long, maxSp As Long, i As Long, nameBreite As Long, s As String
     Dim teile() As String, k As Long, leer As Long, zeitraum As String
 
-    Set zeilen = Zeilen(TextLesen(pfad))
+    Set zeilen = TextZeilen(TextLesen(pfad))
     If NameVorhanden("f_Zeitraum") Then zeitraum = Trim$(CStr(Feld("f_Zeitraum").Value))
 
     ' Spaltenbreiten der Tabelle (ab Spaltenkopf "Artikel")
@@ -300,7 +300,7 @@ End Function
 
 ' Zeilen mit Zellen (Tabulator-getrennt). Zellen in Anführungszeichen dürfen
 ' Zeilenumbrüche und Tabulatoren enthalten ("" = ein Anführungszeichen).
-Private Function Zeilen(ByVal t As String) As Collection
+Private Function TextZeilen(ByVal t As String) As Collection
     Dim erg As New Collection, zellen As Collection, s As String, i As Long, ch As String
     Dim inQ As Boolean, n As Long
     t = Replace(t, vbCrLf, vbLf)
@@ -337,7 +337,7 @@ Private Function Zeilen(ByVal t As String) As Collection
         zellen.Add s
         erg.Add ZellenArray(zellen)
     End If
-    Set Zeilen = erg
+    Set TextZeilen = erg
 End Function
 
 Private Function ZellenArray(ByVal c As Collection) As Variant

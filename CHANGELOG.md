@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.28.1 – 15.12.2026 (PDF2E 1.56.0 / XL2E 1.48.0 unverändert)
+
+- Enthält die Korrektur aus TXT2E 1.27.5 (Gutschrift: Laufzeitfehler 91 beim Einlesen, lokale Variable verdeckte die Lesefunktion) zusätzlich zur Sortierung aus 1.28.0.
+- Mappen-Änderungen: keine. Module `modGutschrift` und `modProdukt` ersetzen.
+
 ## PDF2E 1.56.0 / XL2E 1.48.0 / TXT2E 1.28.0 – 15.12.2026
 
 - Neu (Frank): Die Blätter **Empfaenger**, **Pfandartikel** und **Zahlungskonditionen** werden sortiert aus der Datenbank geladen (beim Öffnen des Blatts und vor dem Einlesen). Bisher galt die Reihenfolge der Erfassung (ID), nach Importen also scheinbar unsortiert.

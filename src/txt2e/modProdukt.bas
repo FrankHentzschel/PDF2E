@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.28.0"
+Public Const TOOL_VERSION As String = "1.28.1"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -630,7 +630,9 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.28.1", "15.12.2026", "Korrektur", "Enthält die Korrektur aus 1.27.5 (Gutschrift: Laufzeitfehler 91 beim Einlesen behoben) zusätzlich zur Sortierung aus 1.28.0")
     c.Add Array("1.28.0", "15.12.2026", "Neue Funktion", "Gemeinsamer Teil: Blätter Empfaenger, Pfandartikel und Zahlungskonditionen werden sortiert aus der Datenbank geladen. Neue Einstellungen Empfänger sortieren nach (Standard Kundennummer, reine Ziffern als Zahl; Name = Name, dann Kundennummer; Eingabe = wie bisher) und Pfandartikel sortieren nach (Standard Leergutnummer; Bezeichnung; Eingabe) und Zahlungskonditionen sortieren nach (Standard Zahlungsziel, dann Bezeichnung; Bezeichnung; Eingabe). Die Zeilen legt das Programm beim Start selbst im Blatt Einstellungen und im Backend an")
+    c.Add Array("1.27.5", "15.12.2026", "Korrektur", "Gutschrift: Einlesen brach mit Laufzeitfehler 91 ab (Objektvariable nicht festgelegt), weil eine lokale Variable die Lesefunktion verdeckte")
     c.Add Array("1.27.4", "15.12.2026", "Korrektur", "Gutschrift: Kein Name mehr als Kundennummer. Fehlt der Händler (Spalte Name) im Blatt Empfaenger, meldet Prüfen einen Fehler und die Gutschrift wird nicht erzeugt")
     c.Add Array("1.27.3", "15.12.2026", "Korrektur", "Gutschrift: Steht der Händlername mehrfach im Blatt Empfaenger, gewinnt die Kundennummer mit Steuernummer oder Kunden-IBAN; sonst die erste mit Warnung")
     c.Add Array("1.27.2", "15.12.2026", "Korrektur", "Gutschrift: Händler wird über die Spalte Name im Blatt Empfaenger gefunden; dort darf die echte Kundennummer (z. B. aus BSI) stehen statt des Namens")
