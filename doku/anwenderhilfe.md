@@ -59,7 +59,7 @@ Im Stapelfenster steht unter der Liste in einer Zeile, warum eine Schaltfläche 
 Die monatlichen Gutschriften für die Gratisware der Treueaktion (Excel-Datei je Händler) liest TXT2E als Textdatei:
 
 1. Die Gutschrift in Excel öffnen, das Blatt **Gutschrift** anklicken (Excel speichert nur das aktive Blatt) und **Datei → Speichern unter → Text (Tabstopp-getrennt) (*.txt)** wählen. „Text (MS-DOS)“ und „Unicode-Text“ gehen auch, **nicht** „Formatierter Text (Leerzeichen getrennt)“ (schneidet Preise ab).
-2. **Spool einlesen** und die `.txt`-Datei auswählen (oder ins Ablagefenster ziehen). TXT2E erkennt die Gutschrift am Aufbau (Spaltenkopf „Artikel … Preis Betrag“, Zeile „Gutschrift Nr.“).
+2. **Spool einlesen** und die `.txt`-Datei auswählen (oder ins Ablagefenster ziehen). TXT2E erkennt die Gutschrift am Aufbau (Spaltenkopf „Artikel … Preis Betrag“, Zeile „Gutschrift Nr.“). Die Gutschrift **ersetzt den Stapel** und steht im Stapelfenster als Stapel mit einem Eintrag; hat der alte Stapel noch Rechnungen ohne E-Rechnung, fragt TXT2E vorher nach.
 3. Fehlt auf dem Beleg die **Gutschrift-Nr.**, im Blatt Rechnung ins Feld Rechnungsnummer eintragen und **Prüfen** drücken. Die Nummer darf nicht mit einer Rechnungsnummer übereinstimmen (z. B. eigener Nummernkreis mit Vorsatz `GS`).
 4. Weiter wie bei einer Rechnung: Prüfen, E-Rechnung erzeugen, E-Mail erstellen.
 

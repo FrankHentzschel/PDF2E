@@ -172,7 +172,8 @@ Public Function StapelAusDateien(ByVal dateien As Collection, ByVal ergebnis As 
     End If
     If Not StapelErsetzenOk("die abgelegten Dateien") Then Exit Function
     Protokoll "Info", "Stapel aus " & neu.Count & " abgelegten Dateien." & IIf(Len(ergebnis) > 0, " " & ergebnis, "")
-    StapelAusDateien = StapelAnlegen(neu, namen, neu.Count & " abgelegte Dateien", ART_DATEIEN, ergebnis)
+    StapelAusDateien = StapelAnlegen(neu, namen, IIf(neu.Count = 1, DateiName(CStr(neu(1))), neu.Count & " abgelegte Dateien"), _
+                                     ART_DATEIEN, ergebnis)
 End Function
 
 ' Höchstzahl Dateien je Stapel: Einstellung "Stapel max. Dateien", leer/ungültig = 50
@@ -836,10 +837,13 @@ Private Function AktuelleZeile() As Long
     Dim ws As Worksheet, z As Long, nr As String, quelle As String
     nr = CStr(Feld("f_RechNr").Value)
     quelle = LCase$(PfadBereinigt(CStr(Feld("f_Quelldatei").Value)))
-    If Len(nr) = 0 Then Exit Function
+    If Len(nr) = 0 And Len(quelle) = 0 Then Exit Function
     Set ws = StapelBlatt()
+    ' Ohne Rechnungsnummer (z. B. Gutschrift, Nummer wird von Hand ergänzt) zählt nur die Datei;
+    ' in der Spalte RE-Nr steht dann noch der Dateiname (ab 1.56.1 / 1.48.1 / 1.28.2)
     For z = 2 To StapelAnzahl() + 1
-        If CStr(ws.Cells(z, S_RENR).Value) = nr And LCase$(CStr(ws.Cells(z, S_TEIL).Value)) = quelle Then
+        If LCase$(CStr(ws.Cells(z, S_TEIL).Value)) = quelle And _
+           (CStr(ws.Cells(z, S_RENR).Value) = nr Or Len(nr) = 0 Or StapelAusAblage()) Then
             AktuelleZeile = z
             Exit Function
         End If
