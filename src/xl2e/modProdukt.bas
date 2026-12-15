@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.48.6"
+Public Const TOOL_VERSION As String = "1.48.7"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -615,6 +615,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.48.7", "16.12.2026", "Neue Funktion", "Fehlende Einstellungen werden beim Start automatisch angelegt: alle Einstellungen, die das Programm kennt (z. B. REWE Kreditorennummer, Kundennummern ohne E-Rechnung, G5 Skonto, Kunden-IBAN bei Lastschrift), erscheinen mit Vorgabewert (meist leer) und Hinweis im Blatt Einstellungen und im Backend. Sie werden vor der Übernahme aus der Programmmappe angelegt, damit keine Werte einer anderen Installation ins Backend gelangen")
     c.Add Array("1.48.6", "15.12.2026", "Korrektur", "Stapelfenster: Fehler- und Warnfarben auch in der Zeile der geladenen Rechnung sichtbar (keine Systemmarkierung mehr, geladene Rechnung an > und Fettschrift erkennbar); Hinweis unter der Liste größer, Fehler in Rot, sonst Orange")
     c.Add Array("1.48.5", "15.12.2026", "Korrektur", "Stapelfenster: Beleg ohne Rechnungsnummer zeigt in der Spalte RE-Nr nach dem Einlesen nichts mehr statt des Dateinamens")
     c.Add Array("1.48.4", "15.12.2026", "Korrektur", "Prüfen sucht bei Gutschriften (TXT2E) den Händler im Blatt Empfaenger erneut, wenn die Kundennummer noch fehlt")
