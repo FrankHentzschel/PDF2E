@@ -231,6 +231,12 @@ Private Sub GutschriftPruefen()
     If Len(Trim$(CStr(Feld("f_RechNr").Value))) = 0 Then
         Protokoll "Info", "Gutschrift-Nr. fehlt auf dem Beleg: im Blatt 'Rechnung' ins Feld Rechnungsnummer eintragen, dann erneut prüfen."
     End If
+    If Len(Trim$(CStr(Feld("f_KundenNr").Value))) = 0 Then
+        Fehler "Gutschrift: Händler '" & Feld("f_KName").Value & "' wurde im Blatt 'Empfaenger' nicht gefunden. " & _
+               "Dort beim Händler mit seiner Kundennummer den Namen genau wie auf der Gutschrift eintragen " & _
+               "(Spalte 'Name'), dazu Steuernummer oder USt-IdNr., dann die Gutschrift neu einlesen."
+        Exit Sub
+    End If
     If Len(UStIdBereinigt(Feld("f_KUstId").Value)) = 0 And Len(EmpfaengerStNr()) = 0 Then
         Fehler "Gutschrift: Steuernummer oder USt-IdNr. des Empfängers fehlt (Pflichtangabe des Leistenden). Im Blatt " & _
                "'Empfaenger' beim Empfänger " & EmpfaengerSchluessel() & " die Spalte 'Steuernummer' oder 'USt-IdNr.' füllen."

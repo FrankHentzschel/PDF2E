@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.47.1"
+Public Const TOOL_VERSION As String = "1.47.2"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -615,6 +615,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.47.2", "15.12.2026", "Korrektur", "Gemeinsamer Teil: Prüfung der Gutschrift (Typ 389, TXT2E) meldet fehlende Kundennummer des Händlers als Fehler")
     c.Add Array("1.47.1", "15.12.2026", "Korrektur", "Gutschrift ohne Kunden-IBAN im Blatt Empfaenger: Zahlungsart Verrechnung (97) mit Hinweis, nur Info statt Warnung (Händler, die Gutschriften mit Rechnungen der Brauerei verrechnen)")
     c.Add Array("1.47.0", "15.12.2026", "Neue Funktion", "Gemeinsamer Teil für Gutschriften nach § 14 Abs. 2 Satz 2 UStG (Typ 389, Abrechnung durch die Brauerei als Leistungsempfängerin, in TXT2E): Rollentausch Verkäufer/Käufer in der E-Rechnung, neue Spalte Steuernummer im Blatt Empfaenger (Backend-Schema 8, legt das Programm selbst an), Feld Leistungszeitraum (BT-73/74), eigener Mailtext für Gutschriften. Normale Rechnungen bleiben unverändert")
     c.Add Array("1.46.4", "15.12.2026", "Änderung", "Fiedler-Antworten 15.12.: Zusatz einer Nachlasszeile (z. B. Vergütungssortiment bei Selbstabholer) erscheint auch im PDF nicht mehr; Treber-Positionen mit Einheit Tonne (TNE) statt Stück")

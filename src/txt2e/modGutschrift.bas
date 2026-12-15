@@ -500,7 +500,7 @@ Private Sub AnschriftSetzen(ByVal a As Collection)
     name = OhneDoppelLeer(name)
     If Len(name) = 0 Then Err.Raise vbObjectError + 76, , "In der Gutschrift wurde keine Anschrift (nach 'An') gefunden."
     Feld("f_KName").Value = name
-    Feld("f_KundenNr").Value = "'" & KundenNrZuName(name)  ' Schlüssel im Blatt "Empfaenger"
+    Feld("f_KundenNr").Value = "'" & KundenNrZuName(name)  ' leer = Händler fehlt (Fehler beim Prüfen)
     Feld("f_KLand").Value = "DE"
 End Sub
 
@@ -524,11 +524,11 @@ End Function
 ' "Empfaenger" suchen (Groß-/Kleinschreibung und Leerzeichen egal) und dessen Kundennummer
 ' nehmen, z. B. die echte BSI-Kundennummer (ab 1.27.2). Gibt es den Namen mehrfach (z. B.
 ' zwei Kundennummern für denselben Händler), gewinnt die Zeile mit Steuernummer oder
-' Kunden-IBAN, also die als Gutschrift-Händler gepflegte (ab 1.27.3). Nicht gefunden = Name.
+' Kunden-IBAN, also die als Gutschrift-Händler gepflegte (ab 1.27.3). Nicht gefunden = leer
+' (ab 1.27.4, Frank: kein Name als Kundennummer; GutschriftPruefen meldet dann einen Fehler).
 Private Function KundenNrZuName(ByVal name As String) As String
     Dim ws As Worksheet, z As Long, letzte As Long, such As String
     Dim erste As String, gepflegt As String, anzahl As Long, nGepflegt As Long, kd As String
-    KundenNrZuName = name
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets("Empfaenger")
     such = LCase$(OhneDoppelLeer(name))
