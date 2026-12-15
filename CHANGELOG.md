@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.3 / XL2E 1.49.3 / TXT2E 1.29.3 – 16.12.2026
+
+- Auslieferung: Das ZIP enthält wieder den Ordner `logo` (in 1.57.2 / 1.49.2 / 1.29.2 fehlte er). Code sonst unverändert.
+- Paketbau (`vorlage/pakete.py`): Logo-Ordner ist standardmäßig der Projektordner; ohne Logos bricht der Bau ab.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.57.1 / XL2E 1.49.1 / TXT2E 1.29.1 – 16.12.2026
 
 - Zusammenführung: enthält den Gessner-Stand PDF2E 1.56.7 / XL2E 1.48.7 / TXT2E 1.28.9 (alle bekannten Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen aus 1.57.0 / 1.49.0 / 1.29.0.
