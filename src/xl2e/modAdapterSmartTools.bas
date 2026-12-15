@@ -48,12 +48,20 @@ Public Sub SmartToolsEinbetten(ByVal zielPdf As String)
     Set inv = New SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice
 
     KopfSetzen inv
-    VerkaeuferSetzen inv
-    KaeuferSetzen inv
+    If IstSelbstGutschrift() Then
+        ' Gutschrift nach § 14 Abs. 2 Satz 2 UStG (389): Leistender ist der Empfänger
+        ' der Gutschrift (Verkäufer), die Brauerei rechnet als Käuferin ab
+        VerkaeuferEmpfaengerSetzen inv
+        KaeuferBrauereiSetzen inv
+    Else
+        VerkaeuferSetzen inv
+        KaeuferSetzen inv
+    End If
     LieferungSetzen inv
+    ZeitraumSetzen inv
     ZahlungSetzen inv
     PositionenUndSummenSetzen inv
-    RegisterangabenSetzen inv
+    If Not IstSelbstGutschrift() Then RegisterangabenSetzen inv    ' Registerangaben gehören zum Verkäufer
     LieferscheineSetzen inv
     If EmpfaengerVorgabe() = "REWE" Then
         ReweVorgabenSetzen inv
@@ -224,6 +232,85 @@ Private Sub KaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
     End With
 End Sub
 
+' Gutschrift (389): Verkäufer = Empfänger der Gutschrift (Händler) aus dem Blatt "Rechnung"
+' und dem Blatt "Empfaenger" (USt-IdNr. BT-31 oder Steuernummer BT-32, E-Mail BT-34)
+Private Sub VerkaeuferEmpfaengerSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
+    Dim ust As String, stnr As String
+    ust = UStIdBereinigt(Feld("f_KUstId").Value)
+    stnr = EmpfaengerStNr()
+    With inv.Seller
+        .name = CStr(Feld("f_KName").Value)                     ' BT-27
+        .PostalAddress.AddressLine1 = CStr(Feld("f_KStrasse").Value)   ' BT-35
+        If Len(EmpfaengerZusatz()) > 0 Then AdresszusatzSetzen .PostalAddress, EmpfaengerZusatz()   ' BT-36
+        .PostalAddress.PostCode = CStr(Feld("f_KPLZ").Value)    ' BT-38
+        .PostalAddress.City = CStr(Feld("f_KOrt").Value)        ' BT-37
+        .PostalAddress.CountryCode = LandCode(CStr(Feld("f_KLand").Value))   ' BT-40
+        If Len(ust) > 0 Then .VatId = ust                       ' BT-31
+        If Len(stnr) > 0 Then .TaxRegistrationId = stnr         ' BT-32
+        If Len(Feld("f_KEmail").Value) > 0 Then
+            .ElectronicAddress.Value = ErsteAdresse(CStr(Feld("f_KEmail").Value))   ' BT-34
+            .ElectronicAddress.SchemeCode = ElectronicAddressCode_EM
+        End If
+    End With
+End Sub
+
+' Gutschrift (389): Käufer = Brauerei aus dem Blatt "Brauerei"
+Private Sub KaeuferBrauereiSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
+    Dim gln As String
+    With inv.Buyer
+        .name = Stamm("Name")                                   ' BT-44
+        .PostalAddress.AddressLine1 = Stamm("Straße")           ' BT-50
+        .PostalAddress.PostCode = Stamm("PLZ")                  ' BT-53
+        .PostalAddress.City = Stamm("Ort")                      ' BT-52
+        .PostalAddress.CountryCode = LandCode(Stamm("Land"))    ' BT-55
+        .VatId = UStIdBereinigt(Stamm("USt-IdNr"))              ' BT-48
+        gln = StammOderLeer("GLN")
+        If Len(gln) > 0 Then                                    ' BT-46, Schema 0088
+            .ID.Value = GlnBereinigt(gln)
+            .ID.SchemeCode = ID_GLN
+        End If
+        If Len(Stamm("E-Mail")) > 0 Then
+            .ElectronicAddress.Value = Stamm("E-Mail")          ' BT-49
+            .ElectronicAddress.SchemeCode = ElectronicAddressCode_EM
+        End If
+    End With
+End Sub
+
+' Erste von mehreren Adressen ("a@x.de; b@y.de")
+Private Function ErsteAdresse(ByVal s As String) As String
+    ErsteAdresse = Trim$(Split(Replace(s, ",", ";") & ";", ";")(0))
+End Function
+
+' Leistungszeitraum (BT-73/BT-74) aus dem Feld f_Zeitraum ("01.11.2026 - 30.11.2026").
+' Die Eigenschaft der Bibliothek wird über späte Bindung gesucht (Name nicht
+' dokumentiert); fehlt sie, bleibt das Lieferdatum (BT-72) und eine Info im Protokoll.
+Private Sub ZeitraumSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
+    Dim t() As String, von As Date, bis As Date, n As Variant, p As Object, ok As Boolean
+    If Not NameVorhanden("f_Zeitraum") Then Exit Sub
+    t = Split(Replace(Trim$(CStr(Feld("f_Zeitraum").Value)), " ", ""), "-")
+    If UBound(t) <> 1 Then Exit Sub
+    If Not (t(0) Like "#*.#*.####" And t(1) Like "#*.#*.####") Then Exit Sub
+    von = DatumDE(t(0)): bis = DatumDE(t(1))
+    On Error Resume Next
+    For Each n In Array("BillingPeriod", "InvoicingPeriod", "InvoicePeriod", "Period")
+        Err.Clear
+        Set p = Nothing
+        Set p = CallByName(inv, CStr(n), VbGet)
+        If Err.Number = 0 And Not p Is Nothing Then
+            CallByName p, "StartDate", VbLet, von
+            If Err.Number = 0 Then CallByName p, "EndDate", VbLet, bis
+            If Err.Number = 0 Then ok = True: Exit For
+        End If
+    Next n
+    On Error GoTo 0
+    If ok Then
+        Protokoll "Info", "Leistungszeitraum " & Format$(von, "dd.mm.yyyy") & " - " & Format$(bis, "dd.mm.yyyy") & " (BT-73/BT-74)."
+    Else
+        Protokoll "Info", "Leistungszeitraum " & Format$(von, "dd.mm.yyyy") & " - " & Format$(bis, "dd.mm.yyyy") & _
+                          ": Smart Tools bietet dafür keine bekannte Eigenschaft, in der E-Rechnung steht das Leistungsdatum (BT-72)."
+    End If
+End Sub
+
 ' Adresszusatz (BT-51, z. B. Ortsteil) über späte Bindung: Fehlt die Eigenschaft
 ' AddressLine2 in der installierten Smart-Tools-Version, gibt es nur eine Warnung.
 Private Sub AdresszusatzSetzen(ByVal adresse As Object, ByVal text As String)
@@ -260,6 +347,7 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
     Dim konto As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_CreditTransfer
     Dim bz As Long, text As String
 
+    If IstSelbstGutschrift() Then GutschriftZahlungSetzen inv: Exit Sub
     text = Zahlungsbedingung()
     If Not IstLastschrift() And Not IstGutschrift() Then text = text & SkontoZeile(text)   ' #SKONTO#... (ab 1.36.0)
     If Left$(text, 1) = vbLf Then text = Mid$(text, 2)               ' ohne Zahlungstext: Skonto-Zeile ohne Leerzeile davor
@@ -291,6 +379,21 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
     End With
     inv.Payment.AddCreditTransfer konto
     inv.Payment.PaymentMeansCode = PaymentMeansCode_SEPA_credit_transfer      ' BT-81 = 58
+End Sub
+
+' Gutschrift (389): Die Brauerei überweist an den Empfänger der Gutschrift. Zahlungsart
+' Überweisung (58) mit dessen IBAN (Blatt "Empfaenger", Spalte "Kunden-IBAN", BT-84);
+' ohne IBAN nur die Zahlungsbedingung (BT-20)
+Private Sub GutschriftZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGFeRDEN16931Invoice)
+    Dim konto As SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_CreditTransfer, iban As String
+    inv.PaymentTerms.Description = Zahlungsbedingung()                  ' BT-20
+    iban = EmpfaengerKIBAN()
+    If Len(iban) = 0 Then Exit Sub
+    Set konto = New SmartTools_Invoicing_EN16931_ZUGFeRD_EN16931_CreditTransfer
+    konto.AccountId = iban                                              ' BT-84
+    konto.AccountName = CStr(Feld("f_KName").Value)                     ' BT-85
+    inv.Payment.AddCreditTransfer konto
+    inv.Payment.PaymentMeansCode = PaymentMeansCode_SEPA_credit_transfer   ' BT-81 = 58
 End Sub
 
 ' Positionen (Ware, Pfand), Nachlässe als Abschlag auf Belegebene,

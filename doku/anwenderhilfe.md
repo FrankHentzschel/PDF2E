@@ -54,6 +54,24 @@ Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und L
 Im Stapelfenster steht unter der Liste in einer Zeile, warum eine Schaltfläche grau ist.
 
 <!-- nur txt2e -->
+### Gutschriften der Treueaktion
+
+Die monatlichen Gutschriften für die Gratisware der Treueaktion (Excel-Datei je Händler) liest TXT2E als Textdatei:
+
+1. Die Gutschrift in Excel öffnen, das Blatt **Gutschrift** anklicken (Excel speichert nur das aktive Blatt) und **Datei → Speichern unter → Text (Tabstopp-getrennt) (*.txt)** wählen. „Text (MS-DOS)“ und „Unicode-Text“ gehen auch, **nicht** „Formatierter Text (Leerzeichen getrennt)“ (schneidet Preise ab).
+2. **Spool einlesen** und die `.txt`-Datei auswählen (oder ins Ablagefenster ziehen). TXT2E erkennt die Gutschrift am Aufbau (Spaltenkopf „Artikel … Preis Betrag“, Zeile „Gutschrift Nr.“).
+3. Fehlt auf dem Beleg die **Gutschrift-Nr.**, im Blatt Rechnung ins Feld Rechnungsnummer eintragen und **Prüfen** drücken. Die Nummer darf nicht mit einer Rechnungsnummer übereinstimmen (z. B. eigener Nummernkreis mit Vorsatz `GS`).
+4. Weiter wie bei einer Rechnung: Prüfen, E-Rechnung erzeugen, E-Mail erstellen.
+
+Was TXT2E daraus macht:
+
+- **Gutschrift nach § 14 Abs. 2 Satz 2 UStG** (Rechnungsart 389): In der E-Rechnung ist der **Händler der Verkäufer** und die Brauerei die Käuferin. Deshalb braucht der Händler im Blatt Empfaenger eine **Steuernummer** oder **USt-IdNr.** (Pflicht) und für die Überweisung seine IBAN in der Spalte **Kunden-IBAN**.
+- Der Händler steht im Blatt Empfaenger unter seinem **Namen** (Spalte Kundennr. = Name wie auf der Gutschrift, z. B. `Sagasser Fachmarkt Nord GmbH`). Beim ersten Einlesen legt TXT2E die Zeile an und übernimmt die Steuernummer von der Gutschrift.
+- Artikel mit 0 Kästen entfallen. Abholvergütung, Großhandels- und Logistikvergütung, Rückvergütung und Skonto stehen im Blatt Positionen als **Nachlass**.
+- Der **Leistungszeitraum** kommt aus dem Monat im Titel („… November 2026“ = 01.11.–30.11.2026, Feld Leistungszeitraum im Blatt Rechnung).
+- Das PDF zeigt die Gutschrift auf dem Briefpapier, mit Gutschrift-Nr. und Leistungszeitraum.
+- Die E-Mail hat einen eigenen Betreff und Text (Zeilen **Betreff Gutschrift** und **Text Gutschrift** im Blatt Mailvorlage, optional).
+
 ### Stapelfenster (mehrere Rechnungen in einer Spool-Datei)
 <!-- ende -->
 <!-- nur pdf2e xl2e -->
@@ -176,6 +194,8 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27), bei Behörden die **Leitweg-ID** (z. B. `14521-LK01-48`) | Bei Vorgaben `G5`; bei Behörden, Städten und Gemeinden |
 | Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
+| Kunden-IBAN | IBAN des Kunden. Bei SEPA-Lastschrift das Konto, von dem abgebucht wird; bei Gutschriften (TXT2E, Treueaktion) das Konto des Händlers, auf das überwiesen wird | Bei Lastschrift-Kunden; bei Gutschrift-Händlern |
+| Steuernummer | Steuernummer des Empfängers, z. B. `212/174/00403`. Nur für Gutschriften, bei denen der Empfänger der Leistende ist (TXT2E, Treueaktion). Wird beim Einlesen von der Gutschrift übernommen, wenn das Feld leer ist | Bei Gutschrift-Händlern ohne USt-IdNr. |
 
 **Viele Empfänger auf einmal übernehmen** (z. B. Mailadressen aus der Warenwirtschaft): Makro `<Produkt>_EmpfaengerImportieren` (Alt+F8). Es liest eine Excel-Liste, deren erste Zeile dieselben Spaltenköpfe hat wie dieses Blatt (mindestens „Kundennr.“; Reihenfolge egal, andere Spalten werden ignoriert). Neue Kundennummern werden unten angefügt. Bei vorhandenen werden nur leere Felder gefüllt; nichts wird überschrieben, abweichende Werte stehen als Warnung im Blatt Protokoll.
 
@@ -216,6 +236,8 @@ Die GTIN ist nur für EDEKA-Kunden Pflicht. Eine eingetragene GTIN prüft das Pr
 | BCC | Optional, z. B. eigene Adresse für die Ablage |
 | Signatur einfügen | Ja / Nein |
 | Absenderkonto | Absenderadresse, z. B. ein Sammelpostfach `rechnung@…`. Leer = eigenes Outlook-Konto |
+| Betreff Gutschrift | Optional, nur für Gutschriften nach § 14 UStG (TXT2E, Treueaktion). Fehlt die Zeile: `Gutschrift {Rechnungsnummer} vom {Rechnungsdatum}`. Die Zeile kann unter Absenderkonto von Hand ergänzt werden |
+| Text Gutschrift | Optional, Mailtext für diese Gutschriften. Fehlt die Zeile, gilt ein eingebauter Text („anbei erhalten Sie unsere Gutschrift …“) |
 
 Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betrag}`, `{Faellig}`, `{Zahlungsbedingung}`, `{Kundennummer}`, `{Kunde}`, `{Lieferort}`, `{Lieferschein}`, `{Absender}`, `{Dateiname}`, `{Kreditorennummer}` (REWE-Kreditorennummer aus den Einstellungen, zehnstellig). Voraussetzung ist das klassische Outlook für Windows.
 

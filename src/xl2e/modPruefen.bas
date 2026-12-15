@@ -148,6 +148,8 @@ Public Function RechnungPruefen() As Boolean
     UStIdPruefen Feld("f_KUstId").Value, "USt-IdNr. des Rechnungsempfängers: im Blatt 'Empfaenger' beim Kunden " & _
                  EmpfaengerSchluessel() & " (Spalte USt-IdNr.) korrigieren oder leeren und neu einlesen."
 
+    If IstSelbstGutschrift() Then GutschriftPruefen
+
     ' Pflichtangaben Brauerei
     Dim k As Variant
     For Each k In Array("Name", "Straße", "PLZ", "Ort", "Land", "USt-IdNr")
@@ -218,6 +220,32 @@ Public Function RechnungPruefen() As Boolean
     End If
     Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
 End Function
+
+' Gutschrift nach § 14 Abs. 2 Satz 2 UStG (Typ 389, ab PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0):
+' Der Empfänger ist der Leistende. Seine Steuernummer oder USt-IdNr. ist Pflicht (§ 14 Abs. 4
+' Nr. 2 UStG, EN 16931 BR-S-02), seine IBAN braucht die Überweisung (BT-84).
+Private Sub GutschriftPruefen()
+    Dim iban As String
+    Protokoll "Info", "Gutschrift nach § 14 Abs. 2 Satz 2 UStG (Typ 389): In der E-Rechnung ist " & Feld("f_KName").Value & _
+                      " der Verkäufer (Leistender) und die Brauerei die Käuferin."
+    If Len(Trim$(CStr(Feld("f_RechNr").Value))) = 0 Then
+        Protokoll "Info", "Gutschrift-Nr. fehlt auf dem Beleg: im Blatt 'Rechnung' ins Feld Rechnungsnummer eintragen, dann erneut prüfen."
+    End If
+    If Len(UStIdBereinigt(Feld("f_KUstId").Value)) = 0 And Len(EmpfaengerStNr()) = 0 Then
+        Fehler "Gutschrift: Steuernummer oder USt-IdNr. des Empfängers fehlt (Pflichtangabe des Leistenden). Im Blatt " & _
+               "'Empfaenger' beim Empfänger " & EmpfaengerSchluessel() & " die Spalte 'Steuernummer' oder 'USt-IdNr.' füllen."
+    End If
+    iban = EmpfaengerKIBAN()
+    If Len(iban) = 0 Then
+        Protokoll "Warnung", "Gutschrift: IBAN des Empfängers fehlt (Blatt 'Empfaenger', Spalte 'Kunden-IBAN'). Die E-Rechnung " & _
+                             "enthält dann keine Kontoverbindung für die Überweisung."
+    ElseIf Not IbanGueltig(iban) Then
+        Fehler "Gutschrift: IBAN '" & iban & "' des Empfängers im Blatt 'Empfaenger' ist ungültig (Prüfziffer oder Länge)."
+    End If
+    If Not IsDate(Feld("f_LSDatum").Value) Then
+        Protokoll "Warnung", "Gutschrift: Leistungsdatum bzw. Leistungszeitraum fehlt. Bitte im Blatt 'Rechnung' eintragen."
+    End If
+End Sub
 
 ' USt-IdNr. mit Länderkennzeichen (EN 16931, BR-CO-09), sonst Fehler mit Hinweis, wo korrigieren
 Private Sub UStIdPruefen(ByVal ustId As Variant, ByVal wo As String)
