@@ -14,8 +14,8 @@ Attribute VB_Name = "modGutschrift"
 ' (Abrechnung durch den Leistungsempfänger, laut Gessners Steuerberater):
 ' E-Rechnung mit Rechnungsart 389, Verkäufer = Händler, Käufer = Brauerei
 ' (Rollentausch im Adapter, IstSelbstGutschrift). Händlerdaten (E-Mail, USt-IdNr.,
-' Steuernummer, IBAN) stehen im Blatt "Empfaenger", Schlüssel = Name des Händlers
-' wie auf der Gutschrift.
+' Steuernummer, IBAN) stehen im Blatt "Empfaenger" unter der Kundennummer des Händlers;
+' gefunden wird er über die Spalte "Name" (wie auf der Gutschrift). Nie Name als Kundennummer.
 '
 ' Das Layout ist je Händler verschieden (Artikel, Spalten, Abzüge je Liter oder
 ' Kasten). Gelesen wird deshalb nach Beschriftungen, nicht nach Spalten:
