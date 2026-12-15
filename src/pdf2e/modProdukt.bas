@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.54.1"
+Public Const TOOL_VERSION As String = "1.54.2"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -144,6 +144,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.54.2", "15.12.2026", "Fehlerbehebung", "Gratisrechnung (RE 2604427): WARENWERT nur mit Litersumme und ohne Betrag gilt als Warenwert 0 statt Fehler 'Wert aus der Rechnung fehlt'")
     c.Add Array("1.54.1", "15.12.2026", "Fehlerbehebung", "Rechnung mit früher erzeugter E-Rechnung: Feld Ausgabedatei (Blatt Rechnung) zeigt deren Pfad aus dem Verarbeitungsprotokoll, wenn die Datei vorhanden ist")
     c.Add Array("1.54.0", "15.12.2026", "Neue Funktion", "Schaltflächen ohne sinnvolle Funktion sind grau (Start, Rechnung, Stapelfenster): Prüfen nur mit Rechnung, E-Rechnung erzeugen nicht bei Fehlern/internen Belegen/Barrechnung ohne Käufer, E-Rechnung anzeigen nur wenn vorhanden, E-Mail nur mit E-Rechnung (Barrechnung: Original-PDF); E-Mail auch mit früher erzeugter E-Rechnung")
     c.Add Array("1.53.1", "15.12.2026", "Fehlerbehebung", "Interne Belege (Kundennummern ohne E-Rechnung): Prüfen bricht nach den Rechnungsangaben ab, keine Fehler mehr wegen fehlender Positionen (0,00-Belege) oder Teilmengen (Barverkauf-Tagesbeleg)")

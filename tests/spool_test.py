@@ -230,6 +230,13 @@ def test_muster():
     ru = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
                  "6540 Gessner Festbier 30 l 1 30,000 44,11 44,11\n8003 Gessner Premium 30 l 1 30,000 44,11 44,11-\n** Rückware **\n", fl=True)
     soll("Nullbeleg (Kirmesbier, Umtausch)", (P.null_beleg(rk), P.null_beleg(ru), P.null_beleg(rb)), (True, True, False))
+    # Gratisrechnung RE 2604427 (TXT2E 1.26.2): WARENWERT nur mit Litersumme, ohne Betrag → Warenwert 0
+    rw = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\n"
+                 "278865 Liefertag: 31.07.2026 Nr: 4142 90000\n"
+                 "6540 GESSNER Original Festb. 30 l 1 30,000\n** gratis **\nLeergutrückgabe:\n"
+                 "99201 Fass 30,00 EU 1\n" + "─" * 20 + "\nWARENWERT:                       30,000\n"
+                 "Zwischensumme (incl. 0,00 Pfand) 0,00\nRECHNUNGSBETRAG EUR 0,00\n", fl=True)
+    soll("Gratisrechnung WARENWERT nur Liter", (rw.get("pdf_warenwert"), rw["ware"], P.null_beleg(rw)), (0.0, 0.0, True))
     soll("Zahlungsziel", (P.zahlungsziel("    Zahlungsziel: 18 Tage, 2 % Skonto\n"), P.zahlungsziel("Zahlungsziel: 10 Tage")),
          ((18, "Zahlungsziel: 18 Tage, 2 % Skonto"), (10, "Zahlungsziel: 10 Tage")))
     # Spool 261201 (TXT2E 1.7.1): Überschrift GUTSCHRIFT (RE 2606995), Skonto-Basis ohne Aufschlag (RE 2606989)
