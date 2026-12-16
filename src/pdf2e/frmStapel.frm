@@ -32,10 +32,10 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private Const LV_PROGID As String = "MSComctlLib.ListViewCtrl.2"
-Private Const BREITE As Single = 720
+Private Const BREITE As Single = 740
 Private Const HOEHE As Single = 410
-Private Const KNOPF_ABSTAND As Single = 139
-Private Const KNOPF_BREITE As Single = 132
+Private Const KNOPF_ABSTAND As Single = 118     ' sechs Knöpfe je Reihe (ab 1.61.0 / 1.53.0 / 1.33.0)
+Private Const KNOPF_BREITE As Single = 112
 Private Const SPALTEN As String = "Nr;RE-Nr;Kd-Nr;Name;Betrag;Geprüft;E-Rechnung;E-Mail;Hinweis"
 Private Const SPALTEN_BREITE As String = "28;58;46;190;62;72;72;72;300"
 Private Const RAND As Single = 8
@@ -57,6 +57,8 @@ Private WithEvents btnPruefen As MSForms.CommandButton
 Attribute btnPruefen.VB_VarHelpID = -1
 Private WithEvents btnSchliessen As MSForms.CommandButton
 Attribute btnSchliessen.VB_VarHelpID = -1
+Private WithEvents btnLeeren As MSForms.CommandButton
+Attribute btnLeeren.VB_VarHelpID = -1
 Private WithEvents btnAnzeigen As MSForms.CommandButton
 Attribute btnAnzeigen.VB_VarHelpID = -1
 Private WithEvents btnErzeugen As MSForms.CommandButton
@@ -154,7 +156,8 @@ Private Sub UserForm_Initialize()
     Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 1, 0)
     Set btnAnzeigen = Knopf("btnAnzeigen", "Datei anzeigen", 2, 0)
     Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 3, 0)
-    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 4, 0)
+    Set btnLeeren = Knopf("btnLeeren", "Stapel leeren", 4, 0)
+    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 5, 0)
     Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 0, 1)
     Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 1, 1)
     Set btnErzeugen = Knopf("btnErzeugen", "E-Rechnung erzeugen", 2, 1)
@@ -182,7 +185,7 @@ End Sub
 
 ' Alle Knöpfe nebeneinander sichtbar
 Private Function MinInnenBreite() As Single
-    MinInnenBreite = 2 * RAND + 4 * KNOPF_ABSTAND + KNOPF_BREITE
+    MinInnenBreite = 2 * RAND + 5 * KNOPF_ABSTAND + KNOPF_BREITE
 End Function
 
 ' Liste mit 5 Zeilen, Hinweiszeilen, zwei Knopfreihen
@@ -371,6 +374,7 @@ Private Sub KnoepfeSetzen()
     btnErzeugen.Enabled = e
     btnERechnung.Enabled = a
     btnMail.Enabled = m
+    btnLeeren.Enabled = (StapelAnzahl() > 0)
     mGrund.Caption = g
     ' Fehler rot, sonst Hinweis in Orange (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8)
     If InStr(1, g, "Fehler", vbTextCompare) > 0 Or InStr(1, g, "fehlt", vbTextCompare) > 0 Then
@@ -440,6 +444,14 @@ End Sub
 
 Private Sub btnPruefen_Click()
     StapelNeuPruefen
+End Sub
+
+Private Sub btnLeeren_Click()
+    StapelLeerenKnopf
+End Sub
+
+Private Sub btnLeeren_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
 End Sub
 
 Private Sub btnSchliessen_Click()

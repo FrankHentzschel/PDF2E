@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.0 / XL2E 1.53.0 / TXT2E 1.33.0 – 16.12.2026
+
+- Neue Funktion Stapelfenster (Frank 16.12.2026):
+  - **Fenster offen:** eine einzelne abgelegte oder über die Schaltfläche eingelesene Datei wird unten angehängt und gleich geladen. Ist sie schon im Stapel, wird ihre Zeile geladen. Mehrere auf einmal abgelegte Dateien ergeben weiter einen neuen Stapel (mit der bekannten Rückfrage bei offenen Rechnungen).
+  - **Dateien mit mehreren Rechnungen** (TXT2E Spool-Datei, XL2E Sammeldatei): bei offenem Fenster angehängt, wenn sie höchstens „Stapel anhängen bis“ Rechnungen enthalten (neue Einstellung, Standard 5, 0 = nur einzelne Rechnungen), sonst neuer Stapel. Angehängte Spool-Rechnungen merken ihre Spool-Datei in der Spalte Herkunft (für erneutes Aufteilen).
+  - **Fenster zu (PDF2E/XL2E):** eine einzelne Datei wird wie gewohnt eingelesen, ohne Fenster, und still ein Stapel mit einer Zeile (Einzelstapel, Zelle N5 im Blatt Stapel). „Stapel anzeigen“ zeigt ihn; er erscheint nie von selbst, fragt nicht beim Schließen und wird von der nächsten einzelnen Datei ohne Rückfrage ersetzt. Besteht ein richtiger Stapel bei geschlossenem Fenster: Ja = Stapel schließen und nur diese Datei, Nein = an den Stapel anhängen (bisher: Stapel behalten, Datei nicht im Stapel). Die Rückfrage gilt jetzt auch für die Dateiauswahl.
+  - Neue Schaltfläche **Stapel leeren**: ohne offene Rechnungen sofort, sonst Ja = alle entfernen, Nein = nur erledigte entfernen. Das Fenster bleibt offen.
+  - Sechs schmalere Schaltflächen je Reihe; Mindestbreite fast unverändert.
+  - TXT2E: Gutschrift-Textdateien ersetzen den Stapel wie bisher.
+- Geändert: `modStapel`, `frmStapel`, `modAblage`, `modDaten` (Einstellung), PDF2E/XL2E `modProdukt`, XL2E `modSammel`, TXT2E `modSpool`.
+- Mappen-Änderungen: keine. Die Zeile „Stapel anhängen bis“ legt das Programm selbst an. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3 – 16.12.2026
 
 - Korrektur Stapelfenster (Frank 16.12.2026, Screenshot): Bei der Mindesthöhe waren nur etwa 4,5 Zeilen zu sehen. Die feste Annahme (92 pt) berücksichtigte weder den waagrechten Scrollbalken noch die Bildschirmskalierung.
