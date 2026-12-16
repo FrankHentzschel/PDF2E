@@ -378,6 +378,17 @@ Public Sub StapelDoppelklick(ByVal z As Long)
     KlickPlanen
 End Sub
 
+' Schaltfläche im Stapelfenster gedrückt: einen noch nicht ausgeführten Klick in der
+' Liste verwerfen. Er kann nur vom Aktivieren des Fensters stammen (Windows markiert
+' dabei die erste Zeile), ein echter Klick ist zu diesem Zeitpunkt schon geladen.
+' True = verworfen (ab PDF2E 1.58.1 / XL2E 1.50.1 / TXT2E 1.30.1)
+Public Function StapelKlickVerwerfen() As Boolean
+    If mKlickZeile = 0 Then Exit Function
+    Protokoll "Info", "Stapelfenster: Auswahl von Zeile " & (mKlickZeile - 1) & " beim Aktivieren des Fensters verworfen."
+    mKlickZeile = 0
+    StapelKlickVerwerfen = True
+End Function
+
 Private Sub KlickPlanen()
     Application.OnTime Now, "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!StapelKlickAusfuehren"
 End Sub
@@ -387,6 +398,13 @@ Public Sub StapelKlickAusfuehren()
     Dim laden As Long, zeigen As Long
     laden = mKlickZeile: mKlickZeile = 0
     zeigen = mAnzeigeZeile: mAnzeigeZeile = 0
+    ' Fokus weg von der Liste, sonst markiert Windows beim nächsten Aktivieren des
+    ' Fensters die erste Zeile und lädt diese Rechnung (ab PDF2E 1.58.1 / XL2E 1.50.1 / TXT2E 1.30.1)
+    If laden > 0 Or zeigen > 0 Then
+        On Error Resume Next
+        If FensterGeladen() Then frmStapel.FokusAufKnopf
+        On Error GoTo 0
+    End If
     If laden > 0 Then
         On Error Resume Next
         AppActivate Application.Caption

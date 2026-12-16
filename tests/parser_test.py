@@ -26,6 +26,9 @@ RE_SKONTO_FL = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2}-?)\s*EUR?\s
 RE_CO2 = re.compile(r"^\s*(\d+)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:(\d{1,2}\.\d{1,2}\.\d{4})\s+)?(\d{1,2}\.\d{1,2}\.\d{4})\s*-\s*(\d{1,2}\.\d{1,2}\.\d{4})\s+(\d+)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_POS = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
 RE_AKT = re.compile(r"^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
+# Prozent-Nachlass über WARENWERT (im Warenwert schon abgezogen), z. B.
+# "Aktion  Eigenbier Flasche  368,00 EU  7,00  25,76-" (RE 2604587): Art, Text, Basis, Prozent, Betrag
+RE_AKT_PROZ = re.compile(r"^\s*([^\d\s]\S*)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
 RE_LG = re.compile(r"^\s*(\d{5})\s+(\S+(?: \S+)*)\s{2,}(?:(.*\S)\s+)?(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 # letzte Zahl mit 2 Nachkommastellen, davor ggf. Litersumme ("WARENWERT:  1,350  58,81", RE 2625576)
 RE_WW = re.compile(r"WARENWERT:\s+(?:\S+\s+)*([\d.]*\d,\d{2}-?)\s*$")
@@ -214,6 +217,14 @@ def parse(text, fl=False):
             if m:
                 r["ware"] -= zahl(m[4])
                 continue
+            m = RE_AKT_PROZ.match(l) if modus == "pos" else None
+            if m:
+                basis, proz, betrag = zahl(m[3]), zahl(m[4]), zahl(m[5])
+                r["ware"] -= betrag
+                r["nachlaesse"].append((m[1], basis, proz, betrag))
+                if abs(round(basis * proz / 100 + 1e-9, 2) - betrag) > 0.005:
+                    r["warnungen"].append("Aktion Prozent x Basis: " + s)
+                continue
             m = RE_WW.search(l)
             if m:
                 r["pdf_warenwert"] = r["ww_zeile"] = zahl(m[1])
@@ -272,7 +283,8 @@ def parse(text, fl=False):
                     r["nachlaesse"].append((m[1], basis, proz, betrag))
                     if abs(round(basis * proz / 100 + 1e-9, 2) - betrag) > 0.005:
                         r["warnungen"].append("Nachlass Prozent x Basis: " + s)
-                    if abs(basis - r.get("pdf_warenwert", 0)) > 0.005:
+                    if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005 \
+                            and abs(basis - r.get("nurware", 0)) > 0.005:   # ab 1.57.6: Basis vor Aktion (RE 2604587)
                         r["warnungen"].append("Nachlass Basis <> Warenwert: " + s)
                     if fl:
                         r["pdf_warenwert"] = round(r["pdf_warenwert"] - betrag, 2)

@@ -107,6 +107,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
 
     ' Muster (VBScript-RegExp)
     Dim reKopf As Object, reLS As Object, reLT As Object, rePos As Object, reAkt As Object, reLG As Object
+    Dim reAktProz As Object
     Dim reWW As Object, reZS As Object, reSt As Object, reRB As Object
     Dim reMarkt As Object, reILN As Object, reMail As Object, rePLZ As Object, reREGLN As Object
     Dim reNachlass As Object, reNW As Object, reSepaBetrag As Object, reSepaMandat As Object, reSepaHinweis As Object
@@ -123,6 +124,10 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     ' Menge auch negativ, z. B. "59 Rabatt   1-   15,000   15,00-*" (RE 2604315)
     Set rePos = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d+-?)\s+(?:([\d.,]+)\s+)?([\d.,]+)\s+([\d.,]+-?)(?:\s*\*)?\s*$")
     Set reAkt = NeuesRegex("^\s*Aktion\s+(.+?)\s+(\d+)\s+Ka/F\s+([\d.,]+)\s+([\d.,]+)-\s*$")
+    ' Prozent-Nachlass über WARENWERT (im Warenwert schon abgezogen), z. B.
+    ' "Aktion   Eigenbier Flasche   368,00 EU   7,00   25,76-" (RE 2604587)
+    ' Gruppen wie reNachlass: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
+    Set reAktProz = NeuesRegex("^\s*([^\d\s]\S*)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
     Set reLG = NeuesRegex("^\s*(\d{5})\s+(\S+(?: \S+)*)\s{2,}(?:(.*\S)\s+)?(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
     ' Betrag = letzte Zahl mit 2 Nachkommastellen; davor kann die Litersumme stehen
     ' ("WARENWERT:   1,350   58,81", RE 2625576)
@@ -364,6 +369,10 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                         ZahlDE(m.SubMatches(2)), -ZahlDE(m.SubMatches(3)), ""
                     GoTo weiter
                 End If
+                If modus = abPositionen Then
+                    Set m = Treffer(reAktProz, l)
+                    If Not m Is Nothing Then NachlassAnhaengen m, False: GoTo weiter
+                End If
 
                 Set m = Treffer(reWW, l)
                 If Not m Is Nothing Then Feld("f_PDF_Warenwert").Value = ZahlDE(m.SubMatches(0)): mWarenwertZeile = ZahlDE(m.SubMatches(0)): modus = abSummen: GoTo weiter
@@ -403,7 +412,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                         If Not m Is Nothing Then SkontoAnhaengen m: GoTo weiter
                     Else
                         Set m = Treffer(reNachlass, l)
-                        If Not m Is Nothing Then NachlassAnhaengen m: GoTo weiter
+                        If Not m Is Nothing Then NachlassAnhaengen m, True: GoTo weiter
                     End If
                     If flLayout Then
                         Set m = Treffer(reVerg, l)
@@ -766,7 +775,9 @@ End Sub
 ' Typ "Nachlass". Der Adapter macht daraus einen Abschlag auf Belegebene (BG-20)
 ' mit USt-Satz der Rechnung; das Pfand bleibt unberührt.
 ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
-Private Sub NachlassAnhaengen(ByVal m As Object)
+' nachWarenwert = False: Zeile steht über WARENWERT (z. B. "Aktion Eigenbier Flasche
+' 368,00 EU 7,00 25,76-", RE 2604587), ist im Warenwert also schon abgezogen.
+Private Sub NachlassAnhaengen(ByVal m As Object, ByVal nachWarenwert As Boolean)
     Dim basis As Currency, prozent As Currency, betrag As Currency, bez As String
 
     basis = ZahlDE(m.SubMatches(2))
@@ -780,8 +791,11 @@ Private Sub NachlassAnhaengen(ByVal m As Object)
         Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(basis * prozent / 100), "#,##0.00") & _
                              ", laut Rechnung " & m.SubMatches(4) & "."
     End If
+    If Not nachWarenwert Then Exit Sub
+    ' Basis auch = WARENWERT-Zeile oder Summe der Warenpositionen vor Aktionen
+    ' ("Skonto ... 368,00 EU" bei WARENWERT 342,24 nach Aktion 7 %, RE 2604587)
     If Len(Feld("f_PDF_Warenwert").Value) > 0 Then
-        If basis <> CCur(Feld("f_PDF_Warenwert").Value) Then
+        If basis <> CCur(Feld("f_PDF_Warenwert").Value) And basis <> mWarenwertZeile And basis <> PositionenSumme("Ware") Then
             Protokoll "Warnung", bez & ": Basis weicht vom Warenwert " & Format$(Feld("f_PDF_Warenwert").Value, "#,##0.00") & " ab."
         End If
     End If
