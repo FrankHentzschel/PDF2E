@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.29.7"
+Public Const TOOL_VERSION As String = "1.29.8"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -635,7 +635,8 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.29.7", "16.12.2026", "Korrektur", "Aktionsnachlass in Prozent über WARENWERT ("Aktion Eigenbier Flasche 368,00 EU 7,00 25,76-") wird als Nachlass auf Belegebene übernommen; Skonto-Basis vor Aktion (Summe der Warenpositionen) ohne Warnung (Krug RE 2604587)")
+    c.Add Array("1.29.8", "16.12.2026", "Korrektur", "Kompilierfehler in modProdukt.Versionen behoben (Anführungszeichen im Text der Version 1.29.7); Strukturtest prüft Zeichenketten")
+    c.Add Array("1.29.7", "16.12.2026", "Korrektur", "Aktionsnachlass in Prozent über WARENWERT („Aktion Eigenbier Flasche 368,00 EU 7,00 25,76-“) wird als Nachlass auf Belegebene übernommen; Skonto-Basis vor Aktion (Summe der Warenpositionen) ohne Warnung (Krug RE 2604587)")
     c.Add Array("1.29.6", "16.12.2026", "Korrektur", "Gutschrift: Steht der Händlername nicht im Blatt Empfaenger, wird der Händler über die Steuernummer auf dem Beleg gefunden (Spalte Steuernummer). Mehrere Firmen mit einer Kundennummer, z. B. alle Sagasser-GmbHs unter 29009 (Gessner 16.12.2026)")
     c.Add Array("1.29.5", "16.12.2026", "Korrektur", "Blatt Einstellungen: Spalte Wert nach dem Laden in allen Zeilen gelb (Eingabefeld) wie in der Vorlage")
     c.Add Array("1.29.4", "16.12.2026", "Korrektur", "Blatt Einstellungen: leere Hinweistexte (z. B. Einheit Pfand, Briefpapier-PDFs, qpdf-Pfad) werden aus dem Programm nachgetragen, Werte bleiben. Hinweisspalte nach dem sortierten Laden einheitlich grau und kursiv")

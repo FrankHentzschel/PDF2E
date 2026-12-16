@@ -104,6 +104,50 @@ def klammern(pfad):
             fehler.append(f"{os.path.relpath(pfad, ROOT)}:{nr}: Klammern nicht ausgeglichen: {z.strip()[:80]}")
     return fehler
 
+NACH_STRING_WORT = {"then", "else", "and", "or", "xor", "not", "like", "to", "step", "is", "mod", "eqv", "imp", "for", "alias", "as"}
+
+
+def zeichenketten(pfad):
+    """Zeichenketten sauber abgeschlossen; Anführungszeichen im Text müssen verdoppelt sein.
+    Nach dem Ende einer Zeichenkette darf nur ein Operator, Trennzeichen, Kommentar oder
+    Schlüsselwort folgen (Syntaxfehler PDF2E 1.57.6: "... ("Aktion Eigenbier ...") ...")."""
+    fehler = []
+    for nr, z in logische_zeilen(lesen(pfad)):
+        i, n, problem = 0, len(z), None
+        while i < n and problem is None:
+            c = z[i]
+            if c == "'":
+                break
+            if c != '"':
+                i += 1
+                continue
+            i += 1
+            while True:                      # in der Zeichenkette
+                if i >= n:
+                    problem = "Zeichenkette nicht abgeschlossen"
+                    break
+                if z[i] == '"':
+                    if i + 1 < n and z[i + 1] == '"':
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            if problem:
+                break
+            rest = z[i:].lstrip()
+            if not rest or rest[0] in "&,):+=<>;'-*/_":
+                continue
+            if rest[0] == "(" and re.search(r"\bDeclare\b", z):     # Lib "user32" (ByVal ...)
+                continue
+            wort = re.match(r"[A-Za-z]+", rest)
+            if wort and wort.group(0).lower() in NACH_STRING_WORT:
+                continue
+            problem = "nach einer Zeichenkette folgt Text (inneres Anführungszeichen nicht verdoppelt?)"
+        if problem:
+            fehler.append(f"{os.path.relpath(pfad, ROOT)}:{nr}: {problem}: {z.strip()[:80]}")
+    return fehler
+
 
 def pruefe(pfad):
     fehler = []
@@ -139,7 +183,7 @@ if __name__ == "__main__":
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.frm"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.doccls"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.cls"), recursive=True))
-    alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d) + klammern(d) + verdeckte_prozeduren(d)]
+    alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d) + klammern(d) + zeichenketten(d) + verdeckte_prozeduren(d)]
     for f in alle:
         print("FEHLER  " + f)
     print(("OK    " if not alle else "FEHLER") + f"  {len(dateien)} VBA-Dateien geprüft")
