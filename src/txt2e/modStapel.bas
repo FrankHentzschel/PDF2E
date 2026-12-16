@@ -725,13 +725,14 @@ Public Sub StapelKnoepfe(ByVal zAuswahl As Long, ByRef pruefen As Boolean, ByRef
     If StapelAnzahl() = 0 Then Exit Sub
     Set ws = StapelBlatt()
     If zAuswahl < 2 Or zAuswahl > StapelAnzahl() + 1 Then zAuswahl = AktuelleZeile()
-    If zAuswahl >= 2 Then anzeigen = Len(CStr(ws.Cells(zAuswahl, S_ERECH).Value)) > 0
+    ' Nur aktiv, wenn die Datei der E-Rechnung vorhanden ist (ab PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3)
+    If zAuswahl >= 2 Then anzeigen = Len(ERechnungPfad(CStr(ws.Cells(zAuswahl, S_RENR).Value))) > 0
     z = AktuelleZeile()
     If z = 0 Then
         grund = "Keine Rechnung geladen: in der Liste anklicken oder 'Nächste Rechnung'."
         Exit Sub
     End If
-    eDa = Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Or Len(CStr(Feld("f_Ausgabedatei").Value)) > 0
+    eDa = Len(ERechnungPfad(CStr(ws.Cells(z, S_RENR).Value))) > 0
     SchaltZustand eDa, pruefen, erzeugen, mail, grund
     If Len(grund) > 0 Then
         If Len(CStr(ws.Cells(z, S_RENR).Value)) > 0 Then grund = "Rechnung " & CStr(ws.Cells(z, S_RENR).Value) & ": " & grund

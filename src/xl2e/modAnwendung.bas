@@ -114,12 +114,11 @@ Public Sub SchaltflaechenZustand()
     ' Früher erzeugte E-Rechnung (Rechnung neu eingelesen): Pfad aus dem
     ' Verarbeitungsprotokoll ins Feld Ausgabedatei (ab PDF2E 1.54.1 / XL2E 1.46.1 / TXT2E 1.26.1)
     If Len(pfad) = 0 And Len(nr) > 0 Then
-        pfad = VerarbeitungAusgabedatei(nr)
-        If Len(pfad) > 0 Then
-            If DateiVorhanden(pfad) Then Feld("f_Ausgabedatei").Value = pfad Else pfad = ""
-        End If
+        pfad = ERechnungPfad(nr)
+        If Len(pfad) > 0 Then Feld("f_Ausgabedatei").Value = pfad
     End If
-    eDa = Len(pfad) > 0
+    ' Nur eine vorhandene Datei zählt (ab PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3)
+    eDa = DateiVorhanden(pfad)
     SchaltZustand eDa, p, e, m, g
     For Each blatt In Array("Start", BLATT_RECHNUNG)
         Set ws = ThisWorkbook.Worksheets(CStr(blatt))
@@ -159,6 +158,21 @@ Public Sub ERechnungAnzeigen()
     On Error GoTo 0
     ERechnungOeffnen reNr
 End Sub
+
+' Pfad der erzeugten E-Rechnung zu einer RE-Nr, nur wenn die Datei vorhanden ist,
+' sonst leer. Erst Verarbeitungsprotokoll, dann Feld Ausgabedatei der geladenen
+' Rechnung (ab PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3).
+Public Function ERechnungPfad(ByVal reNr As String) As String
+    Dim pfad As String
+    On Error Resume Next
+    If Len(reNr) > 0 Then pfad = VerarbeitungAusgabedatei(reNr)
+    If Not DateiVorhanden(pfad) Then
+        pfad = ""
+        If Trim$(CStr(Feld("f_RechNr").Value)) = Trim$(reNr) Then pfad = Trim$(CStr(Feld("f_Ausgabedatei").Value))
+        If Not DateiVorhanden(pfad) Then pfad = ""
+    End If
+    ERechnungPfad = pfad
+End Function
 
 ' Erzeugte E-Rechnung zu einer RE-Nr mit dem PDF-Programm öffnen. Pfad aus dem
 ' Verarbeitungsprotokoll (auch früher erzeugte), sonst aus dem Blatt Rechnung.

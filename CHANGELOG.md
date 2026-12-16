@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3 – 16.12.2026
+
+- Fehlerbehebung (Frank 16.12.2026): „E-Rechnung anzeigen“ ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist. Vorher genügte ein Eintrag im Verarbeitungsprotokoll (z. B. RE 2602558: erledigt laut Protokoll, Datei fehlt). Neue Funktion modAnwendung.ERechnungPfad. „E-Mail erstellen“ richtet sich ebenfalls nach der vorhandenen Datei. Die Liste zeigt eine laut Protokoll erzeugte Rechnung weiter als erledigt.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.61.2 / XL2E 1.53.2 / TXT2E 1.33.2 – 16.12.2026
 
 - Änderung Stapelfenster (Frank 16.12.2026): Schaltfläche „Ausgewählte laden“ entfällt, ein Klick in der Liste lädt die Rechnung. Wieder fünf Schaltflächen je Reihe (oben: Nächste Rechnung, Datei anzeigen, Zurückstellen, Stapel leeren, Schließen). Nur wenn die Liste auf einem PC keine Klicks meldet (Verbindung zum Steuerelement fehlgeschlagen, Protokoll-Warnung), erscheint „Ausgewählte laden“ als sechste Schaltfläche. Meldung bei „Nächste Rechnung“ ohne offene Rechnung: „in der Liste anklicken“.

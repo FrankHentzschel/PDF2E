@@ -48,7 +48,7 @@ Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und L
 | --- | --- |
 | Prüfen | eine Rechnung eingelesen ist |
 | E-Rechnung erzeugen | die Prüfung keine Fehler meldet. Warnungen sperren nicht. Grau bei internen Belegen und bei Barrechnungen ohne Käufer. Nach dem Beheben eines Fehlers zuerst **Prüfen** drücken, dann wird die Schaltfläche wieder aktiv |
-| E-Rechnung anzeigen | zur Rechnung eine E-Rechnung erzeugt wurde, auch früher oder an einem anderen Platz. Eine früher erzeugte steht nach dem Einlesen auch im Feld **Ausgabedatei** |
+| E-Rechnung anzeigen | die Datei der E-Rechnung vorhanden ist, auch eine früher oder an einem anderen Platz erzeugte. Wurde die Datei gelöscht oder verschoben, bleibt die Schaltfläche grau. Eine früher erzeugte steht nach dem Einlesen auch im Feld **Ausgabedatei** |
 | E-Mail erstellen | eine E-Rechnung vorhanden ist (auch eine früher erzeugte). Ausnahme Barrechnung ohne Käufer: E-Mail mit der Original-PDF. Grau bei internen Belegen und bei EDIFACT-Empfängern |
 
 Im Stapelfenster steht unter der Liste in einer Zeile, warum eine Schaltfläche grau ist.
@@ -119,7 +119,7 @@ Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die unt
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
 | Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 | E-Rechnung erzeugen | Erzeugt die E-Rechnung der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
-| E-Rechnung anzeigen | Öffnet die erzeugte E-Rechnung (PDF) der markierten Rechnung, auch eine früher erzeugte |
+| E-Rechnung anzeigen | Öffnet die erzeugte E-Rechnung (PDF) der markierten Rechnung, auch eine früher erzeugte. Nur aktiv, wenn die Datei vorhanden ist |
 | E-Mail erstellen | Erstellt den E-Mail-Entwurf der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 
 Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, fragt das Programm, ob der Stapel behalten werden soll; dann erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei bzw. neu abgelegte Dateien ersetzen den Stapel; sind darin noch offene Rechnungen, fragt das Programm vorher nach.
