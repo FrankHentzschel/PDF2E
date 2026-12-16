@@ -170,6 +170,7 @@ End Sub
 ' Rand gezogen: Mindestgröße einhalten, Inhalt neu anordnen
 Private Sub UserForm_Resize()
     If mAnpassen Then Exit Sub
+    If FensterBeendet() Then Exit Sub       ' Mappe wird geschlossen: nichts mehr ändern
     mAnpassen = True
     On Error Resume Next
     FensterMindestgroesse Me, MinInnenBreite(), MinInnenHoehe(), mL, mT, mW, mH

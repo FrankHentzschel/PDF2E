@@ -34,6 +34,7 @@ Private mAnpassen As Boolean                        ' gegen Rekursion in Resize
 Private Sub UserForm_Resize()
     Dim c As Object
     If mAnpassen Then Exit Sub
+    If FensterBeendet() Then Exit Sub       ' Mappe wird geschlossen: nichts mehr ändern
     mAnpassen = True
     On Error Resume Next
     FensterMindestgroesse Me, MIN_INNEN_B, MIN_INNEN_H, mL, mT, mW, mH

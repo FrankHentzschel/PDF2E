@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.32.1"
+Public Const TOOL_VERSION As String = "1.32.2"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -640,6 +640,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.32.2", "16.12.2026", "Korrektur", "Korrektur: Beim Schließen der Mappe blinkten Ablage- und Stapelfenster ohne Ende und Excel schloss nicht (seit 1.32.0). Ab dem Schließen zeigt das Programm einige Sekunden lang kein Fenster mehr an und ändert nichts mehr an ihnen; die Größe wird nur noch korrigiert, wenn das Fenster sichtbar und nicht minimiert ist, und nie öfter als 15-mal in 2 Sekunden. Der Rand wird ohne Aktivieren des Fensters eingeschaltet.")
     c.Add Array("1.32.1", "16.12.2026", "Korrektur", "Stapelfenster: Grau markiert ist jetzt immer die geladene Rechnung (wie > und Fettschrift). Bisher blieb nach einem Klick die erste Zeile grau markiert, weil die Liste nach dem Neuaufbau von sich aus die erste Zeile markiert")
     c.Add Array("1.32.0", "16.12.2026", "Neue Funktion", "Ablage- und Stapelfenster: Größe mit der Maus änderbar (Rand ziehen), Position und Größe merkt sich das Programm je Arbeitsplatz und Windows-Benutzer (Registry) und stellt sie beim nächsten Öffnen wieder her. Stapelfenster: kleiner = weniger Zeilen mit Scrollbalken, breiter = breitere Spalte Hinweis; Mindestgröße: alle Schaltflächen sichtbar und 5 Zeilen. Liegt die gemerkte Position auf keinem Bildschirm mehr (z. B. zweiter Monitor fehlt), gilt die Standardposition. Neues Makro TXT2E_FensterZuruecksetzen (Alt+F8).")
     c.Add Array("1.31.0", "16.12.2026", "Neue Funktion", "Stapelfenster: Die Einstellung „Stapel max. Dateien“ heißt jetzt „Stapel max. Rechnungen“ und zählt die Rechnungen (Zeilen im Stapel) statt der abgelegten Dateien, auch bei Spool-Dateien. Sind es mehr, fragt das Programm, ob alle übernommen werden (OK) oder nichts eingelesen wird (Abbrechen); es schneidet nie mehr ab. Ein Wert in der alten Zeile gilt weiter, solange die neue leer ist.")
