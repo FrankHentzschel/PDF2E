@@ -198,6 +198,7 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
 | Kunden-IBAN | IBAN des Kunden. Bei SEPA-Lastschrift das Konto, von dem abgebucht wird; bei Gutschriften (TXT2E, Treueaktion) das Konto des Händlers, auf das überwiesen wird (leer = Verrechnung) | Bei Lastschrift-Kunden; bei Gutschrift-Händlern |
 | Steuernummer | Steuernummer des Empfängers, z. B. `212/174/00403`. Nur für Gutschriften, bei denen der Empfänger der Leistende ist (TXT2E, Treueaktion). Wird beim Einlesen von der Gutschrift übernommen, wenn das Feld leer ist | Bei Gutschrift-Händlern ohne USt-IdNr. |
+| E-Mail Gutschrift | Eigene Adresse für Gutschriften (Typ 389 und 381) an diesen Empfänger, mehrere mit `;` getrennt. Leer = Gutschriften gehen an „E-Mail Rechnung“. Wird automatisch angelegt | Nur wenn Gutschriften an eine andere Adresse gehen sollen |
 
 **Reihenfolge:** Beim Öffnen des Blatts lädt das Programm die Empfänger sortiert aus der Datenbank, standardmäßig nach Kundennummer (Einstellung „Empfänger sortieren nach“, auch `Name`). Neu angefügte Zeilen stehen bis zum nächsten Öffnen unten. Eine Sortierung mit dem Excel-Filter gilt nur bis zum nächsten Laden.
 

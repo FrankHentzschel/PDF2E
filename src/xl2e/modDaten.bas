@@ -28,11 +28,12 @@ Attribute VB_Name = "modDaten"
 '==============================================================================
 Option Explicit
 
-Public Const SCHEMA_VERSION As Long = 8                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
+Public Const SCHEMA_VERSION As Long = 9                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
                                                        ' 4 = Empfaenger.WEGLN (1.13.0), 5 = Empfaenger.KGLN (1.16.0),
                                                        ' 6 = Empfaenger.KIBAN (XL2E 1.44.0 / PDF2E 1.52.0),
                                                        ' 7 = Lieferorte.Strasse/PLZ/Ort/Land (XL2E 1.45.0 / PDF2E 1.53.0),
-                                                       ' 8 = Empfaenger.StNr (PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0)
+                                                       ' 8 = Empfaenger.StNr (PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0),
+                                                       ' 9 = Empfaenger.GSMail (PDF2E 1.58.0 / XL2E 1.50.0 / TXT2E 1.30.0)
 ' Kleinste Schema-Version eines Programms, das ein so umgestelltes Backend noch
 ' nutzen darf. Bleibt gleich, solange Umstellungen nur Tabellen/Felder ergänzen
 ' (ältere Programme ignorieren neue Felder). Erst eine nicht abwärtsverträgliche
@@ -72,7 +73,7 @@ Private Function Felder(ByVal tabelle As String) As Variant
         Case "Bankkonten":          Felder = Array("Bezeichnung:T", "Kontoinhaber:T", "IBAN:T", "BIC:T", "Standard:T")
         Case "Zahlungskonditionen": Felder = Array("Bezeichnung:T", "Zahlungstext:M", "ZielTage:N", "Standard:T")
         Case "Empfaenger":          Felder = Array("Schluessel:T", "Kundenname:T", "EMail:T", "UStId:T", "Konto:T", _
-                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T", "KIBAN:T", "StNr:T")
+                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T", "KIBAN:T", "StNr:T", "GSMail:T")
         Case "Pfandartikel":        Felder = Array("LeergutNr:T", "Bezeichnung:T", "GTIN:T", "Bemerkung:M")
         Case BLATT_LIEFERORTE:      Felder = Array("Lieferort:T", "Name:T", "GLN:T", "Bemerkung:M", "Strasse:T", "PLZ:T", "Ort:T", "Land:T")
         Case Else:                  Felder = Empty
@@ -364,7 +365,9 @@ Private Sub SchemaSchritt(ByVal db As Object, ByVal v As Long)
             FeldSicherstellen db, BLATT_LIEFERORTE, "Land:T"
         Case 8                                  ' Steuernummer des Empfängers (Gutschrift Typ 389, BT-32)
             FeldSicherstellen db, "Empfaenger", "StNr:T"
-        ' Case 9: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
+        Case 9                                  ' eigene Mailadresse für Gutschriften (Typ 389/381)
+            FeldSicherstellen db, "Empfaenger", "GSMail:T"
+        ' Case 10: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
     End Select
 End Sub
 
