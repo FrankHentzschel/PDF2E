@@ -614,7 +614,7 @@ Public Sub StapelNaechste()
             MsgBox "Alle Rechnungen des Stapels sind erledigt.", vbInformation, TOOL_NAME
         Else
             MsgBox "Keine weitere offene Rechnung. Zurückgestellt: " & StapelOffen() & "." & vbLf & _
-                   "Zum Bearbeiten in der Liste auswählen und 'Ausgewählte laden'.", vbInformation, TOOL_NAME
+                   "Zum Bearbeiten in der Liste anklicken.", vbInformation, TOOL_NAME
         End If
         Exit Sub
     End If

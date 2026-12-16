@@ -32,10 +32,10 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private Const LV_PROGID As String = "MSComctlLib.ListViewCtrl.2"
-Private Const BREITE As Single = 740
+Private Const BREITE As Single = 720
 Private Const HOEHE As Single = 410
-Private Const KNOPF_ABSTAND As Single = 118     ' sechs Knöpfe je Reihe (ab 1.61.0 / 1.53.0 / 1.33.0)
-Private Const KNOPF_BREITE As Single = 112
+Private Const KNOPF_ABSTAND As Single = 139     ' fünf Knöpfe je Reihe; 'Ausgewählte laden' nur ohne Klick in der Liste (ab 1.61.2 / 1.53.2 / 1.33.2)
+Private Const KNOPF_BREITE As Single = 132
 Private Const SPALTEN As String = "Nr;RE-Nr;Kd-Nr;Name;Betrag;Geprüft;E-Rechnung;E-Mail;Hinweis"
 Private Const SPALTEN_BREITE As String = "28;58;46;190;62;72;72;72;300"
 Private Const RAND As Single = 8
@@ -79,7 +79,7 @@ Private mAnpassen As Boolean                ' gegen Rekursion in Resize
 Private mListeMin As Single                 ' gemessene Mindesthöhe der Liste (0 = noch nicht gemessen)
 
 Private Sub UserForm_Initialize()
-    Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object
+    Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object, grund As String
     Me.Caption = TOOL_NAME & " - Stapel"
     Me.Width = BREITE
     Me.Height = HOEHE
@@ -153,11 +153,14 @@ Private Sub UserForm_Initialize()
 
     ' Reihe 1: Rechnung wählen; Reihe 2: Rechnung bearbeiten (wie die Schaltflächen im Blatt)
     Set btnNaechste = Knopf("btnNaechste", "Nächste Rechnung", 0, 0)
-    Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 1, 0)
-    Set btnAnzeigen = Knopf("btnAnzeigen", "Datei anzeigen", 2, 0)
-    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 3, 0)
-    Set btnLeeren = Knopf("btnLeeren", "Stapel leeren", 4, 0)
-    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 5, 0)
+    Set btnAnzeigen = Knopf("btnAnzeigen", "Datei anzeigen", 1, 0)
+    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 2, 0)
+    Set btnLeeren = Knopf("btnLeeren", "Stapel leeren", 3, 0)
+    Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 4, 0)
+    ' Klick in der Liste lädt die Rechnung (Frank 16.12.2026: Schaltfläche entfällt). Nur wenn
+    ' die Liste keine Klicks meldet (Verbindung fehlgeschlagen), erscheint sie als sechste
+    Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 5, 0)
+    btnLaden.Visible = False
     Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 0, 1)
     Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 1, 1)
     Set btnErzeugen = Knopf("btnErzeugen", "E-Rechnung erzeugen", 2, 1)
@@ -166,7 +169,9 @@ Private Sub UserForm_Initialize()
     btnNaechste.Font.Bold = True
 
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
-        StapelDoppelklickVerbunden DoppelklickVerbinden()
+        grund = DoppelklickVerbinden()
+        StapelDoppelklickVerbunden grund
+        If Len(grund) > 0 Then btnLaden.Visible = True
     End If
     FensterRahmen Me                        ' ziehbarer Rand (modFenster)
     Anordnen
@@ -185,7 +190,12 @@ End Sub
 
 ' Alle Knöpfe nebeneinander sichtbar
 Private Function MinInnenBreite() As Single
-    MinInnenBreite = 2 * RAND + 5 * KNOPF_ABSTAND + KNOPF_BREITE
+    Dim n As Long
+    n = 4                                   ' fünf Knöpfe je Reihe
+    If Not btnLaden Is Nothing Then
+        If btnLaden.Visible Then n = 5      ' Ersatzknopf 'Ausgewählte laden' sichtbar
+    End If
+    MinInnenBreite = 2 * RAND + n * KNOPF_ABSTAND + KNOPF_BREITE
 End Function
 
 ' Liste mit 5 Zeilen, Hinweiszeilen, zwei Knopfreihen
