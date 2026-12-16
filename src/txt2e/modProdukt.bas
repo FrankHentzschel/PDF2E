@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.29.5"
+Public Const TOOL_VERSION As String = "1.29.6"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -635,6 +635,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.29.6", "16.12.2026", "Korrektur", "Gutschrift: Steht der Händlername nicht im Blatt Empfaenger, wird der Händler über die Steuernummer auf dem Beleg gefunden (Spalte Steuernummer). Mehrere Firmen mit einer Kundennummer, z. B. alle Sagasser-GmbHs unter 29009 (Gessner 16.12.2026)")
     c.Add Array("1.29.5", "16.12.2026", "Korrektur", "Blatt Einstellungen: Spalte Wert nach dem Laden in allen Zeilen gelb (Eingabefeld) wie in der Vorlage")
     c.Add Array("1.29.4", "16.12.2026", "Korrektur", "Blatt Einstellungen: leere Hinweistexte (z. B. Einheit Pfand, Briefpapier-PDFs, qpdf-Pfad) werden aus dem Programm nachgetragen, Werte bleiben. Hinweisspalte nach dem sortierten Laden einheitlich grau und kursiv")
     c.Add Array("1.29.3", "16.12.2026", "Korrektur", "Auslieferung: ZIP enthält wieder den Ordner logo (in 1.29.2 fehlte er). Code unverändert")
