@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.5 / XL2E 1.49.5 / TXT2E 1.29.5 – 16.12.2026
+
+- Kosmetik Blatt Einstellungen (Frank): Die Spalte Wert ist nach dem Laden in allen Zeilen gelb hinterlegt (Eingabefeld), wie in der Vorlage. Bisher fehlte die Farbe bei Zeilen, die nachträglich angelegt oder einsortiert wurden.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.57.4 / XL2E 1.49.4 / TXT2E 1.29.4 – 16.12.2026
 
 - Kosmetik Blatt Einstellungen (Frank-Screenshot): Leere Hinweistexte werden beim Start bzw. beim Öffnen des Blatts aus dem Programm nachgetragen (z. B. Einheit Pfand, Briefpapier Seite 1/Folgeseiten (PDF), qpdf-Pfad). Werte bleiben unverändert.

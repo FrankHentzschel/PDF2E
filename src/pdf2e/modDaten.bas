@@ -998,10 +998,12 @@ Private Function SortVergleich(ByVal a As Long, ByVal b As Long, k1() As String,
 End Function
 
 ' Blatt Einstellungen nach dem sortierten Laden: ausgeblendete Zeilen einblenden (Fehler, z. B. Blattschutz, ignorieren)
-' Blatt Einstellungen: Hinweisspalte C einheitlich grau und kursiv (nach dem Sortieren
-' stehen Zeilen an Stellen, die vorher anders formatiert waren)
+' Blatt Einstellungen: Spalten einheitlich formatieren (nach dem Sortieren stehen
+' Zeilen an Stellen, die vorher anders formatiert waren). Wert (B) gelb wie in der
+' Vorlage (Eingabefeld), Hinweis (C) grau und kursiv.
 Private Sub HinweiseFormatieren(ByVal ws As Worksheet, ByVal bis As Long)
     On Error Resume Next
+    ws.Range(ws.Cells(2, 2), ws.Cells(bis, 2)).Interior.Color = RGB(&HFF, &HF8, &HE1)
     With ws.Range(ws.Cells(2, 3), ws.Cells(bis, 3)).Font
         .Italic = True
         .Color = RGB(&H77, &H77, &H77)
