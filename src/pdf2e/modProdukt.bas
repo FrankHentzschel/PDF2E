@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.60.2"
+Public Const TOOL_VERSION As String = "1.60.3"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -149,6 +149,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.60.3", "16.12.2026", "Korrektur", "Korrektur: Bei der Mindesthöhe zeigte das Stapelfenster nur etwa 4,5 Zeilen (Scrollbalken und Bildschirmskalierung nicht berücksichtigt). Die Mindesthöhe wird jetzt aus der tatsächlichen Zeilenhöhe, der Kopfzeile und dem Scrollbalken gemessen, es sind immer 5 ganze Zeilen zu sehen.")
     c.Add Array("1.60.2", "16.12.2026", "Korrektur", "Korrektur: Beim Schließen der Mappe blinkten Ablage- und Stapelfenster ohne Ende und Excel schloss nicht (seit 1.60.0). Ab dem Schließen zeigt das Programm einige Sekunden lang kein Fenster mehr an und ändert nichts mehr an ihnen; die Größe wird nur noch korrigiert, wenn das Fenster sichtbar und nicht minimiert ist, und nie öfter als 15-mal in 2 Sekunden. Der Rand wird ohne Aktivieren des Fensters eingeschaltet.")
     c.Add Array("1.60.1", "16.12.2026", "Korrektur", "Stapelfenster: Grau markiert ist jetzt immer die geladene Rechnung (wie > und Fettschrift). Bisher blieb nach einem Klick die erste Zeile grau markiert, weil die Liste nach dem Neuaufbau von sich aus die erste Zeile markiert")
     c.Add Array("1.60.0", "16.12.2026", "Neue Funktion", "Ablage- und Stapelfenster: Größe mit der Maus änderbar (Rand ziehen), Position und Größe merkt sich das Programm je Arbeitsplatz und Windows-Benutzer (Registry) und stellt sie beim nächsten Öffnen wieder her. Stapelfenster: kleiner = weniger Zeilen mit Scrollbalken, breiter = breitere Spalte Hinweis; Mindestgröße: alle Schaltflächen sichtbar und 5 Zeilen. Liegt die gemerkte Position auf keinem Bildschirm mehr (z. B. zweiter Monitor fehlt), gilt die Standardposition. Neues Makro PDF2E_FensterZuruecksetzen (Alt+F8).")

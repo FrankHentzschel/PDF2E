@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3 – 16.12.2026
+
+- Korrektur Stapelfenster (Frank 16.12.2026, Screenshot): Bei der Mindesthöhe waren nur etwa 4,5 Zeilen zu sehen. Die feste Annahme (92 pt) berücksichtigte weder den waagrechten Scrollbalken noch die Bildschirmskalierung.
+- Jetzt misst `modFenster.ListViewHoehe` nach dem Füllen der Liste die echte Zeilenhöhe (`LVM_GETITEMRECT`), die Höhe der Kopfzeile (`LVM_GETHEADER`), den Scrollbalken (`SM_CYHSCROLL`) und den Rand und rechnet über die Bildschirm-DPI in Punkte um. Mindesthöhe = 5 ganze Zeilen; ist das Fenster niedriger, wird es sofort vergrößert. Ohne Messung (leere Liste) gilt 112 pt.
+- Korrektur XL2E: Kopfzeile bei abgelegten Dateien mit Sammeldatei nannte die Anzahl doppelt („17 abgelegte Dateien, 20 Rechnungen:  20 Rechnungen, 17 erledigt …“), jetzt „17 abgelegte Dateien:  20 Rechnungen, 17 erledigt …“.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.60.2 / XL2E 1.52.2 / TXT2E 1.32.2 – 16.12.2026
 
 - Korrektur (Frank 16.12.2026): Beim Schließen der Mappe blinkten Ablage- und Stapelfenster ununterbrochen und Excel schloss nicht (seit PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0, größenverstellbare Fenster).

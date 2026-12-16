@@ -37,6 +37,11 @@ Private Const SWP_NOSIZE As Long = &H1
 Private Const SWP_NOMOVE As Long = &H2
 Private Const SWP_NOZORDER As Long = &H4
 Private Const SWP_NOACTIVATE As Long = &H10
+Private Const LVM_GETITEMRECT As Long = &H100E       ' LVM_FIRST + 14
+Private Const LVM_GETHEADER As Long = &H101F         ' LVM_FIRST + 31
+Private Const LVIR_BOUNDS As Long = 0
+Private Const SM_CYHSCROLL As Long = 3
+Private Const SM_CYEDGE As Long = 46
 Private Const SWP_FRAMECHANGED As Long = &H20
 Private Const BEENDEN_SEKUNDEN As Single = 4         ' so lange nach FensterBeenden nichts anzeigen
 Private Const BREMSE_ANZAHL As Long = 15            ' mehr Korrekturen in BREMSE_SEKUNDEN = Schleife
@@ -73,6 +78,9 @@ Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hwnd As LongPt
     ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
 Private Declare PtrSafe Function MonitorFromRect Lib "user32" (ByRef lprc As FENSTER_RECHTECK, ByVal dwFlags As Long) As LongPtr
 Private Declare PtrSafe Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As LongPtr, ByRef lpmi As MONITOR_INFO) As Long
+Private Declare PtrSafe Function SendMessageA Lib "user32" (ByVal hwnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByRef lParam As Any) As LongPtr
+Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hwnd As LongPtr, ByRef lpRect As FENSTER_RECHTECK) As Long
+Private Declare PtrSafe Function GetSystemMetrics Lib "user32" (ByVal nIndex As Long) As Long
 Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hwnd As LongPtr) As Long
 Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
 Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
@@ -274,6 +282,36 @@ Public Sub FensterZuruecksetzen()
     MsgBox "Position und Größe von Ablage- und Stapelfenster sind zurückgesetzt." & vbLf & _
            "Die Fenster stehen wieder an der Standardposition.", vbInformation, TOOL_NAME
 End Sub
+
+'------------------------------------------------------------------------------
+' Höhe in Punkten, die eine ListView (Berichtsansicht) für zeilen ganze Zeilen
+' braucht: Kopfzeile + Zeilen + waagrechter Scrollbalken + Rand, gemessen in
+' Pixeln (Zeilenhöhe der ersten Zeile, Höhe der Kopfzeile), damit es bei jeder
+' Bildschirmskalierung stimmt (ab PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3).
+' False, wenn nicht messbar (keine Zeile, kein Fenster).
+'------------------------------------------------------------------------------
+Public Function ListViewHoehe(ByVal lv As Object, ByVal zeilen As Long, ByRef punkte As Single) As Boolean
+    Dim h As LongPtr, hk As LongPtr, r As FENSTER_RECHTECK, zeile As Long, kopf As Long
+    Dim dx As Double, dy As Double, px As Long
+    On Error GoTo Ende
+    If lv.ListItems.Count = 0 Then Exit Function
+    h = CLngPtr(lv.hWnd)
+    If h = 0 Then Exit Function
+    r.Links = LVIR_BOUNDS
+    If SendMessageA(h, LVM_GETITEMRECT, 0, r) = 0 Then Exit Function
+    zeile = r.Unten - r.Oben
+    If zeile <= 0 Then Exit Function
+    hk = SendMessageA(h, LVM_GETHEADER, 0, ByVal 0&)
+    If hk <> 0 Then
+        If GetWindowRect(hk, r) <> 0 Then kopf = r.Unten - r.Oben
+    End If
+    If kopf <= 0 Then kopf = zeile + 4
+    px = kopf + zeilen * zeile + GetSystemMetrics(SM_CYHSCROLL) + 2 * GetSystemMetrics(SM_CYEDGE) + 4
+    If Not Dpi(dx, dy) Then Exit Function
+    punkte = px * 72 / dy
+    ListViewHoehe = (punkte > 20 And punkte < 600)
+Ende:
+End Function
 
 '------------------------------------------------------------------------------
 ' Hilfen

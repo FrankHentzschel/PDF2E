@@ -40,7 +40,8 @@ Private Const SPALTEN As String = "Nr;RE-Nr;Kd-Nr;Name;Betrag;Geprüft;E-Rechnun
 Private Const SPALTEN_BREITE As String = "28;58;46;190;62;72;72;72;300"
 Private Const RAND As Single = 8
 Private Const LISTE_OBEN As Single = 26
-Private Const MIN_LISTE_H As Single = 92            ' Kopfzeile + 5 Zeilen (Segoe UI 9 pt)
+Private Const MIN_LISTE_H As Single = 112           ' Kopfzeile + 5 Zeilen + Scrollbalken, solange nicht gemessen
+Private Const MIN_ZEILEN As Long = 5
 Private Const HINWEIS_MIN As Single = 300           ' letzte Spalte nie schmaler (sonst waagrechter Bildlauf)
 Private Const BILDLAUF_RESERVE As Single = 22       ' senkrechter Scrollbalken der Liste
 
@@ -73,6 +74,7 @@ Private mZeilen() As Long                   ' Listenposition -> Zeile im Blatt S
 Private mFuellen As Boolean                 ' True während ListeFuellen (ListBox-Click nicht auswerten)
 Private mL As Single, mT As Single, mW As Single, mH As Single  ' letzte Lage (Ziehen am linken/oberen Rand)
 Private mAnpassen As Boolean                ' gegen Rekursion in Resize
+Private mListeMin As Single                 ' gemessene Mindesthöhe der Liste (0 = noch nicht gemessen)
 
 Private Sub UserForm_Initialize()
     Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object
@@ -185,7 +187,7 @@ End Function
 
 ' Liste mit 5 Zeilen, Hinweiszeilen, zwei Knopfreihen
 Private Function MinInnenHoehe() As Single
-    MinInnenHoehe = LISTE_OBEN + MIN_LISTE_H + UnterhalbListe()
+    MinInnenHoehe = LISTE_OBEN + IIf(mListeMin > 0, mListeMin, MIN_LISTE_H) + UnterhalbListe()
 End Function
 
 ' Höhe unter der Liste: Abstand 4, Grund 16, Legende 22, Knopfreihen 30 + 24, Rand
@@ -343,6 +345,20 @@ Public Sub ListeFuellen()
         mFuellen = False
     End If
     KnoepfeSetzen
+    MindesthoeheMessen
+End Sub
+
+' Mindesthöhe der Liste aus der echten Zeilenhöhe (modFenster.ListViewHoehe); ist
+' das Fenster niedriger, gleich vergrößern (ab PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3)
+Private Sub MindesthoeheMessen()
+    Dim pt As Single
+    On Error Resume Next
+    If mLv Is Nothing Then Exit Sub
+    If Not ListViewHoehe(mLv, MIN_ZEILEN, pt) Then Exit Sub
+    If Abs(pt - mListeMin) < 0.5 Then Exit Sub
+    mListeMin = pt
+    If Not Me.Visible Then Exit Sub
+    If Me.InsideHeight < MinInnenHoehe() - 0.5 Then UserForm_Resize
 End Sub
 
 ' Schaltflächen ohne sinnvolle Funktion grau (ab PDF2E 1.54.0 / XL2E 1.46.0 /
