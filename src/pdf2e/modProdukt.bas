@@ -94,8 +94,10 @@ Public Function QuelleAuswaehlen() As String
         QuelleAuswaehlen = StapelAusDateien(stapel, hinweis)
         Exit Function
     End If
+    ' Eine Datei (abgelegt oder ausgewählt): bei offenem Stapelfenster anhängen, sonst
+    ' Stapel mit einer Zeile ohne Fenster (modStapel, ab 1.61.0)
     QuelleAuswaehlen = AblageVorgabeHolen()
-    If Len(QuelleAuswaehlen) > 0 Then Exit Function
+    If Len(QuelleAuswaehlen) > 0 Then GoTo Einzel
     With Application.FileDialog(msoFileDialogFilePicker)
         .Title = "BSI-Rechnung (PDF) auswählen"
         .AllowMultiSelect = False
@@ -114,6 +116,8 @@ Public Function QuelleAuswaehlen() As String
         End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
+Einzel:
+    If Len(QuelleAuswaehlen) > 0 Then QuelleAuswaehlen = StapelEinzelDatei(QuelleAuswaehlen)
 End Function
 
 ' Rechnung auslesen und in die Blätter "Rechnung" und "Positionen" schreiben

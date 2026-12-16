@@ -485,9 +485,8 @@ Public Sub AblageVerarbeiten()
     End If
 
     Protokoll "Info", "Abgelegt: " & dat(1)
-    If ABLAGE_ENDUNGEN <> "*" Then
-        If Not StapelEinzelDateiOk(dat(1)) Then Exit Sub   ' Stapel offen: Rückfrage
-    End If
+    ' Stapel: Anhängen bzw. Rückfrage jetzt in modStapel.StapelEinzelDatei (aus
+    ' QuelleAuswaehlen, auch für die Dateiauswahl; ab PDF2E 1.61.0 / XL2E 1.53.0)
     mVorgabe = dat(1)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString

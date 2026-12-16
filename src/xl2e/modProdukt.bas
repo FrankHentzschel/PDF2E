@@ -137,6 +137,10 @@ Sammel:
         Set stapel = New Collection
         stapel.Add QuelleAuswaehlen
         QuelleAuswaehlen = StapelAusSammlung(stapel, "")
+    Else
+        ' Eine Datei: bei offenem Stapelfenster anhängen, sonst Stapel mit einer Zeile
+        ' ohne Fenster (modStapel, ab 1.53.0)
+        QuelleAuswaehlen = StapelEinzelDatei(QuelleAuswaehlen)
     End If
 End Function
 
