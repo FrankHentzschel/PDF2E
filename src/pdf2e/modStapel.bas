@@ -4,7 +4,10 @@ Attribute VB_Name = "modStapel"
 '
 ' Quellen: TXT2E eine Spool-Datei mit mehreren Rechnungen (modSpool.StapelAusSpool),
 ' PDF2E/XL2E mehrere ins Ablagefenster gezogene Dateien (StapelAusDateien, ab
-' PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0). StapelAnlegen legt eine Liste an
+' PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0), XL2E auch eine Sammeldatei mit
+' mehreren Rechnungen (modSammel, ab XL2E 1.51.0; Spalte Herkunft = Sammeldatei).
+' Mehr Rechnungen als "Stapel max. Rechnungen": Rückfrage, nie abschneiden
+' (StapelGrenzeOk, ab PDF2E 1.59.0 / XL2E 1.51.0 / TXT2E 1.31.0). StapelAnlegen legt eine Liste an
 ' (verborgenes Blatt "Stapel", legt der Code bei Bedarf selbst an), prüft alle
 ' Rechnungen vorab (einlesen und prüfen wie sonst, ohne E-Rechnung) und zeigt das
 ' Stapelfenster (frmStapel, nicht modal). Bearbeitet wird immer EINE Rechnung im
@@ -37,13 +40,15 @@ Private Const S_ERECH As Long = 8          ' Zeitpunkt E-Rechnung erzeugt
 Private Const S_MAIL As Long = 9           ' Zeitpunkt E-Mail-Entwurf
 Private Const S_TEIL As Long = 10          ' Teildatei (modSpool) bzw. abgelegte Datei
 Private Const S_ZURUECK As Long = 11       ' "x" = zurückgestellt
-Private Const S_LETZTE As Long = 11
+Private Const S_HERKUNFT As Long = 12      ' Sammeldatei, aus der die Teildatei stammt (XL2E)
+Private Const S_LETZTE As Long = 12
 Private Const ZELLE_SPOOL As String = "N1"
 Private Const ZELLE_AKTUELL As String = "N2"
 Private Const ZELLE_ERGEBNIS As String = "N3"
 Private Const ZELLE_ART As String = "N4"    ' "Spool" oder "Dateien"
 Private Const ART_DATEIEN As String = "Dateien"
-Private Const MAX_EINSTELLUNG As String = "Stapel max. Dateien"
+Private Const MAX_EINSTELLUNG As String = "Stapel max. Rechnungen"
+Private Const MAX_ALT As String = "Stapel max. Dateien"         ' Name bis PDF2E 1.58 / XL2E 1.50, wird weiter gelesen
 Private Const MAX_VORGABE As Long = 50
 
 Public Const PRUEF_OK As String = "OK"
@@ -103,13 +108,15 @@ End Function
 
 ' Neuen Stapel anlegen: dateien = je Rechnung eine Datei (Teildatei bzw. abgelegte
 ' Datei), nummern = RE-Nr bzw. Dateiname bis zum Einlesen; quelle = Spool-Datei
-' bzw. Bezeichnung, art = "Spool" oder "Dateien". Prüft alle vorab und gibt die
-' Datei der ersten offenen Rechnung zurück (leer = keine offene, Fenster wird gezeigt).
+' bzw. Bezeichnung, art = "Spool" oder "Dateien"; herkunft = je Datei die
+' Sammeldatei (XL2E) oder leer. Prüft alle vorab und gibt die Datei der ersten
+' offenen Rechnung zurück (leer = keine offene, Fenster wird gezeigt).
 Public Function StapelAnlegen(ByVal dateien As Collection, ByVal nummern As Collection, ByVal quelle As String, _
-                              ByVal art As String, ByVal ergebnis As String) As String
+                              ByVal art As String, ByVal ergebnis As String, Optional ByVal herkunft As Collection = Nothing) As String
     Dim ws As Worksheet, i As Long, z As Long
     StapelLeeren
     Set ws = StapelBlatt()
+    If Len(CStr(ws.Cells(1, S_HERKUNFT).Value)) = 0 Then ws.Cells(1, S_HERKUNFT).Value = "Herkunft"   ' Blatt aus älterer Version
     ws.Range(ZELLE_SPOOL).Value = quelle
     ws.Range(ZELLE_ERGEBNIS).Value = ergebnis
     ws.Range(ZELLE_ART).Value = art
@@ -117,6 +124,7 @@ Public Function StapelAnlegen(ByVal dateien As Collection, ByVal nummern As Coll
         ws.Cells(i + 1, S_NR).Value = i
         ws.Cells(i + 1, S_RENR).Value = "'" & CStr(nummern(i))
         ws.Cells(i + 1, S_TEIL).Value = CStr(dateien(i))
+        If Not herkunft Is Nothing Then ws.Cells(i + 1, S_HERKUNFT).Value = CStr(herkunft(i))
     Next i
     mGeschlossen = False
     On Error Resume Next                    ' Liste zuerst zeigen, dann Zeile für Zeile prüfen
@@ -142,44 +150,66 @@ Public Sub StapelAnlegenLeer()
 End Sub
 
 ' PDF2E/XL2E: mehrere ins Ablagefenster gezogene Dateien als Stapel (aus
-' modProdukt.QuelleAuswaehlen). Doppelte fallen weg, höchstens "Stapel max.
-' Dateien" (Einstellung, Vorgabe 50). ergebnis = Hinweis aus dem Ablagefenster
-' (z. B. übersprungene Dateien). Rückgabe wie StapelAnlegen, leer = abgebrochen.
-Public Function StapelAusDateien(ByVal dateien As Collection, ByVal ergebnis As String) As String
-    Dim neu As New Collection, namen As New Collection, v As Variant, p As String, grenze As Long
-    Dim schluessel As String, doppelt As Long
+' modProdukt.QuelleAuswaehlen; XL2E über modSammel.StapelAusSammlung, dort sind
+' Sammeldateien schon durch ihre Teildateien ersetzt). Doppelte fallen weg.
+' ergebnis = Hinweis aus dem Ablagefenster (z. B. übersprungene Dateien),
+' herkunft = je Datei die Sammeldatei oder leer, bezeichnung = Kopfzeile des
+' Fensters (leer = Dateiname bzw. "n abgelegte Dateien"). Rückgabe wie
+' StapelAnlegen, leer = abgebrochen.
+Public Function StapelAusDateien(ByVal dateien As Collection, ByVal ergebnis As String, _
+                                 Optional ByVal herkunft As Collection = Nothing, Optional ByVal bezeichnung As String = "") As String
+    Dim neu As New Collection, namen As New Collection, herk As New Collection, v As Variant, p As String
+    Dim schluessel As String, doppelt As Long, i As Long
     On Error Resume Next
     For Each v In dateien
+        i = i + 1
         p = PfadBereinigt(CStr(v))
         schluessel = LCase$(p)
         Err.Clear
         namen.Add DateiName(p), schluessel
-        If Err.Number = 0 Then neu.Add p Else doppelt = doppelt + 1
+        If Err.Number = 0 Then
+            neu.Add p
+            If herkunft Is Nothing Then herk.Add "" Else herk.Add CStr(herkunft(i))
+        Else
+            doppelt = doppelt + 1
+        End If
     Next v
     Err.Clear
     On Error GoTo 0
     If doppelt > 0 Then ergebnis = Trim$(ergebnis & " " & doppelt & " doppelt abgelegt.")
-    grenze = StapelMax()
-    If neu.Count > grenze Then
-        If MsgBox(neu.Count & " Dateien abgelegt. Ein Stapel nimmt höchstens " & grenze & " Dateien auf " & _
-                  "(Einstellung '" & MAX_EINSTELLUNG & "')." & vbLf & vbLf & _
-                  "Mit den ersten " & grenze & " Dateien weitermachen?", vbOKCancel + vbQuestion, TOOL_NAME) <> vbOK Then Exit Function
-        Do While neu.Count > grenze
-            neu.Remove neu.Count
-            namen.Remove namen.Count
-        Loop
-        ergebnis = Trim$(ergebnis & " Nur die ersten " & grenze & " Dateien übernommen.")
-    End If
-    If Not StapelErsetzenOk("die abgelegten Dateien") Then Exit Function
-    Protokoll "Info", "Stapel aus " & neu.Count & " abgelegten Dateien." & IIf(Len(ergebnis) > 0, " " & ergebnis, "")
-    StapelAusDateien = StapelAnlegen(neu, namen, IIf(neu.Count = 1, DateiName(CStr(neu(1))), neu.Count & " abgelegte Dateien"), _
-                                     ART_DATEIEN, ergebnis)
+    If Not StapelGrenzeOk(neu.Count, IIf(Len(bezeichnung) > 0, "Eingelesen werden sollen", "Die abgelegten Dateien enthalten")) Then Exit Function
+    If Not StapelErsetzenOk(IIf(Len(bezeichnung) > 0, bezeichnung, "die abgelegten Dateien")) Then Exit Function
+    If Len(bezeichnung) = 0 Then bezeichnung = IIf(neu.Count = 1, DateiName(CStr(neu(1))), neu.Count & " abgelegte Dateien")
+    Protokoll "Info", "Stapel aus " & bezeichnung & ": " & neu.Count & " Rechnung(en)." & IIf(Len(ergebnis) > 0, " " & ergebnis, "")
+    StapelAusDateien = StapelAnlegen(neu, namen, bezeichnung, ART_DATEIEN, ergebnis, herk)
 End Function
 
-' Höchstzahl Dateien je Stapel: Einstellung "Stapel max. Dateien", leer/ungültig = 50
+' Mehr Rechnungen als "Stapel max. Rechnungen"? Dann Rückfrage, ob alle übernommen
+' werden (die Vorprüfung dauert entsprechend). Es wird nie abgeschnitten: eine
+' erneut eingelesene Datei brächte sonst wieder nur die ersten (Frank 16.12.2026).
+' satz = Satzanfang, z. B. "Die Spool-Datei enthält". False = abgebrochen.
+Public Function StapelGrenzeOk(ByVal anzahl As Long, ByVal satz As String) As Boolean
+    Dim grenze As Long
+    grenze = StapelMax()
+    If anzahl <= grenze Then StapelGrenzeOk = True: Exit Function
+    If MsgBox(satz & " " & anzahl & " Rechnungen." & vbLf & vbLf & _
+              "Ohne Rückfrage nimmt das Stapelfenster bis zu " & grenze & " Rechnungen auf (Einstellung '" & MAX_EINSTELLUNG & "'). " & _
+              "Alle " & anzahl & " Rechnungen werden vorab geprüft, das kann etwas dauern." & vbLf & vbLf & _
+              "OK = alle " & anzahl & " Rechnungen übernehmen" & vbLf & "Abbrechen = nichts einlesen", _
+              vbOKCancel + vbQuestion, TOOL_NAME) <> vbOK Then
+        Protokoll "Info", "Stapel mit " & anzahl & " Rechnungen abgebrochen (Grenze " & grenze & ")."
+        Exit Function
+    End If
+    Protokoll "Info", "Stapel mit " & anzahl & " Rechnungen über der Grenze " & grenze & " bestätigt."
+    StapelGrenzeOk = True
+End Function
+
+' Höchstzahl Rechnungen im Stapel ohne Rückfrage: Einstellung "Stapel max.
+' Rechnungen", leer = alter Name "Stapel max. Dateien", leer/ungültig = 50
 Private Function StapelMax() As Long
     Dim t As String
     t = Trim$(EinstellungOderLeer(MAX_EINSTELLUNG))
+    If Len(t) = 0 Then t = Trim$(EinstellungOderLeer(MAX_ALT))
     If IsNumeric(t) And Len(t) > 0 Then StapelMax = CLng(Val(t))
     If StapelMax < 2 Then StapelMax = MAX_VORGABE
 End Function
@@ -814,8 +844,8 @@ Public Function StapelBlatt() As Worksheet
         gespeichert = ThisWorkbook.Saved
         Set ws = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
         ws.Name = BLATT_STAPEL
-        ws.Range("A1:K1").Value = Array("Nr", "RE-Nr", "Kd-Nr", "Name", "Betrag", "Prüfung", "Hinweis", _
-                                        "E-Rechnung", "E-Mail", "Teildatei", "Zurückgestellt")
+        ws.Range("A1:L1").Value = Array("Nr", "RE-Nr", "Kd-Nr", "Name", "Betrag", "Prüfung", "Hinweis", _
+                                        "E-Rechnung", "E-Mail", "Teildatei", "Zurückgestellt", "Herkunft")
         ws.Range("M1:M4").Value = Application.WorksheetFunction.Transpose(Array("Spool-Datei", "Aktuell", "Ergebnis", "Art"))
         ws.Visible = xlSheetHidden
         On Error Resume Next
@@ -882,6 +912,14 @@ Private Function TeilSicherstellen(ByVal z As Long) As Boolean
     Dim quelle As String
     If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
     If StapelAusAblage() Then
+        ' Teildatei einer Sammeldatei (XL2E): Sammeldatei erneut aufteilen (modSammel)
+        quelle = CStr(StapelBlatt().Cells(z, S_HERKUNFT).Value)
+        If Len(quelle) > 0 And DateiVorhanden(quelle) Then
+            On Error Resume Next
+            Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!SammelTeileNeu", quelle
+            On Error GoTo 0
+            If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
+        End If
         MsgBox "Die Datei wurde nicht gefunden:" & vbLf & TeilVonZeile(z) & vbLf & vbLf & _
                "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
         Exit Function

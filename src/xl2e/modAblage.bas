@@ -452,6 +452,20 @@ Public Sub AblageVerarbeiten()
                   "Danach bitte einzeln ablegen:" & liste, vbOKCancel + vbInformation, TOOL_NAME) <> vbOK Then Exit Sub
     End If
 
+    ' XL2E: eine Excel-Datei mit mehreren Rechnungen (Sammeldatei) wird ein Stapel wie
+    ' mehrere abgelegte Dateien (modSammel, ab XL2E 1.51.0); andere Produkte: False
+    If ABLAGE_ENDUNGEN <> "*" Then
+        If ProduktJa("IstSammelDatei", dat(1)) Then
+            Protokoll "Info", "Abgelegt (Sammeldatei): " & dat(1)
+            Set mStapel = dat
+            mStapelHinweis = IIf(n > 0, n & " Datei(en) ohne " & EndungenText() & " übersprungen.", "")
+            RechnungEinlesen
+            Set mStapel = Nothing
+            mStapelHinweis = vbNullString
+            Exit Sub
+        End If
+    End If
+
     Protokoll "Info", "Abgelegt: " & dat(1)
     If ABLAGE_ENDUNGEN <> "*" Then
         If Not StapelEinzelDateiOk(dat(1)) Then Exit Sub   ' Stapel offen: Rückfrage
@@ -460,6 +474,16 @@ Public Sub AblageVerarbeiten()
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString
 End Sub
+
+' Funktion des Produkts mit einem Argument aufrufen, falls es sie gibt (z. B.
+' modSammel.IstSammelDatei nur in XL2E). Fehlt sie oder schlägt sie fehl: False.
+Private Function ProduktJa(ByVal makro As String, ByVal arg As String) As Boolean
+    Dim v As Variant
+    On Error Resume Next
+    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & makro, arg)
+    If Err.Number = 0 Then ProduktJa = (VarType(v) = vbBoolean And v = True)
+    Err.Clear
+End Function
 
 ' Für modProdukt.QuelleAuswaehlen (PDF2E/XL2E): mehrere abgelegte Dateien als
 ' Stapel, Nothing = keine (einmalig). hinweis = übersprungene Dateien.

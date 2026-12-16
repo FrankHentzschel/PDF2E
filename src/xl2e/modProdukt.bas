@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.50.2"
+Public Const TOOL_VERSION As String = "1.51.0"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -99,13 +99,15 @@ Public Function QuelleAuswaehlen() As String
     ' Stapel, ab PDF2E 1.41.0 / XL2E 1.32.0), eine abgelegte Datei, sonst Dateiauswahl
     QuelleAuswaehlen = StapelVorgabeHolen()
     If Len(QuelleAuswaehlen) > 0 Then Exit Function
+    ' Sammeldateien (mehrere Rechnungen in einer Excel-Datei, ab 1.51.0) werden dabei
+    ' in eine Datei je Rechnung aufgeteilt (modSammel)
     Set stapel = AblageStapelHolen(hinweis)
     If Not stapel Is Nothing Then
-        QuelleAuswaehlen = StapelAusDateien(stapel, hinweis)
+        QuelleAuswaehlen = StapelAusSammlung(stapel, hinweis)
         Exit Function
     End If
     QuelleAuswaehlen = AblageVorgabeHolen()
-    If Len(QuelleAuswaehlen) > 0 Then Exit Function
+    If Len(QuelleAuswaehlen) > 0 Then GoTo Sammel
     With Application.FileDialog(msoFileDialogFilePicker)
         .Title = "Excel-Rechnung auswählen"
         .AllowMultiSelect = False
@@ -124,6 +126,13 @@ Public Function QuelleAuswaehlen() As String
         End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
     End With
+Sammel:
+    If Len(QuelleAuswaehlen) = 0 Then Exit Function
+    If IstSammelDatei(QuelleAuswaehlen) Then
+        Set stapel = New Collection
+        stapel.Add QuelleAuswaehlen
+        QuelleAuswaehlen = StapelAusSammlung(stapel, "")
+    End If
 End Function
 
 ' Rechnung auslesen und in die Blätter "Rechnung" und "Positionen" schreiben
@@ -568,7 +577,7 @@ Private Function MmWert(ByVal s As String, ByVal vorgabe As Double) As Double
     If MmWert < 0 Or MmWert > 297 Then MmWert = vorgabe
 End Function
 
-Private Function QuelleOeffnen(ByVal pfad As String) As Workbook
+Public Function QuelleOeffnen(ByVal pfad As String) As Workbook
     Dim wb As Workbook, datei As String
     pfad = PfadBereinigt(pfad)
     If Not DateiVorhanden(pfad) Then Err.Raise vbObjectError + 43, , "Datei nicht gefunden: " & pfad & vbLf & _
@@ -586,7 +595,7 @@ Private Function QuelleOeffnen(ByVal pfad As String) As Workbook
 End Function
 
 ' Blatt aus Einstellung "Quellblatt" (Standard PA400_00), sonst das erste Blatt
-Private Function QuellBlatt(ByVal wb As Workbook) As Worksheet
+Public Function QuellBlatt(ByVal wb As Workbook) As Worksheet
     Dim name As String
     name = EinstellungOderLeer("Quellblatt")
     If Len(name) = 0 Then name = "PA400_00"
@@ -659,6 +668,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.51.0", "16.12.2026", "Neue Funktion", "Sammeldatei: Eine Excel-Datei mit mehreren Rechnungen (BSI-Druck für einen Zeitraum oder einen Nummernbereich, Fiedler) wird beim Einlesen oder Ablegen erkannt und in eine Datei je Rechnung aufgeteilt (%TEMP%\XL2E\<Dateiname>\RE_<Nr>.xlsx); alle Rechnungen kommen ins Stapelfenster. Mehrseitige Rechnungen bleiben zusammen, Kopien (Vermerk Duplikat/Kopie oder gleiche Rechnung noch einmal) werden übersprungen, Rechnungen und Gutschriften ohne Nummer bleiben als eigene Zeile. Sammeldateien zusammen mit anderen Excel-Dateien abgelegt ergeben einen gemeinsamen Stapel. Neue Einstellung „Stapel max. Rechnungen“ (ersetzt „Stapel max. Dateien“): zählt die Zeilen im Stapel; bei mehr Rechnungen Rückfrage statt Abschneiden.")
     c.Add Array("1.50.2", "16.12.2026", "Korrektur", "PDF mit Briefpapier: Die letzte Spalte der Rechnung (€) kam bei Fiedler (RE 2602716) allein auf eine zusätzliche Seite, weil Excel die Spalten auf diesem PC breiter druckt als berechnet. XL2E prüft jetzt nach dem Einrichten der Seite, ob Excel einen senkrechten Seitenumbruch setzen würde, und verkleinert die Rechnung dann schrittweise, bis alle Spalten auf eine Seitenbreite passen (Protokoll-Info mit dem neuen Zoom).")
     c.Add Array("1.50.1", "16.12.2026", "Korrektur", "Stapelfenster: Nach dem Klick auf eine Schaltfläche (z. B. Prüfen) oder beim Zurückwechseln ins Fenster sprang die Auswahl auf die erste Rechnung und lud sie. Ursache: Die Liste behielt den Fokus ohne markierte Zeile, Windows markierte beim erneuten Aktivieren die erste Zeile und meldete das als Klick. Der Fokus geht jetzt nach jedem Klick in der Liste auf die Schaltflächen, die Liste ist kein Tab-Ziel mehr, und ein solcher Klick wird beim Drücken einer Schaltfläche verworfen.")
     c.Add Array("1.50.0", "16.12.2026", "Neue Funktion", "Neue Spalte E-Mail Gutschrift im Blatt Empfaenger (wird automatisch angelegt, Backend Schema 9): Gutschriften (Typ 389 und 381) gehen an diese Adresse, wenn sie gefüllt ist, sonst wie bisher an E-Mail Rechnung (Frank 16.12.2026, z. B. Gessner: Rechnungen an Händler und GES, Gutschriften nur an den Händler). G5-Empfänger bekommen weiter die zentrale G5-Adresse. Der Empfänger-Import füllt die Spalte ebenfalls")

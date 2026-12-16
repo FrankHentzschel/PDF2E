@@ -101,6 +101,14 @@ Besonderheiten:
 - **Zusatz in Spalte F** (z. B. „Vergütungssortiment“) steht nur noch im Protokoll, nicht in der Bezeichnung der E-Rechnung.
 - **Menge in Spalte Liter** mit Preis je Einheit (Lauge, Treber) und **Menge in Spalte Flaschen** (Glas-Bruch) werden ohne Warnung übernommen. Einheit Liter, wenn die Bezeichnung „Liter“/„Ltr“ enthält, sonst Stück; Glas-Bruch in Flaschen.
 
+## Sammeldatei (mehrere Rechnungen in einer Excel-Datei)
+
+Ab XL2E 1.51.0. Die BSI-Software kann mehrere Rechnungen in eine Excel-Datei schreiben (Zeitraum oder Bereich von Rechnungsnummern). XL2E erkennt das beim Einlesen oder Ablegen am Kopf „Kun-Nr. RechNr“, teilt die Datei in `%TEMP%\XL2E\<Dateiname>\RE_<Nr>.xlsx` auf (Kopie des Blatts, Zeilen der anderen Rechnungen gelöscht) und öffnet das Stapelfenster. Code: `modSammel`, Python-Nachbau `tests/xl_sammel_test.py`.
+
+- Neue Rechnung: neuer Kopf nach einer Summenzeile (RECHNUNGSBETRAG, MINUS-RECHNUNGSBETRAG, GUTSCHRIFT) oder Wechsel der Rechnungsnummer. Sonst Folgeseite (ÜBERTRAG).
+- Kopien werden übersprungen: Vermerk „Duplikat“/„Kopie“ im Kopf oder gleiche Nummer mit gleichem Inhalt. Rechnungen/Gutschriften ohne Nummer bleiben (Frank, 16.12.2026).
+- Grenze: Einstellung „Stapel max. Rechnungen“ (leer = alte Zeile „Stapel max. Dateien“, sonst 50); darüber Rückfrage, nie Abschneiden.
+
 ## Sammelkundennummern
 
 Unter der Kundennummer 12100 rechnet die Brauerei viele verschiedene Kunden ab. Bei Nummern aus der Einstellung **Sammelkundennummern** legt XL2E im Blatt „Empfaenger“ je Kunde einen eigenen Eintrag an. Der Schlüssel lautet `Kundennr. / Name / PLZ`. E-Mail-Adresse, Bankkonto und Zahlungskondition lassen sich so je Kunde hinterlegen.
