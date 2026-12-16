@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.53.3"
+Public Const TOOL_VERSION As String = "1.53.4"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -677,6 +677,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.53.4", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): Beim E-Mail-Erstellen kam mit Backend der Hinweis 'Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen'. Ursache: die fehlende Zeile 'Betreff REWE' im Blatt Mailvorlage wurde per Zeile einfügen ergänzt und danach wieder verworfen. Jetzt wird sie unten angefügt und im Backend gespeichert.")
     c.Add Array("1.53.3", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): 'E-Rechnung anzeigen' ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist (vorher genügte ein Eintrag im Verarbeitungsprotokoll). 'E-Mail erstellen' braucht ebenfalls die vorhandene Datei.")
     c.Add Array("1.53.2", "16.12.2026", "Änderung", "Stapelfenster: Schaltfläche 'Ausgewählte laden' entfällt (Klick in der Liste lädt die Rechnung), wieder fünf Schaltflächen je Reihe. Nur wenn die Liste auf einem PC keine Klicks meldet, erscheint sie als Ersatz.")
     c.Add Array("1.53.1", "16.12.2026", "Korrektur", "Stapelfenster: 'Zurückstellen' ist bei erledigten Rechnungen (E-Rechnung erzeugt oder nicht nötig) grau; erledigte zeigen in der Spalte Hinweis kein 'zurückgestellt' mehr, die Marke wird beim Erledigen entfernt (auch bei früher erzeugten aus dem Verarbeitungsprotokoll).")

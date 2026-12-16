@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.4 / XL2E 1.53.4 / TXT2E 1.33.4 – 16.12.2026
+
+- Fehlerbehebung (Frank 16.12.2026): Beim „E-Mail erstellen“ kam mit Backend die Meldung „Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen“. Ursache: modMail.BetreffREWESicherstellen ergänzte die fehlende Zeile „Betreff REWE“ im Blatt Mailvorlage per Zeile einfügen. Das Blatt wurde daraufhin aus dem Backend neu geladen, die Zeile war wieder weg, und die Meldung kam bei jeder E-Mail. Mit Backend wird die Zeile jetzt unten angefügt und gespeichert.
+- Mappen-Änderungen: keine. Die Zeile „Betreff REWE“ legt der Code beim nächsten „E-Mail erstellen“ selbst an.
+
 ## PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3 – 16.12.2026
 
 - Fehlerbehebung (Frank 16.12.2026): „E-Rechnung anzeigen“ ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist. Vorher genügte ein Eintrag im Verarbeitungsprotokoll (z. B. RE 2602558: erledigt laut Protokoll, Datei fehlt). Neue Funktion modAnwendung.ERechnungPfad. „E-Mail erstellen“ richtet sich ebenfalls nach der vorhandenen Datei. Die Liste zeigt eine laut Protokoll erzeugte Rechnung weiter als erledigt.
