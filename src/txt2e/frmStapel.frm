@@ -375,6 +375,7 @@ Private Sub KnoepfeSetzen()
     btnERechnung.Enabled = a
     btnMail.Enabled = m
     btnLeeren.Enabled = (StapelAnzahl() > 0)
+    btnZurueck.Enabled = StapelZurueckstellbar(Auswahl())   ' grau bei erledigten (ab 1.61.1 / 1.53.1 / 1.33.1)
     mGrund.Caption = g
     ' Fehler rot, sonst Hinweis in Orange (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8)
     If InStr(1, g, "Fehler", vbTextCompare) > 0 Or InStr(1, g, "fehlt", vbTextCompare) > 0 Then

@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.1 / XL2E 1.53.1 / TXT2E 1.33.1 – 16.12.2026
+
+- Korrektur Stapelfenster (Frank 16.12.2026): Eine erledigte Rechnung (E-Rechnung erzeugt) konnte zurückgestellt werden und zeigte dann „zurückgestellt“ in der Spalte Hinweis. Jetzt ist „Zurückstellen“ bei erledigten Rechnungen grau, erledigte zeigen kein „zurückgestellt“ mehr, und die Marke wird auch bei früher erzeugten E-Rechnungen (Verarbeitungsprotokoll) entfernt.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.61.0 / XL2E 1.53.0 / TXT2E 1.33.0 – 16.12.2026
 
 - Neue Funktion Stapelfenster (Frank 16.12.2026):

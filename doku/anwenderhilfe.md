@@ -114,7 +114,7 @@ Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die unt
 | Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt das Programm, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
 | Ausgewählte laden | Lädt die in der Liste markierte Rechnung ins Blatt Rechnung (wie ein Klick) |
 | Datei anzeigen | Öffnet die Datei der markierten Rechnung (wie ein Doppelklick) |
-| Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt |
+| Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt. **Nächste Rechnung** überspringt zurückgestellte; sie zählen weiter als offen. Nochmals drücken hebt es auf, ebenso das Erzeugen der E-Rechnung. Bei erledigten Rechnungen grau |
 | Stapel leeren | Entfernt die Rechnungen aus dem Stapel, das Fenster bleibt offen. Sind noch Rechnungen ohne E-Rechnung dabei, fragt das Programm: Ja = alle entfernen, Nein = nur die erledigten entfernen. Danach abgelegte Dateien bilden den neuen Stapel |
 | Schließen | Verbirgt das Fenster, auch beim Blatt Rechnung. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |

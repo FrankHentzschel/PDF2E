@@ -261,6 +261,7 @@ Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis 
                 erzeugtAm = "": mailAm = ""
                 VerarbeitungZeitpunkte CStr(ws.Cells(z, S_RENR).Value), erzeugtAm, mailAm
                 ws.Cells(z, S_ERECH).Value = IIf(Len(erzeugtAm) > 0, erzeugtAm, "früher")
+                ws.Cells(z, S_ZURUECK).Value = ""   ' erledigt: nicht mehr zurückgestellt
                 If InStr(info, "E-Mail erstellt") > 0 Then ws.Cells(z, S_MAIL).Value = IIf(Len(mailAm) > 0, mailAm, "früher")
                 ws.Cells(z, S_HINWEIS).Value = IIf(fremd, info, "")
             End If
@@ -764,9 +765,21 @@ Public Sub StapelZurueckstellen(ByVal z As Long)
         Exit Sub
     End If
     Set ws = StapelBlatt()
-    ws.Cells(z, S_ZURUECK).Value = IIf(ws.Cells(z, S_ZURUECK).Value = "x", "", "x")
+    If Erledigt(z) Then                     ' erledigte nie zurückstellen (ab 1.61.1 / 1.53.1 / 1.33.1)
+        ws.Cells(z, S_ZURUECK).Value = ""
+    Else
+        ws.Cells(z, S_ZURUECK).Value = IIf(ws.Cells(z, S_ZURUECK).Value = "x", "", "x")
+    End If
     StapelAktualisieren
 End Sub
+
+' Schaltfläche "Zurückstellen" aktiv? Nicht bei erledigten Rechnungen (E-Rechnung
+' erzeugt oder nicht nötig); ohne Auswahl aktiv (Hinweis "zuerst auswählen")
+Public Function StapelZurueckstellbar(ByVal z As Long) As Boolean
+    On Error Resume Next
+    If z < 2 Or z > StapelAnzahl() + 1 Then StapelZurueckstellbar = (StapelAnzahl() > 0): Exit Function
+    StapelZurueckstellbar = Not Erledigt(z)
+End Function
 
 ' Alle Rechnungen erneut prüfen (z. B. nach Änderung der Stammdaten), danach
 ' die aktuelle wieder ins Blatt Rechnung
@@ -1062,7 +1075,7 @@ Public Function StapelZeile(ByVal z As Long, ByRef zustand As Long, ByRef aktuel
     If pr = PRUEF_KEINE And Len(w(6)) = 0 Then w(6) = "nicht nötig"
     If Len(CStr(ws.Cells(z, S_MAIL).Value)) > 0 Then w(7) = CStr(ws.Cells(z, S_MAIL).Value)
     w(8) = CStr(ws.Cells(z, S_HINWEIS).Value)
-    If ws.Cells(z, S_ZURUECK).Value = "x" Then w(8) = "zurückgestellt" & IIf(Len(w(8)) > 0, ": " & w(8), "")
+    If ws.Cells(z, S_ZURUECK).Value = "x" And Not Erledigt(z) Then w(8) = "zurückgestellt" & IIf(Len(w(8)) > 0, ": " & w(8), "")
     If Erledigt(z) Then
         zustand = 3
     ElseIf ws.Cells(z, S_ZURUECK).Value = "x" Then
