@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0 – 16.12.2026
+
+- Neue Funktion alle Produkte (Frank 16.12.2026): **Ablagefenster und Stapelfenster in der Größe änderbar**, Position und Größe merkt sich das Programm je Arbeitsplatz.
+  - Ziehbarer Rand per Windows-API (Fensterstil `WS_THICKFRAME`), ohne Eingriff in die Fensterverarbeitung (kein Subclassing). Die Mindestgröße setzt das Fenster im Ereignis `Resize` selbst durch (Franks Wahl „robust“): zieht man kleiner, springt es auf die Mindestgröße.
+  - Stapelfenster: Liste, Hinweiszeilen und Schaltflächen ordnen sich nach der Fenstergröße; kleiner = weniger Zeilen mit Scrollbalken, breiter = nur die letzte Spalte (Hinweis) wird breiter (mindestens 300 Punkte wie bisher, darunter waagrechter Scrollbalken). Mindestgröße: alle Schaltflächen sichtbar, 5 Listenzeilen.
+  - Ablagefenster: Ablagefläche füllt das Fenster, Mindestgröße 90 × 50 Punkte innen.
+  - Merken: Registry des Windows-Benutzers (`HKCU\Software\VB and VBA Program Settings\<Tool>\Fenster`, Werte `Ablage` und `Stapel`), beim Verbergen und Schließen, nur wenn der Anwender das Fenster verschoben oder seine Größe geändert hat. Sonst wie bisher automatisch neben bzw. unter den Schaltflächen. Funktioniert mit schreibgeschützter Programmmappe und übersteht Updates.
+  - Mehrere Bildschirme: Liegt die gemerkte Titelleiste auf keinem Bildschirm (`MonitorFromRect`), gilt die Standardposition; sonst wird das Fenster ganz in den Arbeitsbereich dieses Bildschirms geschoben und höchstens so groß wie er. Ungetestet: Bildschirme mit unterschiedlicher Skalierung.
+  - Neues Makro `PDF2E_FensterZuruecksetzen` / `XL2E_FensterZuruecksetzen` / `TXT2E_FensterZuruecksetzen` (Alt+F8): gemerkte Lagen löschen, Fenster an der Standardposition neu öffnen.
+- Neues gemeinsames Modul `modFenster`; geändert `frmAblage`, `frmStapel`, `modAblage`, `modStapel`, `modProdukt`.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen (neues Modul `modFenster` kommt mit „Alle importieren“), Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.59.0 / XL2E 1.51.0 / TXT2E 1.31.0 – 16.12.2026
 
 - Neue Funktion XL2E (Fiedler): **Sammeldatei** mit mehreren Rechnungen in einer Excel-Datei (BSI-Druck für einen Zeitraum oder einen Bereich von Rechnungsnummern, Muster „mehrere RE 2602701-2602704.xlsx“). Bisher las XL2E nur den Kopf der ersten Rechnung und mischte die Positionen aller Rechnungen. Jetzt erkennt XL2E beim Einlesen (Schaltfläche oder Ablagefenster) mehrere Rechnungsköpfe, teilt die Datei in eine Excel-Datei je Rechnung auf (`%TEMP%\XL2E\<Dateiname>\RE_<Nr>.xlsx`, Kopie des Blatts mit Spaltenbreiten und Seiteneinrichtung) und öffnet das Stapelfenster. Neues Modul `modSammel` (nur XL2E).

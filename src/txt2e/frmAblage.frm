@@ -20,8 +20,32 @@ Attribute VB_Exposed = False
 ' damit sie auch ohne MSCOMCTL.OCX geladen und kompiliert werden kann.
 '
 ' Ohne VbaSync: Einfügen > UserForm, (Name) = frmAblage, diesen Code einfügen.
+' Größe mit der Maus änderbar (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0,
+' modFenster): Resize passt die Ablagefläche an und hält die Mindestgröße ein.
 '==============================================================================
 Option Explicit
+
+Private Const MIN_INNEN_B As Single = 90            ' Mindestgröße der Ablagefläche (Punkte)
+Private Const MIN_INNEN_H As Single = 50
+Private mL As Single, mT As Single, mW As Single, mH As Single  ' letzte Lage (Ziehen am linken/oberen Rand)
+Private mAnpassen As Boolean                        ' gegen Rekursion in Resize
+
+' Rand gezogen: Mindestgröße, Ablagefläche füllt das Fenster
+Private Sub UserForm_Resize()
+    Dim c As Object
+    If mAnpassen Then Exit Sub
+    mAnpassen = True
+    On Error Resume Next
+    FensterMindestgroesse Me, MIN_INNEN_B, MIN_INNEN_H, mL, mT, mW, mH
+    Set c = Me.Controls("lvAblage")
+    If Not c Is Nothing Then
+        c.Left = 0
+        c.Top = 0
+        c.Width = Me.InsideWidth
+        c.Height = Me.InsideHeight
+    End If
+    mAnpassen = False
+End Sub
 
 ' X: nur verbergen, bis die Mappe neu geöffnet wird (modAblage.AblageGeschlossen)
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)

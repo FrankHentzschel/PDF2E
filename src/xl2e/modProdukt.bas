@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.51.0"
+Public Const TOOL_VERSION As String = "1.52.0"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -50,6 +50,11 @@ Public Sub ProduktStart()
     On Error Resume Next
     StapelSchaltflaeche
     StapelNachStart
+End Sub
+
+' Ablage- und Stapelfenster: gemerkte Position/Größe löschen (Alt+F8)
+Public Sub XL2E_FensterZuruecksetzen()
+    FensterZuruecksetzen                    ' Ablage- und Stapelfenster wieder an die Standardposition (modFenster)
 End Sub
 
 ' Ablagefenster fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
@@ -668,6 +673,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.52.0", "16.12.2026", "Neue Funktion", "Ablage- und Stapelfenster: Größe mit der Maus änderbar (Rand ziehen), Position und Größe merkt sich das Programm je Arbeitsplatz und Windows-Benutzer (Registry) und stellt sie beim nächsten Öffnen wieder her. Stapelfenster: kleiner = weniger Zeilen mit Scrollbalken, breiter = breitere Spalte Hinweis; Mindestgröße: alle Schaltflächen sichtbar und 5 Zeilen. Liegt die gemerkte Position auf keinem Bildschirm mehr (z. B. zweiter Monitor fehlt), gilt die Standardposition. Neues Makro XL2E_FensterZuruecksetzen (Alt+F8).")
     c.Add Array("1.51.0", "16.12.2026", "Neue Funktion", "Sammeldatei: Eine Excel-Datei mit mehreren Rechnungen (BSI-Druck für einen Zeitraum oder einen Nummernbereich, Fiedler) wird beim Einlesen oder Ablegen erkannt und in eine Datei je Rechnung aufgeteilt (%TEMP%\XL2E\<Dateiname>\RE_<Nr>.xlsx); alle Rechnungen kommen ins Stapelfenster. Mehrseitige Rechnungen bleiben zusammen, Kopien (Vermerk Duplikat/Kopie oder gleiche Rechnung noch einmal) werden übersprungen, Rechnungen und Gutschriften ohne Nummer bleiben als eigene Zeile. Sammeldateien zusammen mit anderen Excel-Dateien abgelegt ergeben einen gemeinsamen Stapel. Neue Einstellung „Stapel max. Rechnungen“ (ersetzt „Stapel max. Dateien“): zählt die Zeilen im Stapel; bei mehr Rechnungen Rückfrage statt Abschneiden.")
     c.Add Array("1.50.2", "16.12.2026", "Korrektur", "PDF mit Briefpapier: Die letzte Spalte der Rechnung (€) kam bei Fiedler (RE 2602716) allein auf eine zusätzliche Seite, weil Excel die Spalten auf diesem PC breiter druckt als berechnet. XL2E prüft jetzt nach dem Einrichten der Seite, ob Excel einen senkrechten Seitenumbruch setzen würde, und verkleinert die Rechnung dann schrittweise, bis alle Spalten auf eine Seitenbreite passen (Protokoll-Info mit dem neuen Zoom).")
     c.Add Array("1.50.1", "16.12.2026", "Korrektur", "Stapelfenster: Nach dem Klick auf eine Schaltfläche (z. B. Prüfen) oder beim Zurückwechseln ins Fenster sprang die Auswahl auf die erste Rechnung und lud sie. Ursache: Die Liste behielt den Fokus ohne markierte Zeile, Windows markierte beim erneuten Aktivieren die erste Zeile und meldete das als Klick. Der Fokus geht jetzt nach jedem Klick in der Liste auf die Schaltflächen, die Liste ist kein Tab-Ziel mehr, und ein solcher Klick wird beim Drücken einer Schaltfläche verworfen.")

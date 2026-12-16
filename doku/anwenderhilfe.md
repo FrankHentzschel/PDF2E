@@ -93,6 +93,10 @@ Die BSI-Software kann mehrere Rechnungen in **eine** Excel-Datei schreiben, z. B
 
 Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur dort zu sehen; man kann im Blatt weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit > markiert. Nach **Prüfen** (im Blatt Rechnung oder im Fenster) wird ihre Zeile sofort nachgeführt.
 
+### Fenstergröße und Position
+
+Ablagefenster und Stapelfenster lassen sich verschieben und am Rand mit der Maus größer oder kleiner ziehen. Im Stapelfenster zeigt ein kleineres Fenster weniger Zeilen (mit Scrollbalken), ein breiteres Fenster verbreitert die Spalte Hinweis. Kleiner als nötig geht nicht: Alle Schaltflächen bleiben sichtbar und mindestens 5 Zeilen der Liste. Wer ein Fenster verschoben oder seine Größe geändert hat, findet es beim nächsten Mal an derselben Stelle in derselben Größe wieder. Das gilt je PC und Windows-Benutzer. Solange man ein Fenster nicht verändert, setzt das Programm es wie bisher neben bzw. unter die Schaltflächen. Liegt die gemerkte Stelle auf keinem Bildschirm mehr (z. B. zweiter Bildschirm abgesteckt), erscheint das Fenster wieder an der Standardposition. Zurück zur Standardposition und -größe: **Alt+F8**, Makro **…_FensterZuruecksetzen** (z. B. `PDF2E_FensterZuruecksetzen`) ausführen.
+
 | Farbe | Bedeutung |
 | --- | --- |
 | Rot | Fehler. Erst beheben (meist Stammdaten nachtragen), dann **Prüfen** |

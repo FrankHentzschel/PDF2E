@@ -1,0 +1,259 @@
+Attribute VB_Name = "modFenster"
+'==============================================================================
+' Schwebende Fenster (Ablagefenster frmAblage, Stapelfenster frmStapel):
+' Größe mit der Maus ändern und Position/Größe je Arbeitsplatz merken
+' (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0, Frank 16.12.2026).
+' Gemeinsames Modul (src/gemeinsam.txt).
+'
+' - Größe ändern: VBA-UserForms haben keinen ziehbaren Rand. FensterRahmen schaltet
+'   ihn per Windows-API ein (Fensterstil WS_THICKFRAME). Kein Eingriff in die
+'   Fensterverarbeitung (kein Subclassing): Die Mindestgröße setzt das Fenster in
+'   seinem Ereignis Resize selbst durch (FensterMindestgroesse).
+' - Merken: Registry des angemeldeten Windows-Benutzers (SaveSetting), Bereich
+'   HKEY_CURRENT_USER\Software\VB and VBA Program Settings\<Tool>\Fenster.
+'   Damit gilt es je PC und Benutzer, auch bei schreibgeschützter Programmmappe
+'   und nach einem Update. Gespeichert wird beim Verbergen und Schließen, und nur,
+'   wenn der Anwender das Fenster verschoben oder seine Größe geändert hat (sonst
+'   bleibt die automatische Position neben bzw. unter den Schaltflächen).
+' - Bildschirm: Liegt die gemerkte Titelleiste auf keinem Bildschirm mehr (z. B.
+'   zweiter Monitor fehlt), gilt die Standardposition. Sonst wird das Fenster ganz
+'   in den Arbeitsbereich dieses Bildschirms geschoben und höchstens so groß wie er.
+' - Zurücksetzen: Makro <Tool>_FensterZuruecksetzen (Alt+F8).
+'==============================================================================
+Option Explicit
+
+Private Const REG_BEREICH As String = "Fenster"
+Private Const FORM_KLASSE As String = "ThunderDFrame"   ' Fensterklasse der UserForms (Excel 2000 und neuer)
+Private Const GWL_STYLE As Long = -16
+Private Const WS_THICKFRAME As Long = &H40000
+Private Const SWP_NOSIZE As Long = &H1
+Private Const SWP_NOMOVE As Long = &H2
+Private Const SWP_NOZORDER As Long = &H4
+Private Const SWP_FRAMECHANGED As Long = &H20
+Private Const MONITOR_DEFAULTTONULL As Long = 0
+Private Const LOGPIXELSX As Long = 88
+Private Const LOGPIXELSY As Long = 90
+Private Const TITEL_HOEHE As Single = 20                ' Punkte: Titelleiste muss sichtbar sein
+Private Const ABWEICHUNG As Single = 2                  ' Punkte: kleiner gilt als nicht verschoben
+
+Private Type FENSTER_RECHTECK
+    Links As Long
+    Oben As Long
+    Rechts As Long
+    Unten As Long
+End Type
+
+Private Type MONITOR_INFO
+    cbSize As Long
+    rcMonitor As FENSTER_RECHTECK
+    rcWork As FENSTER_RECHTECK
+    dwFlags As Long
+End Type
+
+Private Declare PtrSafe Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As LongPtr
+#If Win64 Then
+Private Declare PtrSafe Function GetWindowLongPtrA Lib "user32" (ByVal hwnd As LongPtr, ByVal nIndex As Long) As LongPtr
+Private Declare PtrSafe Function SetWindowLongPtrA Lib "user32" (ByVal hwnd As LongPtr, ByVal nIndex As Long, ByVal dwNewLong As LongPtr) As LongPtr
+#Else
+Private Declare PtrSafe Function GetWindowLongPtrA Lib "user32" Alias "GetWindowLongA" (ByVal hwnd As LongPtr, ByVal nIndex As Long) As LongPtr
+Private Declare PtrSafe Function SetWindowLongPtrA Lib "user32" Alias "SetWindowLongA" (ByVal hwnd As LongPtr, ByVal nIndex As Long, ByVal dwNewLong As LongPtr) As LongPtr
+#End If
+Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hwnd As LongPtr, ByVal hWndInsertAfter As LongPtr, _
+    ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
+Private Declare PtrSafe Function MonitorFromRect Lib "user32" (ByRef lprc As FENSTER_RECHTECK, ByVal dwFlags As Long) As LongPtr
+Private Declare PtrSafe Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As LongPtr, ByRef lpmi As MONITOR_INFO) As Long
+Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
+Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
+Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+
+Private mNichtMerken As Boolean     ' True während FensterZuruecksetzen
+
+'------------------------------------------------------------------------------
+' Ziehbaren Rand einschalten (mehrfacher Aufruf schadet nicht). Die Beschriftung
+' des Fensters muss vorher gesetzt sein (Suche über den Fenstertitel).
+'------------------------------------------------------------------------------
+Public Sub FensterRahmen(ByVal f As Object)
+    Dim h As LongPtr, stil As LongPtr
+    On Error GoTo Ende
+    h = FindWindowA(FORM_KLASSE, CStr(f.Caption))
+    If h = 0 Then Exit Sub
+    stil = GetWindowLongPtrA(h, GWL_STYLE)
+    If (stil And WS_THICKFRAME) <> 0 Then Exit Sub
+    SetWindowLongPtrA h, GWL_STYLE, stil Or WS_THICKFRAME
+    SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_FRAMECHANGED
+Ende:
+End Sub
+
+'------------------------------------------------------------------------------
+' Aus UserForm_Resize: Fenster nicht kleiner als die Mindestgröße (Innenmaße in
+' Punkten). Wurde am linken bzw. oberen Rand gezogen, bleibt der rechte bzw.
+' untere Rand stehen. lL/lT/lW/lH: zuletzt bekannte Lage (Variablen des Fensters).
+' True, wenn das Fenster korrigiert wurde.
+'------------------------------------------------------------------------------
+Public Function FensterMindestgroesse(ByVal f As Object, ByVal minInnenB As Single, ByVal minInnenH As Single, _
+                                      ByRef lL As Single, ByRef lT As Single, ByRef lW As Single, ByRef lH As Single) As Boolean
+    Dim minB As Single, minH As Single
+    On Error GoTo Ende
+    minB = minInnenB + (f.Width - f.InsideWidth)
+    minH = minInnenH + (f.Height - f.InsideHeight)
+    ' Linker bzw. oberer Rand gezogen: rechter bzw. unterer Rand steht noch an der alten
+    ' Stelle, die Kante links/oben hat sich bewegt
+    If f.Width < minB - 0.5 Then
+        If lW > 0 And Abs((f.Left + f.Width) - (lL + lW)) < 0.5 And Abs(f.Left - lL) > 0.5 Then f.Left = lL + lW - minB
+        f.Width = minB
+        FensterMindestgroesse = True
+    End If
+    If f.Height < minH - 0.5 Then
+        If lH > 0 And Abs((f.Top + f.Height) - (lT + lH)) < 0.5 And Abs(f.Top - lT) > 0.5 Then f.Top = lT + lH - minH
+        f.Height = minH
+        FensterMindestgroesse = True
+    End If
+Ende:
+    On Error Resume Next
+    lL = f.Left: lT = f.Top: lW = f.Width: lH = f.Height
+End Function
+
+'------------------------------------------------------------------------------
+' Gemerkte Lage setzen. False (nichts geändert), wenn keine gemerkt ist oder sie
+' auf keinem Bildschirm mehr liegt; dann gilt die Standardposition.
+'------------------------------------------------------------------------------
+Public Function FensterGemerktSetzen(ByVal f As Object, ByVal schluessel As String) As Boolean
+    Dim l As Single, t As Single, w As Single, h As Single
+    Dim al As Single, at As Single, ar As Single, au As Single
+    On Error GoTo Ende
+    If Not GemerktLesen(schluessel, l, t, w, h) Then Exit Function
+    If Not Arbeitsbereich(l, t, w, al, at, ar, au) Then Exit Function
+    If w > ar - al Then w = ar - al
+    If h > au - at Then h = au - at
+    If l + w > ar Then l = ar - w
+    If t + h > au Then t = au - h
+    If l < al Then l = al
+    If t < at Then t = at
+    On Error Resume Next
+    f.StartUpPosition = 0                   ' manuell
+    On Error GoTo Ende
+    f.Width = w
+    f.Height = h
+    f.Left = l
+    f.Top = t
+    FensterStand f
+    FensterGemerktSetzen = True
+Ende:
+End Function
+
+' Gibt es für dieses Fenster eine gemerkte Lage? (dann keine automatische Ausrichtung)
+Public Function FensterIstGemerkt(ByVal schluessel As String) As Boolean
+    Dim l As Single, t As Single, w As Single, h As Single
+    FensterIstGemerkt = GemerktLesen(schluessel, l, t, w, h)
+End Function
+
+' Lage merken, die das Programm selbst gesetzt hat (Vergleich in FensterMerken)
+Public Sub FensterStand(ByVal f As Object)
+    On Error Resume Next
+    f.Tag = LageText(f.Left, f.Top, f.Width, f.Height)
+End Sub
+
+'------------------------------------------------------------------------------
+' Beim Verbergen/Schließen: Lage in die Registry, wenn der Anwender das Fenster
+' verschoben oder seine Größe geändert hat oder schon eine Lage gemerkt ist.
+'------------------------------------------------------------------------------
+Public Sub FensterMerken(ByVal f As Object, ByVal schluessel As String)
+    Dim alt() As String, aenderung As Boolean, jetzt As String
+    On Error GoTo Ende
+    If mNichtMerken Then Exit Sub
+    If Not f.Visible Then Exit Sub
+    If f.Width < 20 Or f.Height < 20 Then Exit Sub  ' minimiert oder nicht aufgebaut
+    jetzt = LageText(f.Left, f.Top, f.Width, f.Height)
+    If FensterIstGemerkt(schluessel) Then
+        aenderung = True
+    ElseIf Len(CStr(f.Tag)) = 0 Then
+        aenderung = False                   ' Lage unbekannt: lieber nichts merken
+    Else
+        alt = Split(CStr(f.Tag), ";")
+        If UBound(alt) = 3 Then
+            aenderung = Abs(f.Left - Val(alt(0))) > ABWEICHUNG Or Abs(f.Top - Val(alt(1))) > ABWEICHUNG Or _
+                        Abs(f.Width - Val(alt(2))) > ABWEICHUNG Or Abs(f.Height - Val(alt(3))) > ABWEICHUNG
+        Else
+            aenderung = True
+        End If
+    End If
+    If aenderung Then SaveSetting TOOL_NAME, REG_BEREICH, schluessel, jetzt
+Ende:
+End Sub
+
+'------------------------------------------------------------------------------
+' Makro <Tool>_FensterZuruecksetzen: gemerkte Lagen löschen, Fenster wieder an
+' der Standardposition in Standardgröße
+'------------------------------------------------------------------------------
+Public Sub FensterZuruecksetzen()
+    On Error Resume Next
+    mNichtMerken = True
+    AblageEntladen
+    StapelSchliessen
+    DeleteSetting TOOL_NAME, REG_BEREICH
+    Err.Clear
+    mNichtMerken = False
+    AblageAuffrischen
+    StapelAuffrischen
+    MsgBox "Position und Größe von Ablage- und Stapelfenster sind zurückgesetzt." & vbLf & _
+           "Die Fenster stehen wieder an der Standardposition.", vbInformation, TOOL_NAME
+End Sub
+
+'------------------------------------------------------------------------------
+' Hilfen
+'------------------------------------------------------------------------------
+Private Function GemerktLesen(ByVal schluessel As String, ByRef l As Single, ByRef t As Single, _
+                              ByRef w As Single, ByRef h As Single) As Boolean
+    Dim s As String, teile() As String
+    On Error GoTo Ende
+    s = GetSetting(TOOL_NAME, REG_BEREICH, schluessel, "")
+    If Len(s) = 0 Then Exit Function
+    teile = Split(s, ";")
+    If UBound(teile) <> 3 Then Exit Function
+    l = Val(teile(0)): t = Val(teile(1)): w = Val(teile(2)): h = Val(teile(3))
+    GemerktLesen = (w >= 20 And h >= 20)
+Ende:
+End Function
+
+' Punkte mit Dezimalpunkt, unabhängig von den Ländereinstellungen (Val liest sie)
+Private Function LageText(ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As String
+    LageText = Zahl(l) & ";" & Zahl(t) & ";" & Zahl(w) & ";" & Zahl(h)
+End Function
+
+Private Function Zahl(ByVal x As Single) As String
+    Zahl = Trim$(Str$(Round(x, 1)))
+End Function
+
+' Arbeitsbereich (ohne Taskleiste) des Bildschirms, auf dem die Titelleiste liegt,
+' in Punkten. False, wenn sie auf keinem Bildschirm liegt.
+Private Function Arbeitsbereich(ByVal l As Single, ByVal t As Single, ByVal w As Single, _
+                                ByRef al As Single, ByRef at As Single, ByRef ar As Single, ByRef au As Single) As Boolean
+    Dim r As FENSTER_RECHTECK, mi As MONITOR_INFO, hMon As LongPtr, dx As Double, dy As Double
+    On Error GoTo Ende
+    If Not Dpi(dx, dy) Then Exit Function
+    r.Links = CLng(l * dx / 72)
+    r.Oben = CLng(t * dy / 72)
+    r.Rechts = CLng((l + w) * dx / 72)
+    r.Unten = CLng((t + TITEL_HOEHE) * dy / 72)
+    hMon = MonitorFromRect(r, MONITOR_DEFAULTTONULL)
+    If hMon = 0 Then Exit Function
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoA(hMon, mi) = 0 Then Exit Function
+    al = mi.rcWork.Links * 72 / dx
+    at = mi.rcWork.Oben * 72 / dy
+    ar = mi.rcWork.Rechts * 72 / dx
+    au = mi.rcWork.Unten * 72 / dy
+    Arbeitsbereich = (ar - al > 50 And au - at > 50)
+Ende:
+End Function
+
+' Bildschirm-DPI (wie modAblage: UserForm-Punkte <-> Bildschirmpixel)
+Private Function Dpi(ByRef dx As Double, ByRef dy As Double) As Boolean
+    Dim hdc As LongPtr
+    hdc = GetDC(0)
+    If hdc = 0 Then Exit Function
+    dx = GetDeviceCaps(hdc, LOGPIXELSX)
+    dy = GetDeviceCaps(hdc, LOGPIXELSY)
+    ReleaseDC 0, hdc
+    Dpi = (dx > 0 And dy > 0)
+End Function
