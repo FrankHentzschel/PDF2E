@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.6 / TXT2E 1.29.7 – 16.12.2026
+
+- Krug RE 2604587 (Sagasser): Die Zeile „Aktion  Eigenbier Flasche  368,00 EU  7,00  25,76-“ über dem WARENWERT (Prozent-Aktion, im Warenwert schon abgezogen) wurde nicht übernommen; dadurch 4 Prüffehler. Sie wird jetzt als Nachlass auf Belegebene (BG-20) übernommen, Warenwert 331,20, Netto 387,00, MwSt 73,53, Rechnungsbetrag 460,53 stimmen.
+- Skonto mit Basis vor der Aktion (368,00 statt Warenwert 342,24) erzeugt keine Warnung mehr, wenn die Basis der Summe der Warenpositionen oder der WARENWERT-Zeile entspricht.
+- XL2E unverändert (1.49.5).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.57.5 / XL2E 1.49.5 / TXT2E 1.29.5 – 16.12.2026
 
 - Kosmetik Blatt Einstellungen (Frank): Die Spalte Wert ist nach dem Laden in allen Zeilen gelb hinterlegt (Eingabefeld), wie in der Vorlage. Bisher fehlte die Farbe bei Zeilen, die nachträglich angelegt oder einsortiert wurden.
