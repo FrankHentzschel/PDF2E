@@ -310,6 +310,9 @@ Private Sub PositionLesen(ByVal ws As Worksheet, ByVal z As Long)
         ' Menge in Spalte Liter, Preis je Einheit (Fiedler: Lauge pro Liter, Treber; ab XL2E 1.43.0)
         If InStr(1, bez, "Liter", vbTextCompare) > 0 Or InStr(1, bez, "Ltr", vbTextCompare) > 0 Then
             PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter), "LTR", preis, betrag, IIf(vz < 0, "Rückware", "")
+        ElseIf InStr(1, bez, "Treber", vbTextCompare) > 0 Then
+            ' Treber in Tonnen (S. Fiedler 15.12.2026; ab XL2E 1.46.4)
+            PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter), "TNE", preis, betrag, IIf(vz < 0, "Rückware", "")
         Else
             PositionAnhaengen "Ware", artNr, bez, vz * Abs(liter), "C62", preis, betrag, IIf(vz < 0, "Rückware", "")
             Protokoll "Info", "Position " & artNr & " " & bez & ": Menge " & liter & " aus Spalte Liter, Einheit 'Stück' (C62). Bei Bedarf im Blatt Positionen ändern."
