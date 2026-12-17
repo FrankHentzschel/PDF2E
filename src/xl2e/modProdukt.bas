@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.53.4"
+Public Const TOOL_VERSION As String = "1.53.5"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -130,6 +130,15 @@ Public Function QuelleAuswaehlen() As String
             End If
         End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
+        ' Filter umgangen (Dateiname "*.*" eingetippt): falsche Dateiart gleich melden (ab 1.61.6 / 1.53.5)
+        If Len(QuelleAuswaehlen) > 0 Then
+            If Not IstQuellDatei(QuelleAuswaehlen) Then
+                MsgBox "Die gewählte Datei kann nicht eingelesen werden:" & vbLf & QuelleAuswaehlen & vbLf & vbLf & _
+                       "Erwartet wird eine " & ABLAGE_DATEIART & "-Datei (" & EndungenText() & ").", vbExclamation, TOOL_NAME
+                QuelleAuswaehlen = ""
+                Exit Function
+            End If
+        End If
     End With
 Sammel:
     If Len(QuelleAuswaehlen) = 0 Then Exit Function
@@ -600,7 +609,21 @@ Public Function QuelleOeffnen(ByVal pfad As String) As Workbook
                 "Bitte schließen und erneut versuchen."
         End If
     Next wb
-    Set QuelleOeffnen = Workbooks.Open(Filename:=pfad, ReadOnly:=True, UpdateLinks:=0, AddToMru:=False)
+    ' Keine Excel-Mappe, beschädigt oder mit Kennwort: verständliche Meldung statt
+    ' Excel-Fehler 1004 (ab XL2E 1.53.5)
+    Dim nr As Long, txt As String, alarme As Boolean
+    alarme = Application.DisplayAlerts
+    Application.DisplayAlerts = False
+    On Error Resume Next
+    Set QuelleOeffnen = Workbooks.Open(Filename:=pfad, ReadOnly:=True, UpdateLinks:=0, AddToMru:=False, Password:="")
+    nr = Err.Number: txt = Err.Description
+    On Error GoTo 0
+    Application.DisplayAlerts = alarme
+    If nr <> 0 Or QuelleOeffnen Is Nothing Then
+        Err.Raise vbObjectError + 44, , "Die Datei lässt sich nicht als Excel-Mappe öffnen:" & vbLf & pfad & vbLf & vbLf & _
+            "Mögliche Ursachen: keine Excel-Datei (nur umbenannt), beschädigt, mit Kennwort geschützt oder gerade " & _
+            "von einem anderen Programm gesperrt." & IIf(Len(txt) > 0, vbLf & "(Excel meldet: " & txt & ")", "")
+    End If
 End Function
 
 ' Blatt aus Einstellung "Quellblatt" (Standard PA400_00), sonst das erste Blatt
@@ -677,6 +700,9 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.53.5", "17.12.2026", "Fehlerbehebung", "Robustheit (Frank 17.12.2026): ungültige Eingaben, Dateien, Pfade und Einstellungen führen nicht mehr zu VBA-Debugger oder unverständlichen Excel-Meldungen. Knöpfe im Stapelfenster, Mappen-Ereignisse, Info und Einrichten fangen Fehler ab (EreignisFehler). Fehlertexte mit Hinweis auch für Typen unverträglich, Index außerhalb, Überlauf, Excel-Fehler 1004 u. a. Prüfen meldet Text " & _
+        "statt Zahl in den Positionen, #WERT!-Felder, ungültiges Datum, Rechnungsart, Leistungszeitraum, unbekannte Einheit, ungültige IBAN der Brauerei und unbekannte Zahlungskondition. Falsche Datei: klare Meldung, wenn keine Rechnung erkannt wird. Einrichtung prüfen zeigt ungültige Einstellungswerte (Ja/Nein, Auswahl, Zahlen, Einheiten). E-Rechnung-Adapter wird vor dem Erzeugen " & _
+        "geprüft. XL2E: Fehlerbehebung Einheit Tonne (TNE, Treber seit 1.46.4) fehlte im Smart-Tools-Adapter, E-Rechnung erzeugen brach ab. Datei, die keine Excel-Mappe ist oder ein Kennwort hat, wird verständlich gemeldet; Dateiauswahl prüft die Endung.")
     c.Add Array("1.53.4", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): Beim E-Mail-Erstellen kam mit Backend der Hinweis 'Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen'. Ursache: die fehlende Zeile 'Betreff REWE' im Blatt Mailvorlage wurde per Zeile einfügen ergänzt und danach wieder verworfen. Jetzt wird sie unten angefügt und im Backend gespeichert.")
     c.Add Array("1.53.3", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): 'E-Rechnung anzeigen' ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist (vorher genügte ein Eintrag im Verarbeitungsprotokoll). 'E-Mail erstellen' braucht ebenfalls die vorhandene Datei.")
     c.Add Array("1.53.2", "16.12.2026", "Änderung", "Stapelfenster: Schaltfläche 'Ausgewählte laden' entfällt (Klick in der Liste lädt die Rechnung), wieder fünf Schaltflächen je Reihe. Nur wenn die Liste auf einem PC keine Klicks meldet, erscheint sie als Ersatz.")

@@ -519,7 +519,7 @@ End Function
 
 ' Endung aus ABLAGE_ENDUNGEN (z. B. ".pdf" oder ".xlsx;.xlsm;.xls"), kein Ordner,
 ' keine Excel-Sperrdatei (~$Name.xlsx)
-Private Function IstQuellDatei(ByVal pfad As String) As Boolean
+Public Function IstQuellDatei(ByVal pfad As String) As Boolean
     Dim datei As String, endung As String, e As Variant
     On Error Resume Next
     datei = Mid$(pfad, InStrRev(pfad, "\") + 1)
@@ -537,7 +537,7 @@ Private Function IstQuellDatei(ByVal pfad As String) As Boolean
 End Function
 
 ' "*.pdf" bzw. "*.xlsx, *.xlsm, *.xls" für Meldungen
-Private Function EndungenText() As String
+Public Function EndungenText() As String
     If ABLAGE_ENDUNGEN = "*" Then EndungenText = "jede Datei": Exit Function
     EndungenText = "*" & Replace(ABLAGE_ENDUNGEN, ";", ", *")
 End Function

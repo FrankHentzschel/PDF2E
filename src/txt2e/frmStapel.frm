@@ -416,7 +416,11 @@ Private Function Auswahl() As Long
 End Function
 
 Private Sub btnNaechste_Click()
+    On Error GoTo Fehler
     StapelNaechste
+    Exit Sub
+Fehler:
+    EreignisFehler "Nächste Rechnung"
 End Sub
 
 ' Fokus von der Liste auf "Nächste Rechnung" (nach einem Klick in die Liste, modStapel).
@@ -441,24 +445,44 @@ Private Sub FokusKlickVerwerfen()
 End Sub
 
 Private Sub btnLaden_Click()
+    On Error GoTo Fehler
     StapelZeileLaden Auswahl()
+    Exit Sub
+Fehler:
+    EreignisFehler "Ausgewählte laden"
 End Sub
 
 ' Prüfen der Rechnung im Blatt Rechnung, wie die Schaltfläche dort
 Private Sub btnPruefenEine_Click()
+    On Error GoTo Fehler
     PruefenStarten
+    Exit Sub
+Fehler:
+    EreignisFehler "Prüfen"
 End Sub
 
 Private Sub btnZurueck_Click()
+    On Error GoTo Fehler
     StapelZurueckstellen Auswahl()
+    Exit Sub
+Fehler:
+    EreignisFehler "Zurückstellen"
 End Sub
 
 Private Sub btnPruefen_Click()
+    On Error GoTo Fehler
     StapelNeuPruefen
+    Exit Sub
+Fehler:
+    EreignisFehler "Stapel prüfen"
 End Sub
 
 Private Sub btnLeeren_Click()
+    On Error GoTo Fehler
     StapelLeerenKnopf
+    Exit Sub
+Fehler:
+    EreignisFehler "Stapel leeren"
 End Sub
 
 Private Sub btnLeeren_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
@@ -466,31 +490,59 @@ Private Sub btnLeeren_MouseDown(ByVal Button As Integer, ByVal Shift As Integer,
 End Sub
 
 Private Sub btnSchliessen_Click()
+    On Error GoTo Fehler
     StapelGeschlossen
+    Exit Sub
+Fehler:
+    EreignisFehler "Schließen"
 End Sub
 
 Private Sub lstListe_Click()
+    On Error GoTo Fehler
     If Not mFuellen Then StapelKlick Auswahl()
+    Exit Sub
+Fehler:
+    EreignisFehler "Auswahl in der Liste"
 End Sub
 
 Private Sub lstListe_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    On Error GoTo Fehler
     StapelDoppelklick Auswahl()
+    Exit Sub
+Fehler:
+    EreignisFehler "Auswahl in der Liste"
 End Sub
 
 Private Sub btnAnzeigen_Click()
+    On Error GoTo Fehler
     StapelDateiAnzeigen Auswahl()
+    Exit Sub
+Fehler:
+    EreignisFehler "Datei anzeigen"
 End Sub
 
 Private Sub btnErzeugen_Click()
+    On Error GoTo Fehler
     ZugferdErzeugen
+    Exit Sub
+Fehler:
+    EreignisFehler "E-Rechnung erzeugen"
 End Sub
 
 Private Sub btnERechnung_Click()
+    On Error GoTo Fehler
     StapelERechnungAnzeigen Auswahl()
+    Exit Sub
+Fehler:
+    EreignisFehler "E-Rechnung anzeigen"
 End Sub
 
 Private Sub btnMail_Click()
+    On Error GoTo Fehler
     EMailErstellen
+    Exit Sub
+Fehler:
+    EreignisFehler "E-Mail erstellen"
 End Sub
 
 ' Schaltflächen: Maustaste gedrückt (siehe FokusKlickVerwerfen)
@@ -536,6 +588,7 @@ End Sub
 
 ' X: nur verbergen; "Stapel anzeigen" holt das Fenster zurück
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    On Error Resume Next
     If CloseMode = 0 Then                   ' vbFormControlMenu
         Cancel = True
         StapelGeschlossen
