@@ -6,39 +6,63 @@
 Option Explicit
 
 Private Sub Workbook_Open()
+    On Error GoTo Fehler
     AnwendungStart
+    Exit Sub
+Fehler:
+    EreignisFehler "Programmstart"
 End Sub
 
 ' Mehrplatz (modDaten): Stammdatenblatt beim Aktivieren frisch aus dem Backend laden
+' Ereignisse fangen Fehler selbst ab (ab PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6):
+' nie der VBA-Debugger; bei Blattwechsel, Speichern und Schließen nur ein Protokolleintrag.
 Private Sub Workbook_SheetActivate(ByVal Sh As Object)
+    On Error GoTo Fehler
     DatenBlattAktiviert Sh
     ProduktAufruf "AblageAuffrischen"          ' PDF2E: Ablagefenster nur beim Blatt Rechnung
     ProduktAufruf "StapelAuffrischen"          ' TXT2E: Stapelfenster ebenso (sonst ohne Wirkung)
+    Exit Sub
+Fehler:
+    EreignisFehler "Blattwechsel", False
 End Sub
 
 ' Mehrplatz (modDaten): geänderte Zeilen sofort ins Backend schreiben
 Private Sub Workbook_SheetChange(ByVal Sh As Object, ByVal Target As Range)
+    On Error GoTo Fehler
     DatenBlattGeaendert Sh, Target
+    Exit Sub
+Fehler:
+    EreignisFehler "Speichern der Eingabe"
 End Sub
 
 ' Doppelklick auf Quelldatei oder Ausgabedatei im Blatt Rechnung öffnet die Datei
 Private Sub Workbook_SheetBeforeDoubleClick(ByVal Sh As Object, ByVal Target As Range, Cancel As Boolean)
+    On Error GoTo Fehler
     If DateifeldOeffnen(Sh, Target) Then Cancel = True
+    Exit Sub
+Fehler:
+    EreignisFehler "Doppelklick", False
 End Sub
 
 Private Sub Workbook_Activate()
+    On Error GoTo Fehler
     DatenMappeAktiviert
     ProduktAufruf "AblageAuffrischen"
     ProduktAufruf "StapelAuffrischen"
+    Exit Sub
+Fehler:
+    EreignisFehler "Mappe aktivieren", False
 End Sub
 
 Private Sub Workbook_Deactivate()
+    On Error Resume Next
     KontextmenueEntfernen
     ProduktAufruf "AblageVerbergen"
     ProduktAufruf "StapelVerbergen"
 End Sub
 
 Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    On Error Resume Next                       ' Schließen nie durch einen Fehler blockieren
     KontextmenueEntfernen
     ProduktAufruf "AblageEntladen"
     ProduktAufruf "StapelEntladen"
@@ -48,10 +72,15 @@ End Sub
 ' Version für die Starter-Mappe in Start!Z1 aktuell halten.
 ' PDF2E: altes Ablagefeld im Blatt (1.20/1.21) nie mitspeichern.
 Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    On Error GoTo Fehler
     VersionszelleSchreiben
     ProduktAufruf "AblageVorSpeichern"
+    Exit Sub
+Fehler:
+    EreignisFehler "Speichern der Mappe", False
 End Sub
 
 Private Sub Workbook_AfterSave(ByVal Success As Boolean)
+    On Error Resume Next
     ProduktAufruf "AblageNachSpeichern"
 End Sub

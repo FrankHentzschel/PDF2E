@@ -112,6 +112,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     StNrBeleg = ""
     protStart = ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Cells(ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Rows.Count, 1).End(xlUp).Row
     QuelleEinlesen pfad
+    KeineRechnungMelden pfad            ' fremde Datei gewählt: klare Meldung statt vieler Prüffehler (ab 1.61.6)
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
 
     ' Wurde die Rechnung schon erzeugt (an diesem oder einem anderen Platz)?
@@ -151,7 +152,7 @@ Fehler:
     txt = FehlerMitHinweis(Err.Number, Err.Description)
     Protokoll "Fehler", txt
     If selbsttest Then Err.Raise vbObjectError + 60, , txt
-    MsgBox "Einlesen fehlgeschlagen:" & vbLf & txt, vbExclamation
+    MsgBox "Einlesen fehlgeschlagen:" & vbLf & txt, vbExclamation, TOOL_NAME
 End Sub
 
 ' Ab PDF2E 1.31.0 / XL2E 1.20.0: Zeilen der Rechnung, die der Parser nicht
@@ -183,6 +184,20 @@ Private Sub NichtUebernommenAuswerten(ByVal abZeile As Long)
         Protokoll "Info", n & " Zeile(n) der Rechnung ohne Betrag nicht zugeordnet (Texte, oben im Protokoll)."
     End If
 Ende:
+End Sub
+
+' Weder Rechnungsnummer noch Positionen erkannt: Die Datei ist vermutlich keine
+' Rechnung aus der BSI-Software (falsche Datei gewählt, anderes Layout). Statt
+' einer langen Fehlerliste der Prüfung eine klare Meldung (ab PDF2E 1.61.6 /
+' XL2E 1.53.5 / TXT2E 1.33.6).
+Private Sub KeineRechnungMelden(ByVal pfad As String)
+    Dim ws As Worksheet
+    If Len(Trim$(CStr(Feld("f_RechNr").Value))) > 0 Then Exit Sub
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row > 1 Then Exit Sub
+    Err.Raise vbObjectError + 74, , "In der Datei wurde keine Rechnung erkannt (keine Rechnungsnummer, keine Positionen):" & vbLf & pfad & vbLf & vbLf & _
+        "Ist es wirklich eine Rechnung aus der BSI-Software? Andere Dateien und geänderte Rechnungslayouts " & _
+        "kann " & TOOL_NAME & " nicht lesen. Bei einem neuen Layout bitte den Betreuer informieren."
 End Sub
 
 Private Sub ArbeitsblaetterLeeren()

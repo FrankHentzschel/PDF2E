@@ -659,6 +659,7 @@ End Sub
 ' Nach Klick bzw. Doppelklick (per OnTime): erst laden, dann ggf. Datei zeigen
 Public Sub StapelKlickAusfuehren()
     Dim laden As Long, zeigen As Long
+    On Error GoTo Fehler                    ' per OnTime: sonst VBA-Debugger (ab 1.61.6)
     laden = mKlickZeile: mKlickZeile = 0
     zeigen = mAnzeigeZeile: mAnzeigeZeile = 0
     ' Fokus weg von der Liste, sonst markiert Windows beim nächsten Aktivieren des
@@ -666,16 +667,19 @@ Public Sub StapelKlickAusfuehren()
     If laden > 0 Or zeigen > 0 Then
         On Error Resume Next
         If FensterGeladen() Then frmStapel.FokusAufKnopf
-        On Error GoTo 0
+        On Error GoTo Fehler
     End If
     If laden > 0 Then
         On Error Resume Next
         AppActivate Application.Caption
         ThisWorkbook.Activate
-        On Error GoTo 0
+        On Error GoTo Fehler
         If laden <> AktuelleZeile() Then StapelZeileLaden laden
     End If
     If zeigen > 0 Then StapelDateiAnzeigen zeigen
+    Exit Sub
+Fehler:
+    EreignisFehler "Rechnung aus dem Stapel laden"
 End Sub
 
 ' Teildatei (TEMP) der Rechnung im Editor öffnen, abgelegte PDF-/Excel-Datei mit

@@ -12,7 +12,7 @@ Private mFehler As Long
 Public Function RechnungPruefen() As Boolean
     Dim ws As Worksheet, z As Long, letzte As Long
     Dim ware As Currency, pfand As Currency, typ As String, erwartet As Currency
-    Dim wareB As Currency, pfandB As Currency, brutto As Currency, toleranz As Currency, n As Long
+    Dim wareB As Currency, pfandB As Currency, brutto As Currency, toleranz As Currency, n As Long, ibanB As String
 
     Application.Calculate
     mFehler = 0
@@ -22,6 +22,7 @@ Public Function RechnungPruefen() As Boolean
     ' Pflichtangaben Rechnung
     Pflicht "f_RechNr", "Rechnungsnummer"
     Pflicht "f_RechDatum", "Rechnungsdatum"
+    EingabenPruefen                 ' Datum, Rechnungsart, Zahlen: Tippfehler verständlich melden (ab 1.61.6)
     If OhneERechnung() Then
         ' Interner Beleg: keine weitere Prüfung (0,00-Belege ohne Positionen, Barverkauf-Tagesbeleg
         ' mit Teilmengen; ab 1.45.1, Frank-Test 15.12.2026)
@@ -82,6 +83,16 @@ Public Function RechnungPruefen() As Boolean
     End If
     If Len(Feld("f_Konto").Value) > 0 And TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value)) = 0 Then
         Fehler "Bankkonto '" & Feld("f_Konto").Value & "' gibt es im Blatt 'Bankkonten' nicht."
+    ElseIf Len(Feld("f_Konto").Value) > 0 And Not IstSelbstGutschrift() Then
+        ' IBAN der Brauerei (BT-84): Tippfehler im Blatt Bankkonten sonst erst beim Empfänger (ab 1.61.6)
+        ibanB = Replace(CStr(ThisWorkbook.Worksheets("Bankkonten").Cells(TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value)), 3).Value), " ", "")
+        If Len(ibanB) > 0 And Not IbanGueltig(ibanB) Then
+            Fehler "IBAN '" & ibanB & "' des Bankkontos '" & Feld("f_Konto").Value & "' im Blatt 'Bankkonten' ist ungültig (Prüfziffer oder Länge)."
+        End If
+    End If
+    If Len(Trim$(CStr(Feld("f_Kondition").Value))) > 0 And TabellenZeile("Zahlungskonditionen", Trim$(CStr(Feld("f_Kondition").Value))) = 0 Then
+        Protokoll "Warnung", "Zahlungskondition '" & Feld("f_Kondition").Value & "' gibt es im Blatt 'Zahlungskonditionen' nicht: " & _
+                             "die E-Rechnung enthält dann keinen Zahlungstext. Im Blatt 'Zahlungskonditionen' anlegen oder beim Empfänger korrigieren."
     End If
 
     ' Lieferort ohne PLZ (steht nicht auf der Rechnung): im Blatt Lieferorte pflegen (ab 1.45.0)
@@ -169,7 +180,8 @@ Public Function RechnungPruefen() As Boolean
     letzte = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
     If letzte < 2 Then Fehler "Keine Positionen vorhanden."
     For z = 2 To letzte
-        typ = ws.Cells(z, SP_TYP).Value
+        If Not PositionZahlenOk(ws, z) Then GoTo NaechstePosition    ' Text statt Zahl: Meldung statt Abbruch (ab 1.61.6)
+        typ = CStr(ws.Cells(z, SP_TYP).Value)
         If Len(ws.Cells(z, SP_USTSATZ).Value) = 0 Then Fehler "Zeile " & z & ": USt-Satz fehlt."
         If typ = "Ware" Or typ = "Pfand" Then
             erwartet = RundenKfm(CCur(ws.Cells(z, SP_MENGE).Value) * CCur(ws.Cells(z, SP_PREIS).Value))
@@ -184,6 +196,7 @@ Public Function RechnungPruefen() As Boolean
             brutto = RundenKfm(CCur(ws.Cells(z, SP_BETRAG).Value) * (1 + CCur(ws.Cells(z, SP_USTSATZ).Value) / 100))
             If typ = "Pfand" Then pfandB = pfandB + brutto Else wareB = wareB + brutto
         End If
+NaechstePosition:
     Next z
 
     ' Summenabgleich mit den Werten aus der Quellrechnung (Felder f_PDF_*)
@@ -202,7 +215,11 @@ Public Function RechnungPruefen() As Boolean
         Abgleich "Nettosumme", Feld("f_Netto").Value, Feld("f_PDF_Netto").Value
         Abgleich "MwSt", Feld("f_MwSt").Value, Feld("f_PDF_MwSt").Value
     End If
-    Abgleich "Rechnungsbetrag", Zahlbetrag(), Feld("f_PDF_Brutto").Value
+    If ZahlOderLeer(Feld("f_Brutto").Value) And ZahlOderLeer(RundungRoh()) Then
+        Abgleich "Rechnungsbetrag", Zahlbetrag(), Feld("f_PDF_Brutto").Value
+    Else
+        Fehler "Rechnungsbetrag bzw. Rundungsbetrag im Blatt 'Rechnung' ist keine Zahl (Eingabe oder Positionen prüfen)."
+    End If
 
     RechnungPruefen = (mFehler = 0)
     If mFehler > 0 Then
@@ -311,8 +328,91 @@ Public Function PerEDI() As Boolean
 End Function
 
 Private Sub Pflicht(ByVal feldName As String, ByVal bezeichnung As String)
-    If Len(Trim$(CStr(Feld(feldName).Value))) = 0 Then Fehler bezeichnung & " fehlt."
+    If IsError(Feld(feldName).Value) Then
+        Fehler bezeichnung & ": im Feld steht ein Excel-Fehlerwert (z. B. #WERT! oder #NV)."
+    ElseIf Len(Trim$(CStr(Feld(feldName).Value))) = 0 Then
+        Fehler bezeichnung & " fehlt."
+    End If
 End Sub
+
+' Eingaben im Blatt Rechnung, die später als Datum oder Zahl gebraucht werden
+' (ab PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6): ein Tippfehler wird hier als
+' Fehler mit Feldname gemeldet, statt beim Erzeugen "Typen unverträglich" zu zeigen.
+Private Sub EingabenPruefen()
+    Dim v As Variant, k As Variant, t() As String
+    For Each k In Array("f_RechDatum|Rechnungsdatum", "f_LSDatum|Lieferdatum", "f_Einzug|Einzugsdatum", "f_Faellig|Fälligkeitsdatum")
+        t = Split(CStr(k), "|")
+        If NameVorhanden(t(0)) Then
+            v = Feld(t(0)).Value
+            If IsError(v) Then
+                Fehler t(1) & ": im Feld steht ein Excel-Fehlerwert (z. B. #WERT!)."
+            ElseIf Len(Trim$(CStr(v))) > 0 And Not IsDate(v) And Not IsNumeric(v) Then
+                Fehler t(1) & " '" & v & "' ist kein gültiges Datum (Blatt 'Rechnung', Form TT.MM.JJJJ)."
+            End If
+        End If
+    Next k
+    v = Feld("f_RechArt").Value
+    If IsError(v) Then
+        Fehler "Rechnungsart: im Feld steht ein Excel-Fehlerwert."
+    ElseIf Not IsNumeric(v) Or Len(Trim$(CStr(v))) <> 3 Then
+        Fehler "Rechnungsart '" & v & "' ist ungültig (Blatt 'Rechnung'): erwartet wird ein dreistelliger Code, z. B. 380 Rechnung, 381 Gutschrift."
+    End If
+    If NameVorhanden("f_Zeitraum") Then
+        v = Feld("f_Zeitraum").Value
+        If Not IsError(v) Then
+            If Len(Trim$(CStr(v))) > 0 Then
+                t = Split(Replace(Trim$(CStr(v)), " ", ""), "-")
+                If UBound(t) <> 1 Then
+                    Fehler "Leistungszeitraum '" & v & "' ist ungültig: erwartet z. B. 01.11.2026 - 30.11.2026."
+                ElseIf Not (IsDate(t(0)) And IsDate(t(1))) Then
+                    Fehler "Leistungszeitraum '" & v & "' ist ungültig: erwartet z. B. 01.11.2026 - 30.11.2026."
+                End If
+            End If
+        End If
+    End If
+End Sub
+
+' Zahlen einer Position: Menge, Preis, Betrag, USt-Satz müssen leer oder Zahlen sein.
+' False = Fehler gemeldet, die Zeile wird nicht weiter geprüft.
+Private Function PositionZahlenOk(ByVal ws As Worksheet, ByVal z As Long) As Boolean
+    Dim k As Variant, sp As Long, v As Variant, ok As Boolean
+    ok = True
+    If IsError(ws.Cells(z, SP_TYP).Value) Then
+        Fehler "Positionen, Zeile " & z & ": in der Spalte Typ steht ein Excel-Fehlerwert."
+        ok = False
+    End If
+    v = ws.Cells(z, SP_EINHEIT).Value
+    If Not IsError(v) Then
+        If Len(Trim$(CStr(v))) > 0 And InStr(EINHEITEN_ERLAUBT, " " & UCase$(Trim$(CStr(v))) & " ") = 0 Then
+            Fehler "Positionen, Zeile " & z & ": Einheit '" & v & "' ist unbekannt. Erlaubt:" & EINHEITEN_ERLAUBT & _
+                   "(z. B. C62 = Stück). Bei Einheiten aus den Einstellungen dort korrigieren und neu einlesen."
+        End If
+    End If
+    For Each k In Array(SP_MENGE, SP_PREIS, SP_BETRAG, SP_USTSATZ)
+        sp = CLng(k)
+        v = ws.Cells(z, sp).Value
+        If IsError(v) Then
+            Fehler "Positionen, Zeile " & z & ", Spalte '" & ws.Cells(1, sp).Value & "': Excel-Fehlerwert (z. B. #WERT!)."
+            ok = False
+        ElseIf Len(Trim$(CStr(v))) > 0 And Not IsNumeric(v) Then
+            Fehler "Positionen, Zeile " & z & ", Spalte '" & ws.Cells(1, sp).Value & "': '" & v & "' ist keine Zahl."
+            ok = False
+        End If
+    Next k
+    PositionZahlenOk = ok
+End Function
+
+' Leer oder eine Zahl (kein Text, kein Excel-Fehlerwert)
+Private Function ZahlOderLeer(ByVal v As Variant) As Boolean
+    If IsError(v) Then Exit Function
+    ZahlOderLeer = (Len(Trim$(CStr(v))) = 0) Or IsNumeric(v)
+End Function
+
+' Rohwert des Rundungsfelds (leer, wenn es fehlt oder keine Bruttorechnung ist)
+Private Function RundungRoh() As Variant
+    RundungRoh = ""
+    If BruttoBetraege() Then RundungRoh = Feld("f_Rundung").Value
+End Function
 
 ' Platzhalter in den Stammdaten (z. B. bei neuen Kunden, solange echte Daten fehlen).
 ' Mit dem Adapter SMARTTOOLS ist das ein Fehler, damit keine echte Rechnung mit
@@ -382,8 +482,16 @@ End Function
 Private Sub Abgleich(ByVal was As String, ByVal berechnet As Variant, ByVal laut As Variant, _
                      Optional ByVal toleranz As Currency = 0)
     Dim diff As Currency
+    If IsError(berechnet) Or IsError(laut) Then
+        Fehler was & ": im Blatt 'Rechnung' steht ein Excel-Fehlerwert (z. B. #WERT!). Meist steht in den Positionen Text statt einer Zahl."
+        Exit Sub
+    End If
     If Len(CStr(laut)) = 0 Then
         Fehler was & ": Wert aus der Rechnung fehlt."
+        Exit Sub
+    End If
+    If Not IsNumeric(berechnet) Or Not IsNumeric(laut) Then
+        Fehler was & ": '" & IIf(IsNumeric(laut), berechnet, laut) & "' ist keine Zahl."
         Exit Sub
     End If
     diff = Abs(RundenKfm(CCur(berechnet)) - RundenKfm(CCur(laut)))

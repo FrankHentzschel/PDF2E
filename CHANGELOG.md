@@ -3,6 +3,22 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6 – 17.12.2026
+
+Robustheit (Frank 17.12.2026: „Was passiert bei ungültigen Eingaben, Dateien, Pfaden oder Einstellungen? Keine Abstürze, keine komischen Fehlermeldungen.“)
+
+- **Fehlerbehebung XL2E:** Treber werden seit XL2E 1.46.4 mit der Einheit Tonne (TNE) übernommen, der Smart-Tools-Adapter kannte TNE aber nicht. „E-Rechnung erzeugen“ brach bei jeder Rechnung mit Treber ab. TNE ist jetzt hinterlegt (UnitCode 1721 laut Smart-Tools-Codelisten.xlsx).
+- **Kein VBA-Debugger mehr:** Die Knöpfe im Stapelfenster, alle Mappen-Ereignisse (Öffnen, Blattwechsel, Eingabe, Doppelklick, Speichern, Schließen), „Info“, „Einrichten“, der verzögerte Start und das Laden per Klick in der Stapelliste fangen unerwartete Fehler ab (neu: modHilfen.EreignisFehler). Bei Blattwechsel, Speichern und Schließen nur ein Eintrag im Protokoll, sonst eine Meldung.
+- **Verständliche Fehlertexte:** FehlerMitHinweis erklärt jetzt auch die typischen Excel-/VBA-Fehler (5, 6, 9, 11, 13 „Typen unverträglich“, 91, 429, 438, 462, 1004) sowie Windows-Fehler (Datei nicht gefunden, Zugriff verweigert, Datei gesperrt, Datenträger voll) und Access-Fehler 3024/3049/3343 (Backend fehlt oder ist keine gültige Datenbank).
+- **Prüfen** meldet mit Zeile und Spalte: Text statt Zahl oder #WERT! in den Positionen (vorher Abbruch „Typen unverträglich“), unbekannte Einheit, ungültiges Rechnungs-, Liefer-, Einzugs- oder Fälligkeitsdatum, ungültige Rechnungsart, ungültigen Leistungszeitraum, Excel-Fehlerwerte in Pflichtfeldern und Summen, ungültige IBAN des Bankkontos der Brauerei. Eine Zahlungskondition, die es im Blatt Zahlungskonditionen nicht gibt, ist eine Warnung.
+- **Falsche Datei gewählt:** Wird weder Rechnungsnummer noch eine Position erkannt, kommt die Meldung „In der Datei wurde keine Rechnung erkannt“ statt vieler Prüffehler (im Stapel als Hinweis der Zeile). Die Dateiauswahl (PDF2E, XL2E) prüft die Endung, auch wenn der Filter mit „*.*“ umgangen wurde.
+- **PDF2E:** pdftotext-Fehler werden erklärt (Datei keine/kaputte PDF, PDF geschützt, TEMP nicht beschreibbar). Eine PDF ohne Text (eingescannt) wird erkannt. Zeigt „pdftotext-Pfad“ auf ein anderes Programm, kommt eine Meldung, statt dass Excel hängen bleibt.
+- **XL2E:** Lässt sich die gewählte Datei nicht als Excel-Mappe öffnen (keine Excel-Datei, beschädigt, Kennwort), kommt eine klare Meldung statt Excel-Fehler 1004.
+- **E-Rechnung erzeugen:** Ein ungültiger „E-Rechnung-Adapter“ wird vor dem Erzeugen gemeldet (vorher erst nach dem Kopieren der PDF).
+- **Einrichtung prüfen** zeigt ungültige Werte im Blatt Einstellungen: Ja/Nein-Einstellungen, Auswahlwerte (Pfandart, Firmenlogo-Position, Profil, Rückfrage bei erzeugter Rechnung, Kunden-IBAN bei Lastschrift, Layout-Variante), Einheiten, ganze Zahlen (Backup behalten, Lastschrift Einzug, Zahlungsfrist Zusatztage, Stapel-Grenzen), Zahlen in mm und MwSt-Satz Nullbeleg, Dateinamenszusatz mit unzulässigen Zeichen, Bereiche bei „Kundennummern ohne E-Rechnung“. Bisher galt ein ungültiger Wert still als Vorgabe.
+- Meldungen „Einlesen fehlgeschlagen“ und „Erzeugen fehlgeschlagen“ tragen jetzt den Programmnamen im Titel statt „Microsoft Excel“.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.61.5 / TXT2E 1.33.5 – 17.12.2026
 
 - Fehlerbehebung (Gessner, Mail 17.12.2026, Spool L400_261216_12115202, RE 2607368 Getränke Heinemann): In einer Minus-Rechnung (Rückschreibung) druckt BSI eine Rückware mit negativer Menge, aber positivem Betrag („225 Gessner Cola 20/0,5  5-  100-  50,000-  7,90  39,50“ mit „010 ** Rückware **“). Die Summen der Rechnung rechnen mit +39,50. Bisher übernahm modParserBSI die Menge −5, daraus kam der Fehler „Menge x Preis = −39,50, Betrag laut Rechnung = 39,50“. Jetzt gilt der Betrag, die Menge bekommt dasselbe Vorzeichen (+5), mit Info im Protokoll. Gilt für Positionszeilen, Stückartikel und das Tabellenlayout.

@@ -28,7 +28,7 @@ Private Sub ZugferdErzeugenAblauf()
     Dim nr As Long, txt As String, arbeit As String
 
     If Not RechnungPruefen() Then
-        MsgBox "Die Prüfung meldet Fehler. Bitte das Blatt 'Protokoll' ansehen.", vbExclamation
+        MsgBox "Die Prüfung meldet Fehler. Bitte das Blatt 'Protokoll' ansehen.", vbExclamation, TOOL_NAME
         ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
         Exit Sub
     End If
@@ -51,7 +51,13 @@ Private Sub ZugferdErzeugenAblauf()
                   vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
     End If
 
-    adapter = UCase$(Einstellung("E-Rechnung-Adapter"))
+    adapter = UCase$(Trim$(EinstellungOderLeer("E-Rechnung-Adapter")))
+    If adapter <> "STUB" And adapter <> "SMARTTOOLS" Then        ' vorab, nicht erst nach dem PDF (ab 1.61.6)
+        MsgBox "Im Blatt 'Einstellungen' steht in der Zeile 'E-Rechnung-Adapter' " & _
+               IIf(Len(adapter) = 0, "kein Wert", "'" & adapter & "'") & "." & vbLf & vbLf & _
+               "Erlaubt sind SMARTTOOLS (echte E-Rechnung) oder STUB (Testlauf ohne Smart Tools).", vbExclamation, TOOL_NAME
+        Exit Sub
+    End If
     quelle = PfadBereinigt(CStr(Feld("f_Quelldatei").Value))
     If Not DateiVorhanden(quelle) Then
         MsgBox "Die eingelesene Rechnung ist nicht mehr vorhanden:" & vbLf & IIf(Len(quelle) > 0, quelle, "(kein Pfad im Feld Quelldatei)") & vbLf & vbLf & _
@@ -126,9 +132,9 @@ Private Sub ZugferdErzeugenAblauf()
     ' Protokoll. Ein Testlauf (STUB) meldet sich immer.
     Application.StatusBar = TOOL_NAME & ": E-Rechnung erzeugt: " & Mid$(ziel, InStrRev(ziel, "\") + 1)
     If adapter = "STUB" Then
-        MsgBox "TESTLAUF (Stub) - keine gültige E-Rechnung:" & vbLf & ziel, vbInformation
+        MsgBox "TESTLAUF (Stub) - keine gültige E-Rechnung:" & vbLf & ziel, vbInformation, TOOL_NAME
     ElseIf LCase$(Trim$(EinstellungOderLeer("Meldung nach E-Rechnung erzeugen"))) = "ja" Then
-        MsgBox "ZUGFeRD-Rechnung erzeugt:" & vbLf & ziel, vbInformation
+        MsgBox "ZUGFeRD-Rechnung erzeugt:" & vbLf & ziel, vbInformation, TOOL_NAME
     End If
     Exit Sub
 
@@ -153,5 +159,5 @@ Aufraeumen:
         DateiLoeschen arbeit & ".daten.xml"
     End If
     On Error GoTo 0
-    MsgBox "Erzeugen fehlgeschlagen:" & vbLf & txt, vbExclamation
+    MsgBox "Erzeugen fehlgeschlagen:" & vbLf & txt, vbExclamation, TOOL_NAME
 End Sub

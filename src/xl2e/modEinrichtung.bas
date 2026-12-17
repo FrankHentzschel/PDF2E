@@ -80,6 +80,7 @@ Private Sub EinrichtungAusfuehren(ByVal still As Boolean)
     PruefeOrdner
     PruefeBackend
     PruefeAdapter
+    PruefeEinstellungswerte
     PruefeOutlook
     PruefeAblage
     PruefeLogos
@@ -428,6 +429,97 @@ Private Sub PruefeAdapter()
             Zeile "E-Rechnung", "E-Rechnung-Adapter", E_FEHLER, adapter, "Unbekannt. Erlaubt: SMARTTOOLS (Betrieb) oder STUB (Test)."
     End Select
 End Sub
+
+' Werte im Blatt Einstellungen mit festen Auswahlwerten oder Zahlen (ab PDF2E 1.61.6 /
+' XL2E 1.53.5 / TXT2E 1.33.6). Das Programm ersetzt ungültige Werte still durch die
+' Vorgabe; hier sieht der Anwender, dass sein Eintrag nicht wirkt. Nur Abweichungen
+' erscheinen als Zeile, leere Werte gelten als Vorgabe.
+Private Sub PruefeEinstellungswerte()
+    Dim k As Variant, v As String, teile() As String, i As Long, ok As Boolean, ungueltig As String
+    On Error GoTo Ende
+    For Each k In Array("Pfand aufteilen", "Prüfbericht anzeigen", "PDF/A-Korrektur", "Textdatei behalten", _
+                        "Einrichtung beim Start prüfen", "Mandatsreferenz aus Kundennummer", _
+                        "Meldung nach E-Rechnung erzeugen", "Briefkopf", "Vermerk PDF per Mail ausblenden")
+        WertAuswahl CStr(k), "JA|NEIN", "Ja oder Nein"
+    Next k
+    WertAuswahl "Rückfrage bei erzeugter Rechnung", "JA|NEIN|ANDERE PLÄTZE|ANDERE PLAETZE|ANDERE", "Ja, Nein oder Andere Plätze"
+    WertAuswahl "Kunden-IBAN bei Lastschrift", "INFO|WARNUNG", "Info oder Warnung"
+    WertAuswahl "Pfandart", "RETURNABLE|DISPOSABLE", "RETURNABLE (Mehrweg) oder DISPOSABLE (Einweg)"
+    WertAuswahl "Firmenlogo-Position", "LINKS|RECHTS", "LINKS oder RECHTS"
+    WertAuswahl "Profil", "EN16931", "EN16931"
+    WertAuswahl "Layout-Variante", "STANDARD", "STANDARD"
+    For Each k In Array("Einheit Ware", "Einheit Pfand")
+        v = UCase$(Trim$(EinstellungOderLeer(CStr(k))))
+        If Len(v) > 0 And InStr(EINHEITEN_ERLAUBT, " " & v & " ") = 0 Then
+            Zeile "Einstellungen", CStr(k), E_FEHLER, v, "Unbekannte Einheit, E-Rechnung erzeugen schlägt fehl. Erlaubt:" & EINHEITEN_ERLAUBT & "(C62 = Stück)."
+        End If
+    Next k
+    ' ganze Zahlen ab 0
+    For Each k In Array("Backup behalten", "Lastschrift Einzug nach (Tagen)", "Zahlungsfrist Zusatztage", _
+                        "Stapel max. Rechnungen", "Stapel anhängen bis")
+        v = Trim$(EinstellungOderLeer(CStr(k)))
+        If Len(v) > 0 And Not (v Like String$(Len(v), "#")) Then
+            Zeile "Einstellungen", CStr(k), E_WARNUNG, v, "Keine ganze Zahl: der Eintrag wird ignoriert, es gilt die Vorgabe. Nur Ziffern eintragen, z. B. 5."
+        ElseIf Len(v) > 6 Then
+            Zeile "Einstellungen", CStr(k), E_WARNUNG, v, "Zahl zu groß: der Eintrag wird ignoriert, es gilt die Vorgabe."
+        End If
+    Next k
+    ' Kommazahlen
+    For Each k In Array("MwSt-Satz Nullbeleg", "Briefpapier-Anschrift ab (mm)")
+        v = Trim$(EinstellungOderLeer(CStr(k)))
+        If Len(v) > 0 And Not ZahlText(v) Then
+            Zeile "Einstellungen", CStr(k), E_WARNUNG, v, "Keine Zahl: der Eintrag wird ignoriert, es gilt die Vorgabe. Zahl eintragen, z. B. 19 bzw. 57."
+        End If
+    Next k
+    v = Trim$(EinstellungOderLeer("Briefpapier-Ränder (mm)"))
+    If Len(v) > 0 Then
+        teile = Split(v, ";")
+        ok = (UBound(teile) <= 3)
+        For i = 0 To UBound(teile)
+            If Len(Trim$(teile(i))) > 0 And Not ZahlText(Trim$(teile(i))) Then ok = False
+        Next i
+        If Not ok Then Zeile "Einstellungen", "Briefpapier-Ränder (mm)", E_WARNUNG, v, _
+            "Erwartet vier Zahlen links;rechts;oben;unten, z. B. 25;20;30;29. Ungültige Teile werden ignoriert."
+    End If
+    ' Dateinamenszusatz: unzulässige Zeichen werden beim Erzeugen ersetzt
+    v = EinstellungOderLeer("Dateinamenszusatz")
+    If DateinameBereinigt("x" & v) <> "x" & Trim$(v) Then
+        Zeile "Einstellungen", "Dateinamenszusatz", E_WARNUNG, v, "Enthält Zeichen, die in Dateinamen nicht erlaubt sind (\ / : * ? "" < > |); sie werden durch _ ersetzt."
+    End If
+    ' Kundennummern ohne E-Rechnung: Bereiche von-bis müssen aus Zahlen bestehen (NummerInListe)
+    v = Trim$(EinstellungOderLeer("Kundennummern ohne E-Rechnung"))
+    If Len(v) > 0 Then
+        teile = Split(Replace(v, ";", ","), ",")
+        For i = 0 To UBound(teile)
+            v = Replace(Trim$(teile(i)), " ", "")
+            If InStr(v, "-") > 0 Then
+                ok = (UBound(Split(v, "-")) = 1)
+                If ok Then ok = IsNumeric(Split(v, "-")(0)) And IsNumeric(Split(v, "-")(1))
+                If Not ok Then ungueltig = ungueltig & IIf(Len(ungueltig) > 0, ", ", "") & v
+            End If
+        Next i
+        If Len(ungueltig) > 0 Then Zeile "Einstellungen", "Kundennummern ohne E-Rechnung", E_WARNUNG, ungueltig, _
+            "Kein gültiger Bereich (erwartet z. B. 1-5; 10000): dieser Teil wirkt nicht."
+    End If
+Ende:
+End Sub
+
+' Wert einer Einstellung aus einer Auswahl (erlaubt: Großbuchstaben, | getrennt). Leer = Vorgabe.
+Private Sub WertAuswahl(ByVal schluessel As String, ByVal erlaubt As String, ByVal text As String)
+    Dim v As String
+    v = Trim$(EinstellungOderLeer(schluessel))
+    If Len(v) = 0 Then Exit Sub
+    If InStr("|" & erlaubt & "|", "|" & UCase$(v) & "|") > 0 Then Exit Sub
+    Zeile "Einstellungen", schluessel, E_WARNUNG, v, "Unbekannter Wert, er wirkt wie die Vorgabe. Erlaubt: " & text & " (oder leer)."
+End Sub
+
+' Zahl mit Komma oder Punkt, z. B. 19 / 7,5 / 57.5
+Private Function ZahlText(ByVal s As String) As Boolean
+    s = Replace(Trim$(s), ",", ".")
+    If Len(s) = 0 Or Len(s) > 10 Then Exit Function
+    If InStr(s, ".") <> InStrRev(s, ".") Then Exit Function
+    ZahlText = (Replace(s, ".", "") Like String$(Len(Replace(s, ".", "")), "#")) And Len(Replace(s, ".", "")) > 0
+End Function
 
 ' Klassisches Outlook (COM) für "E-Mail erstellen". Nur Registry, Outlook wird nicht gestartet.
 Private Sub PruefeOutlook()

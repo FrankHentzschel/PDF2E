@@ -650,10 +650,12 @@ Private Function EinheitCode(ByVal einheit As String) As Long
         Case "DAY": EinheitCode = 460       ' Tag (z. B. CO2-Miete)
         Case "LTR": EinheitCode = 1267      ' Liter
         Case "KGM": EinheitCode = 1120      ' Kilogramm
+        Case "TNE": EinheitCode = 1721      ' Tonne (Treber, XL2E ab 1.46.4; fehlte bis 1.53.4)
         Case "LS": EinheitCode = 1265       ' pauschal
         Case Else
-            Err.Raise vbObjectError + 108, , "Einheit '" & einheit & "' ist im Adapter nicht hinterlegt " & _
-                "(modAdapterSmartTools, EinheitCode; Wert aus Codelisten.xlsx, Blatt UnitCode, Spalte ID)."
+            Err.Raise vbObjectError + 108, , "Die Einheit '" & einheit & "' ist unbekannt (Blatt 'Positionen', Spalte Einheit, " & _
+                "bzw. Einstellungen 'Einheit Ware' / 'Einheit Pfand'). Erlaubt sind:" & EINHEITEN_ERLAUBT & _
+                "(Betreuer: modAdapterSmartTools, EinheitCode; Wert aus Codelisten.xlsx, Blatt UnitCode, Spalte ID)."
     End Select
 End Function
 

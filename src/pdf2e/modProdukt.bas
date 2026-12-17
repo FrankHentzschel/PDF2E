@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.61.5"
+Public Const TOOL_VERSION As String = "1.61.6"
 Public Const TOOL_STAND As String = "17.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -115,6 +115,15 @@ Public Function QuelleAuswaehlen() As String
             End If
         End If
         If .Show = -1 Then QuelleAuswaehlen = .SelectedItems(1)
+        ' Filter umgangen (Dateiname "*.*" eingetippt): falsche Dateiart gleich melden (ab 1.61.6 / 1.53.5)
+        If Len(QuelleAuswaehlen) > 0 Then
+            If Not IstQuellDatei(QuelleAuswaehlen) Then
+                MsgBox "Die gewählte Datei kann nicht eingelesen werden:" & vbLf & QuelleAuswaehlen & vbLf & vbLf & _
+                       "Erwartet wird eine " & ABLAGE_DATEIART & "-Datei (" & EndungenText() & ").", vbExclamation, TOOL_NAME
+                QuelleAuswaehlen = ""
+                Exit Function
+            End If
+        End If
     End With
 Einzel:
     If Len(QuelleAuswaehlen) > 0 Then QuelleAuswaehlen = StapelEinzelDatei(QuelleAuswaehlen)
@@ -153,6 +162,9 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.61.6", "17.12.2026", "Fehlerbehebung", "Robustheit (Frank 17.12.2026): ungültige Eingaben, Dateien, Pfade und Einstellungen führen nicht mehr zu VBA-Debugger oder unverständlichen Excel-Meldungen. Knöpfe im Stapelfenster, Mappen-Ereignisse, Info und Einrichten fangen Fehler ab (EreignisFehler). Fehlertexte mit Hinweis auch für Typen unverträglich, Index außerhalb, Überlauf, Excel-Fehler 1004 u. a. Prüfen meldet Text " & _
+        "statt Zahl in den Positionen, #WERT!-Felder, ungültiges Datum, Rechnungsart, Leistungszeitraum, unbekannte Einheit, ungültige IBAN der Brauerei und unbekannte Zahlungskondition. Falsche Datei: klare Meldung, wenn keine Rechnung erkannt wird. Einrichtung prüfen zeigt ungültige Einstellungswerte (Ja/Nein, Auswahl, Zahlen, Einheiten). E-Rechnung-Adapter wird vor dem Erzeugen " & _
+        "geprüft. PDF2E: gescannte, geschützte oder beschädigte PDF und falscher pdftotext-Pfad werden verständlich gemeldet; Dateiauswahl prüft die Endung.")
     c.Add Array("1.61.5", "17.12.2026", "Fehlerbehebung", "Fehlerbehebung (Gessner 17.12.2026, RE 2607368 Heinemann): In einer Minus-Rechnung druckt BSI eine Rückware mit negativer Menge, aber positivem Betrag ('225 Gessner Cola 5- ... 7,90 39,50'). Das ergab den Fehler 'Menge x Preis'. Der Betrag laut Rechnung zählt, die Menge wird jetzt positiv übernommen (Info im Protokoll).")
     c.Add Array("1.61.4", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): Beim E-Mail-Erstellen kam mit Backend der Hinweis 'Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen'. Ursache: die fehlende Zeile 'Betreff REWE' im Blatt Mailvorlage wurde per Zeile einfügen ergänzt und danach wieder verworfen. Jetzt wird sie unten angefügt und im Backend gespeichert.")
     c.Add Array("1.61.3", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): 'E-Rechnung anzeigen' ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist (vorher genügte ein Eintrag im Verarbeitungsprotokoll). 'E-Mail erstellen' braucht ebenfalls die vorhandene Datei.")
