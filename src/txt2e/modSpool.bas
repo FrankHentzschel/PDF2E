@@ -112,21 +112,28 @@ End Function
 ' alle vorab prüfen, Teildatei der ersten offenen Rechnung zurück; das Fenster
 ' erscheint nach dem Einlesen. Leer = abgebrochen bzw. nichts erkannt (Meldung kam schon).
 Public Function StapelAusSpool(ByVal spool As String) As String
-    Dim teile As Collection, nummern As New Collection, z As Variant
-    If Not StapelErsetzenOk("die neue Spool-Datei") Then Exit Function
+    Dim teile As Collection, nummern As New Collection, z As Variant, herk As New Collection
     Set teile = SpoolAufteilen(spool)
     If teile.Count = 0 Then
         MsgBox "In der Datei wurde keine BSI-Rechnung erkannt:" & vbLf & spool & vbLf & vbLf & _
                "Erwartet wird die Druckdatei (Spool) der BSI-Software mit dem Kopf 'Kun-Nr. Rech-Nr. Datum'.", vbExclamation, TOOL_NAME
         Exit Function
     End If
+    ' Stapelfenster offen und höchstens "Stapel anhängen bis" Rechnungen: anhängen
+    ' (ab TXT2E 1.33.0, Frank 16.12.2026), sonst neuer Stapel wie bisher
+    For Each z In teile
+        nummern.Add SpoolTeilNummer(CStr(z))
+        herk.Add spool
+    Next z
+    If StapelAnhaengenMoeglich("Spool", teile.Count) Then
+        StapelAusSpool = StapelAnhaengen(teile, herk, SpoolErgebnis, "Spool", nummern)
+        Exit Function
+    End If
+    If Not StapelErsetzenOk("die neue Spool-Datei") Then Exit Function
     ' Mehr Rechnungen als "Stapel max. Rechnungen": Rückfrage (ab TXT2E 1.31.0)
     If Not StapelGrenzeOk(teile.Count, "Die Spool-Datei enthält") Then Exit Function
     ' Auch eine Spool-Datei mit nur einer Rechnung wird ein Stapel (mit einem Eintrag): jede
     ' eingelesene Datei ersetzt den Stapel (Frank 15.12.2026, ab TXT2E 1.28.4)
-    For Each z In teile
-        nummern.Add SpoolTeilNummer(CStr(z))
-    Next z
     StapelAusSpool = StapelAnlegen(teile, nummern, spool, "Spool", SpoolErgebnis)
 End Function
 

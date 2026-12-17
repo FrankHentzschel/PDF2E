@@ -3,6 +3,44 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.5 / TXT2E 1.33.5 – 17.12.2026
+
+- Fehlerbehebung (Gessner, Mail 17.12.2026, Spool L400_261216_12115202, RE 2607368 Getränke Heinemann): In einer Minus-Rechnung (Rückschreibung) druckt BSI eine Rückware mit negativer Menge, aber positivem Betrag („225 Gessner Cola 20/0,5  5-  100-  50,000-  7,90  39,50“ mit „010 ** Rückware **“). Die Summen der Rechnung rechnen mit +39,50. Bisher übernahm modParserBSI die Menge −5, daraus kam der Fehler „Menge x Preis = −39,50, Betrag laut Rechnung = 39,50“. Jetzt gilt der Betrag, die Menge bekommt dasselbe Vorzeichen (+5), mit Info im Protokoll. Gilt für Positionszeilen, Stückartikel und das Tabellenlayout.
+- XL2E unverändert (1.53.4), modParserBSI gehört nur zu PDF2E und TXT2E.
+- Mappen-Änderungen: keine.
+
+## PDF2E 1.61.4 / XL2E 1.53.4 / TXT2E 1.33.4 – 16.12.2026
+
+- Fehlerbehebung (Frank 16.12.2026): Beim „E-Mail erstellen“ kam mit Backend die Meldung „Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen“. Ursache: modMail.BetreffREWESicherstellen ergänzte die fehlende Zeile „Betreff REWE“ im Blatt Mailvorlage per Zeile einfügen. Das Blatt wurde daraufhin aus dem Backend neu geladen, die Zeile war wieder weg, und die Meldung kam bei jeder E-Mail. Mit Backend wird die Zeile jetzt unten angefügt und gespeichert.
+- Mappen-Änderungen: keine. Die Zeile „Betreff REWE“ legt der Code beim nächsten „E-Mail erstellen“ selbst an.
+
+## PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3 – 16.12.2026
+
+- Fehlerbehebung (Frank 16.12.2026): „E-Rechnung anzeigen“ ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist. Vorher genügte ein Eintrag im Verarbeitungsprotokoll (z. B. RE 2602558: erledigt laut Protokoll, Datei fehlt). Neue Funktion modAnwendung.ERechnungPfad. „E-Mail erstellen“ richtet sich ebenfalls nach der vorhandenen Datei. Die Liste zeigt eine laut Protokoll erzeugte Rechnung weiter als erledigt.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.61.2 / XL2E 1.53.2 / TXT2E 1.33.2 – 16.12.2026
+
+- Änderung Stapelfenster (Frank 16.12.2026): Schaltfläche „Ausgewählte laden“ entfällt, ein Klick in der Liste lädt die Rechnung. Wieder fünf Schaltflächen je Reihe (oben: Nächste Rechnung, Datei anzeigen, Zurückstellen, Stapel leeren, Schließen). Nur wenn die Liste auf einem PC keine Klicks meldet (Verbindung zum Steuerelement fehlgeschlagen, Protokoll-Warnung), erscheint „Ausgewählte laden“ als sechste Schaltfläche. Meldung bei „Nächste Rechnung“ ohne offene Rechnung: „in der Liste anklicken“.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.61.1 / XL2E 1.53.1 / TXT2E 1.33.1 – 16.12.2026
+
+- Korrektur Stapelfenster (Frank 16.12.2026): Eine erledigte Rechnung (E-Rechnung erzeugt) konnte zurückgestellt werden und zeigte dann „zurückgestellt“ in der Spalte Hinweis. Jetzt ist „Zurückstellen“ bei erledigten Rechnungen grau, erledigte zeigen kein „zurückgestellt“ mehr, und die Marke wird auch bei früher erzeugten E-Rechnungen (Verarbeitungsprotokoll) entfernt.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.61.0 / XL2E 1.53.0 / TXT2E 1.33.0 – 16.12.2026
+
+- Neue Funktion Stapelfenster (Frank 16.12.2026):
+  - **Fenster offen:** eine einzelne abgelegte oder über die Schaltfläche eingelesene Datei wird unten angehängt und gleich geladen. Ist sie schon im Stapel, wird ihre Zeile geladen. Mehrere auf einmal abgelegte Dateien ergeben weiter einen neuen Stapel (mit der bekannten Rückfrage bei offenen Rechnungen).
+  - **Dateien mit mehreren Rechnungen** (TXT2E Spool-Datei, XL2E Sammeldatei): bei offenem Fenster angehängt, wenn sie höchstens „Stapel anhängen bis“ Rechnungen enthalten (neue Einstellung, Standard 5, 0 = nur einzelne Rechnungen), sonst neuer Stapel. Angehängte Spool-Rechnungen merken ihre Spool-Datei in der Spalte Herkunft (für erneutes Aufteilen).
+  - **Fenster zu (PDF2E/XL2E):** eine einzelne Datei wird wie gewohnt eingelesen, ohne Fenster, und still ein Stapel mit einer Zeile (Einzelstapel, Zelle N5 im Blatt Stapel). „Stapel anzeigen“ zeigt ihn; er erscheint nie von selbst, fragt nicht beim Schließen und wird von der nächsten einzelnen Datei ohne Rückfrage ersetzt. Besteht ein richtiger Stapel bei geschlossenem Fenster: Ja = Stapel schließen und nur diese Datei, Nein = an den Stapel anhängen (bisher: Stapel behalten, Datei nicht im Stapel). Die Rückfrage gilt jetzt auch für die Dateiauswahl.
+  - Neue Schaltfläche **Stapel leeren**: ohne offene Rechnungen sofort, sonst Ja = alle entfernen, Nein = nur erledigte entfernen. Das Fenster bleibt offen.
+  - Sechs schmalere Schaltflächen je Reihe; Mindestbreite fast unverändert.
+  - TXT2E: Gutschrift-Textdateien ersetzen den Stapel wie bisher.
+- Geändert: `modStapel`, `frmStapel`, `modAblage`, `modDaten` (Einstellung), PDF2E/XL2E `modProdukt`, XL2E `modSammel`, TXT2E `modSpool`.
+- Mappen-Änderungen: keine. Die Zeile „Stapel anhängen bis“ legt das Programm selbst an. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3 – 16.12.2026
 
 - Korrektur Stapelfenster (Frank 16.12.2026, Screenshot): Bei der Mindesthöhe waren nur etwa 4,5 Zeilen zu sehen. Die feste Annahme (92 pt) berücksichtigte weder den waagrechten Scrollbalken noch die Bildschirmskalierung.

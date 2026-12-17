@@ -263,10 +263,19 @@ Private Sub BetreffREWESicherstellen(ByVal ws As Worksheet)
     If c Is Nothing Then Set c = ws.Columns(1).Find(What:="Betreff", LookIn:=xlValues, LookAt:=xlWhole)
     If c Is Nothing Then z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1 Else z = c.Row + 1
     On Error GoTo Fehler
-    If Not c Is Nothing Then ws.Rows(z).Insert
-    ws.Cells(z, 1).Value = "Betreff REWE"
-    ws.Cells(z, 2).Value = STANDARD_BETREFF_REWE
-    ws.Cells(z, 3).Value = HINWEIS_BETREFF_REWE
+    If DatenAktiv() Then
+        ' Backend (Mehrplatz): keine Zeile einfügen. Das Einfügen wertet das Blatt als
+        ' "Zeile mit Excel eingefügt", lädt neu (Zeile wieder weg) und meldet das bei
+        ' jeder E-Mail. Stattdessen unten anfügen, in einem Schritt, damit die Zeile
+        ' gespeichert wird (ab PDF2E 1.61.4 / XL2E 1.53.4 / TXT2E 1.33.4).
+        z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+        ws.Cells(z, 1).Resize(1, 3).Value = Array("Betreff REWE", STANDARD_BETREFF_REWE, HINWEIS_BETREFF_REWE)
+    Else
+        If Not c Is Nothing Then ws.Rows(z).Insert
+        ws.Cells(z, 1).Value = "Betreff REWE"
+        ws.Cells(z, 2).Value = STANDARD_BETREFF_REWE
+        ws.Cells(z, 3).Value = HINWEIS_BETREFF_REWE
+    End If
     ws.Rows(z).AutoFit
     Protokoll "Info", "Blatt '" & BLATT_MAILVORLAGE & "': Zeile 'Betreff REWE' ergänzt (" & STANDARD_BETREFF_REWE & ")."
     Exit Sub

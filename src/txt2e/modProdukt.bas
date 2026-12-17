@@ -30,8 +30,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.32.3"
-Public Const TOOL_STAND As String = "16.12.2026"
+Public Const TOOL_VERSION As String = "1.33.5"
+Public Const TOOL_STAND As String = "17.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
 ' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
@@ -640,6 +640,12 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.33.5", "17.12.2026", "Fehlerbehebung", "Fehlerbehebung (Gessner 17.12.2026, RE 2607368 Heinemann): In einer Minus-Rechnung druckt BSI eine Rückware mit negativer Menge, aber positivem Betrag ('225 Gessner Cola 5- ... 7,90 39,50'). Das ergab den Fehler 'Menge x Preis'. Der Betrag laut Rechnung zählt, die Menge wird jetzt positiv übernommen (Info im Protokoll).")
+    c.Add Array("1.33.4", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): Beim E-Mail-Erstellen kam mit Backend der Hinweis 'Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen'. Ursache: die fehlende Zeile 'Betreff REWE' im Blatt Mailvorlage wurde per Zeile einfügen ergänzt und danach wieder verworfen. Jetzt wird sie unten angefügt und im Backend gespeichert.")
+    c.Add Array("1.33.3", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): 'E-Rechnung anzeigen' ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist (vorher genügte ein Eintrag im Verarbeitungsprotokoll). 'E-Mail erstellen' braucht ebenfalls die vorhandene Datei.")
+    c.Add Array("1.33.2", "16.12.2026", "Änderung", "Stapelfenster: Schaltfläche 'Ausgewählte laden' entfällt (Klick in der Liste lädt die Rechnung), wieder fünf Schaltflächen je Reihe. Nur wenn die Liste auf einem PC keine Klicks meldet, erscheint sie als Ersatz.")
+    c.Add Array("1.33.1", "16.12.2026", "Korrektur", "Stapelfenster: 'Zurückstellen' ist bei erledigten Rechnungen (E-Rechnung erzeugt oder nicht nötig) grau; erledigte zeigen in der Spalte Hinweis kein 'zurückgestellt' mehr, die Marke wird beim Erledigen entfernt (auch bei früher erzeugten aus dem Verarbeitungsprotokoll).")
+    c.Add Array("1.33.0", "16.12.2026", "Neue Funktion", "Stapelfenster (Frank 16.12.2026): Ist es offen, wird eine einzelne abgelegte oder eingelesene Datei unten angehängt und gleich geladen (schon enthaltene: ihre Zeile wird geladen). Mehrere abgelegte Dateien ergeben weiter einen neuen Stapel. Eine Datei mit mehreren Rechnungen wird angehängt, wenn sie höchstens 'Stapel anhängen bis' Rechnungen enthält (neue Einstellung, Standard 5), sonst neuer Stapel. Neue Schaltfläche 'Stapel leeren' (alle oder nur erledigte entfernen, Fenster bleibt offen); sechs Schaltflächen je Reihe. Gilt für Spool-Dateien; Gutschrift-Textdateien ersetzen den Stapel wie bisher.")
     c.Add Array("1.32.3", "16.12.2026", "Korrektur", "Korrektur: Bei der Mindesthöhe zeigte das Stapelfenster nur etwa 4,5 Zeilen (Scrollbalken und Bildschirmskalierung nicht berücksichtigt). Die Mindesthöhe wird jetzt aus der tatsächlichen Zeilenhöhe, der Kopfzeile und dem Scrollbalken gemessen, es sind immer 5 ganze Zeilen zu sehen.")
     c.Add Array("1.32.2", "16.12.2026", "Korrektur", "Korrektur: Beim Schließen der Mappe blinkten Ablage- und Stapelfenster ohne Ende und Excel schloss nicht (seit 1.32.0). Ab dem Schließen zeigt das Programm einige Sekunden lang kein Fenster mehr an und ändert nichts mehr an ihnen; die Größe wird nur noch korrigiert, wenn das Fenster sichtbar und nicht minimiert ist, und nie öfter als 15-mal in 2 Sekunden. Der Rand wird ohne Aktivieren des Fensters eingeschaltet.")
     c.Add Array("1.32.1", "16.12.2026", "Korrektur", "Stapelfenster: Grau markiert ist jetzt immer die geladene Rechnung (wie > und Fettschrift). Bisher blieb nach einem Klick die erste Zeile grau markiert, weil die Liste nach dem Neuaufbau von sich aus die erste Zeile markiert")

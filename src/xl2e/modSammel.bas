@@ -79,6 +79,14 @@ Public Function StapelAusSammlung(ByVal dateien As Collection, ByVal hinweis As 
         End If
     Next v
     If neu.Count = 0 Then Exit Function
+    ' Eine Sammeldatei mit höchstens "Stapel anhängen bis" Rechnungen bei offenem
+    ' Stapelfenster: anhängen (ab XL2E 1.53.0, Frank 16.12.2026)
+    If sammel = 1 And dateien.Count = 1 Then
+        If StapelAnhaengenMoeglich("", neu.Count) Then
+            StapelAusSammlung = StapelAnhaengen(neu, herkunft, hinweis)
+            Exit Function
+        End If
+    End If
     If sammel = 1 And dateien.Count = 1 Then
         bez = erste                         ' Anzahl zeigt die Kopfzeile selbst (StapelKopf)
     ElseIf sammel > 0 Then

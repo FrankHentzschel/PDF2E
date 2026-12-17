@@ -34,7 +34,7 @@ Option Explicit
 Private Const LV_PROGID As String = "MSComctlLib.ListViewCtrl.2"
 Private Const BREITE As Single = 720
 Private Const HOEHE As Single = 410
-Private Const KNOPF_ABSTAND As Single = 139
+Private Const KNOPF_ABSTAND As Single = 139     ' fünf Knöpfe je Reihe; 'Ausgewählte laden' nur ohne Klick in der Liste (ab 1.61.2 / 1.53.2 / 1.33.2)
 Private Const KNOPF_BREITE As Single = 132
 Private Const SPALTEN As String = "Nr;RE-Nr;Kd-Nr;Name;Betrag;Geprüft;E-Rechnung;E-Mail;Hinweis"
 Private Const SPALTEN_BREITE As String = "28;58;46;190;62;72;72;72;300"
@@ -57,6 +57,8 @@ Private WithEvents btnPruefen As MSForms.CommandButton
 Attribute btnPruefen.VB_VarHelpID = -1
 Private WithEvents btnSchliessen As MSForms.CommandButton
 Attribute btnSchliessen.VB_VarHelpID = -1
+Private WithEvents btnLeeren As MSForms.CommandButton
+Attribute btnLeeren.VB_VarHelpID = -1
 Private WithEvents btnAnzeigen As MSForms.CommandButton
 Attribute btnAnzeigen.VB_VarHelpID = -1
 Private WithEvents btnErzeugen As MSForms.CommandButton
@@ -77,7 +79,7 @@ Private mAnpassen As Boolean                ' gegen Rekursion in Resize
 Private mListeMin As Single                 ' gemessene Mindesthöhe der Liste (0 = noch nicht gemessen)
 
 Private Sub UserForm_Initialize()
-    Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object
+    Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object, grund As String
     Me.Caption = TOOL_NAME & " - Stapel"
     Me.Width = BREITE
     Me.Height = HOEHE
@@ -151,10 +153,14 @@ Private Sub UserForm_Initialize()
 
     ' Reihe 1: Rechnung wählen; Reihe 2: Rechnung bearbeiten (wie die Schaltflächen im Blatt)
     Set btnNaechste = Knopf("btnNaechste", "Nächste Rechnung", 0, 0)
-    Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 1, 0)
-    Set btnAnzeigen = Knopf("btnAnzeigen", "Datei anzeigen", 2, 0)
-    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 3, 0)
+    Set btnAnzeigen = Knopf("btnAnzeigen", "Datei anzeigen", 1, 0)
+    Set btnZurueck = Knopf("btnZurueck", "Zurückstellen", 2, 0)
+    Set btnLeeren = Knopf("btnLeeren", "Stapel leeren", 3, 0)
     Set btnSchliessen = Knopf("btnSchliessen", "Schließen", 4, 0)
+    ' Klick in der Liste lädt die Rechnung (Frank 16.12.2026: Schaltfläche entfällt). Nur wenn
+    ' die Liste keine Klicks meldet (Verbindung fehlgeschlagen), erscheint sie als sechste
+    Set btnLaden = Knopf("btnLaden", "Ausgewählte laden", 5, 0)
+    btnLaden.Visible = False
     Set btnPruefen = Knopf("btnPruefen", "Alle neu prüfen", 0, 1)
     Set btnPruefenEine = Knopf("btnPruefenEine", "Prüfen", 1, 1)
     Set btnErzeugen = Knopf("btnErzeugen", "E-Rechnung erzeugen", 2, 1)
@@ -163,7 +169,9 @@ Private Sub UserForm_Initialize()
     btnNaechste.Font.Bold = True
 
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
-        StapelDoppelklickVerbunden DoppelklickVerbinden()
+        grund = DoppelklickVerbinden()
+        StapelDoppelklickVerbunden grund
+        If Len(grund) > 0 Then btnLaden.Visible = True
     End If
     FensterRahmen Me                        ' ziehbarer Rand (modFenster)
     Anordnen
@@ -182,7 +190,12 @@ End Sub
 
 ' Alle Knöpfe nebeneinander sichtbar
 Private Function MinInnenBreite() As Single
-    MinInnenBreite = 2 * RAND + 4 * KNOPF_ABSTAND + KNOPF_BREITE
+    Dim n As Long
+    n = 4                                   ' fünf Knöpfe je Reihe
+    If Not btnLaden Is Nothing Then
+        If btnLaden.Visible Then n = 5      ' Ersatzknopf 'Ausgewählte laden' sichtbar
+    End If
+    MinInnenBreite = 2 * RAND + n * KNOPF_ABSTAND + KNOPF_BREITE
 End Function
 
 ' Liste mit 5 Zeilen, Hinweiszeilen, zwei Knopfreihen
@@ -371,6 +384,8 @@ Private Sub KnoepfeSetzen()
     btnErzeugen.Enabled = e
     btnERechnung.Enabled = a
     btnMail.Enabled = m
+    btnLeeren.Enabled = (StapelAnzahl() > 0)
+    btnZurueck.Enabled = StapelZurueckstellbar(Auswahl())   ' grau bei erledigten (ab 1.61.1 / 1.53.1 / 1.33.1)
     mGrund.Caption = g
     ' Fehler rot, sonst Hinweis in Orange (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8)
     If InStr(1, g, "Fehler", vbTextCompare) > 0 Or InStr(1, g, "fehlt", vbTextCompare) > 0 Then
@@ -440,6 +455,14 @@ End Sub
 
 Private Sub btnPruefen_Click()
     StapelNeuPruefen
+End Sub
+
+Private Sub btnLeeren_Click()
+    StapelLeerenKnopf
+End Sub
+
+Private Sub btnLeeren_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
 End Sub
 
 Private Sub btnSchliessen_Click()

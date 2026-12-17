@@ -6,6 +6,14 @@ Attribute VB_Name = "modStapel"
 ' PDF2E/XL2E mehrere ins Ablagefenster gezogene Dateien (StapelAusDateien, ab
 ' PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0), XL2E auch eine Sammeldatei mit
 ' mehreren Rechnungen (modSammel, ab XL2E 1.51.0; Spalte Herkunft = Sammeldatei).
+' Ab PDF2E 1.61.0 / XL2E 1.53.0 / TXT2E 1.33.0 (Frank 16.12.2026): Ist das Stapelfenster
+' offen, wird eine einzelne Datei angehängt (StapelAnhaengen), ebenso eine Spool- oder
+' Sammeldatei mit höchstens "Stapel anhängen bis" Rechnungen (Standard 5); mehrere
+' abgelegte Dateien oder mehr Rechnungen ergeben einen neuen Stapel. Ist das Fenster
+' zu, wird eine einzelne Datei (PDF2E/XL2E) still ein Stapel mit einer Zeile
+' (Einzelstapel, Zelle N5), den "Stapel anzeigen" zeigt; ein Einzelstapel erscheint nie
+' von selbst, fragt nicht beim Schließen und wird von der nächsten einzelnen Datei
+' ohne Rückfrage ersetzt. "Stapel leeren" im Fenster: alle oder nur erledigte entfernen.
 ' Mehr Rechnungen als "Stapel max. Rechnungen": Rückfrage, nie abschneiden
 ' (StapelGrenzeOk, ab PDF2E 1.59.0 / XL2E 1.51.0 / TXT2E 1.31.0). StapelAnlegen legt eine Liste an
 ' (verborgenes Blatt "Stapel", legt der Code bei Bedarf selbst an), prüft alle
@@ -46,10 +54,13 @@ Private Const ZELLE_SPOOL As String = "N1"
 Private Const ZELLE_AKTUELL As String = "N2"
 Private Const ZELLE_ERGEBNIS As String = "N3"
 Private Const ZELLE_ART As String = "N4"    ' "Spool" oder "Dateien"
+Private Const ZELLE_EINZEL As String = "N5" ' "x" = Einzelstapel (eine Datei, Fenster nicht geöffnet)
 Private Const ART_DATEIEN As String = "Dateien"
 Private Const MAX_EINSTELLUNG As String = "Stapel max. Rechnungen"
 Private Const MAX_ALT As String = "Stapel max. Dateien"         ' Name bis PDF2E 1.58 / XL2E 1.50, wird weiter gelesen
 Private Const MAX_VORGABE As Long = 50
+Private Const ANHAENGEN_EINSTELLUNG As String = "Stapel anhängen bis"
+Private Const ANHAENGEN_VORGABE As Long = 5
 Private Const FENSTER_SCHLUESSEL As String = "Stapel"   ' gemerkte Lage in der Registry (modFenster)
 
 Public Const PRUEF_OK As String = "OK"
@@ -73,7 +84,7 @@ Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (F
 ' Stapel ersetzen, wenn der alte noch offene Rechnungen hat? (Rückfrage)
 Public Function StapelErsetzenOk(ByVal neu As String) As Boolean
     Dim offen As Long
-    offen = StapelOffen()
+    offen = StapelOffen()                   ' Einzelstapel: 0, also ohne Rückfrage
     If offen > 0 Then
         If MsgBox("Im Stapel sind noch " & offen & " Rechnung(en) ohne E-Rechnung (" & _
                   DateiName(CStr(StapelBlatt().Range(ZELLE_SPOOL).Value)) & ")." & vbLf & vbLf & _
@@ -222,13 +233,14 @@ End Function
 
 ' Alle Rechnungen des Stapels einlesen und prüfen (ohne E-Rechnung). Das Blatt
 ' Rechnung enthält danach die letzte; der Aufrufer liest die gewünschte neu ein.
-Private Sub StapelVorpruefen()
+Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis As Long = 0)
     Dim ws As Worksheet, z As Long, n As Long, info As String
     Dim fremd As Boolean, erzeugtAm As String, mailAm As String
     Set ws = StapelBlatt()
-    n = StapelAnzahl()
-    For z = 2 To n + 1
-        Application.StatusBar = TOOL_NAME & ": Rechnung " & z - 1 & " von " & n & " wird geprüft ..."
+    If bis = 0 Then bis = StapelAnzahl() + 1
+    n = bis - von + 1
+    For z = von To bis
+        Application.StatusBar = TOOL_NAME & ": Rechnung " & z - von + 1 & " von " & n & " wird geprüft ..."
         If TeilSicherstellen(z) Then
             On Error Resume Next
             RechnungEinlesenPfad CStr(ws.Cells(z, S_TEIL).Value), True
@@ -249,6 +261,7 @@ Private Sub StapelVorpruefen()
                 erzeugtAm = "": mailAm = ""
                 VerarbeitungZeitpunkte CStr(ws.Cells(z, S_RENR).Value), erzeugtAm, mailAm
                 ws.Cells(z, S_ERECH).Value = IIf(Len(erzeugtAm) > 0, erzeugtAm, "früher")
+                ws.Cells(z, S_ZURUECK).Value = ""   ' erledigt: nicht mehr zurückgestellt
                 If InStr(info, "E-Mail erstellt") > 0 Then ws.Cells(z, S_MAIL).Value = IIf(Len(mailAm) > 0, mailAm, "früher")
                 ws.Cells(z, S_HINWEIS).Value = IIf(fremd, info, "")
             End If
@@ -258,6 +271,225 @@ Private Sub StapelVorpruefen()
     Application.StatusBar = False
     Protokoll "Info", "Stapel: " & n & " Rechnungen vorab geprüft."
 End Sub
+
+'------------------------------------------------------------------------------
+' Einzelne Datei und Anhängen (PDF2E/XL2E, ab PDF2E 1.61.0 / XL2E 1.53.0)
+'------------------------------------------------------------------------------
+
+' Stapelfenster offen (nicht mit Schließen/X verborgen, nur beim Wechsel aufs Blatt
+' Start ausgeblendet zählt als offen) und ein Stapel aus abgelegten Dateien? TXT2E nie.
+Public Function StapelFensterAktiv() As Boolean
+    On Error Resume Next
+    If mGeschlossen Then Exit Function
+    If Not FensterGeladen() Then Exit Function
+    StapelFensterAktiv = Not StapelIstEinzel()
+End Function
+
+' Darf eine Datei mit anzahl Rechnungen an den offenen Stapel (Art "Dateien" bzw.
+' "Spool") angehängt werden? Eine Rechnung immer, mehr bis "Stapel anhängen bis".
+Public Function StapelAnhaengenMoeglich(ByVal art As String, ByVal anzahl As Long) As Boolean
+    Dim bis As Long
+    If Len(art) = 0 Then art = ART_DATEIEN
+    If Not StapelFensterAktiv() Then Exit Function
+    If StapelAnzahl() > 0 And CStr(StapelBlatt().Range(ZELLE_ART).Value) <> art Then Exit Function
+    bis = AnhaengenBis()
+    If bis < 1 Then bis = 1
+    StapelAnhaengenMoeglich = (anzahl >= 1 And anzahl <= bis)
+End Function
+
+' Einstellung "Stapel anhängen bis": leer/ungültig = 5, 0 = nur einzelne Rechnungen
+Private Function AnhaengenBis() As Long
+    Dim t As String
+    t = Trim$(EinstellungOderLeer(ANHAENGEN_EINSTELLUNG))
+    If Len(t) > 0 And IsNumeric(t) Then AnhaengenBis = CLng(Val(t)) Else AnhaengenBis = ANHAENGEN_VORGABE
+    If AnhaengenBis < 0 Then AnhaengenBis = ANHAENGEN_VORGABE
+End Function
+
+' Eine Datei wird eingelesen (abgelegt oder über die Dateiauswahl), aus
+' modProdukt.QuelleAuswaehlen. Fenster offen: anhängen. Sonst Einzelstapel mit
+' einer Zeile, ohne Fenster; besteht ein richtiger Stapel, Rückfrage wie bisher.
+' Rückgabe: einzulesende Datei, leer = abgebrochen.
+Public Function StapelEinzelDatei(ByVal pfad As String) As String
+    Dim c As New Collection, n As Long, offen As Long
+    On Error GoTo Fehler
+    pfad = PfadBereinigt(pfad)
+    StapelEinzelDatei = pfad
+    If ABLAGE_ENDUNGEN = "*" Then Exit Function             ' TXT2E: eigener Ablauf (Spool)
+    c.Add pfad
+    If StapelAnhaengenMoeglich(ART_DATEIEN, 1) Then
+        StapelEinzelDatei = StapelAnhaengen(c, Nothing, "")
+        Exit Function
+    End If
+    n = StapelAnzahl()
+    If n > 0 And StapelAusAblage() And Not StapelIstEinzel() Then
+        offen = StapelOffen()
+        Select Case MsgBox("Eingelesen wird eine einzelne Datei:" & vbLf & "  " & DateiName(pfad) & vbLf & vbLf & _
+                           "Der Stapel (Stapelfenster geschlossen) enthält noch " & n & " Rechnung(en)" & _
+                           IIf(offen > 0, ", davon " & offen & " ohne E-Rechnung", ", alle erledigt") & "." & vbLf & vbLf & _
+                           "Ja = Stapel schließen und nur diese Datei einlesen" & vbLf & _
+                           "Nein = Datei an den Stapel anhängen" & vbLf & _
+                           "Abbrechen = nichts tun", _
+                           vbYesNoCancel + vbQuestion + IIf(offen > 0, vbDefaultButton2, vbDefaultButton1), TOOL_NAME)
+            Case vbYes
+                Protokoll "Info", "Stapel geschlossen (einzelne Datei eingelesen)."
+            Case vbNo
+                StapelEinzelDatei = StapelAnhaengen(c, Nothing, "")
+                Exit Function
+            Case Else
+                StapelEinzelDatei = vbNullString
+                Exit Function
+        End Select
+    End If
+    EinzelstapelAnlegen pfad
+    Exit Function
+Fehler:
+    Protokoll "Warnung", "Stapel für einzelne Datei nicht angelegt (" & Err.Number & ": " & Err.Description & ")."
+End Function
+
+' Stapel mit einer Zeile ohne Fenster und ohne Vorprüfung (die Datei wird gleich eingelesen)
+Private Sub EinzelstapelAnlegen(ByVal pfad As String)
+    Dim ws As Worksheet
+    StapelLeeren
+    If FensterGeladen() Then
+        If frmStapel.Visible Then FensterVerbergen
+    End If
+    Set ws = StapelBlatt()
+    If Len(CStr(ws.Cells(1, S_HERKUNFT).Value)) = 0 Then ws.Cells(1, S_HERKUNFT).Value = "Herkunft"
+    ws.Range(ZELLE_SPOOL).Value = DateiName(pfad)
+    ws.Range(ZELLE_ART).Value = ART_DATEIEN
+    ws.Range(ZELLE_EINZEL).Value = "x"
+    ws.Cells(2, S_NR).Value = 1
+    ws.Cells(2, S_RENR).Value = "'" & DateiName(pfad)
+    ws.Cells(2, S_TEIL).Value = pfad
+    mGeschlossen = True                     ' erscheint nur über "Stapel anzeigen"
+    mZeigen = False
+End Sub
+
+' Dateien unten an den Stapel hängen. Schon enthaltene werden nicht doppelt
+' angehängt. Mehrere neue werden vorab geprüft; Rückgabe: erste neue Datei (bzw.
+' die schon enthaltene), leer = abgebrochen.
+Public Function StapelAnhaengen(ByVal dateien As Collection, ByVal herkunft As Collection, ByVal ergebnis As String, _
+                                Optional ByVal art As String = "", Optional ByVal nummern As Collection = Nothing) As String
+    Dim ws As Worksheet, nrNeu As New Collection, n As Long, i As Long, z As Long, p As String, ersteDoppelt As Long, doppelt As Long
+    Dim neu As New Collection, herk As New Collection, schluessel As New Collection
+    Set ws = StapelBlatt()
+    n = StapelAnzahl()
+    For i = 1 To dateien.Count
+        p = PfadBereinigt(CStr(dateien(i)))
+        z = ZeileVonDatei(p)
+        If z > 0 Then
+            doppelt = doppelt + 1
+            If ersteDoppelt = 0 Then ersteDoppelt = z
+        Else
+            On Error Resume Next
+            schluessel.Add p, LCase$(p)
+            If Err.Number = 0 Then
+                neu.Add p
+                If herkunft Is Nothing Then herk.Add "" Else herk.Add CStr(herkunft(i))
+                If nummern Is Nothing Then nrNeu.Add DateiName(p) Else nrNeu.Add CStr(nummern(i))
+            End If
+            Err.Clear
+            On Error GoTo 0
+        End If
+    Next i
+    If doppelt > 0 Then ergebnis = Trim$(ergebnis & " " & doppelt & " schon im Stapel.")
+    If neu.Count = 0 Then
+        Protokoll "Info", "Stapel: Datei schon enthalten, Zeile " & ersteDoppelt - 1 & " wird geladen."
+        If ersteDoppelt > 0 Then
+            If TeilSicherstellen(ersteDoppelt) Then StapelAnhaengen = TeilVonZeile(ersteDoppelt)
+        End If
+        Exit Function
+    End If
+    If Not StapelGrenzeOk(n + neu.Count, "Mit den neuen Dateien enthält der Stapel") Then Exit Function
+    If Len(CStr(ws.Cells(1, S_HERKUNFT).Value)) = 0 Then ws.Cells(1, S_HERKUNFT).Value = "Herkunft"
+    If Len(art) = 0 Then art = ART_DATEIEN
+    For i = 1 To neu.Count
+        z = n + 1 + i
+        ws.Cells(z, S_NR).Value = n + i
+        ws.Cells(z, S_RENR).Value = "'" & CStr(nrNeu(i))
+        ws.Cells(z, S_TEIL).Value = CStr(neu(i))
+        ws.Cells(z, S_HERKUNFT).Value = CStr(herk(i))
+    Next i
+    ws.Range(ZELLE_EINZEL).ClearContents
+    ws.Range(ZELLE_ART).Value = art
+    If art = ART_DATEIEN Then
+        ws.Range(ZELLE_SPOOL).Value = "Abgelegte Dateien"
+    ElseIf n = 0 Or Len(CStr(ws.Range(ZELLE_SPOOL).Value)) = 0 Then
+        ws.Range(ZELLE_SPOOL).Value = CStr(herk(1))   ' Spool-Datei (leerer Stapel)
+    End If
+    ws.Range(ZELLE_ERGEBNIS).Value = ergebnis
+    Protokoll "Info", "Stapel: " & neu.Count & " Rechnung(en) angehängt, jetzt " & n + neu.Count & "." & IIf(Len(ergebnis) > 0, " " & ergebnis, "")
+    StapelAktualisieren
+    If neu.Count > 1 Then StapelVorpruefen n + 2, n + 1 + neu.Count   ' eine einzelne wird gleich eingelesen
+    mZeigen = False
+    StapelAuffrischen                       ' Fenster wieder zeigen (z. B. nach Leeren ausgeblendet)
+    StapelAnhaengen = TeilVonZeile(n + 2)
+End Function
+
+' Schaltfläche "Stapel leeren" (frmStapel): sind alle erledigt, ohne Rückfrage leeren;
+' sonst Ja = alle entfernen, Nein = nur erledigte entfernen, Abbrechen. Das Fenster
+' bleibt offen, neue Dateien werden angehängt (ab PDF2E 1.61.0 / XL2E 1.53.0 / TXT2E 1.33.0)
+Public Sub StapelLeerenKnopf()
+    Dim ws As Worksheet, n As Long, z As Long, offen As Long, alle As Boolean, weg As Long
+    On Error GoTo Fehler
+    n = StapelAnzahl()
+    If n = 0 Then Exit Sub
+    Set ws = StapelBlatt()
+    For z = 2 To n + 1
+        If Not Erledigt(z) Then offen = offen + 1
+    Next z
+    If offen = 0 Then
+        alle = True
+    Else
+        Select Case MsgBox("Im Stapel sind noch " & offen & " von " & n & " Rechnung(en) ohne E-Rechnung." & vbLf & vbLf & _
+                           "Ja = alle entfernen (leerer Stapel)" & vbLf & _
+                           "Nein = nur die erledigten entfernen, die offenen bleiben" & vbLf & _
+                           "Abbrechen = nichts tun", vbYesNoCancel + vbQuestion + vbDefaultButton2, TOOL_NAME)
+            Case vbYes: alle = True
+            Case vbNo: alle = False
+            Case Else: Exit Sub
+        End Select
+    End If
+    If alle Then
+        ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
+        weg = n
+    Else
+        For z = n + 1 To 2 Step -1          ' nur Spalten A bis S_LETZTE verschieben (Zellen N1:N5 bleiben)
+            If Erledigt(z) Then
+                ws.Range(ws.Cells(z, 1), ws.Cells(z, S_LETZTE)).Delete xlShiftUp
+                weg = weg + 1
+            End If
+        Next z
+        For z = 2 To StapelAnzahl() + 1
+            ws.Cells(z, S_NR).Value = z - 1
+        Next z
+    End If
+    ws.Range(ZELLE_AKTUELL).ClearContents
+    ws.Range(ZELLE_ERGEBNIS).ClearContents
+    If StapelAusAblage() Then ws.Range(ZELLE_SPOOL).Value = "Abgelegte Dateien"
+    Protokoll "Info", "Stapel geleert: " & weg & " Rechnung(en) entfernt, " & StapelAnzahl() & " bleiben."
+    StapelAktualisieren
+    Exit Sub
+Fehler:
+    Protokoll "Warnung", "Stapel leeren fehlgeschlagen (" & Err.Number & ": " & Err.Description & ")."
+    MsgBox "Der Stapel konnte nicht geleert werden:" & vbLf & Err.Description, vbExclamation, TOOL_NAME
+End Sub
+
+' Zeile der Datei im Stapel (0 = nicht enthalten)
+Private Function ZeileVonDatei(ByVal pfad As String) As Long
+    Dim ws As Worksheet, z As Long, k As String
+    Set ws = StapelBlatt()
+    k = LCase$(PfadBereinigt(pfad))
+    For z = 2 To StapelAnzahl() + 1
+        If LCase$(CStr(ws.Cells(z, S_TEIL).Value)) = k Then ZeileVonDatei = z: Exit Function
+    Next z
+End Function
+
+' Einzelstapel (eine Datei, Fenster nie geöffnet)?
+Public Function StapelIstEinzel() As Boolean
+    On Error Resume Next
+    StapelIstEinzel = (CStr(StapelBlatt().Range(ZELLE_EINZEL).Value) = "x")
+End Function
 
 ' Werte der eingelesenen Rechnung (Blatt Rechnung, Protokoll) in die Stapelzeile
 Private Sub ZeileAusRechnung(ByVal z As Long)
@@ -382,7 +614,7 @@ Public Sub StapelNaechste()
             MsgBox "Alle Rechnungen des Stapels sind erledigt.", vbInformation, TOOL_NAME
         Else
             MsgBox "Keine weitere offene Rechnung. Zurückgestellt: " & StapelOffen() & "." & vbLf & _
-                   "Zum Bearbeiten in der Liste auswählen und 'Ausgewählte laden'.", vbInformation, TOOL_NAME
+                   "Zum Bearbeiten in der Liste anklicken.", vbInformation, TOOL_NAME
         End If
         Exit Sub
     End If
@@ -493,13 +725,14 @@ Public Sub StapelKnoepfe(ByVal zAuswahl As Long, ByRef pruefen As Boolean, ByRef
     If StapelAnzahl() = 0 Then Exit Sub
     Set ws = StapelBlatt()
     If zAuswahl < 2 Or zAuswahl > StapelAnzahl() + 1 Then zAuswahl = AktuelleZeile()
-    If zAuswahl >= 2 Then anzeigen = Len(CStr(ws.Cells(zAuswahl, S_ERECH).Value)) > 0
+    ' Nur aktiv, wenn die Datei der E-Rechnung vorhanden ist (ab PDF2E 1.61.3 / XL2E 1.53.3 / TXT2E 1.33.3)
+    If zAuswahl >= 2 Then anzeigen = Len(ERechnungPfad(CStr(ws.Cells(zAuswahl, S_RENR).Value))) > 0
     z = AktuelleZeile()
     If z = 0 Then
         grund = "Keine Rechnung geladen: in der Liste anklicken oder 'Nächste Rechnung'."
         Exit Sub
     End If
-    eDa = Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Or Len(CStr(Feld("f_Ausgabedatei").Value)) > 0
+    eDa = Len(ERechnungPfad(CStr(ws.Cells(z, S_RENR).Value))) > 0
     SchaltZustand eDa, pruefen, erzeugen, mail, grund
     If Len(grund) > 0 Then
         If Len(CStr(ws.Cells(z, S_RENR).Value)) > 0 Then grund = "Rechnung " & CStr(ws.Cells(z, S_RENR).Value) & ": " & grund
@@ -533,9 +766,21 @@ Public Sub StapelZurueckstellen(ByVal z As Long)
         Exit Sub
     End If
     Set ws = StapelBlatt()
-    ws.Cells(z, S_ZURUECK).Value = IIf(ws.Cells(z, S_ZURUECK).Value = "x", "", "x")
+    If Erledigt(z) Then                     ' erledigte nie zurückstellen (ab 1.61.1 / 1.53.1 / 1.33.1)
+        ws.Cells(z, S_ZURUECK).Value = ""
+    Else
+        ws.Cells(z, S_ZURUECK).Value = IIf(ws.Cells(z, S_ZURUECK).Value = "x", "", "x")
+    End If
     StapelAktualisieren
 End Sub
+
+' Schaltfläche "Zurückstellen" aktiv? Nicht bei erledigten Rechnungen (E-Rechnung
+' erzeugt oder nicht nötig); ohne Auswahl aktiv (Hinweis "zuerst auswählen")
+Public Function StapelZurueckstellbar(ByVal z As Long) As Boolean
+    On Error Resume Next
+    If z < 2 Or z > StapelAnzahl() + 1 Then StapelZurueckstellbar = (StapelAnzahl() > 0): Exit Function
+    StapelZurueckstellbar = Not Erledigt(z)
+End Function
 
 ' Alle Rechnungen erneut prüfen (z. B. nach Änderung der Stammdaten), danach
 ' die aktuelle wieder ins Blatt Rechnung
@@ -587,17 +832,18 @@ End Function
 ' Rechnung; deshalb wird dieses Blatt vorher aktiviert.
 Public Sub StapelAnzeigen()
     On Error GoTo Fehler
-    If StapelAnzahl() = 0 Then
+    If StapelAnzahl() = 0 And Not FensterGeladen() Then
         If ABLAGE_ENDUNGEN = "*" Then
             MsgBox "Es gibt keinen Stapel. Eine Spool-Datei mit mehreren Rechnungen über '" & QUELLE_SCHALTFLAECHE & _
                    "' einlesen.", vbInformation, TOOL_NAME
         Else
-            MsgBox "Es gibt keinen Stapel. Mehrere " & ABLAGE_DATEIART & "-Dateien auf einmal ins Ablagefenster ziehen.", _
-                   vbInformation, TOOL_NAME
+            MsgBox "Es gibt keinen Stapel. Eine oder mehrere " & ABLAGE_DATEIART & "-Dateien ins Ablagefenster ziehen " & _
+                   "oder über '" & QUELLE_SCHALTFLAECHE & "' einlesen.", vbInformation, TOOL_NAME
         End If
         Exit Sub
     End If
     mGeschlossen = False
+    StapelBlatt().Range(ZELLE_EINZEL).ClearContents   ' ab jetzt ein normaler Stapel (neue Dateien werden angehängt)
     If ActiveSheet.Name <> BLATT_RECHNUNG Then ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate   ' löst StapelAuffrischen aus
     FensterZeigen
     Exit Sub
@@ -613,7 +859,7 @@ Public Sub StapelAuffrischen()
     On Error Resume Next
     If AktionLaeuft() Then Exit Sub         ' kein Flackern; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
-        If Not mGeschlossen And StapelAnzahl() > 0 Then FensterZeigen
+        If Not mGeschlossen And (StapelAnzahl() > 0 Or FensterGeladen()) And Not StapelIstEinzel() Then FensterZeigen
     Else
         StapelVerbergen
     End If
@@ -791,6 +1037,7 @@ End Function
 ' Rechnungen ohne E-Rechnung (zurückgestellte zählen mit)
 Public Function StapelOffen() As Long
     Dim z As Long
+    If StapelIstEinzel() Then Exit Function ' Einzelstapel: keine Rückfragen, nicht von selbst zeigen
     For z = 2 To StapelAnzahl() + 1
         If Not Erledigt(z) Then StapelOffen = StapelOffen + 1
     Next z
@@ -829,7 +1076,7 @@ Public Function StapelZeile(ByVal z As Long, ByRef zustand As Long, ByRef aktuel
     If pr = PRUEF_KEINE And Len(w(6)) = 0 Then w(6) = "nicht nötig"
     If Len(CStr(ws.Cells(z, S_MAIL).Value)) > 0 Then w(7) = CStr(ws.Cells(z, S_MAIL).Value)
     w(8) = CStr(ws.Cells(z, S_HINWEIS).Value)
-    If ws.Cells(z, S_ZURUECK).Value = "x" Then w(8) = "zurückgestellt" & IIf(Len(w(8)) > 0, ": " & w(8), "")
+    If ws.Cells(z, S_ZURUECK).Value = "x" And Not Erledigt(z) Then w(8) = "zurückgestellt" & IIf(Len(w(8)) > 0, ": " & w(8), "")
     If Erledigt(z) Then
         zustand = 3
     ElseIf ws.Cells(z, S_ZURUECK).Value = "x" Then
@@ -877,7 +1124,7 @@ Private Sub StapelLeeren()
     Dim ws As Worksheet
     Set ws = StapelBlatt()
     ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
-    ws.Range("N1:N4").ClearContents
+    ws.Range("N1:N5").ClearContents
 End Sub
 
 ' E-Rechnung erzeugt (auch früher/anderer Platz) oder keine nötig
@@ -940,6 +1187,13 @@ Private Function TeilSicherstellen(ByVal z As Long) As Boolean
         MsgBox "Die Datei wurde nicht gefunden:" & vbLf & TeilVonZeile(z) & vbLf & vbLf & _
                "Wurde sie verschoben oder umbenannt, oder ist das Laufwerk nicht erreichbar?", vbExclamation, TOOL_NAME
         Exit Function
+    End If
+    quelle = CStr(StapelBlatt().Cells(z, S_HERKUNFT).Value)  ' angehängte Spool-Datei (ab TXT2E 1.33.0)
+    If Len(quelle) > 0 And DateiVorhanden(quelle) Then
+        On Error Resume Next
+        Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!SpoolAufteilen", quelle
+        On Error GoTo 0
+        If DateiVorhanden(TeilVonZeile(z)) Then TeilSicherstellen = True: Exit Function
     End If
     quelle = StapelQuelle()
     If DateiVorhanden(quelle) Then
