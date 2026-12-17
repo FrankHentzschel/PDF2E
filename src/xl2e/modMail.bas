@@ -43,6 +43,18 @@ Private Sub EMailErstellenAblauf()
                "keine E-Mail.", vbInformation, TOOL_NAME
         Exit Sub
     End If
+    ' Früher erzeugte E-Rechnung (Rechnung neu eingelesen, Feld leer): Pfad aus dem
+    ' Verarbeitungsprotokoll wie bei "E-Rechnung anzeigen" (ab PDF2E 1.54.0 / XL2E 1.46.0 / TXT2E 1.26.0)
+    If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 Then
+        t = VerarbeitungAusgabedatei(CStr(Feld("f_RechNr").Value))
+        If Len(t) > 0 Then
+            If DateiVorhanden(t) Then
+                Feld("f_Ausgabedatei").Value = t
+                Protokoll "Info", "E-Mail mit der früher erzeugten E-Rechnung: " & t
+            End If
+        End If
+        t = ""
+    End If
     If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
         ' Eine einzige Rückfrage, auch wenn zusätzlich die E-Mail-Adresse fehlt
         t = "Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig."

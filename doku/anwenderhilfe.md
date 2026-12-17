@@ -42,6 +42,17 @@ Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und L
 5. **E-Mail erstellen.** Outlook öffnet einen Entwurf mit der E-Rechnung als Anhang. Fehlt beim Kunden eine gültige E-Mail-Adresse, kommt vorher ein Hinweis (im Blatt Empfaenger eintragen) mit der Frage, ob der Entwurf trotzdem erstellt werden soll. Empfänger und Absender („Von“) kontrollieren, dann selbst senden.
 6. Bei mehreren Rechnungen im Stapelfenster **Nächste Rechnung** drücken und mit Schritt 2 weitermachen, bis alle Rechnungen grün sind.
 
+**Graue Schaltflächen:** Was für die eingelesene Rechnung nicht sinnvoll ist, ist grau und reagiert nicht (Blatt Start, Blatt Rechnung und Stapelfenster). Maßgeblich ist das Ergebnis der letzten Prüfung.
+
+| Schaltfläche | aktiv, wenn … |
+| --- | --- |
+| Prüfen | eine Rechnung eingelesen ist |
+| E-Rechnung erzeugen | die Prüfung keine Fehler meldet. Warnungen sperren nicht. Grau bei internen Belegen und bei Barrechnungen ohne Käufer. Nach dem Beheben eines Fehlers zuerst **Prüfen** drücken, dann wird die Schaltfläche wieder aktiv |
+| E-Rechnung anzeigen | zur Rechnung eine E-Rechnung erzeugt wurde, auch früher oder an einem anderen Platz. Eine früher erzeugte steht nach dem Einlesen auch im Feld **Ausgabedatei** |
+| E-Mail erstellen | eine E-Rechnung vorhanden ist (auch eine früher erzeugte). Ausnahme Barrechnung ohne Käufer: E-Mail mit der Original-PDF. Grau bei internen Belegen und bei EDIFACT-Empfängern |
+
+Im Stapelfenster steht unter der Liste in einer Zeile, warum eine Schaltfläche grau ist.
+
 <!-- nur txt2e -->
 ### Stapelfenster (mehrere Rechnungen in einer Spool-Datei)
 <!-- ende -->

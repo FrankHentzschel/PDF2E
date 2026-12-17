@@ -43,7 +43,103 @@ Public Sub ProduktNachStart()
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+    SchaltflaechenZustand           ' Schaltflächen ohne sinnvolle Funktion grau
     CodeStandMerken                 ' für SpeicherfrageVermeiden
+End Sub
+
+'------------------------------------------------------------------------------
+' Schaltflächen nach Zustand der Rechnung sperren (ab PDF2E 1.54.0 / XL2E 1.46.0 /
+' TXT2E 1.26.0, Frank 14.12.2026): Was für die Rechnung im Blatt Rechnung nicht
+' sinnvoll ist, wird grau und tut nichts, statt eine Meldung zu bringen. Gilt
+' für die Formen auf Start und Rechnung und für das Stapelfenster (modStapel).
+' Grundlage ist der Status der letzten Prüfung (f_Status): Nach dem Beheben
+' eines Fehlers wird "E-Rechnung erzeugen" mit "Prüfen" wieder aktiv.
+'   Prüfen               eine Rechnung ist eingelesen
+'   E-Rechnung erzeugen  eingelesen, keine Fehler, kein interner Beleg, keine
+'                        Barrechnung ohne Käufer (Warnungen und EDI: weiter möglich)
+'   E-Rechnung anzeigen  zur Rechnung gibt es eine E-Rechnung (auch früher erzeugt)
+'   E-Mail erstellen     E-Rechnung vorhanden (nicht bei EDI, nicht bei internen
+'                        Belegen) oder Barrechnung ohne Käufer (Original-PDF)
+'------------------------------------------------------------------------------
+
+' eDa: zur eingelesenen Rechnung gibt es eine E-Rechnung. grund: kurzer Text,
+' warum etwas gesperrt ist ("" = alles frei).
+Public Sub SchaltZustand(ByVal eDa As Boolean, ByRef pruefen As Boolean, ByRef erzeugen As Boolean, _
+                         ByRef mail As Boolean, ByRef grund As String)
+    Dim nr As String, st As String
+    pruefen = False: erzeugen = False: mail = False: grund = ""
+    On Error Resume Next
+    nr = Trim$(CStr(Feld("f_RechNr").Value))
+    st = LCase$(CStr(Feld("f_Status").Value))
+    On Error GoTo 0
+    If Len(nr) = 0 Then
+        grund = "Keine Rechnung eingelesen."
+        Exit Sub
+    End If
+    pruefen = True
+    If InStr(st, "fehler") > 0 Then
+        mail = eDa
+        grund = "Die Prüfung meldet Fehler (Blatt Protokoll): beheben, dann 'Prüfen'."
+    ElseIf InStr(st, "interner beleg") > 0 Then
+        grund = "Interner Beleg: keine E-Rechnung und keine E-Mail."
+    ElseIf InStr(st, "kleinbetrag") > 0 Then
+        mail = True
+        grund = "Barrechnung ohne Käufer: keine E-Rechnung nötig, E-Mail mit der Original-PDF möglich."
+    ElseIf InStr(st, "edifact") > 0 Then
+        erzeugen = True
+        grund = "EDIFACT über BSI: keine E-Mail."
+    Else
+        erzeugen = True
+        mail = eDa
+        If Not eDa Then grund = "E-Mail erst nach 'E-Rechnung erzeugen'."
+    End If
+End Sub
+
+' Formen auf Start und Rechnung nachführen. Aufruf nach jeder Aktion
+' (modHilfen.AktionBeenden), beim Start und nach dem Einrichten.
+Public Sub SchaltflaechenZustand()
+    Dim p As Boolean, e As Boolean, m As Boolean, g As String, eDa As Boolean
+    Dim nr As String, gespeichert As Boolean, blatt As Variant, ws As Worksheet, pfad As String
+    On Error GoTo Ende
+    gespeichert = ThisWorkbook.Saved
+    nr = Trim$(CStr(Feld("f_RechNr").Value))
+    pfad = Trim$(CStr(Feld("f_Ausgabedatei").Value))
+    ' Früher erzeugte E-Rechnung (Rechnung neu eingelesen): Pfad aus dem
+    ' Verarbeitungsprotokoll ins Feld Ausgabedatei (ab PDF2E 1.54.1 / XL2E 1.46.1 / TXT2E 1.26.1)
+    If Len(pfad) = 0 And Len(nr) > 0 Then
+        pfad = VerarbeitungAusgabedatei(nr)
+        If Len(pfad) > 0 Then
+            If DateiVorhanden(pfad) Then Feld("f_Ausgabedatei").Value = pfad Else pfad = ""
+        End If
+    End If
+    eDa = Len(pfad) > 0
+    SchaltZustand eDa, p, e, m, g
+    For Each blatt In Array("Start", BLATT_RECHNUNG)
+        Set ws = ThisWorkbook.Worksheets(CStr(blatt))
+        KnopfSetzen ws, "PruefenStarten", p
+        KnopfSetzen ws, "ZugferdErzeugen", e
+        KnopfSetzen ws, "ERechnungAnzeigen", eDa And Len(nr) > 0
+        KnopfSetzen ws, "EMailErstellen", m
+    Next blatt
+Ende:
+    ThisWorkbook.Saved = gespeichert        ' Zustand der Formen ist keine Änderung der Mappe
+End Sub
+
+' Form TOOL_NAME_<makro>: aktiv = braun mit Makro, gesperrt = grau ohne Makro.
+' Nur bei Abweichung ändern (kein Flackern).
+Private Sub KnopfSetzen(ByVal ws As Worksheet, ByVal makro As String, ByVal aktiv As Boolean)
+    Dim s As Shape, fuell As Long, schrift As Long
+    On Error Resume Next
+    Set s = ws.Shapes(TOOL_NAME & "_" & makro)
+    If s Is Nothing Then Exit Sub
+    If aktiv Then
+        fuell = RGB(122, 74, 18): schrift = RGB(255, 255, 255)   ' wie SchaltflaechenAnlegen
+    Else
+        fuell = RGB(205, 205, 205): schrift = RGB(245, 245, 245)
+    End If
+    If (Len(s.OnAction) > 0) <> aktiv Then s.OnAction = IIf(aktiv, makro, "")
+    If s.Fill.ForeColor.RGB <> fuell Then s.Fill.ForeColor.RGB = fuell
+    If s.TextFrame2.TextRange.Font.Fill.ForeColor.RGB <> schrift Then s.TextFrame2.TextRange.Font.Fill.ForeColor.RGB = schrift
 End Sub
 
 '------------------------------------------------------------------------------
@@ -390,6 +486,7 @@ Public Sub Einrichten()
     EinrichtungSchaltflaeche
     StartblattAktualisieren
     MailvorlageSicherstellen
+    SchaltflaechenZustand
     SpeicherfrageBehalten
     MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME
 End Sub

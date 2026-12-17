@@ -3,6 +3,25 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.54.1 / XL2E 1.46.1 / TXT2E 1.26.1 – 15.12.2026
+
+- Frank-Test 1.46.0: Bei einer neu eingelesenen Rechnung mit früher erzeugter E-Rechnung war „E-Rechnung anzeigen“ aktiv, das Feld **Ausgabedatei** (Blatt Rechnung, B4) aber leer. Jetzt steht dort der Pfad aus dem Verarbeitungsprotokoll, wenn die Datei noch vorhanden ist. Fehlt die Datei, bleiben das Feld leer und die Schaltflächen auf den Blättern grau.
+- Mappen-Änderungen: keine. Module `modAnwendung` und `modProdukt` ersetzen.
+
+## PDF2E 1.54.0 / XL2E 1.46.0 / TXT2E 1.26.0 – 15.12.2026
+
+Anlass: Frank 14.12.2026: Schaltflächen ohne sinnvolle Funktion sollen grau sein, statt eine Meldung zu bringen (Bedienkomfort, weniger Fehlbedienung). Gilt für alle drei Tools.
+
+- **Graue Schaltflächen** auf den Blättern Start und Rechnung und im Stapelfenster. Grundlage ist der Status der letzten Prüfung (`f_Status`), Regeln zentral in `modAnwendung.SchaltZustand`:
+  - **Prüfen**: nur mit eingelesener Rechnung.
+  - **E-Rechnung erzeugen**: nicht bei Fehlern, internen Belegen und Barrechnungen ohne Käufer. Warnungen und EDI-Empfänger (mit Rückfrage) bleiben möglich. Nach dem Beheben eines Fehlers wird sie mit „Prüfen“ wieder aktiv.
+  - **E-Rechnung anzeigen**: nur wenn zur Rechnung (Stapel: zur markierten Zeile) eine E-Rechnung erzeugt wurde, auch früher.
+  - **E-Mail erstellen**: nur mit E-Rechnung; Barrechnung ohne Käufer weiterhin mit der Original-PDF; nie bei internen Belegen und EDI.
+- Formen auf den Blättern: gesperrt = grau ohne Makro, aktiv = braun mit Makro. Nachgeführt nach jeder Aktion (`AktionBeenden`), beim Start und nach dem Einrichten. Die Mappe gilt dadurch nicht als geändert.
+- Stapelfenster: neue Zeile unter der Liste nennt den Grund für graue Schaltflächen.
+- **E-Mail erstellen** nimmt bei einer neu eingelesenen Rechnung mit früher erzeugter E-Rechnung jetzt deren Pfad aus dem Verarbeitungsprotokoll (bisher „Bitte zuerst die E-Rechnung erzeugen“).
+- Mappen-Änderungen: keine von Hand. Module `modAnwendung`, `modHilfen`, `modMail`, `modStapel`, `frmStapel`, `modProdukt` ersetzen, speichern, schließen, neu öffnen.
+
 ## PDF2E 1.53.1 / XL2E 1.45.1 / TXT2E 1.25.1 – 15.12.2026
 
 - Fehlerbehebung (Frank-Test Fiedler): Interne Belege aus „Kundennummern ohne E-Rechnung“ zeigten im Stapel „Fehler“ (0,00-Belege: „Keine Positionen vorhanden“, Barverkauf-Tagesbeleg: „Menge x Preis“). Prüfen endet bei diesen Belegen jetzt nach Rechnungsnummer und -datum mit „OK - keine E-Rechnung nötig (interner Beleg)“.

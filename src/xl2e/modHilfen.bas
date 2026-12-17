@@ -775,6 +775,7 @@ Public Sub AktionBeenden()
     FensterZeiger False
     ProduktAufruf "AblageAuffrischen"      ' Ablage- und Stapelfenster blieben während der Aktion stehen
     ProduktAufruf "StapelAuffrischen"
+    SchaltflaechenZustand                  ' modAnwendung: Schaltflächen ohne sinnvolle Funktion grau
 End Sub
 
 ' Sanduhr über den geöffneten Fenstern (Stapel, Ablage) während einer Aktion
