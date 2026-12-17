@@ -474,6 +474,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                         menge = CDbl(ZahlDE(m.SubMatches(2)))    ' "1-" = -1 (Rabatt)
                         betrag = ZahlDE(m.SubMatches(5))
                         If betrag < 0 And menge > 0 Then menge = -menge   ' Rückware: "4  80  14,000  56,00-"
+                        If betrag > 0 And menge < 0 Then menge = RueckwareMinus(menge, m.SubMatches(1))
                         einheit = Einstellung("Einheit Ware")
                         ' Fassbier: Preis je hl, Menge = Liter / 100 ("30 Saalfelder Hell 30l 4 120,000 161,50 193,80", RE 2625393)
                         If flLayout And RundenKfm(CCur(menge) * ZahlDE(m.SubMatches(4))) <> betrag Then
@@ -499,6 +500,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                             menge = CDbl(ZahlDE(m.SubMatches(2)))
                             betrag = ZahlDE(m.SubMatches(4))
                             If betrag < 0 And menge > 0 Then menge = -menge
+                            If betrag > 0 And menge < 0 Then menge = RueckwareMinus(menge, m.SubMatches(1))
                             PositionAnhaengen "Ware", m.SubMatches(0), Trim$(m.SubMatches(1)), menge, _
                                 Einstellung("Einheit Ware"), ZahlDE(m.SubMatches(3)), betrag, ""
                             letzte = "Ware": letzteBez = Trim$(m.SubMatches(1))
@@ -1040,6 +1042,16 @@ Private Function TeilKasten(ByVal m As Object, ByVal menge As Double, ByVal betr
     Next gr
 End Function
 
+' Minus-Rechnung (Rückschreibung) mit Rückware: BSI druckt die Menge negativ, den Betrag
+' aber positiv ("225 Gessner Cola 20/0,5  5-  100-  50,000-  7,90  39,50", RE 2607368).
+' Der Betrag zählt (die Summen der Rechnung rechnen mit +39,50); die Menge bekommt
+' dasselbe Vorzeichen, damit Menge x Preis = Betrag gilt (Preis darf nicht negativ sein).
+Private Function RueckwareMinus(ByVal menge As Double, ByVal bezeichnung As String) As Double
+    RueckwareMinus = -menge
+    Protokoll "Info", "Menge negativ, Betrag positiv (Rückware in Minus-Rechnung): Menge " & _
+                      Format$(-menge, "0.0###") & " übernommen bei " & Trim$(bezeichnung)
+End Function
+
 ' "Herr", "Frau", "Herrn", "Firma" als eigene Zeile über dem Namen
 Private Function AnredeZeile(ByVal s As String) As Boolean
     Select Case LCase$(s)
@@ -1548,6 +1560,7 @@ Private Sub TabelleAbschliessen(ByRef sammler As Long, ByRef puf As String, ByVa
                     menge = CDbl(ZahlDE(m.SubMatches(1)))
                     betrag = ZahlDE(m.SubMatches(5))
                     If betrag < 0 And menge > 0 Then menge = -menge     ' Rückware
+                    If betrag > 0 And menge < 0 Then menge = RueckwareMinus(menge, m.SubMatches(0))
                     PositionAnhaengen "Ware", artNr, Trim$(m.SubMatches(0)), menge, _
                         Einstellung("Einheit Ware"), ZahlDE(m.SubMatches(4)), betrag, m.SubMatches(2) & ""
                 End If

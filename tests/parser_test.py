@@ -343,6 +343,8 @@ def parse(text, fl=False):
                     menge, preis, betrag = zahl(m[3]), zahl(m[5]), zahl(m[6])
                     if betrag < 0 and menge > 0:
                         menge = -menge          # Rückware
+                    elif betrag > 0 and menge < 0:
+                        menge = -menge          # Rückware in Minus-Rechnung (RE 2607368)
                     if fl and abs(round(menge * preis, 2) - betrag) > 0.005:
                         liter = abs(zahl(m[4].split()[-1])) / 100 * (1 if menge > 0 else -1)   # Fassbier: Preis je hl
                         if abs(kfm(liter * preis) - betrag) < 0.005:
@@ -365,6 +367,8 @@ def parse(text, fl=False):
                     if m:
                         menge, preis, betrag = zahl(m[3]), zahl(m[4]), zahl(m[5])
                         if betrag < 0 and menge > 0:
+                            menge = -menge
+                        elif betrag > 0 and menge < 0:
                             menge = -menge
                         r["ware"] += betrag
                         r["nurware"] = round(r.get("nurware", 0) + betrag, 2)

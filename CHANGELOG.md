@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.5 / TXT2E 1.33.5 – 17.12.2026
+
+- Fehlerbehebung (Gessner, Mail 17.12.2026, Spool L400_261216_12115202, RE 2607368 Getränke Heinemann): In einer Minus-Rechnung (Rückschreibung) druckt BSI eine Rückware mit negativer Menge, aber positivem Betrag („225 Gessner Cola 20/0,5  5-  100-  50,000-  7,90  39,50“ mit „010 ** Rückware **“). Die Summen der Rechnung rechnen mit +39,50. Bisher übernahm modParserBSI die Menge −5, daraus kam der Fehler „Menge x Preis = −39,50, Betrag laut Rechnung = 39,50“. Jetzt gilt der Betrag, die Menge bekommt dasselbe Vorzeichen (+5), mit Info im Protokoll. Gilt für Positionszeilen, Stückartikel und das Tabellenlayout.
+- XL2E unverändert (1.53.4), modParserBSI gehört nur zu PDF2E und TXT2E.
+- Mappen-Änderungen: keine.
+
 ## PDF2E 1.61.4 / XL2E 1.53.4 / TXT2E 1.33.4 – 16.12.2026
 
 - Fehlerbehebung (Frank 16.12.2026): Beim „E-Mail erstellen“ kam mit Backend die Meldung „Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen“. Ursache: modMail.BetreffREWESicherstellen ergänzte die fehlende Zeile „Betreff REWE“ im Blatt Mailvorlage per Zeile einfügen. Das Blatt wurde daraufhin aus dem Backend neu geladen, die Zeile war wieder weg, und die Meldung kam bei jeder E-Mail. Mit Backend wird die Zeile jetzt unten angefügt und gespeichert.

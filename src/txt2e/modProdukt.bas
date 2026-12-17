@@ -30,8 +30,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.33.4"
-Public Const TOOL_STAND As String = "16.12.2026"
+Public Const TOOL_VERSION As String = "1.33.5"
+Public Const TOOL_STAND As String = "17.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
 ' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
@@ -640,6 +640,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.33.5", "17.12.2026", "Fehlerbehebung", "Fehlerbehebung (Gessner 17.12.2026, RE 2607368 Heinemann): In einer Minus-Rechnung druckt BSI eine Rückware mit negativer Menge, aber positivem Betrag ('225 Gessner Cola 5- ... 7,90 39,50'). Das ergab den Fehler 'Menge x Preis'. Der Betrag laut Rechnung zählt, die Menge wird jetzt positiv übernommen (Info im Protokoll).")
     c.Add Array("1.33.4", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): Beim E-Mail-Erstellen kam mit Backend der Hinweis 'Zeilen und Spalten bitte nicht mit Excel löschen oder einfügen'. Ursache: die fehlende Zeile 'Betreff REWE' im Blatt Mailvorlage wurde per Zeile einfügen ergänzt und danach wieder verworfen. Jetzt wird sie unten angefügt und im Backend gespeichert.")
     c.Add Array("1.33.3", "16.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 16.12.2026): 'E-Rechnung anzeigen' ist auf Start, Rechnung und im Stapelfenster nur noch aktiv, wenn die Datei der E-Rechnung tatsächlich vorhanden ist (vorher genügte ein Eintrag im Verarbeitungsprotokoll). 'E-Mail erstellen' braucht ebenfalls die vorhandene Datei.")
     c.Add Array("1.33.2", "16.12.2026", "Änderung", "Stapelfenster: Schaltfläche 'Ausgewählte laden' entfällt (Klick in der Liste lädt die Rechnung), wieder fünf Schaltflächen je Reihe. Nur wenn die Liste auf einem PC keine Klicks meldet, erscheint sie als Ersatz.")

@@ -230,6 +230,12 @@ def test_muster():
     ru = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
                  "6540 Gessner Festbier 30 l 1 30,000 44,11 44,11\n8003 Gessner Premium 30 l 1 30,000 44,11 44,11-\n** Rückware **\n", fl=True)
     soll("Nullbeleg (Kirmesbier, Umtausch)", (P.null_beleg(rk), P.null_beleg(ru), P.null_beleg(rb)), (True, True, False))
+    # Minus-Rechnung RE 2607368 (TXT2E 1.33.5): Rückware mit Menge "5-" und positivem Betrag → Menge +5
+    rm = P.parse("ARTNR BEZEICHNUNG FASS/KA FLASCHEN LITER PREIS BETRAG EUR\n"
+                 "8000 Gessner Premium 20/0,5 80- 1.600- 800,000- 11,20 896,00-\n"
+                 "225 Gessner Cola 20/0,5 5- 100- 50,000- 7,90 39,50\n010 ** Rückware **\n", fl=True)
+    soll("Rückware in Minus-Rechnung", (rm["zeilen"], rm["zeilenfehler"]),
+         ([("Ware", -80.0, 11.2, -896.0), ("Ware", 5.0, 7.9, 39.5)], []))
     # Gratisrechnung RE 2604427 (TXT2E 1.26.2): WARENWERT nur mit Litersumme, ohne Betrag → Warenwert 0
     rw = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\n"
                  "278865 Liefertag: 31.07.2026 Nr: 4142 90000\n"
