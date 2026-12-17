@@ -82,7 +82,7 @@ Public Function StapelAusSammlung(ByVal dateien As Collection, ByVal hinweis As 
     If sammel = 1 And dateien.Count = 1 Then
         bez = erste                         ' Anzahl zeigt die Kopfzeile selbst (StapelKopf)
     ElseIf sammel > 0 Then
-        bez = dateien.Count & " abgelegte Dateien, " & neu.Count & " Rechnungen"
+        bez = dateien.Count & " abgelegte Dateien"   ' Anzahl Rechnungen nennt StapelKopf (ab XL2E 1.52.3)
     End If
     StapelAusSammlung = StapelAusDateien(neu, hinweis, herkunft, bez)
 End Function

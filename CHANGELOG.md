@@ -3,6 +3,24 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3 – 16.12.2026
+
+- Korrektur Stapelfenster (Frank 16.12.2026, Screenshot): Bei der Mindesthöhe waren nur etwa 4,5 Zeilen zu sehen. Die feste Annahme (92 pt) berücksichtigte weder den waagrechten Scrollbalken noch die Bildschirmskalierung.
+- Jetzt misst `modFenster.ListViewHoehe` nach dem Füllen der Liste die echte Zeilenhöhe (`LVM_GETITEMRECT`), die Höhe der Kopfzeile (`LVM_GETHEADER`), den Scrollbalken (`SM_CYHSCROLL`) und den Rand und rechnet über die Bildschirm-DPI in Punkte um. Mindesthöhe = 5 ganze Zeilen; ist das Fenster niedriger, wird es sofort vergrößert. Ohne Messung (leere Liste) gilt 112 pt.
+- Korrektur XL2E: Kopfzeile bei abgelegten Dateien mit Sammeldatei nannte die Anzahl doppelt („17 abgelegte Dateien, 20 Rechnungen:  20 Rechnungen, 17 erledigt …“), jetzt „17 abgelegte Dateien:  20 Rechnungen, 17 erledigt …“.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.60.2 / XL2E 1.52.2 / TXT2E 1.32.2 – 16.12.2026
+
+- Korrektur (Frank 16.12.2026): Beim Schließen der Mappe blinkten Ablage- und Stapelfenster ununterbrochen und Excel schloss nicht (seit PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0, größenverstellbare Fenster).
+- Vermutete Ursache (in Excel nicht nachgestellt): Beim Schließen verbirgt bzw. verkleinert Excel die Fenster; das neue Resize-Ereignis setzte sie sofort wieder auf die Mindestgröße, oder Aktivieren/Deaktivieren beim Schließen zeigte sie wieder an. Beides kann sich gegenseitig auslösen.
+- Lösung in `modFenster`:
+  - `FensterBeenden` (aus `AblageEntladen`/`StapelEntladen` beim Schließen): 4 Sekunden lang kein Anzeigen (`AblageZeigen`, `FensterZeigen`, Ausrichten), kein Rand-Umschalten, keine Größenkorrektur. Wird das Schließen abgebrochen, ist danach alles wieder normal.
+  - Mindestgröße nur noch, wenn das Fenster sichtbar, aufgebaut und nicht minimiert ist und Excel sichtbar und nicht minimiert ist; mehr als 15 Korrekturen in 2 Sekunden gelten als Schleife und werden ausgesetzt.
+  - Rand einschalten ohne das Fenster zu aktivieren (`SWP_NOACTIVATE`).
+- Enthält PDF2E 1.60.1 / XL2E 1.52.1 / TXT2E 1.32.1 (PR 45).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen. Falls Excel noch hängt: im Task-Manager beenden.
+
 ## PDF2E 1.60.1 / XL2E 1.52.1 / TXT2E 1.32.1 – 16.12.2026
 
 - Korrektur Stapelfenster (Frank): Grau hinterlegt ist jetzt immer die geladene Rechnung, also dieselbe Zeile wie „>“ und Fettschrift. Bisher blieb nach einem Klick auf eine andere Zeile die erste Zeile grau markiert. Ursache: Nach dem Neuaufbau der Liste markiert die ListView von sich aus die erste Zeile; das Entfernen der Markierung (seit 1.56.6 / 1.48.6 / 1.28.8) wirkte nicht. Da die Liste seit 1.58.1 nach einem Klick keinen Fokus behält, ist die Markierung hellgrau statt blau.

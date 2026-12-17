@@ -94,6 +94,7 @@ End Sub
 Public Sub AblageZeigen()
     Dim f As Object
     On Error GoTo Fehler
+    If FensterBeendet() Then Exit Sub       ' Mappe wird geschlossen (modFenster)
     If Not AblageRegistriert() Then Exit Sub
     Set f = Fenster()
     If f Is Nothing Then
@@ -142,6 +143,7 @@ Public Sub AblageAusrichten()
     Set f = Fenster()
     If f Is Nothing Then Exit Sub
     If Not f.Visible Then Exit Sub
+    If FensterBeendet() Then Exit Sub
     If ActiveSheet.Name <> BLATT_RECHNUNG Then Exit Sub
     If FensterIstGemerkt(FENSTER_SCHLUESSEL) Then Exit Sub      ' Anwender hat es selbst platziert
     If Not NebenSchaltflaechen(f) Then
@@ -260,6 +262,7 @@ End Sub
 Public Sub AblageEntladen()
     Dim f As Object
     On Error Resume Next
+    FensterBeenden                          ' ab jetzt kein Anzeigen/Größe ändern mehr (modFenster)
     Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseTrennen"
     Set f = Fenster()
     If Not f Is Nothing Then

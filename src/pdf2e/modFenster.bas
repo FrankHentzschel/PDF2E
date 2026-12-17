@@ -19,6 +19,13 @@ Attribute VB_Name = "modFenster"
 '   zweiter Monitor fehlt), gilt die Standardposition. Sonst wird das Fenster ganz
 '   in den Arbeitsbereich dieses Bildschirms geschoben und höchstens so groß wie er.
 ' - Zurücksetzen: Makro <Tool>_FensterZuruecksetzen (Alt+F8).
+' - Schließen (ab PDF2E 1.60.2 / XL2E 1.52.2 / TXT2E 1.32.2): Beim Schließen der Mappe
+'   blinkten bei Frank beide Fenster ohne Ende und Excel schloss nicht. Deshalb ab
+'   FensterBeenden (Workbook_BeforeClose über AblageEntladen/StapelEntladen) einige
+'   Sekunden lang kein Anzeigen, kein Rand-Umschalten und keine Größenkorrektur mehr.
+'   Die Größe wird außerdem nur korrigiert, wenn das Fenster sichtbar und nicht
+'   minimiert ist und Excel sichtbar ist; mehr als 15 Korrekturen in 2 Sekunden
+'   gelten als Schleife und werden nicht mehr ausgeführt.
 '==============================================================================
 Option Explicit
 
@@ -29,7 +36,16 @@ Private Const WS_THICKFRAME As Long = &H40000
 Private Const SWP_NOSIZE As Long = &H1
 Private Const SWP_NOMOVE As Long = &H2
 Private Const SWP_NOZORDER As Long = &H4
+Private Const SWP_NOACTIVATE As Long = &H10
+Private Const LVM_GETITEMRECT As Long = &H100E       ' LVM_FIRST + 14
+Private Const LVM_GETHEADER As Long = &H101F         ' LVM_FIRST + 31
+Private Const LVIR_BOUNDS As Long = 0
+Private Const SM_CYHSCROLL As Long = 3
+Private Const SM_CYEDGE As Long = 46
 Private Const SWP_FRAMECHANGED As Long = &H20
+Private Const BEENDEN_SEKUNDEN As Single = 4         ' so lange nach FensterBeenden nichts anzeigen
+Private Const BREMSE_ANZAHL As Long = 15            ' mehr Korrekturen in BREMSE_SEKUNDEN = Schleife
+Private Const BREMSE_SEKUNDEN As Single = 2
 Private Const MONITOR_DEFAULTTONULL As Long = 0
 Private Const LOGPIXELSX As Long = 88
 Private Const LOGPIXELSY As Long = 90
@@ -62,11 +78,18 @@ Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hwnd As LongPt
     ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
 Private Declare PtrSafe Function MonitorFromRect Lib "user32" (ByRef lprc As FENSTER_RECHTECK, ByVal dwFlags As Long) As LongPtr
 Private Declare PtrSafe Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As LongPtr, ByRef lpmi As MONITOR_INFO) As Long
+Private Declare PtrSafe Function SendMessageA Lib "user32" (ByVal hwnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByRef lParam As Any) As LongPtr
+Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hwnd As LongPtr, ByRef lpRect As FENSTER_RECHTECK) As Long
+Private Declare PtrSafe Function GetSystemMetrics Lib "user32" (ByVal nIndex As Long) As Long
+Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hwnd As LongPtr) As Long
 Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
 Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
 Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
 
 Private mNichtMerken As Boolean     ' True während FensterZuruecksetzen
+Private mBeendenZeit As Single      ' Timer bei FensterBeenden (0 = nicht beim Schließen)
+Private mBremseStart As Single      ' Beginn des Zählfensters für Größenkorrekturen
+Private mBremseAnzahl As Long
 
 '------------------------------------------------------------------------------
 ' Ziehbaren Rand einschalten (mehrfacher Aufruf schadet nicht). Die Beschriftung
@@ -75,12 +98,13 @@ Private mNichtMerken As Boolean     ' True während FensterZuruecksetzen
 Public Sub FensterRahmen(ByVal f As Object)
     Dim h As LongPtr, stil As LongPtr
     On Error GoTo Ende
+    If FensterBeendet() Then Exit Sub
     h = FindWindowA(FORM_KLASSE, CStr(f.Caption))
     If h = 0 Then Exit Sub
     stil = GetWindowLongPtrA(h, GWL_STYLE)
     If (stil And WS_THICKFRAME) <> 0 Then Exit Sub
     SetWindowLongPtrA h, GWL_STYLE, stil Or WS_THICKFRAME
-    SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_FRAMECHANGED
+    SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_NOACTIVATE Or SWP_FRAMECHANGED
 Ende:
 End Sub
 
@@ -94,6 +118,7 @@ Public Function FensterMindestgroesse(ByVal f As Object, ByVal minInnenB As Sing
                                       ByRef lL As Single, ByRef lT As Single, ByRef lW As Single, ByRef lH As Single) As Boolean
     Dim minB As Single, minH As Single
     On Error GoTo Ende
+    If Not FensterAnpassbar(f) Then Exit Function  ' Lage nicht übernehmen (Fenster verborgen/minimiert)
     minB = minInnenB + (f.Width - f.InsideWidth)
     minH = minInnenH + (f.Height - f.InsideHeight)
     ' Linker bzw. oberer Rand gezogen: rechter bzw. unterer Rand steht noch an der alten
@@ -108,6 +133,7 @@ Public Function FensterMindestgroesse(ByVal f As Object, ByVal minInnenB As Sing
         f.Height = minH
         FensterMindestgroesse = True
     End If
+    If FensterMindestgroesse Then BremseZaehlen
 Ende:
     On Error Resume Next
     lL = f.Left: lT = f.Top: lW = f.Width: lH = f.Height
@@ -182,6 +208,63 @@ Ende:
 End Sub
 
 '------------------------------------------------------------------------------
+' Beim Schließen der Mappe (AblageEntladen, StapelEntladen): einige Sekunden lang
+' keine Fenster mehr anzeigen und nichts mehr an ihnen ändern
+'------------------------------------------------------------------------------
+Public Sub FensterBeenden()
+    mBeendenZeit = Timer
+    If mBeendenZeit = 0 Then mBeendenZeit = 0.01
+End Sub
+
+' True kurz nach FensterBeenden: AblageZeigen/FensterZeigen zeigen dann nichts
+Public Function FensterBeendet() As Boolean
+    Dim d As Single
+    If mBeendenZeit = 0 Then Exit Function
+    d = Timer - mBeendenZeit
+    If d < 0 Then d = d + 86400!            ' Mitternacht
+    If d < BEENDEN_SEKUNDEN Then
+        FensterBeendet = True
+    Else
+        mBeendenZeit = 0                    ' Schließen abgebrochen: Fenster wieder normal
+    End If
+End Function
+
+' Darf die Größe jetzt korrigiert werden? Nicht beim Schließen, nicht bei verborgenem,
+' minimiertem oder noch nicht aufgebautem Fenster, nicht bei verborgenem/minimiertem
+' Excel, nicht in einer Schleife (Bremse)
+Public Function FensterAnpassbar(ByVal f As Object) As Boolean
+    Dim h As LongPtr
+    On Error GoTo Ende
+    If FensterBeendet() Then Exit Function
+    If Not f.Visible Then Exit Function
+    If f.InsideWidth < 20 Or f.InsideHeight < 20 Then Exit Function
+    If Not Application.Visible Then Exit Function
+    If Application.WindowState = xlMinimized Then Exit Function
+    h = FindWindowA(FORM_KLASSE, CStr(f.Caption))
+    If h <> 0 Then If IsIconic(h) <> 0 Then Exit Function
+    If BremseAktiv() Then Exit Function
+    FensterAnpassbar = True
+Ende:
+End Function
+
+Private Sub BremseZaehlen()
+    Dim d As Single
+    d = Timer - mBremseStart
+    If d < 0 Or d > BREMSE_SEKUNDEN Then
+        mBremseStart = Timer
+        mBremseAnzahl = 0
+    End If
+    mBremseAnzahl = mBremseAnzahl + 1
+End Sub
+
+Private Function BremseAktiv() As Boolean
+    Dim d As Single
+    d = Timer - mBremseStart
+    If d < 0 Or d > BREMSE_SEKUNDEN Then mBremseAnzahl = 0: Exit Function
+    BremseAktiv = (mBremseAnzahl >= BREMSE_ANZAHL)
+End Function
+
+'------------------------------------------------------------------------------
 ' Makro <Tool>_FensterZuruecksetzen: gemerkte Lagen löschen, Fenster wieder an
 ' der Standardposition in Standardgröße
 '------------------------------------------------------------------------------
@@ -193,11 +276,42 @@ Public Sub FensterZuruecksetzen()
     DeleteSetting TOOL_NAME, REG_BEREICH
     Err.Clear
     mNichtMerken = False
+    mBeendenZeit = 0                        ' AblageEntladen/StapelEntladen haben FensterBeenden gesetzt
     AblageAuffrischen
     StapelAuffrischen
     MsgBox "Position und Größe von Ablage- und Stapelfenster sind zurückgesetzt." & vbLf & _
            "Die Fenster stehen wieder an der Standardposition.", vbInformation, TOOL_NAME
 End Sub
+
+'------------------------------------------------------------------------------
+' Höhe in Punkten, die eine ListView (Berichtsansicht) für zeilen ganze Zeilen
+' braucht: Kopfzeile + Zeilen + waagrechter Scrollbalken + Rand, gemessen in
+' Pixeln (Zeilenhöhe der ersten Zeile, Höhe der Kopfzeile), damit es bei jeder
+' Bildschirmskalierung stimmt (ab PDF2E 1.60.3 / XL2E 1.52.3 / TXT2E 1.32.3).
+' False, wenn nicht messbar (keine Zeile, kein Fenster).
+'------------------------------------------------------------------------------
+Public Function ListViewHoehe(ByVal lv As Object, ByVal zeilen As Long, ByRef punkte As Single) As Boolean
+    Dim h As LongPtr, hk As LongPtr, r As FENSTER_RECHTECK, zeile As Long, kopf As Long
+    Dim dx As Double, dy As Double, px As Long
+    On Error GoTo Ende
+    If lv.ListItems.Count = 0 Then Exit Function
+    h = CLngPtr(lv.hWnd)
+    If h = 0 Then Exit Function
+    r.Links = LVIR_BOUNDS
+    If SendMessageA(h, LVM_GETITEMRECT, 0, r) = 0 Then Exit Function
+    zeile = r.Unten - r.Oben
+    If zeile <= 0 Then Exit Function
+    hk = SendMessageA(h, LVM_GETHEADER, 0, ByVal 0&)
+    If hk <> 0 Then
+        If GetWindowRect(hk, r) <> 0 Then kopf = r.Unten - r.Oben
+    End If
+    If kopf <= 0 Then kopf = zeile + 4
+    px = kopf + zeilen * zeile + GetSystemMetrics(SM_CYHSCROLL) + 2 * GetSystemMetrics(SM_CYEDGE) + 4
+    If Not Dpi(dx, dy) Then Exit Function
+    punkte = px * 72 / dy
+    ListViewHoehe = (punkte > 20 And punkte < 600)
+Ende:
+End Function
 
 '------------------------------------------------------------------------------
 ' Hilfen

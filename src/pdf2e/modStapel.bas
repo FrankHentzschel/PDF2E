@@ -644,11 +644,13 @@ End Sub
 
 ' Beim Schließen der Mappe
 Public Sub StapelEntladen()
+    FensterBeenden                          ' ab jetzt kein Anzeigen/Größe ändern mehr (modFenster)
     StapelSchliessen
     SpeicherfrageVermeiden                  ' modAnwendung; so auch ohne eigene Zeile in DieseArbeitsmappe
 End Sub
 
 Private Sub FensterZeigen()
+    If FensterBeendet() Then Exit Sub       ' Mappe wird geschlossen (modFenster)
     frmStapel.ListeFuellen
     If frmStapel.Visible Then Exit Sub
     ' Vom Anwender verschoben/vergrößert (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0):
@@ -690,6 +692,7 @@ End Function
 Public Sub StapelAusrichten()
     On Error Resume Next
     If Not FensterGeladen() Then Exit Sub
+    If FensterBeendet() Then Exit Sub
     If FensterIstGemerkt(FENSTER_SCHLUESSEL) Then Exit Sub      ' Anwender hat es selbst platziert
     If frmStapel.Visible Then UnterSchaltflaechen
 End Sub
