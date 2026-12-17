@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.50.1"
+Public Const TOOL_VERSION As String = "1.50.2"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -379,6 +379,12 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet, Option
         End If
     End With
 
+    ' Nachprüfen, ob wirklich alle Spalten auf eine Seitenbreite passen (ab XL2E 1.50.2,
+    ' Fiedler RE 2602716: Spalte M mit "€" kam allein auf eine 2. Seite). Excel druckt
+    ' Spalten je nach PC (Bildschirmskalierung, Drucker) breiter als Columns().Width
+    ' angibt, die 3 % Reserve reichten dort nicht.
+    zoom = BreiteEinpassen(z, zoom, Application.CentimetersToPoints(li / 10), vorne)
+
     ' Anschrift an den linken Textrand: BSI schreibt sie in Spalte D (eingerückt unter
     ' "Bezeichnung"), das Briefpapier beginnt links mit der ersten Inhaltsspalte (1.21.1)
     If ersteZe > 0 Then
@@ -413,6 +419,44 @@ Private Sub BriefpapierLayout(ByVal q As Worksheet, ByVal z As Worksheet, Option
         Format$(breite / 28.35, "0.0") & " cm, Platz " & Format$(platz / 28.35, "0.0") & " cm)."
     On Error GoTo 0
 End Sub
+
+' Verkleinert die Rechnung schrittweise, bis Excel keinen senkrechten Seitenumbruch
+' mehr in den Druckbereich setzt (alle Spalten auf einer Seitenbreite). Excel zählt
+' VPageBreaks nur in der Umbruchvorschau zuverlässig, daher kurz umschalten.
+' Ohne Drucker oder bei Fehlern bleibt der Zoom unverändert. Rückgabe: neuer Zoom.
+Private Function BreiteEinpassen(ByVal z As Worksheet, ByVal zoom As Long, ByVal linksPt As Double, ByVal vorne As Double) As Long
+    Dim wnd As Window, ansicht As Long, n As Long, versuch As Long, start As Long
+    BreiteEinpassen = zoom
+    start = zoom
+    On Error Resume Next
+    Set wnd = z.Parent.Windows(1)
+    If Not wnd Is Nothing Then
+        ansicht = wnd.View
+        wnd.View = xlPageBreakPreview
+    End If
+    For versuch = 1 To 20
+        n = -1
+        n = z.VPageBreaks.Count
+        If n <= 0 Then Exit For                    ' passt, oder Excel kann es nicht sagen
+        If zoom - 2 < 10 Then Exit For
+        zoom = zoom - 2
+        With z.PageSetup
+            .Zoom = zoom
+            .LeftMargin = linksPt - vorne * zoom / 100
+            If .LeftMargin < 0 Then .LeftMargin = 0
+        End With
+    Next versuch
+    If n > 0 Then
+        Protokoll "Warnung", "Briefpapier: Die Rechnung passt auch bei " & zoom & _
+                  " % nicht auf eine Seitenbreite. Bitte Ränder prüfen (Einstellung 'Briefpapier-Ränder (mm)')."
+    ElseIf zoom < start Then
+        Protokoll "Info", "Briefpapier: Rechnung von " & start & " auf " & zoom & _
+                  " % verkleinert, damit alle Spalten auf eine Seitenbreite passen."
+    End If
+    If Not wnd Is Nothing Then wnd.View = ansicht
+    On Error GoTo 0
+    BreiteEinpassen = zoom
+End Function
 
 ' Rechnungshinweise unter die Rechnung schreiben (ab 1.29.0, Fiedler 07.12.2026:
 ' Eigentumsvorbehalt und Leergut-Hinweis). Text aus der Einstellung
@@ -615,6 +659,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.50.2", "16.12.2026", "Korrektur", "PDF mit Briefpapier: Die letzte Spalte der Rechnung (€) kam bei Fiedler (RE 2602716) allein auf eine zusätzliche Seite, weil Excel die Spalten auf diesem PC breiter druckt als berechnet. XL2E prüft jetzt nach dem Einrichten der Seite, ob Excel einen senkrechten Seitenumbruch setzen würde, und verkleinert die Rechnung dann schrittweise, bis alle Spalten auf eine Seitenbreite passen (Protokoll-Info mit dem neuen Zoom).")
     c.Add Array("1.50.1", "16.12.2026", "Korrektur", "Stapelfenster: Nach dem Klick auf eine Schaltfläche (z. B. Prüfen) oder beim Zurückwechseln ins Fenster sprang die Auswahl auf die erste Rechnung und lud sie. Ursache: Die Liste behielt den Fokus ohne markierte Zeile, Windows markierte beim erneuten Aktivieren die erste Zeile und meldete das als Klick. Der Fokus geht jetzt nach jedem Klick in der Liste auf die Schaltflächen, die Liste ist kein Tab-Ziel mehr, und ein solcher Klick wird beim Drücken einer Schaltfläche verworfen.")
     c.Add Array("1.50.0", "16.12.2026", "Neue Funktion", "Neue Spalte E-Mail Gutschrift im Blatt Empfaenger (wird automatisch angelegt, Backend Schema 9): Gutschriften (Typ 389 und 381) gehen an diese Adresse, wenn sie gefüllt ist, sonst wie bisher an E-Mail Rechnung (Frank 16.12.2026, z. B. Gessner: Rechnungen an Händler und GES, Gutschriften nur an den Händler). G5-Empfänger bekommen weiter die zentrale G5-Adresse. Der Empfänger-Import füllt die Spalte ebenfalls")
     c.Add Array("1.49.5", "16.12.2026", "Korrektur", "Blatt Einstellungen: Spalte Wert nach dem Laden in allen Zeilen gelb (Eingabefeld) wie in der Vorlage")

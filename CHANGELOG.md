@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## XL2E 1.50.2 – 16.12.2026
+
+- Korrektur PDF mit Briefpapier (Fiedler RE 2602716, Installation 16.12.2026): Die letzte Spalte der Rechnung (Spalte M mit „€“) kam allein auf eine zusätzliche zweite Seite. Ursache: Excel druckt die Spalten auf diesem PC (Bildschirmskalierung/Drucker) breiter, als `Columns().Width` angibt; die 3 % Reserve aus 1.21.1 reichten nicht (gemessen im PDF: rund 2 % zu breit trotz Reserve).
+- Lösung: Nach dem Einrichten der Seite prüft XL2E in der Umbruchvorschau, ob Excel einen senkrechten Seitenumbruch setzen würde (`VPageBreaks`), und verkleinert die Rechnung dann in Schritten von 2 %, bis alle Spalten auf eine Seitenbreite passen. Protokoll-Info „Rechnung von … auf … % verkleinert“; passt es auch bei 10 % nicht, Warnung mit Hinweis auf „Briefpapier-Ränder (mm)“.
+- PDF2E und TXT2E unverändert (1.58.1 / 1.30.1).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.58.1 / XL2E 1.50.1 / TXT2E 1.30.1 – 16.12.2026
 
 - Korrektur Stapelfenster (Frank, Installation Fiedler): Nach dem Klick auf eine Schaltfläche im Stapelfenster (z. B. „Prüfen“) oder beim Zurückwechseln aus dem Blatt ins Fenster sprang die Auswahl auf die erste Rechnung und lud sie; „Prüfen“ prüfte dann diese statt der bearbeiteten Rechnung.
