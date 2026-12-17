@@ -675,11 +675,41 @@ Public Function AktionBeginnen(ByVal name As String) As Boolean
     mAktion = name
     mAktionSeit = Now
     AktionBeginnen = True
+    FensterZeiger True
 End Function
 
 Public Sub AktionBeenden()
     mAktion = ""
+    FensterZeiger False
+    ProduktAufruf "AblageAuffrischen"      ' Ablage- und Stapelfenster blieben während der Aktion stehen
+    ProduktAufruf "StapelAuffrischen"
 End Sub
+
+' Sanduhr über den geöffneten Fenstern (Stapel, Ablage) während einer Aktion
+' (ab PDF2E 1.48.0 / XL2E 1.39.0 / TXT2E 1.20.0). Application.Cursor wirkt nur
+' im Excel-Fenster, die Formulare brauchen MousePointer (11 = Sanduhr, 0 = normal;
+' gleiche Werte bei MSForms und ListView).
+Private Sub FensterZeiger(ByVal warten As Boolean)
+    Dim f As Object, c As Object, wert As Long
+    On Error Resume Next
+    wert = IIf(warten, 11, 0)
+    Application.Cursor = IIf(warten, xlWait, xlDefault)
+    For Each f In VBA.UserForms
+        f.MousePointer = wert
+        For Each c In f.Controls
+            c.MousePointer = wert
+            c.Object.MousePointer = wert        ' ListView (über Controls.Add angelegt)
+        Next c
+    Next f
+    If warten Then DoEvents                 ' Zeiger sofort zeigen (zweiter Klick: "läuft noch")
+End Sub
+
+' True, solange eine Schaltflächen-Aktion läuft. Das Stapelfenster wird dann bei
+' Blatt- und Mappenwechseln (Einlesen, PDF-Erzeugung, Quelldatei öffnen) nicht
+' aus- und wieder eingeblendet (ab PDF2E 1.43.0 / XL2E 1.34.0 / TXT2E 1.16.0).
+Public Function AktionLaeuft() As Boolean
+    AktionLaeuft = Len(mAktion) > 0 And (Now - mAktionSeit) < TimeSerial(0, 10, 0)
+End Function
 
 ' Excel in den Normalzustand: nach einem Fehler sonst evtl. ohne Bildschirm-
 ' aktualisierung, ohne Ereignisse (Eingabeprüfungen) oder mit manueller Berechnung

@@ -50,6 +50,8 @@ Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, 
 Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
 
 Private mDateien As Collection      ' abgelegte Dateien bis zur Verarbeitung (OnTime)
+Private mStapel As Collection        ' mehrere abgelegte Dateien für den Stapel (PDF2E/XL2E)
+Private mStapelHinweis As String
 Private mVorgabe As String          ' Datei für den nächsten Aufruf von QuelleAuswaehlen
 Private mLinks As Single, mOben As Single   ' zuletzt benutzte Fensterposition (0 = Standard)
 Private mPositionGrund As String    ' warum das Fenster nicht neben den Schaltflächen steht (leer = steht dort)
@@ -80,6 +82,7 @@ End Sub
 ' Blatt "Rechnung" dieser Mappe angezeigt wird, sonst verbergen
 Public Sub AblageAuffrischen()
     On Error Resume Next
+    If AktionLaeuft() Then Exit Sub         ' kein Flackern während Einlesen/Erzeugen; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If AblageGewuenscht() And Not mGeschlossen Then AblageZeigen
     Else
@@ -219,6 +222,12 @@ Private Function PunktSichtbar(ByVal pn As Object, ByVal l As Double, ByVal t As
 End Function
 
 Public Sub AblageVerbergen()
+    On Error Resume Next
+    If AktionLaeuft() Then Exit Sub         ' Mappenwechsel während einer Aktion
+    FensterVerbergen
+End Sub
+
+Private Sub FensterVerbergen()
     Dim f As Object
     On Error Resume Next
     Set f = Fenster()
@@ -233,7 +242,7 @@ End Sub
 ' Aus frmAblage.QueryClose (X): bis zum nächsten Öffnen der Mappe nicht mehr zeigen
 Public Sub AblageGeschlossen()
     mGeschlossen = True
-    AblageVerbergen
+    FensterVerbergen
 End Sub
 
 ' Beim Schließen der Mappe (Workbook_BeforeClose)
@@ -400,9 +409,10 @@ Public Sub AblageDateienMerken(ByVal dateien As Collection)
     Application.OnTime Now, "AblageVerarbeiten"
 End Sub
 
-' Genau eine Rechnung je Durchgang: Jedes Einlesen überschreibt die Blätter
-' "Rechnung" und "Positionen", und jede Rechnung wird einzeln geprüft und erzeugt.
-' Mehrere Dateien nacheinander einzulesen hieße, dass nur die letzte sichtbar bliebe.
+' Eine Datei: einlesen wie mit der Schaltfläche. Mehrere (PDF2E/XL2E, ab PDF2E
+' 1.41.0 / XL2E 1.32.0): Stapel (modStapel), jede Rechnung wird weiterhin einzeln
+' geprüft und erzeugt. TXT2E (Spool-Dateien) nimmt nur die erste Datei; mehrere
+' Rechnungen kommen dort aus einer Spool-Datei.
 Public Sub AblageVerarbeiten()
     Dim dat As New Collection, v As Variant, n As Long, i As Long, liste As String
     If mDateien Is Nothing Then Exit Sub
@@ -422,21 +432,43 @@ Public Sub AblageVerarbeiten()
             vbExclamation, TOOL_NAME
         Exit Sub
     End If
+    If dat.Count > 1 And ABLAGE_ENDUNGEN <> "*" Then
+        ' Stapel: QuelleAuswaehlen holt die Liste über AblageStapelHolen
+        Set mStapel = dat
+        mStapelHinweis = IIf(n > 0, n & " Datei(en) ohne " & EndungenText() & " übersprungen.", "")
+        RechnungEinlesen
+        Set mStapel = Nothing
+        mStapelHinweis = vbNullString
+        Exit Sub
+    End If
     If dat.Count > 1 Then
         For i = 2 To dat.Count
             If i > 6 Then liste = liste & vbLf & "  ...": Exit For
             liste = liste & vbLf & "  " & Mid$(dat(i), InStrRev(dat(i), "\") + 1)
         Next i
-        If MsgBox(dat.Count & " " & ABLAGE_DATEIART & "-Dateien abgelegt. " & TOOL_NAME & " liest eine Rechnung auf einmal ein, " & _
-                  "denn jede wird einzeln geprüft und erzeugt." & vbLf & vbLf & _
+        If MsgBox(dat.Count & " Dateien abgelegt. Mehrere Rechnungen liest " & TOOL_NAME & " aus EINER Spool-Datei " & _
+                  "(Stapelfenster)." & vbLf & vbLf & _
                   "Jetzt eingelesen wird:" & vbLf & "  " & Mid$(dat(1), InStrRev(dat(1), "\") + 1) & vbLf & vbLf & _
                   "Danach bitte einzeln ablegen:" & liste, vbOKCancel + vbInformation, TOOL_NAME) <> vbOK Then Exit Sub
     End If
 
+    Protokoll "Info", "Abgelegt: " & dat(1)
+    If ABLAGE_ENDUNGEN <> "*" Then
+        If Not StapelEinzelDateiOk(dat(1)) Then Exit Sub   ' Stapel offen: Rückfrage
+    End If
     mVorgabe = dat(1)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
     mVorgabe = vbNullString
 End Sub
+
+' Für modProdukt.QuelleAuswaehlen (PDF2E/XL2E): mehrere abgelegte Dateien als
+' Stapel, Nothing = keine (einmalig). hinweis = übersprungene Dateien.
+Public Function AblageStapelHolen(ByRef hinweis As String) As Collection
+    Set AblageStapelHolen = mStapel
+    hinweis = mStapelHinweis
+    Set mStapel = Nothing
+    mStapelHinweis = vbNullString
+End Function
 
 ' Für modProdukt.QuelleAuswaehlen: abgelegte Datei statt Dateiauswahl (einmalig)
 Public Function AblageVorgabeHolen() As String

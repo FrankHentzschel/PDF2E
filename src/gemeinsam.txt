@@ -26,3 +26,8 @@ modSelbsttest.bas
 modImport.bas
 modParserBSI.bas pdf2e txt2e
 modBriefpapierPdf.bas xl2e txt2e
+modStapel.bas
+modStapelKlasse.bas
+clsStapelListe.cls
+frmStapel.frm
+frmStapel.frx

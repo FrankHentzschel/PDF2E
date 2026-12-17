@@ -1,6 +1,6 @@
 Attribute VB_Name = "modStapelKlasse"
 '==============================================================================
-' TXT2E: hält das Ereignisobjekt der Stapel-Liste (clsStapelListe, Doppelklick).
+' Stapelfenster: hält das Ereignisobjekt der Stapel-Liste (clsStapelListe, Doppelklick).
 ' Nur über Application.Run aus frmStapel aufgerufen, damit frmStapel und modStapel
 ' ohne Verweis auf MSComctlLib kompilieren (wie modAblageKlasse).
 '==============================================================================

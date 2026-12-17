@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.31.0"
+Public Const TOOL_VERSION As String = "1.39.2"
 Public Const TOOL_STAND As String = "09.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -36,6 +36,20 @@ End Sub
 
 Public Sub XL2E_Einrichten()
     Einrichten
+    StapelSchaltflaeche
+End Sub
+
+' Stapelfenster wieder anzeigen (Schaltfläche "Stapel anzeigen", ab 1.32.0)
+Public Sub XL2E_Stapel()
+    StapelAnzeigen
+End Sub
+
+' Nach dem Start (modAnwendung.ProduktNachStart): Schaltfläche "Stapel anzeigen"
+' ergänzen (ältere Mappen) und einen offenen Stapel wieder anzeigen
+Public Sub ProduktStart()
+    On Error Resume Next
+    StapelSchaltflaeche
+    StapelNachStart
 End Sub
 
 ' Ablagefenster fehlt? Prüft Einstellung, Registrierung, Verweis (modAblage)
@@ -80,7 +94,16 @@ End Sub
 ' Dateiauswahl für "Excel einlesen". Wurde eine Excel-Datei ins Ablagefenster
 ' gezogen (modAblage), wird sie ohne Dateiauswahl übernommen.
 Public Function QuelleAuswaehlen() As String
-    Dim ordner As String
+    Dim ordner As String, stapel As Collection, hinweis As String
+    ' Reihenfolge: Rechnung aus dem Stapelfenster, mehrere abgelegte Dateien (neuer
+    ' Stapel, ab PDF2E 1.41.0 / XL2E 1.32.0), eine abgelegte Datei, sonst Dateiauswahl
+    QuelleAuswaehlen = StapelVorgabeHolen()
+    If Len(QuelleAuswaehlen) > 0 Then Exit Function
+    Set stapel = AblageStapelHolen(hinweis)
+    If Not stapel Is Nothing Then
+        QuelleAuswaehlen = StapelAusDateien(stapel, hinweis)
+        Exit Function
+    End If
     QuelleAuswaehlen = AblageVorgabeHolen()
     If Len(QuelleAuswaehlen) > 0 Then Exit Function
     With Application.FileDialog(msoFileDialogFilePicker)
@@ -568,6 +591,18 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.39.2", "10.12.2026", "Fehlerbehebung", "Stapelfenster: schon erzeugte Rechnungen zeigen Datum und Uhrzeit aus dem Verarbeitungsprotokoll statt früher; Hinweis nur, wenn an einem anderen Platz erzeugt")
+    c.Add Array("1.39.1", "10.12.2026", "Fehlerbehebung", "Speicherfrage beim Schließen: läuft jetzt auch ohne zusätzliche Zeile in DieseArbeitsmappe; mit Zugriff auf das VBA-Projekt entscheidet nur die Code-Prüfsumme; bleibt die Frage, steht der Grund in der Statusleiste")
+    c.Add Array("1.39.0", "10.12.2026", "Neue Funktion", "Sanduhr als Mauszeiger über Stapel- und Ablagefenster, solange eine Aktion läuft (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail)")
+    c.Add Array("1.38.1", "10.12.2026", "Fehlerbehebung", "Nach dem automatischen Einfügen der Schaltfläche E-Rechnung anzeigen fragt Excel beim Schließen nach dem Speichern, damit sie erhalten bleibt")
+    c.Add Array("1.38.0", "10.12.2026", "Neue Funktion", "Schaltfläche E-Rechnung anzeigen auf Start und Rechnung (vor E-Mail erstellen); ältere Mappen bekommen sie beim Start automatisch, die Schaltflächen darunter rücken nach unten")
+    c.Add Array("1.37.0", "09.12.2026", "Neue Funktion", "Einzelne Datei ins Ablagefenster, während ein Stapel besteht: Rückfrage Ja = Stapel schließen und Datei einlesen, Nein = Datei einlesen und Stapel behalten, Abbrechen; abgelegte Datei steht im Protokoll")
+    c.Add Array("1.36.1", "09.12.2026", "Fehlerbehebung", "Ablagefenster blinkt beim Einlesen und Erzeugen nicht mehr (wie Stapelfenster: während einer Aktion nicht aus- und einblenden)")
+    c.Add Array("1.36.0", "09.12.2026", "Neue Funktion", "Stapelfenster: neue Schaltfläche E-Rechnung anzeigen (zwischen E-Rechnung erzeugen und E-Mail erstellen) öffnet die erzeugte E-Rechnung der markierten Zeile, auch früher erzeugte (Pfad aus dem Verarbeitungsprotokoll)")
+    c.Add Array("1.35.0", "09.12.2026", "Neue Funktion", "Keine Meldung mehr nach E-Rechnung erzeugen (Dateiname in Statusleiste und Protokoll); Meldung nur mit neuer Einstellung Meldung nach E-Rechnung erzeugen = Ja. Testlauf (STUB) meldet sich weiterhin")
+    c.Add Array("1.34.0", "09.12.2026", "Neue Funktion", "Stapelfenster ruhiger: bei neuem Stapel erscheint zuerst die Liste, die Zeilen werden dann nacheinander geprüft und sofort aktualisiert; während Einlesen, Prüfen, E-Rechnung erzeugen und E-Mail wird das Fenster nicht mehr aus- und eingeblendet (auch beim Klick auf eine andere Zeile)")
+    c.Add Array("1.33.0", "09.12.2026", "Neue Funktion", "Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist (Daten stehen in der Datenbank). Die Frage bleibt ohne Backend, nach einem Code-Import (Code-Stand seit Start geändert) und nach <Produkt>_Einrichten. Offener Stapel: Rückfrage, ob er für den nächsten Start gespeichert wird")
+    c.Add Array("1.32.0", "09.12.2026", "Neue Funktion", "Stapelfenster wie in TXT2E: werden mehrere Excel-Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Prüfen, Erzeugen, E-Mail für alle). Fehler einer Datei stehen in ihrer Zeile, der Stapel läuft weiter; falsche Dateitypen und doppelte Dateien werden übersprungen. Höchstzahl über Einstellung „Stapel max. Dateien“ (leer = 50)")
     c.Add Array("1.31.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.30.1", "09.12.2026", "Fehlerbehebung", "Rechnungshinweise standen bei mehrseitigen Rechnungen allein auf einer eigenen Seite: Seitenumbruch der BSI-Datei hinter dem Rechnungsende wird entfernt bzw. nicht mitgezählt")
     c.Add Array("1.30.0", "09.12.2026", "Neue Funktion", "Briefpapier als PDF wie in TXT2E: Einstellungen Briefpapier Seite 1 (PDF), Briefpapier Folgeseiten (PDF), qpdf-Pfad. Gesetzt = Rechnung ohne Vorlage über Microsoft Print to PDF, danach legt qpdf das Briefpapier darunter (Vorrang vor Briefpapier-Vorlage), Anschrift-Vorgabe dann 53 mm; Einrichtung prüfen testet PDFs und qpdf (gemeinsames Modul modBriefpapierPdf)")

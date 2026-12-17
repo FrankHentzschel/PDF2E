@@ -3,6 +3,77 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.48.2 / XL2E 1.39.2 / TXT2E 1.20.2 – 10.12.2026
+
+- Stapelfenster: Rechnungen, die laut Verarbeitungsprotokoll schon erzeugt bzw. gemailt wurden, zeigen in den Spalten E-Rechnung und E-Mail Datum und Uhrzeit (dd.mm. hh:nn) statt „früher“. Die Spalte Hinweis nennt Benutzer und Platz nur noch, wenn ein anderer Platz die Rechnung erzeugt hat.
+- Mappen-Änderungen: keine (`modStapel.bas`, `modDaten.bas` ersetzen).
+
+## PDF2E 1.48.1 / XL2E 1.39.1 / TXT2E 1.20.1 – 10.12.2026
+
+- Speicherfrage: Die Prüfung läuft jetzt aus `StapelEntladen` (steht schon in `Workbook_BeforeClose`), die zusätzliche Zeile in DieseArbeitsmappe ist nicht mehr nötig (schadet aber nicht).
+- Mit Zugriff auf das VBA-Projekt entscheidet allein die Code-Prüfsumme; ein zurückgesetztes Projekt (z. B. durch das Anlegen des Listenfelds) hält die Frage nicht mehr fest.
+- Bleibt die Frage, steht der Grund in der Statusleiste („Speicherfrage bleibt, weil …“).
+- Mappen-Änderungen: keine (`modAnwendung.bas`, `modStapel.bas` ersetzen).
+
+## PDF2E 1.48.0 / XL2E 1.39.0 / TXT2E 1.20.0 – 10.12.2026
+
+- Sanduhr als Mauszeiger über Stapel- und Ablagefenster (und im Excel-Fenster), solange eine Aktion läuft; danach wieder der normale Zeiger.
+- Mappen-Änderungen: keine (`modHilfen.bas` ersetzen).
+
+## PDF2E 1.47.1 / XL2E 1.38.1 / TXT2E 1.19.1 – 10.12.2026
+
+- Wurde beim Start die Schaltfläche „E-Rechnung anzeigen“ eingefügt, fragt Excel beim Schließen nach dem Speichern (sonst ginge sie verloren und würde bei jedem Start neu eingefügt).
+- Mappen-Änderungen: keine (`modAnwendung.bas` ersetzen).
+
+## PDF2E 1.47.0 / XL2E 1.38.0 / TXT2E 1.19.0 – 10.12.2026
+
+- Neue Schaltfläche „E-Rechnung anzeigen“ auf den Blättern Start und Rechnung, zwischen „E-Rechnung erzeugen“ und „E-Mail erstellen“. Öffnet die E-Rechnung der eingelesenen Rechnung (auch eine früher erzeugte, Pfad aus dem Verarbeitungsprotokoll).
+- Ältere Mappen bekommen die Schaltfläche beim Start automatisch; die Schaltflächen darunter rücken eine Zeile nach unten. Das Stapelfenster nutzt dieselbe Routine.
+- Mappen-Änderungen: keine (`modAnwendung.bas`, `modStapel.bas` ersetzen; Schaltfläche wird beim nächsten Start angelegt, danach Mappe einmal speichern).
+
+## PDF2E 1.46.0 / XL2E 1.37.0 / TXT2E 1.18.2 – 09.12.2026
+
+- PDF2E/XL2E: Wird bei bestehendem Stapel eine einzelne Datei ins Ablagefenster gezogen, fragt das Programm: Ja = Stapel schließen und die Datei einlesen, Nein = Datei einlesen und Stapel behalten, Abbrechen = nichts tun. Vorgabe ist Ja, wenn alle Stapel-Rechnungen erledigt sind, sonst Nein.
+- Jede abgelegte Einzeldatei steht im Protokoll („Abgelegt: …“).
+- Mappen-Änderungen: keine (`modStapel.bas`, `modAblage.bas` ersetzen).
+
+## PDF2E 1.45.1 / XL2E 1.36.1 / TXT2E 1.18.1 – 09.12.2026
+
+- Ablagefenster blinkt beim Einlesen und Erzeugen nicht mehr: wie beim Stapelfenster wird es während einer Aktion nicht aus- und wieder eingeblendet.
+- Mappen-Änderungen: keine (`modAblage.bas`, `modHilfen.bas` ersetzen).
+
+## PDF2E 1.45.0 / XL2E 1.36.0 / TXT2E 1.18.0 – 09.12.2026
+
+- Stapelfenster: neue Schaltfläche „E-Rechnung anzeigen“ zwischen „E-Rechnung erzeugen“ und „E-Mail erstellen“. Öffnet die erzeugte E-Rechnung der markierten Zeile mit dem PDF-Programm, auch früher erzeugte (Pfad aus dem Verarbeitungsprotokoll der Datenbank).
+- Mappen-Änderungen: `frmStapel.frm` (mit `.frx`), `modStapel.bas`, `modDaten.bas` ersetzen.
+
+## PDF2E 1.44.0 / XL2E 1.35.0 / TXT2E 1.17.0 – 09.12.2026
+
+- „E-Rechnung erzeugen“ zeigt keine Erfolgsmeldung mehr. Der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. Neue Einstellung „Meldung nach E-Rechnung erzeugen“ = Ja bringt die Meldung zurück. Ein Testlauf (STUB) und Fehler melden sich weiterhin.
+- Mappen-Änderungen: keine (`modZugferd.bas` ersetzen; Zeile im Blatt Einstellungen nur, wenn die Meldung gewünscht ist).
+
+## PDF2E 1.43.0 / XL2E 1.34.0 / TXT2E 1.16.0 – 09.12.2026
+
+- Stapelfenster blinkt nicht mehr: Solange eine Aktion läuft (Einlesen, Prüfen, E-Rechnung erzeugen, E-Mail, Klick auf eine andere Zeile), wird es bei Blatt- und Mappenwechseln nicht aus- und wieder eingeblendet. Am Ende der Aktion wird es einmal aufgefrischt.
+- Neuer Stapel: Das Fenster erscheint zuerst mit der ganzen Liste, danach werden die Zeilen nacheinander geprüft und sofort aktualisiert.
+- Mappen-Änderungen: keine (`modHilfen.bas` und `modStapel.bas` ersetzen).
+
+## PDF2E 1.42.0 / XL2E 1.33.0 / TXT2E 1.15.0 – 09.12.2026
+
+- Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist. Stammdaten, Einstellungen, Mailvorlage und Verarbeitung stehen in der Datenbank, das Blatt Arbeitsplatz setzt der Starter bei jedem Start.
+- Die Frage bleibt ohne Backend (Einzelplatz), wenn der VBA-Code seit dem Start geändert wurde (Code-Import; erkannt über eine Prüfsumme, nur mit Zugriff auf das VBA-Projekt) und nach `<Produkt>_Einrichten`.
+- Offener Stapel: Rückfrage, ob die Mappe gespeichert werden soll, damit der Stapel beim nächsten Start wieder erscheint.
+- Mappen-Änderungen: `modAnwendung.bas` ersetzen und in **DieseArbeitsmappe** in `Workbook_BeforeClose` als letzte Zeile `ProduktAufruf "SpeicherfrageVermeiden"` ergänzen (ohne diese Zeile bleibt die Speicherfrage wie bisher).
+
+## PDF2E 1.41.0 / XL2E 1.32.0 / TXT2E 1.14.0 – 09.12.2026
+
+- PDF2E/XL2E: Stapelfenster wie in TXT2E. Werden mehrere Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Status, Prüfen, Erzeugen, E-Mail). Bisher wurde nur die erste Datei verarbeitet.
+- Fehler beim Einlesen einer Datei stehen als Fehlerzeile im Stapel, die übrigen Dateien laufen weiter. Dateien mit falscher Endung und doppelte Dateien werden übersprungen und gemeldet.
+- Neue Einstellung „Stapel max. Dateien“ (nur PDF2E/XL2E, leer = 50). Bei mehr Dateien fragt das Programm, ob nur die ersten verarbeitet werden sollen.
+- Schaltfläche „Stapel anzeigen“ auf dem Startblatt jetzt auch in PDF2E/XL2E (wird beim Start bzw. mit <Produkt>_Einrichten angelegt).
+- Stapel-Module (`modStapel`, `modStapelKlasse`, `clsStapelListe`, `frmStapel`) und `modAblage` sind jetzt gemeinsam für alle drei Produkte. Spool-spezifischer Teil von `modStapel` nach `modSpool` (TXT2E) verschoben. TXT2E ändert sich im Verhalten nicht.
+- Mappen-Änderungen PDF2E/XL2E: neue Module/Formular importieren (`modStapel.bas`, `modStapelKlasse.bas`, `clsStapelListe.cls`, `frmStapel.frm` mit `.frx`), geänderte `modAblage.bas` und `modProdukt.bas` ersetzen. Kein neuer Verweis nötig (Liste wird wie in TXT2E zur Laufzeit angelegt, ohne MSCOMCTL einfache Liste). Zeile „Stapel max. Dateien“ im Blatt Einstellungen optional. TXT2E: `modStapel`, `modSpool`, `modAblage`, `modProdukt` ersetzen, Formular/Klasse unverändert bis auf Kommentare.
+
 ## PDF2E 1.40.0 / XL2E 1.31.0 / TXT2E 1.13.0 – 09.12.2026
 
 - PR #26 (Starter 1.2/1.3: Versionsdatei, Vorversionen, Selbst-Update, Update über das Internet) mit dem aktuellen Stand zusammengeführt. Die Programmteile dafür (SchemaMinLesen in modDaten, Makro VersionsdateiSchreiben in modEntwicklung) gab es bisher nur in PDF2E 1.36.0 / XL2E 1.26.0 / TXT2E 1.6.0.

@@ -42,6 +42,7 @@ Private Sub Workbook_BeforeClose(Cancel As Boolean)
     KontextmenueEntfernen
     ProduktAufruf "AblageEntladen"
     ProduktAufruf "StapelEntladen"
+    ProduktAufruf "SpeicherfrageVermeiden"   ' mit Backend keine Speicherfrage (modAnwendung)
 End Sub
 
 ' Version für die Starter-Mappe in Start!Z1 aktuell halten.
