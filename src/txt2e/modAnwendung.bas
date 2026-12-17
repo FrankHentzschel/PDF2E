@@ -66,17 +66,24 @@ End Sub
 ' warum etwas gesperrt ist ("" = alles frei).
 Public Sub SchaltZustand(ByVal eDa As Boolean, ByRef pruefen As Boolean, ByRef erzeugen As Boolean, _
                          ByRef mail As Boolean, ByRef grund As String)
-    Dim nr As String, st As String
+    Dim nr As String, st As String, quelle As String
     pruefen = False: erzeugen = False: mail = False: grund = ""
     On Error Resume Next
     nr = Trim$(CStr(Feld("f_RechNr").Value))
+    quelle = Trim$(CStr(Feld("f_Quelldatei").Value))
     st = LCase$(CStr(Feld("f_Status").Value))
     On Error GoTo 0
-    If Len(nr) = 0 Then
+    ' Eingelesen = Quelldatei gesetzt. Fehlt nur die Rechnungsnummer (z. B. Gutschrift, Nummer
+    ' wird von Hand eingetragen), bleibt "Prüfen" frei (ab 1.56.2 / 1.48.2 / 1.28.3)
+    If Len(nr) = 0 And Len(quelle) = 0 Then
         grund = "Keine Rechnung eingelesen."
         Exit Sub
     End If
     pruefen = True
+    If Len(nr) = 0 Then
+        grund = "Rechnungsnummer fehlt: im Blatt Rechnung eintragen, dann 'Prüfen'."
+        Exit Sub
+    End If
     If InStr(st, "fehler") > 0 Then
         mail = eDa
         grund = "Die Prüfung meldet Fehler (Blatt Protokoll): beheben, dann 'Prüfen'."

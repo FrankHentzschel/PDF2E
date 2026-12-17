@@ -405,6 +405,9 @@ End Sub
 
 Public Sub EmpfaengerNachtragen()
     Dim wsE As Worksheet, z As Long
+    ' Gutschrift (TXT2E): Händler erst nach dem Einlesen im Blatt Empfaenger ergänzt? Dann
+    ' beim Prüfen erneut über den Namen suchen, ohne neu einzulesen (ab 1.56.4 / 1.48.4 / 1.28.6)
+    If Len(Trim$(CStr(Feld("f_KundenNr").Value))) = 0 And IstSelbstGutschrift() Then ProduktAufruf "GutschriftHaendlerNachsuchen"
     If Len(Trim$(CStr(Feld("f_KundenNr").Value))) = 0 Then Exit Sub
     z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
     If z = 0 Then Exit Sub

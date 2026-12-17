@@ -59,14 +59,14 @@ Im Stapelfenster steht unter der Liste in einer Zeile, warum eine Schaltfläche 
 Die monatlichen Gutschriften für die Gratisware der Treueaktion (Excel-Datei je Händler) liest TXT2E als Textdatei:
 
 1. Die Gutschrift in Excel öffnen, das Blatt **Gutschrift** anklicken (Excel speichert nur das aktive Blatt) und **Datei → Speichern unter → Text (Tabstopp-getrennt) (*.txt)** wählen. „Text (MS-DOS)“ und „Unicode-Text“ gehen auch, **nicht** „Formatierter Text (Leerzeichen getrennt)“ (schneidet Preise ab).
-2. **Spool einlesen** und die `.txt`-Datei auswählen (oder ins Ablagefenster ziehen). TXT2E erkennt die Gutschrift am Aufbau (Spaltenkopf „Artikel … Preis Betrag“, Zeile „Gutschrift Nr.“).
+2. **Spool einlesen** und die `.txt`-Datei auswählen (oder ins Ablagefenster ziehen). TXT2E erkennt die Gutschrift am Aufbau (Spaltenkopf „Artikel … Preis Betrag“, Zeile „Gutschrift Nr.“). Wie jede eingelesene Datei (auch eine Spool-Datei mit nur einer Rechnung) **ersetzt** die Gutschrift **den Stapel** und steht im Stapelfenster als Stapel mit einem Eintrag; hat der alte Stapel noch Rechnungen ohne E-Rechnung, fragt TXT2E vorher nach.
 3. Fehlt auf dem Beleg die **Gutschrift-Nr.**, im Blatt Rechnung ins Feld Rechnungsnummer eintragen und **Prüfen** drücken. Die Nummer darf nicht mit einer Rechnungsnummer übereinstimmen (z. B. eigener Nummernkreis mit Vorsatz `GS`).
 4. Weiter wie bei einer Rechnung: Prüfen, E-Rechnung erzeugen, E-Mail erstellen.
 
 Was TXT2E daraus macht:
 
 - **Gutschrift nach § 14 Abs. 2 Satz 2 UStG** (Rechnungsart 389): In der E-Rechnung ist der **Händler der Verkäufer** und die Brauerei die Käuferin. Deshalb braucht der Händler im Blatt Empfaenger eine **Steuernummer** oder **USt-IdNr.** (Pflicht) und für die Überweisung seine IBAN in der Spalte **Kunden-IBAN**. Bleibt die Kunden-IBAN leer, gilt die Gutschrift als **verrechnet** (mit Rechnungen der Brauerei); das Programm meldet das nur als Info.
-- Die Gutschrift enthält keine Kundennummer. TXT2E sucht den Händler deshalb über die Spalte **Name** im Blatt Empfaenger (Name genau wie auf der Gutschrift, z. B. `Sagasser Fachmarkt Nord GmbH`) und nimmt dessen **Kundennr.** aus BSI. Steht der Name mehrmals da, gilt die Zeile, in der **Steuernummer** oder **Kunden-IBAN** steht. Wird der Händler nicht gefunden, meldet **Prüfen** einen Fehler und die Gutschrift wird nicht erzeugt: dann beim Händler im Blatt Empfaenger den Namen wie auf der Gutschrift eintragen und neu einlesen.
+- Die Gutschrift enthält keine Kundennummer. TXT2E sucht den Händler deshalb über die Spalte **Name** im Blatt Empfaenger (Name genau wie auf der Gutschrift, z. B. `Sagasser Fachmarkt Nord GmbH`) und nimmt dessen **Kundennr.** aus BSI. Steht der Name mehrmals da, gilt die Zeile, in der **Steuernummer** oder **Kunden-IBAN** steht. Wird der Händler nicht gefunden, meldet **Prüfen** einen Fehler und die Gutschrift wird nicht erzeugt: dann beim Händler im Blatt Empfaenger den Namen wie auf der Gutschrift eintragen und erneut **Prüfen** (neu einlesen ist nicht nötig).
 - Artikel mit 0 Kästen entfallen. Abholvergütung, Großhandels- und Logistikvergütung, Rückvergütung und Skonto stehen im Blatt Positionen als **Nachlass**.
 - Der **Leistungszeitraum** kommt aus dem Monat im Titel („… November 2026“ = 01.11.–30.11.2026, Feld Leistungszeitraum im Blatt Rechnung).
 - Das PDF zeigt die Gutschrift auf dem Briefpapier, mit Gutschrift-Nr. und Leistungszeitraum.
@@ -248,6 +248,8 @@ Die GTIN ist nur für EDEKA-Kunden Pflicht. Eine eingetragene GTIN prüft das Pr
 Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betrag}`, `{Faellig}`, `{Zahlungsbedingung}`, `{Kundennummer}`, `{Kunde}`, `{Lieferort}`, `{Lieferschein}`, `{Absender}`, `{Dateiname}`, `{Kreditorennummer}` (REWE-Kreditorennummer aus den Einstellungen, zehnstellig). Voraussetzung ist das klassische Outlook für Windows.
 
 ### Einstellungen, die Sachbearbeiter kennen sollten
+
+Fehlt eine Einstellung, die das Programm kennt, legt es sie beim Start selbst an: mit Vorgabewert (meist leer) und Hinweis, im Blatt Einstellungen und im Backend. Das Protokoll nennt jede neu angelegte Zeile. Nach einem Update deshalb einmal die neuen Zeilen ansehen und, wo nötig, ausfüllen (z. B. REWE Kreditorennummer).
 
 | Einstellung | Bedeutung |
 | --- | --- |
