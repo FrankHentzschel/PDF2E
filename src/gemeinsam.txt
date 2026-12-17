@@ -31,3 +31,4 @@ modStapelKlasse.bas
 clsStapelListe.cls
 frmStapel.frm
 frmStapel.frx
+modFenster.bas

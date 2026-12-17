@@ -27,6 +27,7 @@ PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle b
 | `modDaten.bas` | gemeinsam: Backend (Access-Datei) für Einstellungen, Mailvorlage, Stammdaten und Verarbeitungsprotokoll |
 | `modEntwicklung.bas` | gemeinsam, nur Entwicklung: älterer Export ohne VbaSync |
 | `frmInfo.frm` + `frmInfo.frx` | gemeinsam: Splash- und Info-Fenster (UserForm) |
+| `modFenster.bas` | gemeinsam (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0): Ablage- und Stapelfenster in der Größe änderbar, Position und Größe je Arbeitsplatz in der Registry (`HKCU\Software\VB and VBA Program Settings\<Tool>\Fenster`), Makro `<Tool>_FensterZuruecksetzen` |
 | `DieseArbeitsmappe.doccls` | gemeinsam: Code für „DieseArbeitsmappe“ (Start, Laden/Speichern der Stammdatenblätter, Versionszelle) |
 | `starter/Start.xlsx` + `starter/src/` | Starter-Mappe (eine für PDF2E, XL2E und TXT2E): holt die vorgegebene Version, setzt platzbezogene Werte, startet das Programm, aktualisiert sich selbst |
 

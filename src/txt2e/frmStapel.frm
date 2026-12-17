@@ -22,6 +22,10 @@ Attribute VB_Exposed = False
 ' Klick = Rechnung laden, Doppelklick = Teildatei im Editor anzeigen (ListView:
 ' clsStapelListe über modStapelKlasse). Zwei Reihen Knöpfe: Auswahl, dann Bearbeitung.
 ' Nur Zeichen aus Windows-1252: das ListView zeigt andere Unicode-Zeichen als "?".
+' Größe mit der Maus änderbar (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0,
+' modFenster): Anordnen setzt Liste, Hinweiszeilen und Knöpfe nach der Fenstergröße;
+' mindestens so breit wie die Knöpfe und so hoch, dass 5 Listenzeilen zu sehen sind.
+' Breiter ziehen verbreitert nur die letzte Spalte (Hinweis).
 '
 ' Ohne VbaSync: Einfügen > UserForm, (Name) = frmStapel, diesen Code einfügen.
 '==============================================================================
@@ -34,6 +38,11 @@ Private Const KNOPF_ABSTAND As Single = 139
 Private Const KNOPF_BREITE As Single = 132
 Private Const SPALTEN As String = "Nr;RE-Nr;Kd-Nr;Name;Betrag;Geprüft;E-Rechnung;E-Mail;Hinweis"
 Private Const SPALTEN_BREITE As String = "28;58;46;190;62;72;72;72;300"
+Private Const RAND As Single = 8
+Private Const LISTE_OBEN As Single = 26
+Private Const MIN_LISTE_H As Single = 92            ' Kopfzeile + 5 Zeilen (Segoe UI 9 pt)
+Private Const HINWEIS_MIN As Single = 300           ' letzte Spalte nie schmaler (sonst waagrechter Bildlauf)
+Private Const BILDLAUF_RESERVE As Single = 22       ' senkrechter Scrollbalken der Liste
 
 Private WithEvents btnNaechste As MSForms.CommandButton
 Attribute btnNaechste.VB_VarHelpID = -1
@@ -62,6 +71,8 @@ Private mKopf As MSForms.Label
 Private mGrund As MSForms.Label             ' warum Schaltflächen grau sind
 Private mZeilen() As Long                   ' Listenposition -> Zeile im Blatt Stapel (Rückfall ListBox)
 Private mFuellen As Boolean                 ' True während ListeFuellen (ListBox-Click nicht auswerten)
+Private mL As Single, mT As Single, mW As Single, mH As Single  ' letzte Lage (Ziehen am linken/oberen Rand)
+Private mAnpassen As Boolean                ' gegen Rekursion in Resize
 
 Private Sub UserForm_Initialize()
     Dim lbl As MSForms.Label, t() As String, b() As String, i As Long, c As Object
@@ -152,6 +163,86 @@ Private Sub UserForm_Initialize()
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
         StapelDoppelklickVerbunden DoppelklickVerbinden()
     End If
+    FensterRahmen Me                        ' ziehbarer Rand (modFenster)
+    Anordnen
+End Sub
+
+' Rand gezogen: Mindestgröße einhalten, Inhalt neu anordnen
+Private Sub UserForm_Resize()
+    If mAnpassen Then Exit Sub
+    mAnpassen = True
+    On Error Resume Next
+    FensterMindestgroesse Me, MinInnenBreite(), MinInnenHoehe(), mL, mT, mW, mH
+    Anordnen
+    mAnpassen = False
+End Sub
+
+' Alle Knöpfe nebeneinander sichtbar
+Private Function MinInnenBreite() As Single
+    MinInnenBreite = 2 * RAND + 4 * KNOPF_ABSTAND + KNOPF_BREITE
+End Function
+
+' Liste mit 5 Zeilen, Hinweiszeilen, zwei Knopfreihen
+Private Function MinInnenHoehe() As Single
+    MinInnenHoehe = LISTE_OBEN + MIN_LISTE_H + UnterhalbListe()
+End Function
+
+' Höhe unter der Liste: Abstand 4, Grund 16, Legende 22, Knopfreihen 30 + 24, Rand
+Private Function UnterhalbListe() As Single
+    UnterhalbListe = 4 + 16 + 22 + 30 + 24 + RAND
+End Function
+
+' Liste, Hinweiszeilen und Knöpfe nach der Innengröße des Fensters setzen
+Private Sub Anordnen()
+    Dim b As Single, lh As Single, r1 As Single, c As Object
+    On Error Resume Next
+    b = Me.InsideWidth - 2 * RAND
+    lh = Me.InsideHeight - LISTE_OBEN - UnterhalbListe()
+    If b < 100 Then b = 100
+    If lh < 30 Then lh = 30
+    mKopf.Width = b
+    If mLv Is Nothing Then
+        lstListe.Width = b
+        lstListe.Height = lh
+    Else
+        Set c = Me.Controls("lvStapel")
+        c.Width = b
+        c.Height = lh
+    End If
+    mGrund.Top = LISTE_OBEN + lh + 4
+    mGrund.Width = b
+    Me.Controls("lblLegende").Top = mGrund.Top + 16
+    Me.Controls("lblLegende").Width = b
+    r1 = mGrund.Top + 16 + 22
+    For Each c In Me.Controls
+        If Left$(c.Name, 3) = "btn" Then c.Top = r1 + Val(c.Tag) * 30
+    Next c
+    LetzteSpalte b
+End Sub
+
+' Letzte Spalte (Hinweis) füllt die Breite der Liste, mindestens HINWEIS_MIN
+Private Sub LetzteSpalte(ByVal listenBreite As Single)
+    Dim summe As Single, i As Long, n As Long, b() As String, w As Single
+    On Error Resume Next
+    If Not mLv Is Nothing Then
+        n = mLv.ColumnHeaders.Count
+        If n < 2 Then Exit Sub
+        For i = 1 To n - 1
+            summe = summe + mLv.ColumnHeaders(i).Width
+        Next i
+        w = listenBreite - summe - BILDLAUF_RESERVE
+        If w < HINWEIS_MIN Then w = HINWEIS_MIN
+        mLv.ColumnHeaders(n).Width = w
+    ElseIf Not lstListe Is Nothing Then
+        b = Split(SPALTEN_BREITE, ";")
+        For i = 0 To UBound(b) - 1
+            summe = summe + CSng(b(i))
+        Next i
+        w = listenBreite - summe - BILDLAUF_RESERVE
+        If w < HINWEIS_MIN Then w = HINWEIS_MIN
+        b(UBound(b)) = CStr(CLng(w))
+        lstListe.ColumnWidths = Join(b, ";")
+    End If
 End Sub
 
 ' "" = verbunden, sonst Grund (fürs Protokoll)
@@ -180,6 +271,7 @@ Private Function Knopf(ByVal name As String, ByVal text As String, ByVal nr As L
         .Caption = text
         .Left = 8 + nr * KNOPF_ABSTAND
         .Top = HOEHE - 96 + reihe * 30
+        .Tag = CStr(reihe)                  ' Reihe für Anordnen
         .Width = KNOPF_BREITE
         .Height = 24
         .Font.Size = 9

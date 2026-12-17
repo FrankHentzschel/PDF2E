@@ -50,6 +50,7 @@ Private Const ART_DATEIEN As String = "Dateien"
 Private Const MAX_EINSTELLUNG As String = "Stapel max. Rechnungen"
 Private Const MAX_ALT As String = "Stapel max. Dateien"         ' Name bis PDF2E 1.58 / XL2E 1.50, wird weiter gelesen
 Private Const MAX_VORGABE As Long = 50
+Private Const FENSTER_SCHLUESSEL As String = "Stapel"   ' gemerkte Lage in der Registry (modFenster)
 
 Public Const PRUEF_OK As String = "OK"
 Public Const PRUEF_WARNUNG As String = "Warnung"
@@ -630,6 +631,7 @@ Private Sub FensterVerbergen()
     If frmStapel.Visible Then
         mLinks = frmStapel.Left
         mOben = frmStapel.Top
+        FensterMerken frmStapel, FENSTER_SCHLUESSEL   ' nur wenn verschoben/Größe geändert (Registry)
         frmStapel.Hide
     End If
 End Sub
@@ -649,13 +651,20 @@ End Sub
 Private Sub FensterZeigen()
     frmStapel.ListeFuellen
     If frmStapel.Visible Then Exit Sub
-    If Not UnterSchaltflaechen() Then       ' sonst letzte Position
-        If mLinks <> 0 Or mOben <> 0 Then
-            frmStapel.Left = mLinks
-            frmStapel.Top = mOben
+    ' Vom Anwender verschoben/vergrößert (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0):
+    ' gemerkte Lage aus der Registry, sonst wie bisher unter den Schaltflächen
+    If Not FensterGemerktSetzen(frmStapel, FENSTER_SCHLUESSEL) Then
+        If Not UnterSchaltflaechen() Then   ' sonst letzte Position
+            If mLinks <> 0 Or mOben <> 0 Then
+                frmStapel.Left = mLinks
+                frmStapel.Top = mOben
+            End If
         End If
+        FensterStand frmStapel
     End If
     frmStapel.Show vbModeless
+    FensterRahmen frmStapel                 ' Größe mit der Maus änderbar
+    If Not FensterIstGemerkt(FENSTER_SCHLUESSEL) Then FensterStand frmStapel   ' Rand kann die Größe minimal ändern
     On Error Resume Next
     ' Nach dem Blattwechsel hat Excel Fenster und Bildlauf evtl. noch nicht fertig
     ' aufgebaut: Position eine Sekunde später noch einmal setzen (wie Ablagefenster)
@@ -673,6 +682,7 @@ Private Function UnterSchaltflaechen() As Boolean
     frmStapel.StartUpPosition = 0
     frmStapel.Left = l
     frmStapel.Top = u + 12
+    FensterStand frmStapel                  ' vom Programm gesetzt, nicht vom Anwender (modFenster)
     UnterSchaltflaechen = True
 Ende:
 End Function
@@ -680,6 +690,7 @@ End Function
 Public Sub StapelAusrichten()
     On Error Resume Next
     If Not FensterGeladen() Then Exit Sub
+    If FensterIstGemerkt(FENSTER_SCHLUESSEL) Then Exit Sub      ' Anwender hat es selbst platziert
     If frmStapel.Visible Then UnterSchaltflaechen
 End Sub
 
@@ -691,7 +702,10 @@ End Sub
 
 Public Sub StapelSchliessen()
     On Error Resume Next
-    If FensterGeladen() Then Unload frmStapel
+    If FensterGeladen() Then
+        FensterMerken frmStapel, FENSTER_SCHLUESSEL
+        Unload frmStapel
+    End If
 End Sub
 
 ' Nach dem Start: offenen Stapel wieder anzeigen

@@ -39,6 +39,7 @@ Private Const FENSTER_NAME As String = "frmAblage"
 Private Const LISTE_NAME As String = "lvAblage"
 Private Const FENSTER_BREITE As Single = 150
 Private Const FENSTER_HOEHE As Single = 130
+Private Const FENSTER_SCHLUESSEL As String = "Ablage"   ' gemerkte Lage in der Registry (modFenster)
 
 Private Const ABSTAND_SCHALTFLAECHEN As Single = 12        ' Punkte rechts neben den Schaltflächen
 Private Const LOGPIXELSX As Long = 88
@@ -105,16 +106,23 @@ Public Sub AblageZeigen()
         On Error Resume Next
         f.StartUpPosition = 0               ' manuell
         On Error GoTo Fehler
-        If Not NebenSchaltflaechen(f) Then
-            If mLinks = 0 And mOben = 0 Then
-                f.Left = Application.Left + Application.Width - FENSTER_BREITE - 40
-                f.Top = Application.Top + 170
-            Else
-                f.Left = mLinks
-                f.Top = mOben
+        ' Vom Anwender verschoben/vergrößert (ab 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0):
+        ' gemerkte Lage aus der Registry, sonst wie bisher neben den Schaltflächen
+        If Not FensterGemerktSetzen(f, FENSTER_SCHLUESSEL) Then
+            If Not NebenSchaltflaechen(f) Then
+                If mLinks = 0 And mOben = 0 Then
+                    f.Left = Application.Left + Application.Width - FENSTER_BREITE - 40
+                    f.Top = Application.Top + 170
+                Else
+                    f.Left = mLinks
+                    f.Top = mOben
+                End If
             End If
+            FensterStand f
         End If
         f.Show vbModeless
+        FensterRahmen f                     ' Größe mit der Maus änderbar
+        If Not FensterIstGemerkt(FENSTER_SCHLUESSEL) Then FensterStand f   ' Rand kann die Größe minimal ändern
         ' Nach dem Blattwechsel hat Excel Fenster und Bildlauf evtl. noch nicht fertig
         ' aufgebaut: Position eine Sekunde später noch einmal setzen
         On Error Resume Next
@@ -135,6 +143,7 @@ Public Sub AblageAusrichten()
     If f Is Nothing Then Exit Sub
     If Not f.Visible Then Exit Sub
     If ActiveSheet.Name <> BLATT_RECHNUNG Then Exit Sub
+    If FensterIstGemerkt(FENSTER_SCHLUESSEL) Then Exit Sub      ' Anwender hat es selbst platziert
     If Not NebenSchaltflaechen(f) Then
         If mPositionGrund <> mPositionGemeldet Then
             Meldung "Fenster nicht neben den Schaltflächen: " & mPositionGrund
@@ -154,6 +163,7 @@ Private Function NebenSchaltflaechen(ByVal f As Object) As Boolean
     f.Top = o
     If u - o >= 80 Then f.Height = u - o
     f.Controls(LISTE_NAME).Height = f.InsideHeight
+    FensterStand f                          ' vom Programm gesetzt, nicht vom Anwender (modFenster)
     NebenSchaltflaechen = True
     Exit Function
 Fehler:
@@ -235,6 +245,7 @@ Private Sub FensterVerbergen()
     If f.Visible Then
         mLinks = f.Left
         mOben = f.Top
+        FensterMerken f, FENSTER_SCHLUESSEL ' nur wenn verschoben/Größe geändert (Registry)
         f.Hide
     End If
 End Sub
@@ -251,7 +262,10 @@ Public Sub AblageEntladen()
     On Error Resume Next
     Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!AblageKlasseTrennen"
     Set f = Fenster()
-    If Not f Is Nothing Then Unload f
+    If Not f Is Nothing Then
+        FensterMerken f, FENSTER_SCHLUESSEL
+        Unload f
+    End If
 End Sub
 
 ' Fenster laden, ListView hinzufügen, einrichten und Ereignis verbinden
@@ -263,6 +277,7 @@ Private Function FensterAnlegen() As Object
     f.BackColor = vbWhite
     f.Width = FENSTER_BREITE
     f.Height = FENSTER_HOEHE
+    FensterRahmen f                         ' ziehbarer Rand (modFenster), Inhalt passt frmAblage.Resize an
 
     On Error Resume Next
     Set c = f.Controls.Add(ABLAGE_PROGID, LISTE_NAME, True)
