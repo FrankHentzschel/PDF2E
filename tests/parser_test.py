@@ -48,7 +48,8 @@ RE_GRATIS_VERMERK_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+$")
 RE_RUECKGABE_FL = re.compile(r"^(?:Rückgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
 # Nachlass auf den Warenwert, z. B. Skonto: Art, Text, Basis, Prozent, Betrag
 RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
-RE_WW_LEER = re.compile(r"WARENWERT:\s*$")
+# ohne Betrag, höchstens Litersumme ("WARENWERT:   30,000", Gratisrechnung RE 2604427): Warenwert 0
+RE_WW_LEER = re.compile(r"WARENWERT:\s*(?:[\d.]*\d,\d{3}-?\s*)?$")
 RE_IG = re.compile(r"[Ss]teuerfreie\s+(?:innergemeinschaftliche\s+)?Lieferung")
 RE_USTID = re.compile(r"^\s*U[Ss][Tt]\s*-?\s*ID(?:\s*-?\s*Nr\.?)?\s*:?\s+([A-Za-z]{2}[\w .-]*\w)\s*$")
 RE_NW = re.compile(r"NETTOWERT:\s+([\d.,]+-?)")

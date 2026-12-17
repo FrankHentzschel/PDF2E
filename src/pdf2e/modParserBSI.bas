@@ -144,7 +144,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
     Set reNachlass = NeuesRegex("^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
     Set reNW = NeuesRegex("NETTOWERT:\s+([\d.,]+-?)")
-    Set reWWLeer = NeuesRegex("WARENWERT:\s*$")             ' z. B. reine Leergutrückgabe
+    ' ohne Betrag, höchstens mit Litersumme ("WARENWERT:   30,000", Gratisrechnung RE 2604427):
+    ' Warenwert 0, z. B. reine Leergutrückgabe oder Gratisware
+    Set reWWLeer = NeuesRegex("WARENWERT:\s*(?:[\d.]*\d,\d{3}-?\s*)?$")
     ' Steuerfreie innergemeinschaftliche Lieferung mit USt-IdNr. des Empfängers
     ' auch "** Steuerfreie Lieferung nach Italien ab Brauereihof **" (RE 2604314)
     Set reIG = NeuesRegex("[Ss]teuerfreie\s+(?:innergemeinschaftliche\s+)?Lieferung")

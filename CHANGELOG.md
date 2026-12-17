@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.54.2 / TXT2E 1.26.2 – 15.12.2026 (XL2E unverändert 1.46.1)
+
+- Fehlerbehebung (Frank-Test TXT2E, Gessner RE 2604427, reine Gratisrechnung): Die Zeile „WARENWERT:   30,000“ enthält nur die Litersumme, keinen Betrag. Sie wurde als Text verworfen, die Prüfung meldete „Warenwert (Ware - Nachlässe): Wert aus der Rechnung fehlt“. Jetzt gilt WARENWERT ohne Betrag (leer oder nur mit Litersumme, drei Nachkommastellen) als Warenwert 0. Die Rechnung wird wie mit Gessner vereinbart (Antwort 9b) als E-Rechnung über 0,00 € mit 19 % erzeugt.
+- Betrifft den gemeinsamen BSI-Parser (`modParserBSI`) in PDF2E und TXT2E. XL2E liest WARENWERT ohne Betrag schon immer als 0 und bleibt unverändert.
+- Mappen-Änderungen: keine. Module `modParserBSI` und `modProdukt` ersetzen.
+
 ## PDF2E 1.54.1 / XL2E 1.46.1 / TXT2E 1.26.1 – 15.12.2026
 
 - Frank-Test 1.46.0: Bei einer neu eingelesenen Rechnung mit früher erzeugter E-Rechnung war „E-Rechnung anzeigen“ aktiv, das Feld **Ausgabedatei** (Blatt Rechnung, B4) aber leer. Jetzt steht dort der Pfad aus dem Verarbeitungsprotokoll, wenn die Datei noch vorhanden ist. Fehlt die Datei, bleiben das Feld leer und die Schaltflächen auf den Blättern grau.
