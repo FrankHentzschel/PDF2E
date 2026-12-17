@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.49.0 / XL2E 1.40.0 / TXT2E 1.21.0 – 10.12.2026
+
+- REWE (Vorgabe `REWE`, Postfach e-documents@rewe-group.com): REWE lehnte eine Gessner-Rechnung wegen des Betreffs ab. Laut „Technische Anforderungen an Ihre E-Mail“ darf der Betreff nur `ZR-Buchungsbelege;<zehnstellige Kreditorennummer>;` enthalten, und der Name der Rechnungs-PDF muss mit „Dokument“ beginnen.
+  - Neue Zeile **Betreff REWE** im Blatt Mailvorlage, Standard `ZR-Buchungsbelege;{Kreditorennummer};`. In älteren Mappen ergänzt „E-Mail erstellen“ die Zeile automatisch unter „Text REWE“. Neuer Platzhalter `{Kreditorennummer}`.
+  - Neue Einstellung **REWE Kreditorennummer** (reine Ziffern werden auf 10 Stellen mit Nullen aufgefüllt). Fehlt sie, fragt „E-Mail erstellen“ vor dem Entwurf nach (Standard Nein).
+  - E-Rechnungen für REWE heißen `Dokument_<Rechnungsnummer><Dateinamenszusatz>.pdf`.
+- Mappen-Änderungen: im Blatt **Einstellungen** eine Zeile `REWE Kreditorennummer` mit der Nummer anlegen (nur wer an REWE mailt). Zeile „Betreff REWE“ legt das Programm selbst an. Module `modMail.bas`, `modZugferd.bas`, `modProdukt.bas` ersetzen.
+
 ## PDF2E 1.48.2 / XL2E 1.39.2 / TXT2E 1.20.2 – 10.12.2026
 
 - Stapelfenster: Rechnungen, die laut Verarbeitungsprotokoll schon erzeugt bzw. gemailt wurden, zeigen in den Spalten E-Rechnung und E-Mail Datum und Uhrzeit (dd.mm. hh:nn) statt „früher“. Die Spalte Hinweis nennt Benutzer und Platz nur noch, wenn ein anderer Platz die Rechnung erzeugt hat.

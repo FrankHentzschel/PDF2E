@@ -66,6 +66,11 @@ Private Sub ZugferdErzeugenAblauf()
     If datei <> Trim$(CStr(Feld("f_RechNr").Value) & Einstellung("Dateinamenszusatz")) Then
         Protokoll "Info", "Dateiname ohne unzulässige Zeichen: " & datei
     End If
+    ' REWE (e-documents@rewe-group.com): Name der Rechnungs-PDF muss mit "Dokument" beginnen
+    If EmpfaengerVorgabe() = "REWE" And LCase$(Left$(datei, 8)) <> "dokument" Then
+        datei = "Dokument_" & datei
+        Protokoll "Info", "REWE: Dateiname beginnt mit 'Dokument' (Vorgabe von REWE): " & datei
+    End If
     ziel = ordner & IIf(Right$(ordner, 1) = "\", "", "\") & datei
     If adapter = "STUB" Then ziel = ziel & "_STUB"
     ziel = ziel & ".pdf"
