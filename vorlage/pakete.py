@@ -1,11 +1,11 @@
 """Erzeugt die Auslieferungs-ZIPs für PDF2E, XL2E und TXT2E.
 
-Aufruf:  python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]
+Aufruf:  python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]   (Standard: /mnt/project-files/, ohne Logos Abbruch)
 
 Je Produkt entsteht <NAME>_<VERSION>.zip mit
   <NAME>.xlsx          Arbeitsmappe (vorlage/build_xlsx.py)
   src/                 alle Module aus src/<produkt> (VbaSync-Format, "Alle importieren")
-  logo/                Logos aus dem Logo-Ordner (optional, siehe LOGOS)
+  logo/                Logos aus dem Logo-Ordner (Pflicht, siehe LOGOS)
   starter/             Starter-Mappe Start.xlsx und ihre Module (src/starter)
   ANLEITUNG.md         PDF2E: ANLEITUNG.md, XL2E: ANLEITUNG_XL2E.md, TXT2E: ANLEITUNG_TXT2E.md
   Anwenderhilfe_<NAME>_<VERSION>.pdf   aus doku/anwenderhilfe.md (doku/anwenderhilfe_pdf.py),
@@ -22,6 +22,7 @@ PRODUKTE = {
     "xl2e": {"name": "XL2E", "anleitung": "ANLEITUNG_XL2E.md"},
     "txt2e": {"name": "TXT2E", "anleitung": "ANLEITUNG_TXT2E.md"},
 }
+STANDARD_LOGO_ORDNER = "/mnt/project-files/"
 # Logo-Dateien je Produkt (relativ zum Logo-Ordner); fehlende werden übersprungen
 LOGOS = {
     "pdf2e": ["pdf2e/logo/pdf2e_logo.jpg", "pdf2e/logo/pdf2e_logo.bmp", "pdf2e/logo/pdf2e.ico",
@@ -85,7 +86,13 @@ def paket(prod, ziel, logo_ordner):
 
 if __name__ == "__main__":
     ziel = sys.argv[1]
-    logos = sys.argv[2] if len(sys.argv) > 2 else None
+    # Logo-Ordner: Argument, sonst der Projektordner (dort liegen pdf2e/logo usw.).
+    # Ohne Logos entsteht kein Paket (Frank will immer komplette ZIPs).
+    logos = sys.argv[2] if len(sys.argv) > 2 else STANDARD_LOGO_ORDNER
+    fehlend = [p for p in PRODUKTE if not any(os.path.exists(os.path.join(logos, r)) for r in LOGOS[p])]
+    if fehlend:
+        sys.exit(f"Abbruch: keine Logos für {', '.join(fehlend)} im Logo-Ordner {logos} gefunden "
+                 f"(Aufruf: python vorlage/pakete.py <Zielordner> <Logo-Ordner>)")
     os.makedirs(ziel, exist_ok=True)
     # Anwenderhilfe muss zum Code passen (Blätter, Spalten, Vorgaben, Einstellungen)
     subprocess.run([sys.executable, os.path.join(ROOT, "tests", "anwenderhilfe_test.py")], check=True)

@@ -44,8 +44,8 @@ Private Sub EmpfaengerImportierenAblauf()
 
     StammdatenLaden                                     ' Mehrplatz: aktueller Stand aus dem Backend
     Set wsE = ThisWorkbook.Worksheets(IMPORT_BLATT)
-    StNrSpalteSicherstellen                             ' Spalte "Steuernummer" (ab 1.55.0 / 1.47.0 / 1.27.0)
-    nSpE = SP_E_STNR
+    StNrSpalteSicherstellen                             ' Spalten "Steuernummer" (ab 1.55.0 / 1.47.0 / 1.27.0) und "E-Mail Gutschrift"
+    nSpE = SP_E_GSMAIL
 
     Application.ScreenUpdating = False
     Application.EnableEvents = False                    ' keine Makros der Liste beim Öffnen

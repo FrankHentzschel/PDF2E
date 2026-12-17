@@ -194,7 +194,7 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Layout","BSI","Einlese-Vorlage: BSI = Rechnungen aus der BSI-Software"),
 ("Layout-Variante","STANDARD","Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD passt für die bisher bekannten BSI-Layouts"),
 ("Einheit Ware","C62","UN/ECE-Code; C62 = Stück (Kasten/Fass)"),
-("Einheit Pfand","C62",""),
+("Einheit Pfand","C62","UN/ECE-Code der Pfandpositionen; C62 = Stück (Kasten/Fass)"),
 ("Pfand aufteilen","Ja","Ja = Leergut-Lieferung und -Rücknahme als getrennte Positionen (REWE-Pflicht), Nein = nur die Differenz"),
 ("Pfandart","RETURNABLE","Kennzeichnung der Pfandpositionen: RETURNABLE (Mehrweg) oder DISPOSABLE (Einweg)"),
 ("Profil","EN16931","ZUGFeRD-Profil (derzeit nur EN16931)"),
@@ -224,7 +224,8 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Kunden-IBAN bei Lastschrift","","Meldung, wenn bei einem Lastschrift-Kunden die Kunden-IBAN (Blatt Empfaenger) fehlt: leer oder Info = nur Info im Protokoll (E-Rechnung bleibt gültig), Warnung = Warnung")]
 EINST+=[("Empfänger sortieren nach","Kundennummer","Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. Kundennummer (Standard) = nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031); Name = nach Name, bei gleichem Namen nach Kundennummer; Eingabe = Reihenfolge der Erfassung"),
        ("Pfandartikel sortieren nach","Leergutnummer","Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. Leergutnummer (Standard) = nach Leergut-Nr., reine Ziffern als Zahl; Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"),
-       ("Zahlungskonditionen sortieren nach","Zahlungsziel","Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung")]
+       ("Zahlungskonditionen sortieren nach","Zahlungsziel","Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"),
+       ("Einstellungen sortieren nach","Einstellung","Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. Einstellung (Standard) = alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz; Eingabe = Reihenfolge der Erfassung")]
 EINST+=[("Meldung nach E-Rechnung erzeugen","","Ja = nach jeder erzeugten E-Rechnung eine Meldung (OK klicken). Leer/Nein = keine Meldung, nur Statusleiste und Protokoll")]
 if not TXT: EINST+=[("Stapel max. Dateien","","Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden (Stapelfenster); leer = 50")]
 if BRIEF:

@@ -8,8 +8,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.56.7"
-Public Const TOOL_STAND As String = "15.12.2026"
+Public Const TOOL_VERSION As String = "1.58.0"
+Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit XL2E)
@@ -144,6 +144,13 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.58.0", "16.12.2026", "Neue Funktion", "Neue Spalte E-Mail Gutschrift im Blatt Empfaenger (wird automatisch angelegt, Backend Schema 9): Gutschriften (Typ 389 und 381) gehen an diese Adresse, wenn sie gefüllt ist, sonst wie bisher an E-Mail Rechnung (Frank 16.12.2026, z. B. Gessner: Rechnungen an Händler und GES, Gutschriften nur an den Händler). G5-Empfänger bekommen weiter die zentrale G5-Adresse. Der Empfänger-Import füllt die Spalte ebenfalls")
+    c.Add Array("1.57.5", "16.12.2026", "Korrektur", "Blatt Einstellungen: Spalte Wert nach dem Laden in allen Zeilen gelb (Eingabefeld) wie in der Vorlage")
+    c.Add Array("1.57.4", "16.12.2026", "Korrektur", "Blatt Einstellungen: leere Hinweistexte (z. B. Einheit Pfand, Briefpapier-PDFs, qpdf-Pfad) werden aus dem Programm nachgetragen, Werte bleiben. Hinweisspalte nach dem sortierten Laden einheitlich grau und kursiv")
+    c.Add Array("1.57.3", "16.12.2026", "Korrektur", "Auslieferung: ZIP enthält wieder den Ordner logo (in 1.57.2 fehlte er). Code unverändert")
+    c.Add Array("1.57.2", "16.12.2026", "Korrektur", "Fehlende Einstellungen werden auch ohne Neustart angelegt: beim Aktivieren des Blatts Einstellungen und vor jedem Einlesen (vorher nur beim Öffnen der Mappe, nach einem Modulimport fehlten die Zeilen bis zum Neustart). Vor jedem Einlesen werden sie außerdem vor der Übernahme aus der Programmmappe angelegt, damit keine Werte der Mappe ins Backend gelangen")
+    c.Add Array("1.57.1", "16.12.2026", "Korrektur", "Zusammenführung: enthält 1.56.7 (fehlende Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen")
+    c.Add Array("1.57.0", "16.12.2026", "Neue Funktion", "Gemeinsamer Teil: Blatt Einstellungen wird alphabetisch nach Einstellung aus der Datenbank geladen (gleiche Einstellung: zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz), ausgeblendete Zeilen werden eingeblendet. Neue Einstellung Einstellungen sortieren nach (Standard Einstellung; Eingabe = wie bisher), Zeile legt das Programm selbst an")
     c.Add Array("1.56.7", "16.12.2026", "Neue Funktion", "Fehlende Einstellungen werden beim Start automatisch angelegt: alle Einstellungen, die das Programm kennt (z. B. REWE Kreditorennummer, Kundennummern ohne E-Rechnung, G5 Skonto, Kunden-IBAN bei Lastschrift), erscheinen mit Vorgabewert (meist leer) und Hinweis im Blatt Einstellungen und im Backend. Sie werden vor der Übernahme aus der Programmmappe angelegt, damit keine Werte einer anderen Installation ins Backend gelangen")
     c.Add Array("1.56.6", "15.12.2026", "Korrektur", "Stapelfenster: Fehler- und Warnfarben auch in der Zeile der geladenen Rechnung sichtbar (keine Systemmarkierung mehr, geladene Rechnung an > und Fettschrift erkennbar); Hinweis unter der Liste größer, Fehler in Rot, sonst Orange")
     c.Add Array("1.56.5", "15.12.2026", "Korrektur", "Stapelfenster: Beleg ohne Rechnungsnummer zeigt in der Spalte RE-Nr nach dem Einlesen nichts mehr statt des Dateinamens")

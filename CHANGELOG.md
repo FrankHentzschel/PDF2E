@@ -3,6 +3,36 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.57.5 / XL2E 1.49.5 / TXT2E 1.29.5 – 16.12.2026
+
+- Kosmetik Blatt Einstellungen (Frank): Die Spalte Wert ist nach dem Laden in allen Zeilen gelb hinterlegt (Eingabefeld), wie in der Vorlage. Bisher fehlte die Farbe bei Zeilen, die nachträglich angelegt oder einsortiert wurden.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.57.4 / XL2E 1.49.4 / TXT2E 1.29.4 – 16.12.2026
+
+- Kosmetik Blatt Einstellungen (Frank-Screenshot): Leere Hinweistexte werden beim Start bzw. beim Öffnen des Blatts aus dem Programm nachgetragen (z. B. Einheit Pfand, Briefpapier Seite 1/Folgeseiten (PDF), qpdf-Pfad). Werte bleiben unverändert.
+- Die Hinweisspalte ist nach dem sortierten Laden in allen Zeilen grau und kursiv.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.57.3 / XL2E 1.49.3 / TXT2E 1.29.3 – 16.12.2026
+
+- Auslieferung: Das ZIP enthält wieder den Ordner `logo` (in 1.57.2 / 1.49.2 / 1.29.2 fehlte er). Code sonst unverändert.
+- Paketbau (`vorlage/pakete.py`): Logo-Ordner ist standardmäßig der Projektordner; ohne Logos bricht der Bau ab.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.57.1 / XL2E 1.49.1 / TXT2E 1.29.1 – 16.12.2026
+
+- Zusammenführung: enthält den Gessner-Stand PDF2E 1.56.7 / XL2E 1.48.7 / TXT2E 1.28.9 (alle bekannten Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen aus 1.57.0 / 1.49.0 / 1.29.0.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
+## PDF2E 1.57.0 / XL2E 1.49.0 / TXT2E 1.29.0 – 16.12.2026
+
+- Neu (Frank): Das Blatt **Einstellungen** wird alphabetisch nach Einstellung aus der Datenbank geladen. Gibt es eine Einstellung mehrfach (je Arbeitsplatz), steht die Zeile für alle Plätze zuerst, dann nach Arbeitsplatz.
+- Ausgeblendete Zeilen im Blatt Einstellungen werden dabei eingeblendet (sonst stünden darin nach dem Sortieren andere Einstellungen).
+- Neue Einstellung „Einstellungen sortieren nach“: `Einstellung` (Standard) oder `Eingabe` (wie bisher). Die Zeile legt das Programm beim Start selbst an.
+- Baut auf PR 38 auf (TXT2E 1.28.8 / PDF2E 1.56.6 / XL2E 1.48.6).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## TXT2E 1.28.1 – 15.12.2026 (PDF2E 1.56.0 / XL2E 1.48.0 unverändert)
 
 - Enthält die Korrektur aus TXT2E 1.27.5 (Gutschrift: Laufzeitfehler 91 beim Einlesen, lokale Variable verdeckte die Lesefunktion) zusätzlich zur Sortierung aus 1.28.0.

@@ -66,7 +66,7 @@ Die monatlichen Gutschriften für die Gratisware der Treueaktion (Excel-Datei je
 Was TXT2E daraus macht:
 
 - **Gutschrift nach § 14 Abs. 2 Satz 2 UStG** (Rechnungsart 389): In der E-Rechnung ist der **Händler der Verkäufer** und die Brauerei die Käuferin. Deshalb braucht der Händler im Blatt Empfaenger eine **Steuernummer** oder **USt-IdNr.** (Pflicht) und für die Überweisung seine IBAN in der Spalte **Kunden-IBAN**. Bleibt die Kunden-IBAN leer, gilt die Gutschrift als **verrechnet** (mit Rechnungen der Brauerei); das Programm meldet das nur als Info.
-- Die Gutschrift enthält keine Kundennummer. TXT2E sucht den Händler deshalb über die Spalte **Name** im Blatt Empfaenger (Name genau wie auf der Gutschrift, z. B. `Sagasser Fachmarkt Nord GmbH`) und nimmt dessen **Kundennr.** aus BSI. Steht der Name mehrmals da, gilt die Zeile, in der **Steuernummer** oder **Kunden-IBAN** steht. Wird der Händler nicht gefunden, meldet **Prüfen** einen Fehler und die Gutschrift wird nicht erzeugt: dann beim Händler im Blatt Empfaenger den Namen wie auf der Gutschrift eintragen und erneut **Prüfen** (neu einlesen ist nicht nötig).
+- Die Gutschrift enthält keine Kundennummer. TXT2E sucht den Händler deshalb über die Spalte **Name** im Blatt Empfaenger (Name genau wie auf der Gutschrift, z. B. `Sagasser Fachmarkt Nord GmbH`) und nimmt dessen **Kundennr.** aus BSI. Steht der Name mehrmals da, gilt die Zeile, in der **Steuernummer** oder **Kunden-IBAN** steht. Steht der Name gar nicht da, sucht TXT2E über die **Steuernummer** auf der Gutschrift (Spalte Steuernummer). So laufen mehrere Firmen unter einer Kundennummer, z. B. alle Sagasser-GmbHs unter 29009. Wird der Händler auch so nicht gefunden, meldet **Prüfen** einen Fehler und die Gutschrift wird nicht erzeugt: dann beim Händler im Blatt Empfaenger den Namen wie auf der Gutschrift eintragen und erneut **Prüfen** (neu einlesen ist nicht nötig).
 - Artikel mit 0 Kästen entfallen. Abholvergütung, Großhandels- und Logistikvergütung, Rückvergütung und Skonto stehen im Blatt Positionen als **Nachlass**.
 - Der **Leistungszeitraum** kommt aus dem Monat im Titel („… November 2026“ = 01.11.–30.11.2026, Feld Leistungszeitraum im Blatt Rechnung).
 - Das PDF zeigt die Gutschrift auf dem Briefpapier, mit Gutschrift-Nr. und Leistungszeitraum.
@@ -198,6 +198,7 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
 | Kunden-IBAN | IBAN des Kunden. Bei SEPA-Lastschrift das Konto, von dem abgebucht wird; bei Gutschriften (TXT2E, Treueaktion) das Konto des Händlers, auf das überwiesen wird (leer = Verrechnung) | Bei Lastschrift-Kunden; bei Gutschrift-Händlern |
 | Steuernummer | Steuernummer des Empfängers, z. B. `212/174/00403`. Nur für Gutschriften, bei denen der Empfänger der Leistende ist (TXT2E, Treueaktion). Wird beim Einlesen von der Gutschrift übernommen, wenn das Feld leer ist | Bei Gutschrift-Händlern ohne USt-IdNr. |
+| E-Mail Gutschrift | Eigene Adresse für Gutschriften (Typ 389 und 381) an diesen Empfänger, mehrere mit `;` getrennt. Leer = Gutschriften gehen an „E-Mail Rechnung“. Wird automatisch angelegt | Nur wenn Gutschriften an eine andere Adresse gehen sollen |
 
 **Reihenfolge:** Beim Öffnen des Blatts lädt das Programm die Empfänger sortiert aus der Datenbank, standardmäßig nach Kundennummer (Einstellung „Empfänger sortieren nach“, auch `Name`). Neu angefügte Zeilen stehen bis zum nächsten Öffnen unten. Eine Sortierung mit dem Excel-Filter gilt nur bis zum nächsten Laden.
 
@@ -249,7 +250,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 
 ### Einstellungen, die Sachbearbeiter kennen sollten
 
-Fehlt eine Einstellung, die das Programm kennt, legt es sie beim Start selbst an: mit Vorgabewert (meist leer) und Hinweis, im Blatt Einstellungen und im Backend. Das Protokoll nennt jede neu angelegte Zeile. Nach einem Update deshalb einmal die neuen Zeilen ansehen und, wo nötig, ausfüllen (z. B. REWE Kreditorennummer).
+Fehlt eine Einstellung, die das Programm kennt, legt es sie selbst an (beim Start, beim Öffnen des Blatts Einstellungen und vor jedem Einlesen): mit Vorgabewert (meist leer) und Hinweis, im Blatt Einstellungen und im Backend. Das Protokoll nennt jede neu angelegte Zeile. Nach einem Update deshalb einmal die neuen Zeilen ansehen und, wo nötig, ausfüllen (z. B. REWE Kreditorennummer).
 
 | Einstellung | Bedeutung |
 | --- | --- |
@@ -268,6 +269,7 @@ Fehlt eine Einstellung, die das Programm kennt, legt es sie beim Start selbst an
 | Empfänger sortieren nach | Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. `Kundennummer` (Standard, auch wenn leer): aufsteigend nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031), Nummern mit Buchstaben danach. `Name`: nach Name, bei gleichem Namen nach Kundennummer. `Eingabe`: Reihenfolge der Erfassung (wie bis PDF2E 1.55). Die Zeile legt das Programm beim Start selbst an |
 | Pfandartikel sortieren nach | Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. `Leergutnummer` (Standard, auch wenn leer): nach Leergut-Nr., reine Ziffern als Zahl. `Bezeichnung`: nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr. `Eingabe`: Reihenfolge der Erfassung. Die Zeile legt das Programm beim Start selbst an |
 | Zahlungskonditionen sortieren nach | Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. `Zahlungsziel` (Standard, auch wenn leer): nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung. `Bezeichnung`: alphabetisch nach Bezeichnung. `Eingabe`: Reihenfolge der Erfassung. Die Zeile legt das Programm beim Start selbst an |
+| Einstellungen sortieren nach | Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. `Einstellung` (Standard, auch wenn leer): alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz. Ausgeblendete Zeilen werden dabei eingeblendet. `Eingabe`: Reihenfolge der Erfassung. Die Zeile legt das Programm beim Start selbst an |
 | Meldung nach E-Rechnung erzeugen | Ja = nach jeder erzeugten E-Rechnung erscheint eine Meldung mit dem Dateinamen. Leer oder Nein = keine Meldung, der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. |
 | Stapel max. Dateien | Nur PDF2E und XL2E. Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden. Leer = 50 |
 | Vermerk PDF per Mail ausblenden | Nur TXT2E. Leer oder `Ja`: Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht im PDF der Rechnung. `Nein`: Vermerk bleibt sichtbar |

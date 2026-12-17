@@ -28,11 +28,12 @@ Attribute VB_Name = "modDaten"
 '==============================================================================
 Option Explicit
 
-Public Const SCHEMA_VERSION As Long = 8                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
+Public Const SCHEMA_VERSION As Long = 9                ' 2 = Empfaenger.ZRNummer (1.10.0), 3 = Tabelle Lieferorte (1.12.0),
                                                        ' 4 = Empfaenger.WEGLN (1.13.0), 5 = Empfaenger.KGLN (1.16.0),
                                                        ' 6 = Empfaenger.KIBAN (XL2E 1.44.0 / PDF2E 1.52.0),
                                                        ' 7 = Lieferorte.Strasse/PLZ/Ort/Land (XL2E 1.45.0 / PDF2E 1.53.0),
-                                                       ' 8 = Empfaenger.StNr (PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0)
+                                                       ' 8 = Empfaenger.StNr (PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0),
+                                                       ' 9 = Empfaenger.GSMail (PDF2E 1.58.0 / XL2E 1.50.0 / TXT2E 1.30.0)
 ' Kleinste Schema-Version eines Programms, das ein so umgestelltes Backend noch
 ' nutzen darf. Bleibt gleich, solange Umstellungen nur Tabellen/Felder ergänzen
 ' (ältere Programme ignorieren neue Felder). Erst eine nicht abwärtsverträgliche
@@ -47,6 +48,7 @@ Private Const DATENSATZ_MENUE As String = "Datensatz löschen (Datenbank)"
 Private Const EINST_SORT_EMPF As String = "Empfänger sortieren nach"
 Private Const EINST_SORT_PFAND As String = "Pfandartikel sortieren nach"
 Private Const EINST_SORT_KOND As String = "Zahlungskonditionen sortieren nach"
+Private Const EINST_SORT_EINST As String = "Einstellungen sortieren nach"   ' ab PDF2E 1.57.0 / XL2E 1.49.0 / TXT2E 1.29.0
 
 Private mEngine As Object
 Private mIntern As Boolean              ' True = Blatt wird vom Programm geschrieben
@@ -71,7 +73,7 @@ Private Function Felder(ByVal tabelle As String) As Variant
         Case "Bankkonten":          Felder = Array("Bezeichnung:T", "Kontoinhaber:T", "IBAN:T", "BIC:T", "Standard:T")
         Case "Zahlungskonditionen": Felder = Array("Bezeichnung:T", "Zahlungstext:M", "ZielTage:N", "Standard:T")
         Case "Empfaenger":          Felder = Array("Schluessel:T", "Kundenname:T", "EMail:T", "UStId:T", "Konto:T", _
-                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T", "KIBAN:T", "StNr:T")
+                                                   "Kondition:T", "Bemerkung:M", "Vorgaben:T", "ZRNummer:T", "WEGLN:T", "KGLN:T", "KIBAN:T", "StNr:T", "GSMail:T")
         Case "Pfandartikel":        Felder = Array("LeergutNr:T", "Bezeichnung:T", "GTIN:T", "Bemerkung:M")
         Case BLATT_LIEFERORTE:      Felder = Array("Lieferort:T", "Name:T", "GLN:T", "Bemerkung:M", "Strasse:T", "PLZ:T", "Ort:T", "Land:T")
         Case Else:                  Felder = Empty
@@ -363,7 +365,9 @@ Private Sub SchemaSchritt(ByVal db As Object, ByVal v As Long)
             FeldSicherstellen db, BLATT_LIEFERORTE, "Land:T"
         Case 8                                  ' Steuernummer des Empfängers (Gutschrift Typ 389, BT-32)
             FeldSicherstellen db, "Empfaenger", "StNr:T"
-        ' Case 9: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
+        Case 9                                  ' eigene Mailadresse für Gutschriften (Typ 389/381)
+            FeldSicherstellen db, "Empfaenger", "GSMail:T"
+        ' Case 10: künftige Änderungen nur anhängen (idempotent: vorhandene Tabellen/Felder überspringen)
     End Select
 End Sub
 
@@ -629,6 +633,7 @@ Public Sub StammdatenLaden()
     Dim t As Variant
     If Not DatenAktiv() Then Exit Sub
     SchemaSicherstellen                 ' z. B. nach Modulimport ohne Neustart
+    CodeEinstellungenBackend            ' zuerst: bekannte Einstellungen mit Vorgabewert, nicht mit Werten der Mappe
     NachUpdateErgaenzen                 ' neue Einstellungen der Programmversion ins Backend
     For Each t In Tabellen()
         BlattLaden CStr(t)
@@ -722,6 +727,11 @@ Public Sub BlattLaden(ByVal blatt As String)
         Next s
         ws.Range(ws.Cells(2, 1), ws.Cells(zeilen.Count + 1, n)).Value = daten
         ws.Range(ws.Cells(2, m + 1), ws.Cells(zeilen.Count + 1, m + 4)).Value = meta
+        ' Einstellungen sortiert: ausgeblendete Zeilen zeigen sonst andere Einstellungen als vorher, daher einblenden
+        If blatt = "Einstellungen" Then
+            ZeilenEinblenden ws, zeilen.Count + 1
+            HinweiseFormatieren ws, zeilen.Count + 1
+        End If
     End If
 Ende:
     mIntern = False
@@ -743,7 +753,7 @@ Private Function CodeEinstellungen() As Collection
     If t = "pdf2e" Then EinstellungMerken c, "Layout", "BSI", "Einlese-Vorlage: BSI = Rechnungen aus der BSI-Software"
     If t = "pdf2e" Then EinstellungMerken c, "Layout-Variante", "STANDARD", "Abweichungen je Kunde innerhalb des BSI-Layouts; STANDARD passt für die bisher bekannten BSI-Layouts"
     EinstellungMerken c, "Einheit Ware", "C62", "UN/ECE-Code; C62 = Stück (Kasten/Fass)"
-    EinstellungMerken c, "Einheit Pfand", "C62", ""
+    EinstellungMerken c, "Einheit Pfand", "C62", "UN/ECE-Code der Pfandpositionen; C62 = Stück (Kasten/Fass)"
     EinstellungMerken c, "Pfand aufteilen", "Ja", "Ja = Leergut-Lieferung und -Rücknahme als getrennte Positionen (REWE-Pflicht), Nein = nur die Differenz"
     EinstellungMerken c, "Pfandart", "RETURNABLE", "Kennzeichnung der Pfandpositionen: RETURNABLE (Mehrweg) oder DISPOSABLE (Einweg)"
     EinstellungMerken c, "Profil", "EN16931", "ZUGFeRD-Profil (derzeit nur EN16931)"
@@ -774,6 +784,7 @@ Private Function CodeEinstellungen() As Collection
     EinstellungMerken c, "Empfänger sortieren nach", "Kundennummer", "Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. Kundennummer (Standard) = nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031); Name = nach Name, bei gleichem Namen nach Kundennummer; Eingabe = Reihenfolge der Erfassung"
     EinstellungMerken c, "Pfandartikel sortieren nach", "Leergutnummer", "Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. Leergutnummer (Standard) = nach Leergut-Nr., reine Ziffern als Zahl; Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"
     EinstellungMerken c, "Zahlungskonditionen sortieren nach", "Zahlungsziel", "Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"
+    EinstellungMerken c, "Einstellungen sortieren nach", "Einstellung", "Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. Einstellung (Standard) = alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz; Eingabe = Reihenfolge der Erfassung"
     EinstellungMerken c, "Meldung nach E-Rechnung erzeugen", "", "Ja = nach jeder erzeugten E-Rechnung eine Meldung (OK klicken). Leer/Nein = keine Meldung, nur Statusleiste und Protokoll"
     If t = "pdf2e" Or t = "xl2e" Then EinstellungMerken c, "Stapel max. Dateien", "", "Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden (Stapelfenster); leer = 50"
     If t = "xl2e" Then EinstellungMerken c, "Eingangsordner", "", "Ordner mit den BSI-Excel-Rechnungen"
@@ -788,7 +799,7 @@ Private Function CodeEinstellungen() As Collection
     If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "Briefpapier Folgeseiten (PDF)", "", "Briefpapier als PDF für Seite 2 und folgende; leer = Folgeseiten ohne Briefpapier"
     If t = "xl2e" Or t = "txt2e" Then EinstellungMerken c, "qpdf-Pfad", "", "Pfad zu qpdf.exe; leer = Ordner qpdf\bin neben der Programmmappe"
     If t = "txt2e" Then EinstellungMerken c, "Eingangsordner", "", "Ordner mit den BSI-Druckdateien (Spool, z. B. L400_...)"
-    If t = "txt2e" Then EinstellungMerken c, "Briefkopf-Logo", "", "Logo für die Kopfzeile, z. B. C:\XL2E\logo_hoch.png (PNG oder JPG)"
+    If t = "txt2e" Then EinstellungMerken c, "Briefkopf-Logo", "", "Logo für die Kopfzeile, z. B. C:\{P}\logo_hoch.png (PNG oder JPG)"
     If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Vorlage", "", "Excel-Vorlage (.xltx) mit dem Briefpapier als Kopfzeilen-Grafik (Seite 1 / Folgeseiten), z. B. \\server\XL2E\Briefpapier_Brauerei.xltx. Gesetzt = PDF nach dieser Vorlage, Briefkopf und Briefkopf-Logo werden dann nicht genutzt"
     If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Ränder (mm)", "", "links;rechts;oben;unten in mm für die Rechnung auf dem Briefpapier, leer = 14;20;30;45"
     If t = "txt2e" Then EinstellungMerken c, "Briefpapier-Anschrift ab (mm)", "", "Oberkante der ersten Anschriftzeile auf Seite 1 in mm, leer = 55"
@@ -817,6 +828,9 @@ Private Sub CodeEinstellungenBlatt()
             ws.Cells(z, 2).Value = e(1)
             ws.Cells(z, 3).Value = e(2)
             Protokoll "Info", "Blatt Einstellungen: Zeile '" & e(0) & "' ergänzt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
+        Else
+            z = ws.Columns(1).Find(What:=CStr(e(0)), LookIn:=xlValues, LookAt:=xlWhole).Row
+            If Len(Trim$(CStr(ws.Cells(z, 3).Value))) = 0 Then ws.Cells(z, 3).Value = e(2)   ' leeren Hinweis nachtragen
         End If
     Next e
     mIntern = False
@@ -840,6 +854,18 @@ Private Sub CodeEinstellungenBackend()
             rs.Fields("GeaendertVon").Value = Benutzer()
             rs.Update
             Protokoll "Info", "Backend: Einstellung '" & e(0) & "' angelegt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
+        ElseIf Len(e(2)) > 0 Then
+            Do While Not rs.EOF             ' leerer Hinweis (ältere Version): Hinweistext des Programms nachtragen, Wert bleibt
+                If Len(Trim$(Nz0(rs.Fields("Hinweis").Value))) = 0 Then
+                    rs.Edit
+                    rs.Fields("Hinweis").Value = e(2)
+                    rs.Fields("Rev").Value = Val(Nz0(rs.Fields("Rev").Value)) + 1
+                    rs.Fields("GeaendertAm").Value = Now
+                    rs.Fields("GeaendertVon").Value = Benutzer()
+                    rs.Update
+                End If
+                rs.MoveNext
+            Loop
         End If
         rs.Close
     Next e
@@ -847,7 +873,7 @@ Private Sub CodeEinstellungenBackend()
 End Sub
 
 '------------------------------------------------------------------------------
-' Sortierung beim Laden (Empfaenger, Pfandartikel, Zahlungskonditionen)
+' Sortierung beim Laden (Empfaenger, Pfandartikel, Zahlungskonditionen, Einstellungen)
 '   Empfaenger/Pfandartikel: Spalte 1 = Nummer (Kundennr. bzw. Leergut-Nr.),
 '     Spalte 2 = Name/Bezeichnung. Standard nach Nummer; "Name"/"Bezeichnung"
 '     = nach Spalte 2, dann Nummer.
@@ -865,13 +891,17 @@ Private Function ZeilenSortiert(ByVal blatt As String, ByVal zeilen As Collectio
         Case "Empfaenger": art = EinstellungOderLeer(EINST_SORT_EMPF)
         Case BLATT_PFANDARTIKEL: art = EinstellungOderLeer(EINST_SORT_PFAND)
         Case "Zahlungskonditionen": art = EinstellungOderLeer(EINST_SORT_KOND)
+        Case "Einstellungen": art = EinstellungOderLeer(EINST_SORT_EINST)
         Case Else: Exit Function
     End Select
     art = LCase$(Trim$(art))
     If Left$(art, 4) = "eing" Then Exit Function
     ' modus 1 = Nummer (Spalte 1), 2 = Text (Spalte 2) + Nummer,
-    '       3 = Zahlungsziel (Spalte 3) + Bezeichnung, 4 = Bezeichnung (Spalte 1)
-    If blatt = "Zahlungskonditionen" Then
+    '       3 = Zahlungsziel (Spalte 3) + Bezeichnung, 4 = Bezeichnung (Spalte 1),
+'       5 = Einstellung (Spalte 1) + Arbeitsplatz (Spalte 4)
+    If blatt = "Einstellungen" Then
+        modus = 5
+    ElseIf blatt = "Zahlungskonditionen" Then
         If Left$(art, 3) = "bez" Then modus = 4 Else modus = 3
     ElseIf Left$(art, 4) = "name" Or Left$(art, 3) = "bez" Then
         modus = 2
@@ -896,6 +926,10 @@ Private Function ZeilenSortiert(ByVal blatt As String, ByVal zeilen As Collectio
                 k2(i) = TextSortSchluessel(z(1))
             Case 4
                 k1(i) = TextSortSchluessel(z(1))
+            Case 5                          ' Einstellung, dann Arbeitsplatz (leer = alle Plätze zuerst)
+                k1(i) = TextSortSchluessel(z(1))
+                k2(i) = TextSortSchluessel(z(4))
+                If k2(i) = "1" Then k2(i) = "" Else k2(i) = "1" & k2(i)
         End Select
     Next z
     SortMischen idx, tmp, k1, k2, 1, n
@@ -966,6 +1000,26 @@ Private Function SortVergleich(ByVal a As Long, ByVal b As Long, k1() As String,
     If SortVergleich = 0 Then SortVergleich = StrComp(k2(a), k2(b), vbTextCompare)
 End Function
 
+' Blatt Einstellungen nach dem sortierten Laden: ausgeblendete Zeilen einblenden (Fehler, z. B. Blattschutz, ignorieren)
+' Blatt Einstellungen: Spalten einheitlich formatieren (nach dem Sortieren stehen
+' Zeilen an Stellen, die vorher anders formatiert waren). Wert (B) gelb wie in der
+' Vorlage (Eingabefeld), Hinweis (C) grau und kursiv.
+Private Sub HinweiseFormatieren(ByVal ws As Worksheet, ByVal bis As Long)
+    On Error Resume Next
+    ws.Range(ws.Cells(2, 2), ws.Cells(bis, 2)).Interior.Color = RGB(&HFF, &HF8, &HE1)
+    With ws.Range(ws.Cells(2, 3), ws.Cells(bis, 3)).Font
+        .Italic = True
+        .Color = RGB(&H77, &H77, &H77)
+    End With
+End Sub
+
+Private Sub ZeilenEinblenden(ByVal ws As Worksheet, ByVal bis As Long)
+    On Error Resume Next
+    If ws.AutoFilterMode Then Exit Sub
+    If LCase$(Left$(Trim$(EinstellungOderLeer(EINST_SORT_EINST)), 4)) = "eing" Then Exit Sub
+    ws.Range(ws.Rows(2), ws.Rows(bis)).EntireRow.Hidden = False
+End Sub
+
 Private Sub VerwaltungsspaltenSicherstellen(ByVal ws As Worksheet, ByVal m As Long)
     If CStr(ws.Cells(1, m + 3).Value) = "ID" Then Exit Sub
     ws.Cells(1, m + 1).Value = "Geändert am"
@@ -995,6 +1049,7 @@ Public Sub DatenBlattAktiviert(ByVal sh As Object)
     End If
     On Error GoTo Fehler
     SchemaSicherstellen                 ' Umstellung nachholen, falls sie beim Start gescheitert ist
+    If sh.Name = "Einstellungen" Then CodeEinstellungenBackend   ' fehlende Zeilen auch ohne Neustart (z. B. nach Modulimport)
     BlattLaden sh.Name
     KontextmenueAnlegen
     Exit Sub

@@ -23,6 +23,9 @@ Public Const SP_E_KIBAN As Long = 12
 ' Steuernummer des Empfängers, wenn er bei einer Gutschrift nach § 14 Abs. 2 Satz 2 UStG
 ' (Typ 389) der Leistende ist (BT-32). Seine IBAN steht dann in der Spalte "Kunden-IBAN" (BT-84).
 Public Const SP_E_STNR As Long = 13
+' Spalte "E-Mail Gutschrift" im Blatt "Empfaenger" (ab PDF2E 1.58.0 / XL2E 1.50.0 / TXT2E 1.30.0):
+' Adresse für Gutschriften (Typ 389 und 381). Leer = Adresse aus "E-Mail Rechnung".
+Public Const SP_E_GSMAIL As Long = 14
 ' Anschriftspalten im Blatt "Lieferorte" (ab 1.45.0): Straße, PLZ, Ort, Land des
 ' Lieferorts. Beim Anlegen aus der Rechnung gefüllt; was der Anwender dort pflegt
 ' (z. B. fehlende PLZ bei "GW 77 Eibenstock, Schneeberger Str. 13c"), gilt beim
@@ -345,7 +348,7 @@ Private Sub VorgabenSetzen()
     z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
 
     If z > 0 Then
-        If Len(wsE.Cells(z, 3).Value) > 0 Then Feld("f_KEmail").Value = wsE.Cells(z, 3).Value
+        If Len(EmpfaengerMail(wsE, z)) > 0 Then Feld("f_KEmail").Value = EmpfaengerMail(wsE, z)
         EmpfaengerUStIdAbgleichen z
         Feld("f_Konto").Value = wsE.Cells(z, 5).Value
         Feld("f_Kondition").Value = wsE.Cells(z, 6).Value
@@ -366,8 +369,9 @@ Private Sub VorgabenSetzen()
     MandatAusKundennummer
     ReweErkennen
     EdekaErkennen
-    G5VorgabenSetzen
-    GutschriftSetzen
+    GutschriftSetzen                    ' vor G5: Typ 381 steht dann fest (Mailadresse 'E-Mail Gutschrift')
+    GutschriftMailSetzen
+    G5VorgabenSetzen                    ' G5: zentrale Adresse hat Vorrang
     StNrUebernehmen
     PfandartikelAnlegen
     KaeuferGlnSetzen
@@ -416,7 +420,7 @@ Public Sub EmpfaengerNachtragen()
         Feld("f_KUstId").Value = "'" & UStIdBereinigt(wsE.Cells(z, 4).Value)
         Protokoll "Info", "USt-IdNr. aus dem Blatt 'Empfaenger' übernommen: " & UStIdBereinigt(wsE.Cells(z, 4).Value)
     End If
-    If Len(Trim$(CStr(Feld("f_KEmail").Value))) = 0 And Len(Trim$(CStr(wsE.Cells(z, 3).Value))) > 0 Then Feld("f_KEmail").Value = wsE.Cells(z, 3).Value
+    If Len(Trim$(CStr(Feld("f_KEmail").Value))) = 0 And Len(EmpfaengerMail(wsE, z)) > 0 Then Feld("f_KEmail").Value = EmpfaengerMail(wsE, z)
     If Len(Trim$(CStr(wsE.Cells(z, 5).Value))) > 0 And Len(Trim$(CStr(Feld("f_Konto").Value))) = 0 Then Feld("f_Konto").Value = wsE.Cells(z, 5).Value
     If Len(Trim$(CStr(wsE.Cells(z, 6).Value))) > 0 And Len(Trim$(CStr(Feld("f_Kondition").Value))) = 0 Then Feld("f_Kondition").Value = wsE.Cells(z, 6).Value
     KaeuferGlnSetzen
@@ -943,7 +947,70 @@ Public Sub StNrSpalteSicherstellen()
                         "des Empfängers, der hier der Leistende ist (BT-32). Seine IBAN gehört in die Spalte 'Kunden-IBAN'."
         End If
     End With
+    GSMailSpalteSicherstellen
 End Sub
+
+' Ältere Arbeitsmappen: Spalte "E-Mail Gutschrift" ergänzen (vor den Verwaltungsspalten,
+' ab PDF2E 1.58.0 / XL2E 1.50.0 / TXT2E 1.30.0)
+Public Sub GSMailSpalteSicherstellen()
+    Dim wsE As Worksheet
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    Select Case CStr(wsE.Cells(1, SP_E_STNR).Value)
+        Case "Steuernummer", "StNr"
+        Case Else: Exit Sub                                       ' Spalte davor fehlt noch
+    End Select
+    Select Case CStr(wsE.Cells(1, SP_E_GSMAIL).Value)
+        Case "E-Mail Gutschrift": Exit Sub
+        Case "Geändert am": wsE.Columns(SP_E_GSMAIL).Insert       ' ältere Mappe mit Verwaltungsspalten
+        Case "", "GSMail"                                         ' leer oder Feldname aus BlattLaden
+        Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
+    End Select
+    wsE.Columns(SP_E_GSMAIL).ColumnWidth = 30
+    With wsE.Cells(1, SP_E_GSMAIL)
+        .Value = "E-Mail Gutschrift"
+        .Font.Bold = True
+        .Interior.Color = wsE.Cells(1, 1).Interior.Color
+        .Font.Color = wsE.Cells(1, 1).Font.Color
+        If .Comment Is Nothing Then
+            .AddComment "Optional: Adresse für Gutschriften an diesen Empfänger (z. B. Treueaktion). " & _
+                        "Leer = Gutschriften gehen an 'E-Mail Rechnung'. Mehrere Adressen mit ; trennen."
+        End If
+    End With
+End Sub
+
+' Mailadresse des Empfängers in Zeile z: bei einer Gutschrift (Typ 389 oder 381) die Spalte
+' "E-Mail Gutschrift", wenn sie gefüllt ist, sonst "E-Mail Rechnung" (Spalte 3)
+Public Function EmpfaengerMail(ByVal wsE As Worksheet, ByVal z As Long) As String
+    EmpfaengerMail = Trim$(CStr(wsE.Cells(z, 3).Value))
+    If Not IstGutschriftBeleg() Then Exit Function
+    Select Case CStr(wsE.Cells(1, SP_E_GSMAIL).Value)
+        Case "E-Mail Gutschrift", "GSMail"
+        Case Else: Exit Function                ' ältere Mappe ohne die Spalte
+    End Select
+    If Len(Trim$(CStr(wsE.Cells(z, SP_E_GSMAIL).Value))) > 0 Then EmpfaengerMail = Trim$(CStr(wsE.Cells(z, SP_E_GSMAIL).Value))
+End Function
+
+' Typ 381 wird erst in VorgabenSetzen (GutschriftSetzen) festgelegt: dann die Adresse
+' aus "E-Mail Gutschrift" übernehmen, wenn sie gefüllt ist
+Private Sub GutschriftMailSetzen()
+    Dim wsE As Worksheet, z As Long, adr As String
+    If Not IstGutschriftBeleg() Then Exit Sub
+    z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    If z = 0 Then Exit Sub
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    adr = EmpfaengerMail(wsE, z)
+    If Len(adr) = 0 Or adr = Trim$(CStr(wsE.Cells(z, 3).Value)) Then Exit Sub
+    Feld("f_KEmail").Value = adr
+    Protokoll "Info", "Gutschrift: E-Mail an " & adr & " (Spalte 'E-Mail Gutschrift' im Blatt 'Empfaenger')."
+End Sub
+
+' Gutschrift im Sinne der Mailadresse: Typ 389 (Abrechnung durch die Brauerei) oder 381
+Private Function IstGutschriftBeleg() As Boolean
+    On Error Resume Next
+    Select Case Trim$(CStr(Feld("f_RechArt").Value))
+        Case "389", "381": IstGutschriftBeleg = True
+    End Select
+End Function
 
 ' Steuernummer des aktuellen Empfängers (Spalte "Steuernummer"), leer = keine
 Public Function EmpfaengerStNr() As String

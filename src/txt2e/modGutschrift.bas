@@ -563,8 +563,33 @@ Private Function KundenNrZuName(ByVal name As String) As String
         KundenNrZuName = erste
         If anzahl > 1 Then Protokoll "Warnung", "Gutschrift: '" & name & "' steht " & anzahl & "-mal im Blatt 'Empfaenger'. Verwendet wird Kundennr. " & erste & _
                                               ". Für eine eindeutige Zuordnung beim richtigen Eintrag Steuernummer oder Kunden-IBAN eintragen."
+    Else
+        KundenNrZuName = KundenNrZuStNr(ws, letzte, name)
     End If
 Ende:
+End Function
+
+' Name nicht gefunden: über die Steuernummer laut Beleg suchen (ab 1.29.6). Mehrere
+' Firmen können unter einer Kundennummer laufen (Gessner 16.12.2026: alle Sagasser-GmbHs
+' = 29009, gleiche Steuernummer). Vergleich nur der Ziffern (StNrNormal).
+Private Function KundenNrZuStNr(ByVal ws As Worksheet, ByVal letzte As Long, ByVal name As String) As String
+    Dim sp As Long, spStNr As Long, z As Long, such As String, kd As String, anzahl As Long
+    such = StNrNormal(StNrBeleg)
+    If Len(such) = 0 Then Exit Function
+    For sp = 1 To ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+        If CStr(ws.Cells(1, sp).Value) = "Steuernummer" Then spStNr = sp: Exit For
+    Next sp
+    If spStNr = 0 Then Exit Function
+    For z = 2 To letzte
+        kd = Trim$(CStr(ws.Cells(z, 1).Value))
+        If Len(kd) > 0 And StNrNormal(CStr(ws.Cells(z, spStNr).Value)) = such Then
+            anzahl = anzahl + 1
+            If anzahl = 1 Then KundenNrZuStNr = kd
+        End If
+    Next z
+    If anzahl = 0 Then Exit Function
+    Protokoll "Info", "Gutschrift: '" & name & "' über die Steuernummer " & StNrBeleg & " gefunden, Kundennr. " & KundenNrZuStNr & "."
+    If anzahl > 1 Then Protokoll "Warnung", "Gutschrift: Steuernummer " & StNrBeleg & " steht " & anzahl & "-mal im Blatt 'Empfaenger'. Verwendet wird Kundennr. " & KundenNrZuStNr & "."
 End Function
 
 ' Hat die Empfänger-Zeile eine Steuernummer oder Kunden-IBAN (Spaltenköpfe geprüft)?
