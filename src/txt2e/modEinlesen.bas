@@ -19,6 +19,10 @@ Public Const SP_E_KGLN As Long = 11
 ' Spalte "Kunden-IBAN" im Blatt "Empfaenger": Konto des Kunden für die SEPA-Lastschrift
 ' (BT-91). Ohne sie schreibt Smart Tools keinen Block Zahlungsanweisungen BG-16 (ab 1.44.0)
 Public Const SP_E_KIBAN As Long = 12
+' Spalte "Steuernummer" im Blatt "Empfaenger" (ab PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0):
+' Steuernummer des Empfängers, wenn er bei einer Gutschrift nach § 14 Abs. 2 Satz 2 UStG
+' (Typ 389) der Leistende ist (BT-32). Seine IBAN steht dann in der Spalte "Kunden-IBAN" (BT-84).
+Public Const SP_E_STNR As Long = 13
 ' Anschriftspalten im Blatt "Lieferorte" (ab 1.45.0): Straße, PLZ, Ort, Land des
 ' Lieferorts. Beim Anlegen aus der Rechnung gefüllt; was der Anwender dort pflegt
 ' (z. B. fehlende PLZ bei "GW 77 Eibenstock, Schneeberger Str. 13c"), gilt beim
@@ -39,6 +43,9 @@ Public ZahlungstextRechnung As String
 ' Beleg trägt die Überschrift "GUTSCHRIFT" (vom Parser gesetzt, ab 1.37.1): eine
 ' Minus-Rechnung mit dieser Überschrift wird als Gutschrift (Typ 381) erzeugt
 Public TitelGutschrift As Boolean
+' Steuernummer des Empfängers laut Beleg (Gutschrift Typ 389, vom Leser gesetzt); wird beim
+' Einlesen in die Spalte "Steuernummer" übernommen, wenn sie dort fehlt
+Public StNrBeleg As String
 Public Const BLATT_PFANDARTIKEL As String = "Pfandartikel"
 ' GLN je Lieferort (Warenempfänger), Schlüssel = Kunde / PLZ Ort, Straße
 Public Const BLATT_LIEFERORTE As String = "Lieferorte"
@@ -48,7 +55,7 @@ Private Const FELDER_LEEREN As String = _
     "f_Quelldatei,f_RechNr,f_RechDatum,f_LSNr,f_LSDatum,f_KundenNr,f_KGLN,f_KName,f_KStrasse,f_KPLZ,f_KOrt," & _
     "f_KEmail,f_KUstId,f_LName,f_LZeile2,f_LPLZ,f_LOrt,f_LGLN,f_Marktnr,f_Kondition,f_Konto," & _
     "f_PDF_Warenwert,f_PDF_Pfand,f_PDF_Netto,f_PDF_MwSt,f_PDF_Brutto,f_Status,f_Ausgabedatei," & _
-    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz,f_BestellNr,f_Hinweis,f_Lieferscheine"
+    "f_Mandat,f_GlaeubigerId,f_Einzug,f_Rundung,f_KZusatz,f_BestellNr,f_Hinweis,f_Lieferscheine,f_Zeitraum"
 
 Public Sub RechnungEinlesen()
     If Not AktionBeginnen("Einlesen") Then Exit Sub
@@ -88,6 +95,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     ZusatzfeldSicherstellen "f_BestellNr", "Bestellnummer", "BT-13, Bestellnummer des Kunden (z. B. Be.Nr. auf der Rechnung)"
     ZusatzfeldSicherstellen "f_Hinweis", "Hinweis Entgeltminderung", "BT-22 mit Code AAK, Text von der Rechnung"
     ZusatzfeldSicherstellen "f_Lieferscheine", "Lieferscheine", "Alle Lieferscheine mit Datum; ab 2 Lieferscheinen als Freitext (BT-22) in der E-Rechnung"
+    ZusatzfeldSicherstellen "f_Zeitraum", "Leistungszeitraum", "BT-73/BT-74, z. B. 01.11.2026 - 30.11.2026 (Gutschrift einer Abrechnungsperiode)"
     FeldnamenPruefen
     ArbeitsblaetterLeeren
     Feld("f_Quelldatei").Value = pfad
@@ -98,6 +106,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     ZielTageRechnung = -1
     ZahlungstextRechnung = ""
     TitelGutschrift = False
+    StNrBeleg = ""
     protStart = ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Cells(ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Rows.Count, 1).End(xlUp).Row
     QuelleEinlesen pfad
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
@@ -359,6 +368,7 @@ Private Sub VorgabenSetzen()
     EdekaErkennen
     G5VorgabenSetzen
     GutschriftSetzen
+    StNrUebernehmen
     PfandartikelAnlegen
     KaeuferGlnSetzen
     LieferortGlnSetzen
@@ -883,7 +893,7 @@ Private Sub KIBANSpalteSicherstellen()
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
     If CStr(wsE.Cells(1, SP_E_KGLN).Value) <> "Käufer-GLN" And CStr(wsE.Cells(1, SP_E_KGLN).Value) <> "KGLN" Then Exit Sub
     Select Case CStr(wsE.Cells(1, SP_E_KIBAN).Value)
-        Case "Kunden-IBAN": Exit Sub
+        Case "Kunden-IBAN": StNrSpalteSicherstellen: Exit Sub
         Case "Geändert am": wsE.Columns(SP_E_KIBAN).Insert        ' ältere Mappe mit Verwaltungsspalten
         Case "", "KIBAN"                                          ' leer oder Feldname aus BlattLaden
         Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
@@ -900,7 +910,82 @@ Private Sub KIBANSpalteSicherstellen()
                         "Lastschrift (Code 59) vollständig in der E-Rechnung."
         End If
     End With
+    StNrSpalteSicherstellen
 End Sub
+
+' Ältere Arbeitsmappen: Spalte "Steuernummer" ergänzen (vor den Verwaltungsspalten, ab
+' PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0)
+Public Sub StNrSpalteSicherstellen()
+    Dim wsE As Worksheet
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    Select Case CStr(wsE.Cells(1, SP_E_KIBAN).Value)
+        Case "Kunden-IBAN", "KIBAN"
+        Case Else: Exit Sub                                       ' Spalte davor fehlt noch
+    End Select
+    Select Case CStr(wsE.Cells(1, SP_E_STNR).Value)
+        Case "Steuernummer": Exit Sub
+        Case "Geändert am": wsE.Columns(SP_E_STNR).Insert         ' ältere Mappe mit Verwaltungsspalten
+        Case "", "StNr"                                           ' leer oder Feldname aus BlattLaden
+        Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
+    End Select
+    wsE.Columns(SP_E_STNR).NumberFormat = "@"
+    wsE.Columns(SP_E_STNR).ColumnWidth = 16
+    With wsE.Cells(1, SP_E_STNR)
+        .Value = "Steuernummer"
+        .Font.Bold = True
+        .Interior.Color = wsE.Cells(1, 1).Interior.Color
+        .Font.Color = wsE.Cells(1, 1).Font.Color
+        If .Comment Is Nothing Then
+            .AddComment "Nur bei Gutschriften nach § 14 Abs. 2 Satz 2 UStG (Typ 389, z. B. Treueaktion): Steuernummer " & _
+                        "des Empfängers, der hier der Leistende ist (BT-32). Seine IBAN gehört in die Spalte 'Kunden-IBAN'."
+        End If
+    End With
+End Sub
+
+' Steuernummer des aktuellen Empfängers (Spalte "Steuernummer"), leer = keine
+Public Function EmpfaengerStNr() As String
+    Dim z As Long
+    On Error Resume Next
+    Select Case CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(1, SP_E_STNR).Value)
+        Case "Steuernummer", "StNr"
+        Case Else: Exit Function                ' ältere Mappe ohne die Spalte
+    End Select
+    z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    If z > 0 Then EmpfaengerStNr = Trim$(CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(z, SP_E_STNR).Value))
+End Function
+
+' Steuernummer laut Beleg (StNrBeleg, Gutschrift Typ 389) mit der Spalte "Steuernummer"
+' abgleichen: dort leer = übernehmen, abweichend = Warnung (es gilt das Blatt)
+Private Sub StNrUebernehmen()
+    Dim wsE As Worksheet, z As Long, blatt As String
+    If Len(StNrBeleg) = 0 Then Exit Sub
+    StNrSpalteSicherstellen
+    Select Case CStr(ThisWorkbook.Worksheets("Empfaenger").Cells(1, SP_E_STNR).Value)
+        Case "Steuernummer", "StNr"
+        Case Else: Exit Sub                     ' Spalte konnte nicht angelegt werden
+    End Select
+    z = TabellenZeile("Empfaenger", EmpfaengerSchluessel())
+    If z = 0 Then Exit Sub
+    Set wsE = ThisWorkbook.Worksheets("Empfaenger")
+    blatt = Trim$(CStr(wsE.Cells(z, SP_E_STNR).Value))
+    If Len(blatt) = 0 Then
+        wsE.Cells(z, SP_E_STNR).NumberFormat = "@"
+        wsE.Cells(z, SP_E_STNR).Value = StNrBeleg
+        ZeileSpeichern "Empfaenger", z
+        Protokoll "Info", "Steuernummer " & StNrBeleg & " vom Beleg ins Blatt 'Empfaenger' übernommen (Empfänger " & wsE.Cells(z, 1).Value & ")."
+    ElseIf StNrNormal(blatt) <> StNrNormal(StNrBeleg) Then
+        Protokoll "Warnung", "Steuernummer auf dem Beleg (" & StNrBeleg & ") weicht vom Blatt 'Empfaenger' ab (" & blatt & _
+                             "). Verwendet wird die aus dem Blatt; bei Bedarf dort korrigieren."
+    End If
+End Sub
+
+' Steuernummer nur mit Ziffern (zum Vergleich "106/105/08214" = "106/10508214")
+Public Function StNrNormal(ByVal s As String) As String
+    Dim i As Long
+    For i = 1 To Len(s)
+        If Mid$(s, i, 1) Like "#" Then StNrNormal = StNrNormal & Mid$(s, i, 1)
+    Next i
+End Function
 
 ' IBAN des Kunden für die Lastschrift (Blatt "Empfaenger", Spalte "Kunden-IBAN"), leer = keine
 Public Function EmpfaengerKIBAN() As String

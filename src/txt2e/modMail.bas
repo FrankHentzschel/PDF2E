@@ -20,6 +20,8 @@ Option Explicit
 
 Public Const BLATT_MAILVORLAGE As String = "Mailvorlage"
 ' Betreff für REWE (e-documents@rewe-group.com), wenn die Zeile "Betreff REWE" fehlt oder leer ist
+' Betreff für Gutschriften nach § 14 Abs. 2 Satz 2 UStG (389), wenn die Zeile "Betreff Gutschrift" fehlt
+Private Const STANDARD_BETREFF_GUTSCHRIFT As String = "Gutschrift {Rechnungsnummer} vom {Rechnungsdatum}"
 Private Const STANDARD_BETREFF_REWE As String = "ZR-Buchungsbelege;{Kreditorennummer};"
 Private Const HINWEIS_BETREFF_REWE As String = "Betreff für REWE-Empfänger (e-documents@rewe-group.com): nur " & _
     "ZR-Buchungsbelege;{Kreditorennummer}; - Kreditorennummer im Blatt Einstellungen"
@@ -144,6 +146,14 @@ Private Sub MailMitAnhang(ByVal datei As String, ByVal original As Boolean, Opti
                       "Ohne sie lehnt REWE die E-Mail ab (Betreff 'ZR-Buchungsbelege;<Kreditorennummer>;')." & vbLf & vbLf & _
                       "E-Mail-Entwurf trotzdem erstellen?", vbYesNo + vbExclamation + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
         End If
+    End If
+    ' Gutschrift nach § 14 Abs. 2 Satz 2 UStG (389): eigener Betreff und Text (optionale Zeilen
+    ' "Betreff Gutschrift" und "Text Gutschrift" im Blatt Mailvorlage, sonst der Standard)
+    If IstSelbstGutschrift() Then
+        betreff = VorlageWert("Betreff Gutschrift")
+        If Len(betreff) = 0 Then betreff = STANDARD_BETREFF_GUTSCHRIFT
+        text = VorlageWert("Text Gutschrift")
+        If Len(text) = 0 Then text = StandardTextGutschrift()
     End If
     If original Then text = OhneEAbsatz(text)  ' Original-PDF ist keine E-Rechnung
     betreff = PlatzhalterErsetzen(betreff)
@@ -311,6 +321,17 @@ Private Function PlatzhalterErsetzen(ByVal s As String) As String
     s = Replace(s, "{Kreditorennummer}", KreditorennummerREWE())
     s = Replace(s, "{Dateiname}", Mid$(CStr(Feld("f_Ausgabedatei").Value), InStrRev(CStr(Feld("f_Ausgabedatei").Value), "\") + 1))
     PlatzhalterErsetzen = s
+End Function
+
+' Mailtext für Gutschriften nach § 14 Abs. 2 Satz 2 UStG (Typ 389, z. B. Treueaktion)
+Private Function StandardTextGutschrift() As String
+    StandardTextGutschrift = "Sehr geehrte Damen und Herren," & vbLf & vbLf & _
+        "anbei erhalten Sie unsere Gutschrift Nr. {Rechnungsnummer} vom {Rechnungsdatum} über {Betrag} EUR." & vbLf & _
+        "Den Betrag überweisen wir auf Ihr Konto." & vbLf & vbLf & _
+        "Die Gutschrift ist eine E-Rechnung im ZUGFeRD-Format: Die PDF-Datei enthält zusätzlich die " & _
+        "maschinenlesbaren Daten und kann direkt in Ihre Buchhaltung übernommen werden." & vbLf & vbLf & _
+        "Mit freundlichen Grüßen" & vbLf & _
+        "{Absender}"
 End Function
 
 ' Neutraler Mailtext für REWE: nur Anrede, Hinweis auf die E-Rechnung, Gruß

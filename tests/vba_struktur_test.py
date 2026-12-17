@@ -48,6 +48,29 @@ def namenskonflikte(pfad):
     return fehler
 
 
+PROC_NAME = re.compile(r"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?(?:Function|Sub|Property\s+Get)\s+(\w+)", re.I | re.M)
+LOKAL_NAME = re.compile(r"\b(?:Dim|Static)\s+(.+)$", re.I)
+
+
+def verdeckte_prozeduren(pfad):
+    """Lokale Variable mit dem Namen einer Prozedur desselben Moduls (VBA unterscheidet
+    keine Groß-/Kleinschreibung): z. B. Dim zeilen As Collection, dann Set zeilen = Zeilen(...)
+    ruft nicht die Funktion auf, sondern die leere Variable (Laufzeitfehler 91, TXT2E 1.27.4)."""
+    text = lesen(pfad)
+    procs = {n.lower() for n in PROC_NAME.findall(text)}
+    fehler = []
+    for nr, z in logische_zeilen(text):
+        code = z.split("'", 1)[0] if not z.lstrip().startswith("'") else ""
+        m = LOKAL_NAME.search(code)
+        if not m:
+            continue
+        for teil in m.group(1).split(","):
+            n = re.match(r"\s*(\w+)", teil)
+            if n and n.group(1).lower() in procs:
+                fehler.append(f"{os.path.relpath(pfad, ROOT)}:{nr}: lokale Variable '{n.group(1)}' verdeckt die Prozedur {n.group(1)} im selben Modul")
+    return fehler
+
+
 def lesen(pfad):
     roh = open(pfad, "rb").read()
     try:
@@ -116,7 +139,7 @@ if __name__ == "__main__":
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.frm"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.doccls"), recursive=True)
                      + glob.glob(os.path.join(ROOT, "src", "**", "*.cls"), recursive=True))
-    alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d) + klammern(d)]
+    alle = [f for d in dateien for f in pruefe(d) + namenskonflikte(d) + klammern(d) + verdeckte_prozeduren(d)]
     for f in alle:
         print("FEHLER  " + f)
     print(("OK    " if not alle else "FEHLER") + f"  {len(dateien)} VBA-Dateien geprüft")

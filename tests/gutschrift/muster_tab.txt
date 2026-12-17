@@ -1,0 +1,46 @@
+An					
+Getränkemarkt Muster					
+GmbH & Co. KG					
+Musterweg 1					
+1234 Musterstadt OT Beispiel					
+					
+				Musterort, 30.11.2026	
+					Steuer - Nr.: 111/222/33333
+					Lieferdatum - Rechnungsdatum
+					
+Gutschrift für Abrechnung Gratisware aus Muster Treueaktion - November 2026					
+					
+Gutschrift Nr. 					
+					
+Sehr geehrte Damen und Herren,					
+					
+Artikel		Kastenzahl		Preis	Betrag
+Muster Pils		10 Ka.		 10,29 € 	 102,90 € 
+Muster Hell		20 Ka.		 10,90 € 	 218,00 € 
+Muster Bock		5 Ka.		 11,40 € 	 57,00 € 
+Muster Zitrone		0 Ka.		 6,98 € 	 -   € 
+Muster Pils 30 l 		0 Fa.		 38,44 € 	 -   € 
+Warenwert Flaschenbier	350,00 Liter	35 Ka.			 377,90 € 
+Warenwert Fassbier	0,00 Liter	0 Fa.			 -   € 
+					 377,90 € 
+					
+./. Abholvergütung Flaschenbier		350,00 Liter		 0,02 € 	 7,00 € 
+"./. Großhandels- und Logistikvergütung Flaschenbier
+     (ausschließlich gültig für Bier)"		350,00 Liter		 0,01 € 	 3,50 € 
+"./. Rückvergütung Flaschenbier eigen 
+    (ausgenommen ALIBI)"		350,00 Liter		 0,123 € 	 43,05 € 
+./. Rückvergütung Fassbier eigen		0,00 Liter		 0,143 € 	 -   € 
+./. Skonto		 377,90 € 		3,4%	 12,85 € 
+Zwischensumme					 311,50 € 
++ 19 % MwSt					 59,19 € 
+					
+Gutschrift					 370,69 € 
+					
+Es bestehen Vereinbarungen, aus denen sich nachträglich Minderungen des Entgelts					
+ergeben können.					
+					
+Wir werden den o.g. Betrag auf Ihr Konto überweisen. 					
+					
+Mit freundlichen Grüßen					
+					
+MUSTERBRAUEREI GmbH					

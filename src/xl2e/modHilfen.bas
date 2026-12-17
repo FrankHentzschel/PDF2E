@@ -24,6 +24,12 @@ Public Const SP_INFO As Long = 10
 ' Länderkennzeichen für USt-IdNr. (UStIdFehler)
 Private Const UST_PRAEFIXE As String = " AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI CH GB NO LI "
 
+' Gutschrift im Sinne von § 14 Abs. 2 Satz 2 UStG (Abrechnung durch den Leistungsempfänger,
+' BT-3 = 389, ab PDF2E 1.55.0 / XL2E 1.47.0 / TXT2E 1.27.0): Zahlungsbedingung (BT-20)
+Public Const GUTSCHRIFT_ZAHLTEXT As String = "Gutschrift: Wir überweisen den Betrag auf Ihr Konto."
+' ohne Kunden-IBAN: Verrechnung mit Rechnungen der Brauerei (ab 1.55.1 / 1.47.1 / 1.27.1)
+Public Const GUTSCHRIFT_VERRECHNUNGSTEXT As String = "Gutschrift: Der Betrag wird mit unseren Rechnungen an Sie verrechnet."
+
 ' Laufende Aktion einer Schaltfläche (AktionBeginnen/AktionBeenden): verhindert
 ' einen zweiten Start, solange die erste noch läuft (Doppelklick, Ablagefenster)
 Private mAktion As String
@@ -299,8 +305,18 @@ Public Function Zahlbetrag() As Currency
     Zahlbetrag = CCur(Feld("f_Brutto").Value) + Rundung()
 End Function
 
-' Fälligkeit (BT-9): bei Lastschrift das Einzugsdatum, sonst Rechnungsdatum + Zahlungsziel
+' Gutschrift nach § 14 Abs. 2 Satz 2 UStG (Typ 389): die Brauerei rechnet über eine
+' Leistung des Empfängers ab (z. B. Gratisware der Treueaktion beim Händler, Gessner
+' 15.12.2026). In der E-Rechnung ist der Empfänger dann Verkäufer, die Brauerei Käuferin.
+Public Function IstSelbstGutschrift() As Boolean
+    On Error Resume Next
+    IstSelbstGutschrift = (Trim$(CStr(Feld("f_RechArt").Value)) = "389")
+End Function
+
+' Fälligkeit (BT-9): bei Lastschrift das Einzugsdatum, sonst Rechnungsdatum + Zahlungsziel;
+' bei einer Gutschrift (389) keine, die Brauerei zahlt selbst
 Public Function FaelligAm() As Variant
+    If IstSelbstGutschrift() Then FaelligAm = Empty: Exit Function
     FaelligAm = Feld("f_Faellig").Value
     If IstLastschrift() Then
         If IsDate(Feld("f_Einzug").Value) Then FaelligAm = Feld("f_Einzug").Value
@@ -311,6 +327,10 @@ End Function
 ' der Zahlungskondition aus dem Blatt "Zahlungskonditionen"
 Public Function Zahlungsbedingung() As String
     Dim kz As Long, einzug As String
+    If IstSelbstGutschrift() Then
+        If Len(EmpfaengerKIBAN()) = 0 Then Zahlungsbedingung = GUTSCHRIFT_VERRECHNUNGSTEXT Else Zahlungsbedingung = GUTSCHRIFT_ZAHLTEXT
+        Exit Function
+    End If
     If IstLastschrift() Then
         If IsDate(Feld("f_Einzug").Value) Then einzug = " am " & Format$(Feld("f_Einzug").Value, "dd.mm.yyyy")
         Zahlungsbedingung = "Der Betrag wird per SEPA-Lastschrift" & einzug & " eingezogen (Mandatsreferenz " & _

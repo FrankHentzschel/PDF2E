@@ -45,6 +45,20 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
     If Len(Registerangaben()) > 0 Then Wert grp, "BT-22", "Registerangaben_REG", Registerangaben()
     If Len(LieferscheinText()) > 0 Then Wert grp, "BT-22", "Lieferscheine", LieferscheinText()
 
+    If NameVorhanden("f_Zeitraum") Then
+        If Len(CStr(Feld("f_Zeitraum").Value)) > 0 Then Wert grp, "BT-73/74", "Leistungszeitraum", Feld("f_Zeitraum").Value
+    End If
+    If IstSelbstGutschrift() Then           ' Gutschrift nach § 14 Abs. 2 Satz 2 UStG: Rollen getauscht
+        Set grp = Gruppe(root, "Gutschrift389")
+        Wert grp, "Hinweis", "Rollen", "Verkaeufer = Empfaenger der Gutschrift, Kaeufer = Brauerei (Gruppen unten in normaler Belegung)"
+        Wert grp, "BT-27", "VerkaeuferName", Feld("f_KName").Value
+        Wert grp, "BT-31", "VerkaeuferUStIdNr", UStIdBereinigt(Feld("f_KUstId").Value)
+        Wert grp, "BT-32", "VerkaeuferSteuernummer", EmpfaengerStNr()
+        Wert grp, "BT-84", "VerkaeuferIBAN", EmpfaengerKIBAN()
+        Wert grp, "BT-44", "KaeuferName", Stamm("Name")
+        Wert grp, "BT-48", "KaeuferUStIdNr", UStIdBereinigt(Stamm("USt-IdNr"))
+    End If
+
     Set grp = Gruppe(root, "Verkaeufer")
     Wert grp, "BT-27", "Name", Stamm("Name")
     Wert grp, "BT-35", "Strasse", Stamm("Straße")
@@ -85,6 +99,8 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
         Wert grp, "BT-89", "Mandatsreferenz", Mandatsreferenz()
         Wert grp, "BT-90", "GlaeubigerID", GlaeubigerId()
         Wert grp, "BT-91", "KundenIBAN", EmpfaengerKIBAN()
+    ElseIf IstSelbstGutschrift() And Len(EmpfaengerKIBAN()) = 0 Then
+        Wert grp, "BT-81", "Zahlungsart", "97"                     ' Verrechnung
     Else
         Wert grp, "BT-81", "Zahlungsart", "58"
     End If

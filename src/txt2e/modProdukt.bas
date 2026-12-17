@@ -22,11 +22,15 @@ Attribute VB_Name = "modProdukt"
 '    Version und Bildschirmskalierung.
 ' 2. Briefpapier-Vorlage (.xltx, Kopfzeilen-Grafik "Erste Seite anders")
 ' 3. Briefkopf als Text aus den Stammdaten
+'
+' Zweite Quelle (ab 1.27.0, modGutschrift): Gutschriften der Treueaktion, die der
+' Anwender in Excel als Text (Tabstopp-getrennt) speichert. Sie werden an ihrem
+' Aufbau erkannt und als Gutschrift nach § 14 Abs. 2 Satz 2 UStG (Typ 389) gelesen.
 '==============================================================================
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.26.4"
+Public Const TOOL_VERSION As String = "1.27.5"
 Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -117,7 +121,7 @@ Public Function QuelleAuswaehlen() As String
     pfad = AblageVorgabeHolen()
     If Len(pfad) = 0 Then
         With Application.FileDialog(msoFileDialogFilePicker)
-            .Title = "Spool-Datei der BSI-Software auswählen"
+            .Title = "Spool-Datei der BSI-Software oder Gutschrift (Text) auswählen"
             .AllowMultiSelect = False
             .Filters.Clear
             .Filters.Add "Alle Dateien", "*.*"
@@ -136,6 +140,7 @@ Public Function QuelleAuswaehlen() As String
         End With
     End If
     If Len(pfad) = 0 Then Exit Function
+    If IstGutschriftText(pfad) Then QuelleAuswaehlen = PfadBereinigt(pfad): Exit Function   ' Gutschrift (modGutschrift)
     If IstSpoolTeil(pfad) Then QuelleAuswaehlen = pfad: Exit Function
     QuelleAuswaehlen = StapelAusSpool(PfadBereinigt(pfad))
 End Function
@@ -145,6 +150,7 @@ End Function
 ' im Selbsttest) wird aufgeteilt, gelesen wird dann ihre erste Rechnung.
 Public Sub QuelleEinlesen(ByVal pfad As String)
     Dim text As String, teile As Collection
+    If IstGutschriftText(pfad) Then GutschriftEinlesen pfad: Exit Sub      ' Gutschrift als Text (modGutschrift)
     If Not IstSpoolTeil(pfad) Then
         Set teile = SpoolAufteilen(pfad)
         If teile.Count = 0 Then Err.Raise vbObjectError + 72, , "In der Datei wurde keine BSI-Rechnung erkannt: " & pfad & vbLf & _
@@ -170,7 +176,11 @@ Public Sub QuellPdfErstellen(ByVal quelle As String, ByVal ziel As String)
     Dim wbN As Workbook, ws As Worksheet, nr As Long, txt As String, vorlage As String, text As String
     Dim vorher As String, bp As Variant
 
-    text = SpoolTeilLesen(quelle)
+    If IstGutschriftText(quelle) Then
+        text = GutschriftDruckText(quelle)  ' Gutschrift als Text (modGutschrift)
+    Else
+        text = SpoolTeilLesen(quelle)
+    End If
     bp = BriefpapierPdf()                   ' Array(qpdf, Seite 1, Folgeseiten) oder Empty
     Application.ScreenUpdating = False
     vorher = PdfDruckerSetzen()             ' gleiche Lage des Textes auf jedem PC
@@ -620,6 +630,12 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.27.5", "15.12.2026", "Korrektur", "Gutschrift: Einlesen brach mit Laufzeitfehler 91 ab (Objektvariable nicht festgelegt), weil eine lokale Variable die Lesefunktion verdeckte")
+    c.Add Array("1.27.4", "15.12.2026", "Korrektur", "Gutschrift: Kein Name mehr als Kundennummer. Fehlt der Händler (Spalte Name) im Blatt Empfaenger, meldet Prüfen einen Fehler und die Gutschrift wird nicht erzeugt")
+    c.Add Array("1.27.3", "15.12.2026", "Korrektur", "Gutschrift: Steht der Händlername mehrfach im Blatt Empfaenger, gewinnt die Kundennummer mit Steuernummer oder Kunden-IBAN; sonst die erste mit Warnung")
+    c.Add Array("1.27.2", "15.12.2026", "Korrektur", "Gutschrift: Händler wird über die Spalte Name im Blatt Empfaenger gefunden; dort darf die echte Kundennummer (z. B. aus BSI) stehen statt des Namens")
+    c.Add Array("1.27.1", "15.12.2026", "Korrektur", "Gutschrift ohne Kunden-IBAN im Blatt Empfaenger: Zahlungsart Verrechnung (97) mit Hinweis, nur Info statt Warnung (Händler, die Gutschriften mit Rechnungen der Brauerei verrechnen)")
+    c.Add Array("1.27.0", "15.12.2026", "Neue Funktion", "Gutschriften der Treueaktion: Das Excel-Blatt Gutschrift als Text (Tabstopp-getrennt, auch MS-DOS oder Unicode) speichern und mit Spool einlesen öffnen. Erzeugt wird eine Gutschrift nach § 14 Abs. 2 Satz 2 UStG (Typ 389): Händler = Verkäufer (Steuernummer/USt-IdNr., IBAN und Mail aus dem Blatt Empfaenger, Schlüssel = Händlername), Brauerei = Käuferin; Leistungszeitraum aus dem Monat im Titel; Abzüge (Abholvergütung, Rückvergütung, Skonto) als Nachlass; PDF auf dem Briefpapier; Gutschrift-Nr. fehlt auf dem Beleg = im Blatt Rechnung eintragen. Neue Spalte Steuernummer im Blatt Empfaenger, eigener Mailtext für Gutschriften")
     c.Add Array("1.26.4", "15.12.2026", "Änderung", "Fehlende Kunden-IBAN bei Lastschrift ist jetzt standardmäßig nur eine Info (E-Rechnung bleibt gültig). Einstellung Kunden-IBAN bei Lastschrift = Warnung macht wieder eine Warnung daraus")
     c.Add Array("1.26.3", "15.12.2026", "Neue Funktion", "Einstellung Kunden-IBAN bei Lastschrift: Info stuft die Meldung 'IBAN des Kunden fehlt' von Warnung auf Info herab (z. B. Einzug über eigenes System), leer = Warnung")
     c.Add Array("1.26.2", "15.12.2026", "Fehlerbehebung", "Gratisrechnung (RE 2604427): WARENWERT nur mit Litersumme und ohne Betrag gilt als Warenwert 0 statt Fehler 'Wert aus der Rechnung fehlt'")
