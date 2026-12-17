@@ -315,7 +315,7 @@ End Sub
 ' G5-Zentralregulierung (SGH Service, Merkblatt 11/2026): ZR-Nummer des Händlers
 ' (BT-10) und G5-Lieferantennummer der Brauerei (BT-29) sind Pflicht im XML
 Private Sub G5Pruefen()
-    Dim zr As String, lief As String
+    Dim zr As String, lief As String, sk As String, tage As Long, prozent As Double
     zr = EmpfaengerZRNummer()
     If Len(zr) = 0 Then
         Fehler "G5: ZR-Nummer des Rechnungsempfängers fehlt. Bitte im Blatt 'Empfaenger' beim Kunden " & _
@@ -333,6 +333,20 @@ Private Sub G5Pruefen()
     ' Lieferdatum (BT-72) ist laut G5-Guideline Pflicht
     If Not IsDate(Feld("f_LSDatum").Value) Then
         Protokoll "Warnung", "G5: Lieferdatum fehlt (Pflicht laut G5-Guideline). Bitte im Blatt 'Rechnung' im Feld Leistungsdatum eintragen."
+    End If
+    ' Debitorennummer als Käuferkennung (ram:ID) ist laut G5-Guideline Pflicht
+    If Len(Trim$(CStr(Feld("f_KundenNr").Value))) = 0 Then
+        Protokoll "Warnung", "G5: Kundennummer (Debitorennummer) fehlt, sie ist laut G5-Guideline Pflicht als Käuferkennung. Bitte im Blatt 'Rechnung' eintragen."
+    End If
+    ' Skonto im G5-Format (#SKONTO#...) kommt aus der Einstellung "G5 Skonto"
+    If Not G5SkontoLesen(tage, prozent) Then
+        sk = Trim$(EinstellungOderLeer("G5 Skonto"))
+        If Len(sk) = 0 Then
+            Protokoll "Warnung", "G5: Einstellung 'G5 Skonto' fehlt oder ist leer, die E-Rechnung enthält keine Skonto-Angabe. " & _
+                                 "Bitte im Blatt 'Einstellungen' z. B. '14 Tage, 2 %' eintragen oder 'kein', wenn kein Skonto gewährt wird."
+        ElseIf LCase$(sk) <> "kein" And LCase$(sk) <> "keiner" And LCase$(sk) <> "nein" Then
+            Protokoll "Warnung", "G5: Einstellung 'G5 Skonto' = '" & sk & "' ist nicht lesbar (Beispiel: '14 Tage, 2 %'). Keine Skonto-Angabe in der E-Rechnung."
+        End If
     End If
 End Sub
 

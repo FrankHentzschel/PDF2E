@@ -198,7 +198,15 @@ Private Sub KaeuferSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
         .PostalAddress.PostCode = CStr(Feld("f_KPLZ").Value)    ' BT-53
         .PostalAddress.City = CStr(Feld("f_KOrt").Value)        ' BT-52
         .PostalAddress.CountryCode = LandCode(CStr(Feld("f_KLand").Value))   ' BT-55
-        If Len(Feld("f_KGLN").Value) > 0 Then                   ' BT-46: GLN mit Schema 0088
+        If EmpfaengerVorgabe() = "G5" And Len(Feld("f_KundenNr").Value) > 0 Then
+            ' G5-Guideline: BuyerTradeParty/ram:ID = Debitorennummer (Pflicht). Das
+            ' Profil EN16931 kennt nur eine Käuferkennung (BT-46 0..1, Smart Tools:
+            ' Buyer.Id, kein AddId), daher hat die Kundennummer Vorrang vor der GLN.
+            .ID.Value = CStr(Feld("f_KundenNr").Value)
+            If Len(Feld("f_KGLN").Value) > 0 Then Protokoll "Info", "G5: Käuferkennung = Debitorennummer " & _
+                Feld("f_KundenNr").Value & " (ram:ID). Die Käufer-GLN " & Feld("f_KGLN").Value & _
+                " wird nicht übergeben, weil das Profil EN16931 nur eine Käuferkennung erlaubt."
+        ElseIf Len(Feld("f_KGLN").Value) > 0 Then               ' BT-46: GLN mit Schema 0088
             .ID.Value = GlnBereinigt(Feld("f_KGLN").Value)
             .ID.SchemeCode = ID_GLN
         ElseIf Len(Feld("f_KundenNr").Value) > 0 Then           ' sonst Kundennummer ohne Schema
@@ -250,6 +258,7 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
 
     text = Zahlungsbedingung()
     If Not IstLastschrift() And Not IstGutschrift() Then text = text & SkontoZeile(text)   ' #SKONTO#... (ab 1.36.0)
+    If Left$(text, 1) = vbLf Then text = Mid$(text, 2)               ' ohne Zahlungstext: Skonto-Zeile ohne Leerzeile davor
     If Len(text) > 0 Then inv.PaymentTerms.Description = text           ' BT-20
     If IsDate(FaelligAm()) Then inv.PaymentTerms.DueDate = FaelligAm()  ' BT-9 (bei Lastschrift Einzugsdatum)
 
@@ -400,15 +409,22 @@ End Sub
 
 ' Skonto als strukturierte Angabe in BT-20 (Format nach XRechnung/ZUGFeRD:
 ' "#SKONTO#TAGE=18#PROZENT=2.00#BASISBETRAG=4851.26#", Zeile mit LF am Ende).
-' Nur für den BSI-Text "Zahlungsziel: 18 Tage, 2 % Skonto" (Gessner 07.12.2026:
-' Skonto gilt als Zahlungsbedingung, Tage ab Rechnungsdatum). Basisbetrag:
-' Rechnungsbetrag ohne Pfand (Pfand inkl. MwSt), da Pfand nicht skontierfähig ist.
+' Quelle: BSI-Text "Zahlungsziel: 18 Tage, 2 % Skonto" (Gessner 07.12.2026:
+' Skonto gilt als Zahlungsbedingung, Tage ab Rechnungsdatum), sonst bei Vorgabe
+' G5 die Einstellung "G5 Skonto" (z. B. "14 Tage, 2 %", Krug 14.12.2026).
+' Basisbetrag: Rechnungsbetrag ohne Pfand (Pfand inkl. MwSt), da Pfand nicht
+' skontierfähig ist.
 Private Function SkontoZeile(ByVal text As String) As String
-    Dim m As Object, tage As Long, prozent As Double, basis As Currency
+    Dim m As Object, tage As Long, prozent As Double, basis As Currency, quelle As String
     Set m = Treffer(NeuesRegex("Zahlungsziel:?\s*(\d{1,3})\s*Tag(?:e|en)?\s*,?\s*(\d+(?:,\d+)?)\s*%\s*Skonto"), text)
-    If m Is Nothing Then Exit Function
-    tage = CLng(m.SubMatches(0))
-    prozent = CDbl(Val(Replace(m.SubMatches(1), ",", ".")))
+    If Not m Is Nothing Then
+        tage = CLng(m.SubMatches(0))
+        prozent = CDbl(Val(Replace(m.SubMatches(1), ",", ".")))
+        quelle = "laut Rechnung"
+    ElseIf EmpfaengerVorgabe() = "G5" Then
+        If Not G5SkontoLesen(tage, prozent) Then Exit Function
+        quelle = "laut Einstellung 'G5 Skonto'"
+    End If
     If tage <= 0 Or prozent <= 0 Then Exit Function
     If SkontoAbgezogen() Then
         Protokoll "Info", "Skonto steht bereits als Abzug auf der Rechnung (gewährt): keine weitere Skonto-Angabe in der Zahlungsbedingung."
@@ -418,7 +434,7 @@ Private Function SkontoZeile(ByVal text As String) As String
     If basis <= 0 Then Exit Function
     SkontoZeile = vbLf & "#SKONTO#TAGE=" & tage & "#PROZENT=" & Replace(Format$(prozent, "0.00"), ",", ".") & _
                   "#BASISBETRAG=" & Replace(Format$(basis, "0.00"), ",", ".") & "#" & vbLf
-    Protokoll "Info", "Skonto als Zahlungsbedingung: " & Format$(prozent, "0.0#") & " % bei Zahlung innerhalb " & tage & _
+    Protokoll "Info", "Skonto als Zahlungsbedingung " & quelle & ": " & Format$(prozent, "0.0#") & " % bei Zahlung innerhalb " & tage & _
                       " Tagen, Basis " & Format$(basis, "#,##0.00") & " EUR (Rechnungsbetrag ohne Pfand)."
 End Function
 
