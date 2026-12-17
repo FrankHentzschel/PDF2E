@@ -3,6 +3,21 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## TXT2E 1.28.1 – 15.12.2026 (PDF2E 1.56.0 / XL2E 1.48.0 unverändert)
+
+- Enthält die Korrektur aus TXT2E 1.27.5 (Gutschrift: Laufzeitfehler 91 beim Einlesen, lokale Variable verdeckte die Lesefunktion) zusätzlich zur Sortierung aus 1.28.0.
+- Mappen-Änderungen: keine. Module `modGutschrift` und `modProdukt` ersetzen.
+
+## PDF2E 1.56.0 / XL2E 1.48.0 / TXT2E 1.28.0 – 15.12.2026
+
+- Neu (Frank): Die Blätter **Empfaenger**, **Pfandartikel** und **Zahlungskonditionen** werden sortiert aus der Datenbank geladen (beim Öffnen des Blatts und vor dem Einlesen). Bisher galt die Reihenfolge der Erfassung (ID), nach Importen also scheinbar unsortiert.
+- Einstellung „Empfänger sortieren nach“: `Kundennummer` (Standard, auch leer) = Kundennummer aufsteigend, reine Ziffern als Zahl (9999 vor 12031), Nummern mit Buchstaben danach, leere ans Ende; `Name` = Name, bei gleichem Namen Kundennummer; `Eingabe` = wie bisher.
+- Einstellung „Pfandartikel sortieren nach“: `Leergutnummer` (Standard), `Bezeichnung` (dann Leergut-Nr.), `Eingabe`.
+- Einstellung „Zahlungskonditionen sortieren nach“: `Zahlungsziel` (Standard) = Zahlungsziel in Tagen, dann Bezeichnung; `Bezeichnung`; `Eingabe`.
+- Alle drei Zeilen legt das Programm beim Start selbst an (Blatt Einstellungen mit Hinweis, im Backend für alle Plätze). Vorhandene Zeilen bleiben unverändert.
+- Betrifft nur das Laden aus dem Backend. Ohne Backend (Backend-Pfad leer) bleibt die Reihenfolge im Blatt unverändert.
+- Mappen-Änderungen: keine (Zeilen kommen automatisch). Module `modDaten` und `modProdukt` ersetzen, Mappe speichern, schließen, neu öffnen.
+
 ## XL2E 1.46.4 – 15.12.2026 (PDF2E 1.54.4 / TXT2E 1.26.4 unverändert)
 
 - Fiedler-Antworten 15.12.2026: Der Zusatz einer Nachlasszeile in Spalte F (z. B. „Vergütungssortiment“ bei „Selbstabholer“, RE 2602389) wird auch im PDF ausgeblendet, nicht nur in der E-Rechnung. Protokoll-Info je ausgeblendetem Zusatz.

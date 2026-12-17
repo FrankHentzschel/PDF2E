@@ -221,6 +221,9 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("Musterrechnungen-Ordner","","Nur Betreuung: Ordner mit Musterrechnungen für den Selbsttest (Makro <Produkt>_Selbsttest), Ergebnis im Blatt Selbsttest, Erwartung.csv im selben Ordner"),
 ("Mandatsreferenz aus Kundennummer","","Ja = bei Lastschrift-Kondition ohne Mandat auf der Rechnung ist die Kundennummer die Mandatsreferenz (BT-89), Einzugsdatum wird berechnet. Leer/Nein = aus"),
 ("Lastschrift Einzug nach (Tagen)","","Einzugsdatum = Rechnungsdatum + Tage (nur mit Mandatsreferenz aus Kundennummer). Leer = 5; ein längeres Zahlungsziel der Kondition hat Vorrang")]
+EINST+=[("Empfänger sortieren nach","Kundennummer","Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. Kundennummer (Standard) = nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031); Name = nach Name, bei gleichem Namen nach Kundennummer; Eingabe = Reihenfolge der Erfassung"),
+       ("Pfandartikel sortieren nach","Leergutnummer","Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. Leergutnummer (Standard) = nach Leergut-Nr., reine Ziffern als Zahl; Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"),
+       ("Zahlungskonditionen sortieren nach","Zahlungsziel","Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung")]
 EINST+=[("Meldung nach E-Rechnung erzeugen","","Ja = nach jeder erzeugten E-Rechnung eine Meldung (OK klicken). Leer/Nein = keine Meldung, nur Statusleiste und Protokoll")]
 if not TXT: EINST+=[("Stapel max. Dateien","","Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden (Stapelfenster); leer = 50")]
 if BRIEF:

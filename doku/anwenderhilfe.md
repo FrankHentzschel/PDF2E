@@ -167,6 +167,8 @@ Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster ei
 | Bankkonten | Bezeichnung, Kontoinhaber, IBAN, BIC, Standard (x) | Genau ein Konto mit `x`. Abweichendes Konto je Kunde im Blatt Empfaenger |
 | Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung (BT-20), Zahlungsziel Tage, Standard (x) | Genau eine Kondition mit `x`. Abweichende Kondition je Kunde im Blatt Empfaenger |
 
+Die Zahlungskonditionen werden nach Zahlungsziel sortiert geladen (Einstellung „Zahlungskonditionen sortieren nach“, auch `Bezeichnung`).
+
 Steht auf der Rechnung eine SEPA-Lastschrift, übernimmt das Programm Mandatsreferenz, Gläubiger-ID und Einzugsdatum selbst. Dann entfällt die Bankverbindung in der E-Rechnung.
 
 Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**, steht in der E-Rechnung die Zahlungsart SEPA-Lastschrift (59) statt Überweisung (58), ohne Bankverbindung der Brauerei. Die Gläubiger-ID kommt dann aus dem Blatt Brauerei (Zeile Gläubiger-ID). Zahlt ein Kunde per Überweisung, beim Kunden im Blatt Empfaenger eine andere Kondition eintragen.
@@ -197,6 +199,8 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Kunden-IBAN | IBAN des Kunden. Bei SEPA-Lastschrift das Konto, von dem abgebucht wird; bei Gutschriften (TXT2E, Treueaktion) das Konto des Händlers, auf das überwiesen wird (leer = Verrechnung) | Bei Lastschrift-Kunden; bei Gutschrift-Händlern |
 | Steuernummer | Steuernummer des Empfängers, z. B. `212/174/00403`. Nur für Gutschriften, bei denen der Empfänger der Leistende ist (TXT2E, Treueaktion). Wird beim Einlesen von der Gutschrift übernommen, wenn das Feld leer ist | Bei Gutschrift-Händlern ohne USt-IdNr. |
 
+**Reihenfolge:** Beim Öffnen des Blatts lädt das Programm die Empfänger sortiert aus der Datenbank, standardmäßig nach Kundennummer (Einstellung „Empfänger sortieren nach“, auch `Name`). Neu angefügte Zeilen stehen bis zum nächsten Öffnen unten. Eine Sortierung mit dem Excel-Filter gilt nur bis zum nächsten Laden.
+
 **Viele Empfänger auf einmal übernehmen** (z. B. Mailadressen aus der Warenwirtschaft): Makro `<Produkt>_EmpfaengerImportieren` (Alt+F8). Es liest eine Excel-Liste, deren erste Zeile dieselben Spaltenköpfe hat wie dieses Blatt (mindestens „Kundennr.“; Reihenfolge egal, andere Spalten werden ignoriert). Neue Kundennummern werden unten angefügt. Bei vorhandenen werden nur leere Felder gefüllt; nichts wird überschrieben, abweichende Werte stehen als Warnung im Blatt Protokoll.
 
 ### Lieferorte
@@ -221,6 +225,8 @@ XL2E liest einen Lieferort auch aus einer Textzeile unter der Rechnung, z. B. `M
 | Bezeichnung | Bezeichnung laut Rechnung, automatisch |
 | GTIN | **Eigene GTIN des Leerguts** (Kasten, Fass), nicht die des Bierartikels. Steht nicht auf der Rechnung |
 | Bemerkung | Freitext |
+
+Das Blatt wird sortiert nach Leergut-Nr. geladen (Einstellung „Pfandartikel sortieren nach“, auch `Bezeichnung`).
 
 Die GTIN ist nur für EDEKA-Kunden Pflicht. Eine eingetragene GTIN prüft das Programm immer auf die Prüfziffer.
 
@@ -257,6 +263,9 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | Kunden-IBAN bei Lastschrift | Meldung, wenn bei einem Lastschrift-Kunden die Kunden-IBAN fehlt. Leer oder `Info`: nur ein Hinweis im Protokoll, der Stapel bleibt unauffällig (z. B. wenn der Einzug über ein eigenes System läuft). `Warnung`: Warnung beim Prüfen, Stapel orange. Die E-Rechnung bleibt in beiden Fällen gültig, ohne IBAN fehlt nur die maschinenlesbare Zahlungsart Lastschrift (BG-16) |
 | MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
+| Empfänger sortieren nach | Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. `Kundennummer` (Standard, auch wenn leer): aufsteigend nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031), Nummern mit Buchstaben danach. `Name`: nach Name, bei gleichem Namen nach Kundennummer. `Eingabe`: Reihenfolge der Erfassung (wie bis PDF2E 1.55). Die Zeile legt das Programm beim Start selbst an |
+| Pfandartikel sortieren nach | Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. `Leergutnummer` (Standard, auch wenn leer): nach Leergut-Nr., reine Ziffern als Zahl. `Bezeichnung`: nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr. `Eingabe`: Reihenfolge der Erfassung. Die Zeile legt das Programm beim Start selbst an |
+| Zahlungskonditionen sortieren nach | Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. `Zahlungsziel` (Standard, auch wenn leer): nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung. `Bezeichnung`: alphabetisch nach Bezeichnung. `Eingabe`: Reihenfolge der Erfassung. Die Zeile legt das Programm beim Start selbst an |
 | Meldung nach E-Rechnung erzeugen | Ja = nach jeder erzeugten E-Rechnung erscheint eine Meldung mit dem Dateinamen. Leer oder Nein = keine Meldung, der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. |
 | Stapel max. Dateien | Nur PDF2E und XL2E. Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden. Leer = 50 |
 | Vermerk PDF per Mail ausblenden | Nur TXT2E. Leer oder `Ja`: Der BSI-Vermerk „!!! PDF-Format per mail !!!“ erscheint nicht im PDF der Rechnung. `Nein`: Vermerk bleibt sichtbar |

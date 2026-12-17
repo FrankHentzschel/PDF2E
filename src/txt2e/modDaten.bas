@@ -43,6 +43,10 @@ Private Const DB_VERSION120 As Long = 128                                ' dbVer
 Private Const DB_OPEN_DYNASET As Long = 2
 Private Const DB_FAIL_ON_ERROR As Long = 128
 Private Const DATENSATZ_MENUE As String = "Datensatz löschen (Datenbank)"
+' Sortierung der Blätter Empfaenger, Pfandartikel und Zahlungskonditionen beim Laden (ab PDF2E 1.56.0 / XL2E 1.48.0 / TXT2E 1.28.0)
+Private Const EINST_SORT_EMPF As String = "Empfänger sortieren nach"
+Private Const EINST_SORT_PFAND As String = "Pfandartikel sortieren nach"
+Private Const EINST_SORT_KOND As String = "Zahlungskonditionen sortieren nach"
 
 Private mEngine As Object
 Private mIntern As Boolean              ' True = Blatt wird vom Programm geschrieben
@@ -164,6 +168,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Sub DatenStart()
     Dim pfad As String, schritt As String, txt As String
+    CodeEinstellungenBlatt              ' neue Einstellungszeilen (z. B. Sortierung) auch ohne neue Mappe
     If Not DatenAktiv() Then Exit Sub
     pfad = BackendPfad()
     On Error GoTo Fehler
@@ -196,6 +201,7 @@ Public Sub DatenStart()
 
     schritt = "Neue Einstellungen der Programmversion übernehmen"
     NachUpdateErgaenzen
+    CodeEinstellungenBackend
     VeralteteEinstellungenEntfernen
     schritt = "Einstellungen und Brauerei laden"
     BlattLaden "Einstellungen"              ' gemeinsame Einstellungen aus dem Backend
@@ -667,6 +673,7 @@ Public Sub BlattLaden(ByVal blatt As String)
     Loop
     rs.Close
     db.Close
+    Set zeilen = ZeilenSortiert(blatt, zeilen)  ' Empfaenger/Pfandartikel/Zahlungskonditionen nach Einstellung, sonst Reihenfolge der Erfassung
 
     ereignisse = Application.EnableEvents
     Application.EnableEvents = False
@@ -721,6 +728,190 @@ Ende:
     Application.EnableEvents = ereignisse
     If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
 End Sub
+
+'------------------------------------------------------------------------------
+' Einstellungen, die das Programm selbst anlegt (Frank importiert bei Updates
+' nur die Module, die Mappe bleibt). Fehlt die Zeile, wird sie mit Wert und
+' Hinweis ergänzt; vorhandene Zeilen bleiben unverändert.
+'------------------------------------------------------------------------------
+Private Function CodeEinstellungen() As Variant
+    CodeEinstellungen = Array( _
+        Array(EINST_SORT_EMPF, "Kundennummer", "Reihenfolge im Blatt Empfaenger beim Laden aus der Datenbank. " & _
+              "Kundennummer (Standard) = nach Kundennummer, reine Ziffern als Zahl (9999 vor 12031); " & _
+              "Name = nach Name, bei gleichem Namen nach Kundennummer; Eingabe = Reihenfolge der Erfassung"), _
+        Array(EINST_SORT_PFAND, "Leergutnummer", "Reihenfolge im Blatt Pfandartikel beim Laden aus der Datenbank. " & _
+              "Leergutnummer (Standard) = nach Leergut-Nr., reine Ziffern als Zahl; " & _
+              "Bezeichnung = nach Bezeichnung, bei gleicher Bezeichnung nach Leergut-Nr.; Eingabe = Reihenfolge der Erfassung"), _
+        Array(EINST_SORT_KOND, "Zahlungsziel", "Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. " & _
+              "Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; " & _
+              "Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"))
+End Function
+
+' Fehlende Zeilen unten im Blatt Einstellungen anfügen (Betrieb ohne Backend;
+' mit Backend lädt BlattLaden das Blatt danach ohnehin neu)
+Private Sub CodeEinstellungenBlatt()
+    Dim ws As Worksheet, e As Variant, z As Long, ereignisse As Boolean
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets("Einstellungen")
+    If ws Is Nothing Then Exit Sub
+    ereignisse = Application.EnableEvents
+    Application.EnableEvents = False
+    mIntern = True
+    For Each e In CodeEinstellungen()
+        If ws.Columns(1).Find(What:=CStr(e(0)), LookIn:=xlValues, LookAt:=xlWhole) Is Nothing Then
+            z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+            ws.Cells(z, 1).Value = e(0)
+            ws.Cells(z, 2).Value = e(1)
+            ws.Cells(z, 3).Value = e(2)
+            Protokoll "Info", "Blatt Einstellungen: Zeile '" & e(0) & "' ergänzt (Wert " & e(1) & ")."
+        End If
+    Next e
+    mIntern = False
+    Application.EnableEvents = ereignisse
+End Sub
+
+' Fehlende Einstellungen im Backend anlegen (gilt für alle Plätze)
+Private Sub CodeEinstellungenBackend()
+    Dim db As Object, rs As Object, e As Variant
+    Set db = DbOeffnen()
+    For Each e In CodeEinstellungen()
+        Set rs = db.OpenRecordset("SELECT * FROM Einstellungen WHERE [Einstellung] = '" & Replace(CStr(e(0)), "'", "''") & "'", DB_OPEN_DYNASET)
+        If rs.EOF Then
+            rs.AddNew
+            rs.Fields("Einstellung").Value = e(0)
+            rs.Fields("Wert").Value = e(1)
+            rs.Fields("Hinweis").Value = e(2)
+            rs.Fields("Arbeitsplatz").Value = "*"
+            rs.Fields("Rev").Value = 1
+            rs.Fields("GeaendertAm").Value = Now
+            rs.Fields("GeaendertVon").Value = Benutzer()
+            rs.Update
+            Protokoll "Info", "Backend: Einstellung '" & e(0) & "' angelegt (Wert " & e(1) & ")."
+        End If
+        rs.Close
+    Next e
+    db.Close
+End Sub
+
+'------------------------------------------------------------------------------
+' Sortierung beim Laden (Empfaenger, Pfandartikel, Zahlungskonditionen)
+'   Empfaenger/Pfandartikel: Spalte 1 = Nummer (Kundennr. bzw. Leergut-Nr.),
+'     Spalte 2 = Name/Bezeichnung. Standard nach Nummer; "Name"/"Bezeichnung"
+'     = nach Spalte 2, dann Nummer.
+'   Zahlungskonditionen: Spalte 1 = Bezeichnung, Spalte 3 = Zahlungsziel (Tage).
+'     Standard nach Zahlungsziel, dann Bezeichnung; "Bezeichnung" = nach Spalte 1.
+'   "Eingabe" = Reihenfolge der Erfassung (ID, wie bis PDF2E 1.55).
+'------------------------------------------------------------------------------
+Private Function ZeilenSortiert(ByVal blatt As String, ByVal zeilen As Collection) As Collection
+    Dim art As String, n As Long, i As Long, modus As Long, z As Variant
+    Dim arr() As Variant, idx() As Long, tmp() As Long, k1() As String, k2() As String, erg As Collection
+    Set ZeilenSortiert = zeilen
+    n = zeilen.Count
+    If n < 2 Then Exit Function
+    Select Case blatt
+        Case "Empfaenger": art = EinstellungOderLeer(EINST_SORT_EMPF)
+        Case BLATT_PFANDARTIKEL: art = EinstellungOderLeer(EINST_SORT_PFAND)
+        Case "Zahlungskonditionen": art = EinstellungOderLeer(EINST_SORT_KOND)
+        Case Else: Exit Function
+    End Select
+    art = LCase$(Trim$(art))
+    If Left$(art, 4) = "eing" Then Exit Function
+    ' modus 1 = Nummer (Spalte 1), 2 = Text (Spalte 2) + Nummer,
+    '       3 = Zahlungsziel (Spalte 3) + Bezeichnung, 4 = Bezeichnung (Spalte 1)
+    If blatt = "Zahlungskonditionen" Then
+        If Left$(art, 3) = "bez" Then modus = 4 Else modus = 3
+    ElseIf Left$(art, 4) = "name" Or Left$(art, 3) = "bez" Then
+        modus = 2
+    Else
+        modus = 1
+    End If
+
+    ReDim arr(1 To n): ReDim idx(1 To n): ReDim tmp(1 To n): ReDim k1(1 To n): ReDim k2(1 To n)
+    i = 0
+    For Each z In zeilen                    ' For Each statt zeilen(i): Index-Zugriff wäre bei vielen Zeilen langsam
+        i = i + 1
+        arr(i) = z
+        idx(i) = i
+        Select Case modus
+            Case 1
+                k1(i) = NummerSortSchluessel(z(1))
+            Case 2
+                k1(i) = TextSortSchluessel(z(2))
+                k2(i) = NummerSortSchluessel(z(1))
+            Case 3
+                k1(i) = NummerSortSchluessel(z(3))
+                k2(i) = TextSortSchluessel(z(1))
+            Case 4
+                k1(i) = TextSortSchluessel(z(1))
+        End Select
+    Next z
+    SortMischen idx, tmp, k1, k2, 1, n
+    Set erg = New Collection
+    For i = 1 To n
+        erg.Add arr(idx(i))
+    Next i
+    Set ZeilenSortiert = erg
+End Function
+
+' Text ohne Groß-/Kleinschreibung, leere ans Ende
+Private Function TextSortSchluessel(ByVal v As Variant) As String
+    Dim s As String
+    If Not IsError(v) And Not IsNull(v) Then s = Trim$(CStr(v))
+    If Len(s) = 0 Then TextSortSchluessel = "1" Else TextSortSchluessel = "0" & s
+End Function
+
+' Reine Ziffern als Zahl (mit Nullen aufgefüllt, also 9999 vor 12031),
+' danach Nummern mit Buchstaben, leere Nummern am Ende
+Private Function NummerSortSchluessel(ByVal v As Variant) As String
+    Dim s As String
+    If IsError(v) Or IsNull(v) Or IsEmpty(v) Then NummerSortSchluessel = "2": Exit Function
+    s = Trim$(CStr(v))
+    If Len(s) = 0 Then
+        NummerSortSchluessel = "2"
+    ElseIf Len(s) <= 20 And Not s Like "*[!0-9]*" Then
+        NummerSortSchluessel = "0" & Right$(String$(20, "0") & s, 20)
+    Else
+        NummerSortSchluessel = "1" & s
+    End If
+End Function
+
+' Stabiles Mischsortieren (Mergesort) der Indizes; gleiche Schlüssel behalten die Erfassungsreihenfolge
+Private Sub SortMischen(idx() As Long, tmp() As Long, k1() As String, k2() As String, ByVal lo As Long, ByVal hi As Long)
+    Dim m As Long, i As Long, j As Long, k As Long
+    If hi <= lo Then Exit Sub
+    m = (lo + hi) \ 2
+    SortMischen idx, tmp, k1, k2, lo, m
+    SortMischen idx, tmp, k1, k2, m + 1, hi
+    i = lo: j = m + 1: k = lo
+    Do While i <= m And j <= hi
+        If SortVergleich(idx(j), idx(i), k1, k2) < 0 Then
+            tmp(k) = idx(j)
+            j = j + 1
+        Else
+            tmp(k) = idx(i)
+            i = i + 1
+        End If
+        k = k + 1
+    Loop
+    Do While i <= m
+        tmp(k) = idx(i)
+        i = i + 1
+        k = k + 1
+    Loop
+    Do While j <= hi
+        tmp(k) = idx(j)
+        j = j + 1
+        k = k + 1
+    Loop
+    For k = lo To hi
+        idx(k) = tmp(k)
+    Next k
+End Sub
+
+Private Function SortVergleich(ByVal a As Long, ByVal b As Long, k1() As String, k2() As String) As Long
+    SortVergleich = StrComp(k1(a), k1(b), vbTextCompare)
+    If SortVergleich = 0 Then SortVergleich = StrComp(k2(a), k2(b), vbTextCompare)
+End Function
 
 Private Sub VerwaltungsspaltenSicherstellen(ByVal ws As Worksheet, ByVal m As Long)
     If CStr(ws.Cells(1, m + 3).Value) = "ID" Then Exit Sub
