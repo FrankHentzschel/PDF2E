@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.41.0"
-Public Const TOOL_STAND As String = "09.12.2026"
+Public Const TOOL_VERSION As String = "1.45.1"
+Public Const TOOL_STAND As String = "15.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
@@ -591,6 +591,14 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.45.1", "15.12.2026", "Fehlerbehebung", "Interne Belege (Kundennummern ohne E-Rechnung): Prüfen bricht nach den Rechnungsangaben ab, keine Fehler mehr wegen fehlender Positionen (0,00-Belege) oder Teilmengen (Barverkauf-Tagesbeleg)")
+    c.Add Array("1.45.0", "14.12.2026", "Neue Funktion", "Blatt Lieferorte mit Anschriftspalten Straße, PLZ, Ort, Land (Code legt sie an, Backend Schema 7): beim Anlegen aus der Rechnung gefüllt, gepflegte Werte gelten für weitere Rechnungen; Lieferorte ohne PLZ werden immer angelegt, Prüfen warnt bei fehlender PLZ")
+    c.Add Array("1.44.1", "14.12.2026", "Fehlerbehebung", "Anwenderhilfe und Installationsanleitung: Hinweis Kunden-IBAN bei SEPA-Lastschrift (kein Code geändert außer Versionsnummer)")
+    c.Add Array("1.44.0", "14.12.2026", "Neue Funktion", "Neue Spalte Kunden-IBAN im Blatt Empfaenger (BT-91, wird automatisch angelegt, Backend Schema 6): bei SEPA-Lastschrift geht sie in die E-Rechnung, damit schreibt Smart Tools die Zahlungsart 59 (BG-16); Prüfen warnt, wenn sie bei einem Lastschrift-Kunden fehlt, und meldet einen Fehler bei ungültiger IBAN")
+    c.Add Array("1.43.2", "14.12.2026", "Fehlerbehebung", "Lastschrift: Zahlungsart als Text (BT-82) übergeben, damit Smart Tools den Block Zahlungsanweisungen BG-16 mit Code 59 schreibt (fehlte bei Fiedler RE 2602571, Mustang BR-DE-1)")
+    c.Add Array("1.43.1", "14.12.2026", "Fehlerbehebung", "Syntaxfehler in modParserXL (LieferortZeile, überzählige Klammer) behoben")
+    c.Add Array("1.43.0", "14.12.2026", "Neue Funktion", "Fiedler Teil 2: Lieferort-Textzeilen mit GLN/ILN, PLZ und ohne Komma erkannt (Warenempfänger-GLN BT-71 aus dem Text); Transportkosten je Kasten (Menge x Satz) als Position; Zusatz wie Vergütungssortiment nicht mehr in der Positionsbezeichnung; Positionen mit Menge in Spalte Liter (Lauge, Treber) oder Flaschen (Glas-Bruch) ohne Warnung")
+    c.Add Array("1.42.0", "14.12.2026", "Neue Funktion", "Fiedler 14.12.2026: neue Einstellung Kundennummern ohne E-Rechnung (z. B. 1-5; 10000) für interne Belege wie Abfüllung, Haustrunk, Vernichtung, Barverkauf-Tagesbeleg: keine E-Rechnung, keine E-Mail, im Stapel erledigt; Leitweg-ID öffentlicher Auftraggeber in Spalte ZR-Nummer wird erkannt, Prüfziffer geprüft und als Käuferreferenz BT-10 übergeben; XL2E: Auftragsnummer der Sofortrechnung (Spalte B) im Lieferschein-Freitext, SEPA-Basislastschrift nach n Tagen setzt Einzug n Tage nach Rechnungsdatum, interne Belege ohne Anschrift brechen nicht mehr ab")
     c.Add Array("1.41.0", "14.12.2026", "Neue Funktion", "G5 (Krug-Rückmeldung 14.12.2026): Käuferkennung ram:ID = Debitorennummer (Kundennummer) statt Käufer-GLN, da EN16931 nur eine Käuferkennung erlaubt; Skonto im G5-Format #SKONTO#TAGE=n#PROZENT=n.nn#BASISBETRAG=...# in BT-20 aus neuer Einstellung G5 Skonto (z. B. 14 Tage, 2 %), sofern die Rechnung keinen eigenen Skontotext hat; Prüfen warnt bei fehlender Kundennummer und fehlender oder unlesbarer Einstellung G5 Skonto")
     c.Add Array("1.40.0", "10.12.2026", "Neue Funktion", "REWE (e-documents@rewe-group.com): Betreff aus neuer Mailvorlage-Zeile Betreff REWE (Standard ZR-Buchungsbelege;{Kreditorennummer};, Einstellung REWE Kreditorennummer, zehnstellig), Dateiname der E-Rechnung beginnt mit Dokument_")
     c.Add Array("1.39.2", "10.12.2026", "Fehlerbehebung", "Stapelfenster: schon erzeugte Rechnungen zeigen Datum und Uhrzeit aus dem Verarbeitungsprotokoll statt früher; Hinweis nur, wenn an einem anderen Platz erzeugt")

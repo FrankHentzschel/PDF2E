@@ -3,6 +3,65 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.53.1 / XL2E 1.45.1 / TXT2E 1.25.1 – 15.12.2026
+
+- Fehlerbehebung (Frank-Test Fiedler): Interne Belege aus „Kundennummern ohne E-Rechnung“ zeigten im Stapel „Fehler“ (0,00-Belege: „Keine Positionen vorhanden“, Barverkauf-Tagesbeleg: „Menge x Preis“). Prüfen endet bei diesen Belegen jetzt nach Rechnungsnummer und -datum mit „OK - keine E-Rechnung nötig (interner Beleg)“.
+- Mappen-Änderungen: keine. Module `modPruefen` und `modProdukt` ersetzen.
+
+## PDF2E 1.53.0 / XL2E 1.45.0 / TXT2E 1.25.0 – 14.12.2026
+
+Anlass: Fiedler RE 2602557 (GW 77 Eibenstock, Schneeberger Str. 13c): Lieferort ohne PLZ, Mustang-Hinweis BR-DE-11; der Anwender konnte die PLZ nirgends dauerhaft pflegen (Frank 14.12.2026).
+
+- Blatt **Lieferorte**: neue Spalten **Straße, PLZ, Ort, Land** (nach Bemerkung). Werden beim Anlegen aus der Rechnung gefüllt. Was dort gepflegt ist, gilt beim Einlesen und vor jedem Prüfen für die Lieferanschrift (BT-75, BT-78, BT-77, BT-80) und hat Vorrang vor der Rechnung.
+- Lieferorte ohne PLZ auf der Rechnung werden jetzt immer im Blatt angelegt (bisher nur bei GLN-Kunden), die PLZ-Zelle rot markiert.
+- Prüfen: **Warnung** „Lieferort ohne PLZ“ mit der Zeile im Blatt Lieferorte, bis die PLZ gepflegt ist. Betrifft auch PDF2E-Lieferfilialen (dort steht die PLZ nie auf der Rechnung).
+- Die Zeile wird auch nach geänderter Anschrift wiedergefunden (Schlüssel aus der Rechnung, sonst Kundennummer + Straße + Ort).
+- Mappen-Änderungen: keine von Hand. Spalten legt der Code an; Backend-Felder `Lieferorte.Strasse/PLZ/Ort/Land` (Schema-Version 7). Module `modDaten`, `modEinlesen`, `modPruefen`, `modProdukt` ersetzen, speichern, schließen, neu öffnen.
+
+## PDF2E 1.52.1 / XL2E 1.44.1 / TXT2E 1.24.1 – 14.12.2026
+
+- Nur Dokumentation (Frank 14.12.2026): Anwenderhilfe und Installationsanleitung weisen deutlich auf die Kunden-IBAN bei SEPA-Lastschrift hin (siehe 1.52.0). Code unverändert außer Versionsnummer (`modProdukt`).
+
+## PDF2E 1.52.0 / XL2E 1.44.0 / TXT2E 1.24.0 – 14.12.2026
+
+- SEPA-Lastschrift: Smart Tools schreibt den Block Zahlungsanweisungen (BG-16, Code 59) nur mit der IBAN des Kunden (BT-91). Test bei Fiedler (RE 2602575 mit 1.43.2): Mandat und Gläubiger-ID im XML, BG-16 fehlte weiter (Mustang BR-DE-1).
+- Neue Spalte **Kunden-IBAN** im Blatt „Empfaenger“ (nach Käufer-GLN). Wird beim Einlesen automatisch angelegt; im Mehrplatz-Backend neues Feld `Empfaenger.KIBAN` (Schema-Version 6, ältere Programme arbeiten weiter). Auch über den Empfänger-Import füllbar (Spaltenkopf „Kunden-IBAN“).
+- Bei Lastschrift geht die IBAN als `DirectDebit.DebitedAccountId` (BT-91) in die E-Rechnung. Ob Smart Tools damit BG-16 schreibt, ist noch per Excel-Test zu bestätigen.
+- Anwenderhilfe: deutlicher Hinweis „Wichtig bei SEPA-Lastschrift“ am Anfang, Zeile „Kunde mit SEPA-Lastschrift“ in „Was braucht welcher Empfänger?“, Checkliste neuer Kunde. Installationsanleitung: Punkte in den Checklisten „Vorab beim Kunden klären“ und „Erster Start und Abnahme“.
+- Prüfen: **Warnung**, wenn bei einem Lastschrift-Kunden die IBAN fehlt (bisher nur Info), **Fehler** bei ungültiger IBAN (Länge, Prüfziffer Mod 97).
+- Mappen-Änderungen: keine von Hand (Spalte und Backend-Feld legt der Code an). Module `modAdapterSmartTools`, `modAdapterStub`, `modDaten`, `modEinlesen`, `modHilfen`, `modImport`, `modPruefen`, `modProdukt` ersetzen, danach speichern, schließen, neu öffnen.
+
+## PDF2E 1.51.1 / XL2E 1.43.2 / TXT2E 1.23.1 – 14.12.2026
+
+- Fehlerbehebung SEPA-Lastschrift: Smart Tools schrieb bei Zahlungsart 59 ohne Überweisungskonto keinen Block Zahlungsanweisungen (BG-16). Mustang meldete BR-DE-1 (Fiedler RE 2602571). Jetzt wird zusätzlich die Zahlungsart als Text „SEPA-Lastschrift“ (BT-82) übergeben. Ob Smart Tools damit BG-16 schreibt, ist ohne Excel-Test nicht bestätigt (Ursache aus der DLL nicht ablesbar).
+- Mappen-Änderungen: keine. Modul `modAdapterSmartTools` (und `modProdukt`) ersetzen.
+
+## XL2E 1.43.1 – 14.12.2026
+
+- Fehlerbehebung: Syntaxfehler beim Kompilieren in `modParserXL` (Funktion `LieferortZeile`, überzählige Klammer hinter der GLN-Meldung). `tests/vba_struktur_test.py` prüft jetzt ausgeglichene Klammern je Zeile.
+- Mappen-Änderungen: keine. Module `modParserXL` und `modProdukt` ersetzen.
+
+## XL2E 1.43.0 – 14.12.2026
+
+Anlass: 16 weitere Excel-Rechnungen von Fiedler (14.12.2026), Teil 2. Nur XL2E (modParserXL).
+
+- Lieferort als Textzeile im Summenblock: neben `Name, Straße` jetzt auch `Name PLZ Ort, Straße` (RE 2670 Markgrafen), `Name Straße` ohne Komma (RE 2491 bilgro Schwarzenberg), `GLN 4013118000035 Wilkauer Str.19 08064 Zwickau / OT Cainsdorf` (RE 1993) und `…, Chemn. Str. 93 ILN 431 431 850 180 4` (RE 2672 EDEKA). GLN/ILN geht als Warenempfänger-GLN (BT-71) in die E-Rechnung, PLZ und Ort in die Lieferanschrift. Vorsilben „Lieferung nach“/„Lieferort“ werden entfernt. Fehlt der Name, gilt der Kundenname.
+- „Transportkosten / Kasten“ mit Einheit `Ka` in Spalte J (RE 2491: 80 Ka × 0,60 = 48,00): Position mit Menge 80 und Preis 0,60 statt falscher Prozent-Warnung.
+- Zusatz aus Spalte F (z. B. „Vergütungssortiment“) nicht mehr in der Bezeichnung von Nachlässen (Fiedler zu RE 2389: nur „Selbstabholer“), nur im Protokoll.
+- Positionen mit Menge in Spalte Liter und Preis je Einheit (RE 2119 Lauge 30 × 3,11, RE 2368 Treber 17,4 × 20,00) sowie Menge in Spalte Flaschen (RE 2457/2075 Glas-Bruch 2 × 2,52) ohne Warnung „Menge prüfen“. Einheit Liter bei „Liter“/„Ltr“ in der Bezeichnung, sonst Stück (C62); Flaschen = XBO.
+- Mappen-Änderungen: keine. Modul `modParserXL` und `modProdukt` ersetzen.
+
+## PDF2E 1.51.0 / XL2E 1.42.0 / TXT2E 1.23.0 – 14.12.2026
+
+Anlass: Antworten und Musterrechnungen von Fiedler (10. und 14.12.2026), Teil 1.
+
+- Neue Einstellung **Kundennummern ohne E-Rechnung** (alle Produkte): Einzelnummern und Bereiche, z. B. `1-5; 10000`. Für interne Belege ohne Käufer (Fiedler: 1 Abfüllung, 2 Untergang, 3 Vernichtung, 4 Haustrunk, 5 Halle Markersbach, 10000 Barverkauf-Tagesbeleg „nicht versenden“). Prüfen meldet „OK - keine E-Rechnung nötig (interner Beleg)“ ohne Pflichtprüfung der Käuferanschrift, „E-Rechnung erzeugen“ und „E-Mail erstellen“ brechen mit Hinweis ab, im Stapel gilt der Beleg als erledigt.
+- Leitweg-ID öffentlicher Auftraggeber (alle Produkte): steht im Blatt „Empfaenger“ in der Spalte **ZR-Nummer** und wird an ihrer Form erkannt (`14521-LK01-48`). Prüfziffer nach ISO 7064 Mod 97-10, falsche Prüfziffer = Fehler. Geht als Käuferreferenz BT-10 in die E-Rechnung (ZUGFeRD, Profil EN16931). Warnung, wenn im Blatt Brauerei Kontakt Name, Telefon oder E-Mail fehlen (XRechnung-Regeln BR-DE-5 bis 7). Eine eigene XRechnung (Smart Tools: getrennte Klassen `XRechnung_XRechnungStandardInvoice`) ist nicht umgesetzt.
+- XL2E: Sofortrechnungen (Programm 200) haben in Spalte B eine eigene Auftragsnummer. Sie steht jetzt im Lieferschein-Freitext der E-Rechnung („Lieferschein: 523 vom 30.11.2026 (Auftrag 16121)“), auch bei nur einem Lieferschein. Auf dem PDF stand sie schon.
+- XL2E: „SEPA-Basislastschrift nach 10 Tagen“ ergibt Zahlungsziel und Einzug 10 Tage nach Rechnungsdatum (bisher 0 Tage bzw. Einstellung „Lastschrift Einzug nach (Tagen)“).
+- XL2E: Interne Belege ohne Anschrift mit PLZ (Haustrunk, Vernichtung, Untergang, Barverkauf) brechen beim Einlesen nicht mehr mit „Anschrift nicht erkannt“ ab, wenn ihre Kundennummer in der neuen Einstellung steht.
+- Mappen-Änderungen: im Blatt **Einstellungen** eine Zeile `Kundennummern ohne E-Rechnung` anlegen (Fiedler: `1-5; 10000`). Ohne Zeile ist die Funktion aus. Module: `modAdapterSmartTools`, `modAdapterStub`, `modAnwendung`, `modHilfen`, `modMail`, `modPruefen`, `modZugferd`, `modProdukt`, bei XL2E zusätzlich `modParserXL`.
+
 ## PDF2E 1.50.0 / XL2E 1.41.0 / TXT2E 1.22.0 – 14.12.2026
 
 Anlass: Rückmeldung von Krug zu den G5-Anforderungen (SGH Service, E-Rechnung-Guideline EN 16931 V1.1): Skonto für G5-Händler 14 Tage, 2 %; keine Boni.

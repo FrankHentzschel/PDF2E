@@ -31,7 +31,11 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
     Wert grp, "BT-72", "Leistungsdatum", DatumXml(Feld("f_LSDatum").Value)
     Wert grp, "BT-9", "Faelligkeitsdatum", DatumXml(FaelligAm())
     If Len(Zahlungsbedingung()) > 0 Then Wert grp, "BT-20", "Zahlungsbedingungen", Zahlungsbedingung()
-    If EmpfaengerVorgabe() = "G5" Then Wert grp, "BT-10", "ZRNummer", EmpfaengerZRNummer()
+    If EmpfaengerVorgabe() = "G5" Then
+        Wert grp, "BT-10", "ZRNummer", EmpfaengerZRNummer()
+    ElseIf Len(LeitwegId()) > 0 Then
+        Wert grp, "BT-10", "LeitwegID", LeitwegId()
+    End If
     If NameVorhanden("f_BestellNr") Then
         If Len(CStr(Feld("f_BestellNr").Value)) > 0 Then Wert grp, "BT-13", "Bestellnummer", Feld("f_BestellNr").Value
     End If
@@ -80,6 +84,7 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
         Wert grp, "BT-81", "Zahlungsart", "59"
         Wert grp, "BT-89", "Mandatsreferenz", Mandatsreferenz()
         Wert grp, "BT-90", "GlaeubigerID", GlaeubigerId()
+        Wert grp, "BT-91", "KundenIBAN", EmpfaengerKIBAN()
     Else
         Wert grp, "BT-81", "Zahlungsart", "58"
     End If

@@ -38,6 +38,11 @@ End Sub
 
 Private Sub EMailErstellenAblauf()
     Dim t As String
+    If OhneERechnung() Then
+        MsgBox "Interner Beleg (Kundennummer " & Feld("f_KundenNr").Value & " in der Einstellung 'Kundennummern ohne E-Rechnung'): " & _
+               "keine E-Mail.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
     If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
         ' Eine einzige Rückfrage, auch wenn zusätzlich die E-Mail-Adresse fehlt
         t = "Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig."

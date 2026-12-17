@@ -18,6 +18,8 @@ Die meisten Angaben kommen aus der Rechnung selbst. Von Hand gepflegt werden nur
 
 Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
+> **Wichtig bei SEPA-Lastschrift:** Für jeden Kunden, bei dem die Brauerei abbucht, im Blatt Empfaenger die **Kunden-IBAN** eintragen (einmalig, gesammelt auch per Empfänger-Import). Ohne sie fehlt in der E-Rechnung die Zahlungsart Lastschrift, und „Prüfen“ zeigt bei jeder Lastschrift-Rechnung dieses Kunden eine Warnung.
+
 <!-- nur xl2e -->
 Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
 <!-- ende -->
@@ -160,7 +162,7 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Vorgabe Zahlungskondition | Auswahl aus Blatt Zahlungskonditionen | Nur wenn abweichend vom Standard |
 | Bemerkung | Freitext | Beliebig |
 | Vorgaben | Genau **ein** Wert: `REWE`, `EDEKA`, `G5`, `GLN`, `EDI` oder `GUTSCHRIFT` | Siehe „Was braucht welcher Empfänger?“ |
-| ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27) | Nur bei Vorgaben `G5` |
+| ZR-Nummer | ZR-Nummer des Händlers bei der G5 (7 Ziffern, beginnt mit 27), bei Behörden die **Leitweg-ID** (z. B. `14521-LK01-48`) | Bei Vorgaben `G5`; bei Behörden, Städten und Gemeinden |
 | Warenempfänger-GLN | GLN für alle Lieferungen an diesen Kunden | Wenn alle Lieferungen an denselben Ort gehen, oder als Rückfall |
 | Käufer-GLN | GLN des Rechnungsempfängers, wenn sie nicht auf der Rechnung steht | Bei Getränke Hoffmann |
 
@@ -174,8 +176,11 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 | Name | Name des Warenempfängers in der E-Rechnung. Das Programm trägt beim Anlegen den Namen des Rechnungsempfängers ein; bei Hoffmann einmal anpassen |
 | GLN | GLN dieses Lieferorts (Filiale), 13 Ziffern |
 | Bemerkung | Freitext |
+| Straße, PLZ, Ort, Land | Anschrift des Lieferorts. Beim Anlegen aus der Rechnung übernommen. Was hier gepflegt ist, gilt für alle weiteren Rechnungen an diesen Lieferort, z. B. eine PLZ, die auf der Rechnung fehlt (rot markiert) |
 
-Zeilen entstehen nur bei GLN-Kunden: Vorgaben `GLN`, `REWE` oder `EDEKA`, oder eine Warenempfänger- bzw. Käufer-GLN ist eingetragen. Welche Warenempfänger-GLN gilt: zuerst eine GLN im Rechnungstext, dann das Blatt Lieferorte, dann die Spalte Warenempfänger-GLN im Blatt Empfaenger.
+Zeilen entstehen bei GLN-Kunden (Vorgaben `GLN`, `REWE` oder `EDEKA`, oder eine Warenempfänger- bzw. Käufer-GLN ist eingetragen) und bei jedem Lieferort, dessen PLZ nicht auf der Rechnung steht. Fehlt die PLZ, warnt „Prüfen“, bis sie hier eingetragen ist. Welche Warenempfänger-GLN gilt: zuerst eine GLN im Rechnungstext, dann das Blatt Lieferorte, dann die Spalte Warenempfänger-GLN im Blatt Empfaenger.
+
+XL2E liest einen Lieferort auch aus einer Textzeile unter der Rechnung, z. B. `Markgrafen 09116 Chemnitz, Zwickauer Straße 156` oder `Simmelmarkt Grüna, Chemn. Str. 93 ILN 431 431 850 180 4`. Eine GLN/ILN in dieser Zeile gilt als Warenempfänger-GLN.
 
 ### Pfandartikel
 
@@ -215,6 +220,7 @@ Platzhalter im Betreff und Text: `{Rechnungsnummer}`, `{Rechnungsdatum}`, `{Betr
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
 | Sammelkundennummern | Kundennummern, unter denen viele Kunden laufen, durch Komma getrennt |
+| Kundennummern ohne E-Rechnung | Interne Belege ohne Käufer, z. B. `1-5; 10000` (Abfüllung, Haustrunk, Vernichtung, eigene Halle, Barverkauf-Tagesbeleg). Die Prüfung meldet „keine E-Rechnung nötig (interner Beleg)“, es entsteht keine Datei und keine E-Mail, im Stapel gilt der Beleg als erledigt |
 | MwSt-Satz Nullbeleg | Steuersatz für Belege ohne Betrag und ohne MwSt-Zeile (Gratisware wie Kirmesbier, Umtausch mit Summe 0,00). Leer = 19 |
 | Rückfrage bei erzeugter Rechnung | Leer oder `Nein`: Eine schon erzeugte Rechnung wird ohne Rückfrage erneut eingelesen und die E-Rechnung ersetzt, das Protokoll vermerkt es als Info. `Ja`: immer fragen. `Andere Plätze`: nur fragen, wenn sie an einem anderen PC erzeugt wurde (empfohlen bei mehreren Arbeitsplätzen) |
 | Meldung nach E-Rechnung erzeugen | Ja = nach jeder erzeugten E-Rechnung erscheint eine Meldung mit dem Dateinamen. Leer oder Nein = keine Meldung, der Dateiname steht in der Statusleiste und im Protokoll, im Stapelfenster wird die Zeile grün. |
@@ -259,8 +265,10 @@ In **Vorgaben** steht genau ein Wert. Ein G5-Händler, der zusätzlich GLNs verl
 | EDEKA | `EDEKA` (automatisch, wenn „EDEKA“ im Namen) | Händler ohne „EDEKA“ im Namen von Hand markieren | Pfandartikel: GTIN je Leergut-Nr. Lieferorte: GLN | Fehler beim Prüfen |
 | G5-Händler | `G5` (automatisch bei „Mitgl. Nr“ auf der Rechnung, sonst von Hand) | ZR-Nummer des Händlers (automatisch aus der Mitgliedsnummer) | Einstellungen: G5 Lieferantennummer, G5 Skonto | Fehler beim Prüfen; G5 lehnt automatisch ab |
 | Getränke Ziegler (gehört zur G5) | `G5` (automatisch über „Mitgl. Nr: 270 0040“) | ZR-Nummer 2700040 (automatisch) | Einstellungen: G5 Lieferantennummer, G5 Skonto, PDF/A-Korrektur = Ja. Brauerei: Registernummer, Geschäftsführer | Fehler beim Prüfen; G5 lehnt ab, Ziegler meldet PDF/A-Fehler |
+| Behörde, Stadt, Gemeinde (öffentlicher Auftraggeber) | leer | Leitweg-ID in der Spalte ZR-Nummer (die Behörde teilt sie mit) | Brauerei: Kontakt Name, Telefon, E-Mail | Fehler beim Prüfen, wenn die Prüfziffer der Leitweg-ID nicht stimmt; ohne Leitweg-ID weist die Behörde die Rechnung ab |
 | Kunde mit EDIFACT aus BSI (z. B. GEVA, EDEKA, Markgrafen bei Gessner) | `EDI` (von Hand) | – | – | Es entsteht unnötig eine ZUGFeRD-Datei. Mit `EDI` meldet die Prüfung „keine E-Rechnung nötig“, im Stapel gilt die Rechnung als erledigt, „E-Mail erstellen“ legt keinen Entwurf an |
 | Kunde, der Minus-Rechnungen als Gutschrift will (z. B. Verleger Waldhoff bei Gessner) | `GUTSCHRIFT` (von Hand) | – | – | Minus-Rechnung geht wie gedruckt als Rechnung mit negativem Betrag. Mit `GUTSCHRIFT`: Rechnungsart 381 (Gutschrift) mit positiven Beträgen. Ist die Rechnung schon mit der Überschrift „GUTSCHRIFT“ gedruckt, geschieht das automatisch, ohne Vorgabe |
+| Kunde mit SEPA-Lastschrift | leer | **Kunden-IBAN** (Konto, von dem abgebucht wird) | Brauerei: Gläubiger-ID. Einstellungen: Mandatsreferenz aus Kundennummer, falls zutreffend | Warnung beim Prüfen; in der E-Rechnung fehlt die Zahlungsart Lastschrift (BG-16) |
 | Kunde im EU-Ausland | leer | USt-IdNr. mit Länderkennzeichen, falls nicht auf der Rechnung | – | Fehler beim Prüfen |
 
 ### Getränke Hoffmann
@@ -311,7 +319,7 @@ Getränke Ziegler gehört zur G5 und ist selbst G5-Anschlusshaus: Es gilt alles 
 1. Rechnung einlesen. Das Programm legt den Kunden im Blatt Empfaenger an, bei GLN-Kunden auch den Lieferort.
 2. Klären, zu welchem Typ der Kunde gehört (Tabelle oben). Im Zweifel beim Kunden nach seinen Vorgaben für E-Rechnungen fragen.
 3. Im Blatt Empfaenger die Spalte **Vorgaben** setzen, falls nicht automatisch geschehen.
-4. Die Pflichtangaben des Typs eintragen: USt-IdNr., Käufer-GLN, ZR-Nummer, GLN im Blatt Lieferorte oder GTIN im Blatt Pfandartikel.
+4. Die Pflichtangaben des Typs eintragen: USt-IdNr., Käufer-GLN, ZR-Nummer, Kunden-IBAN (bei Lastschrift), GLN im Blatt Lieferorte oder GTIN im Blatt Pfandartikel.
 5. E-Mail-Adresse für Rechnungen eintragen (entfällt bei G5).
 6. **Prüfen** drücken. Der Status muss „OK“ zeigen.
 7. E-Rechnung erzeugen und den E-Mail-Entwurf vor dem Senden kontrollieren.

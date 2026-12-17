@@ -44,7 +44,7 @@ Private Sub EmpfaengerImportierenAblauf()
 
     StammdatenLaden                                     ' Mehrplatz: aktueller Stand aus dem Backend
     Set wsE = ThisWorkbook.Worksheets(IMPORT_BLATT)
-    nSpE = SP_E_KGLN
+    nSpE = SP_E_KIBAN
 
     Application.ScreenUpdating = False
     Application.EnableEvents = False                    ' keine Makros der Liste beim Öffnen

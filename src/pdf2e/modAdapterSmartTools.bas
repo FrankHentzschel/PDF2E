@@ -60,7 +60,11 @@ Public Sub SmartToolsEinbetten(ByVal zielPdf As String)
     Else
         EntgeltHinweisSetzen inv
     End If
-    If EmpfaengerVorgabe() = "G5" Then G5KennungenSetzen inv
+    If EmpfaengerVorgabe() = "G5" Then
+        G5KennungenSetzen inv
+    ElseIf Len(LeitwegId()) > 0 Then
+        inv.BuyerReference = LeitwegId()                                ' BT-10 Leitweg-ID (öffentliche Auftraggeber)
+    End If
 
     verstoesse = inv.Validate()
     If UBound(verstoesse) >= 0 Then
@@ -269,6 +273,9 @@ Private Sub ZahlungSetzen(ByVal inv As SmartTools_Invoicing_EN16931_ZUGFeRD_ZUGF
             Err.Raise vbObjectError + 111, , "Smart Tools: Objekt für die SEPA-Lastschrift (Payment.DirectDebit) fehlt."
         End If
         inv.Payment.PaymentMeansCode = PaymentMeansCode_SEPA_direct_debit                       ' BT-81 = 59
+        inv.Payment.PaymentMeans = "SEPA-Lastschrift"                                            ' BT-82
+        ' Ohne IBAN des Kunden schreibt Smart Tools keinen Block BG-16 (Fiedler RE 2602575, 14.12.2026)
+        If Len(EmpfaengerKIBAN()) > 0 Then inv.Payment.DirectDebit.DebitedAccountId = EmpfaengerKIBAN()  ' BT-91
         If Len(Mandatsreferenz()) > 0 Then inv.Payment.DirectDebit.MandateReferenceId = Mandatsreferenz()   ' BT-89
         If Len(GlaeubigerId()) > 0 Then inv.Payment.DirectDebit.CreditorId = GlaeubigerId()                 ' BT-90
         Exit Sub

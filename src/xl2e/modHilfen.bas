@@ -180,11 +180,103 @@ End Function
 
 ' Freitext mit allen Lieferscheinen (Feld f_Lieferscheine), nur ab zwei
 ' Lieferscheinen; bei einem genügen BT-16 und BT-72. Leer = keiner/einer.
+' Ab XL2E 1.42.0: Sofortrechnungen (Fiedler, Programm 200) haben neben der
+' Lieferscheinnummer eine eigene Auftragsnummer ("523 vom 30.11.2026 (Auftrag
+' 16121)"); dann steht der Freitext auch bei einem einzigen Lieferschein.
 Public Function LieferscheinText() As String
     Dim t As String
     If Not NameVorhanden("f_Lieferscheine") Then Exit Function
     t = Trim$(CStr(Feld("f_Lieferscheine").Value))
-    If InStr(t, ";") > 0 Then LieferscheinText = "Lieferscheine: " & t
+    If InStr(t, ";") > 0 Then
+        LieferscheinText = "Lieferscheine: " & t
+    ElseIf InStr(1, t, "Auftrag", vbTextCompare) > 0 Then
+        LieferscheinText = "Lieferschein: " & t
+    End If
+End Function
+
+' Kundennummer in einer Liste aus einer Einstellung ("1-5; 10000" oder "1,2,3"):
+' Einzelnummern und Bereiche von-bis, getrennt durch Komma oder Semikolon.
+Public Function NummerInListe(ByVal nr As String, ByVal liste As String) As Boolean
+    Dim teile As Variant, x As Variant, vb As Variant
+    nr = Trim$(nr)
+    If Len(nr) = 0 Or Len(Trim$(liste)) = 0 Then Exit Function
+    teile = Split(Replace(liste, ";", ","), ",")
+    For Each x In teile
+        x = Replace(Trim$(CStr(x)), " ", "")
+        If InStr(x, "-") > 1 Then
+            vb = Split(x, "-")
+            If IsNumeric(vb(0)) And IsNumeric(vb(1)) And IsNumeric(nr) Then
+                If CDbl(nr) >= CDbl(vb(0)) And CDbl(nr) <= CDbl(vb(1)) Then NummerInListe = True: Exit Function
+            End If
+        ElseIf x = nr Then
+            NummerInListe = True: Exit Function
+        End If
+    Next x
+End Function
+
+' Interne Belege ohne E-Rechnung (ab PDF2E 1.51.0 / XL2E 1.42.0 / TXT2E 1.23.0,
+' Fiedler 14.12.2026): Abfüllung, Untergang, Vernichtung, Haustrunk, eigene Halle,
+' Barverkauf-Tagesbeleg ("nicht versenden"). Kundennummern in der Einstellung
+' "Kundennummern ohne E-Rechnung", z. B. "1-5; 10000". Kein Käufer, keine Datei,
+' keine Mail; im Stapel gilt der Beleg als erledigt.
+Public Function OhneERechnung() As Boolean
+    On Error Resume Next
+    OhneERechnung = NummerInListe(CStr(Feld("f_KundenNr").Value), EinstellungOderLeer("Kundennummern ohne E-Rechnung"))
+End Function
+
+' Leitweg-ID öffentlicher Auftraggeber (Käuferreferenz BT-10). Sie steht im Blatt
+' "Empfaenger" in der Spalte "ZR-Nummer" (dieselbe Käuferreferenz wie bei G5) und
+' wird an ihrer Form erkannt: Grobadressierung (Ziffern), optional
+' Feinadressierung, Prüfziffer (2 Ziffern), getrennt durch Bindestriche, z. B.
+' 14521-LK01-48. Leer = keine Leitweg-ID.
+' IBAN formal gültig: Länderkennzeichen, Länge 15-34, Prüfziffer Mod 97 (ab 1.44.0)
+Public Function IbanGueltig(ByVal iban As String) As Boolean
+    Dim s As String, i As Long, c As String, r As Long, z As String
+    s = UCase$(Replace(Trim$(iban), " ", ""))
+    If Len(s) < 15 Or Len(s) > 34 Then Exit Function
+    If Not s Like "[A-Z][A-Z]##*" Then Exit Function
+    s = Mid$(s, 5) & Left$(s, 4)
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If c Like "#" Then
+            z = c
+        ElseIf c Like "[A-Z]" Then
+            z = CStr(Asc(c) - 55)
+        Else
+            Exit Function
+        End If
+        r = CLng((CStr(r) & z)) Mod 97
+    Next i
+    IbanGueltig = (r = 1)
+End Function
+
+Public Function LeitwegId() As String
+    Dim v As String
+    v = UCase$(Replace(EmpfaengerZRNummer(), " ", ""))
+    If IstLeitwegForm(v) Then LeitwegId = v
+End Function
+
+Public Function IstLeitwegForm(ByVal v As String) As Boolean
+    IstLeitwegForm = NeuesRegex("^\d{2,12}(-[A-Z0-9]{1,30})?-\d{2}$").Test(UCase$(v))
+End Function
+
+' Prüfziffer der Leitweg-ID nach ISO/IEC 7064 Mod 97-10 (wie IBAN): Buchstaben
+' A=10 ... Z=35, "00" anhängen, Prüfziffer = 98 - (Zahl mod 97).
+Public Function LeitwegPruefzifferOk(ByVal v As String) As Boolean
+    Dim kern As String, i As Long, c As String, ziffern As String, rest As Long, pz As Long
+    v = UCase$(Replace(v, " ", ""))
+    If Not IstLeitwegForm(v) Then Exit Function
+    pz = CLng(Right$(v, 2))
+    kern = Replace(Left$(v, Len(v) - 3), "-", "")
+    For i = 1 To Len(kern)
+        c = Mid$(kern, i, 1)
+        If c Like "#" Then ziffern = ziffern & c Else ziffern = ziffern & CStr(Asc(c) - 55)
+    Next i
+    ziffern = ziffern & "00"
+    For i = 1 To Len(ziffern)
+        rest = (rest * 10 + CLng(Mid$(ziffern, i, 1))) Mod 97
+    Next i
+    LeitwegPruefzifferOk = (98 - rest = pz)
 End Function
 
 ' Mandatsreferenz (BT-89), leer = unbekannt

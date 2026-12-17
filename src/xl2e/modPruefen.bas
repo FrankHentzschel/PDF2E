@@ -22,7 +22,20 @@ Public Function RechnungPruefen() As Boolean
     ' Pflichtangaben Rechnung
     Pflicht "f_RechNr", "Rechnungsnummer"
     Pflicht "f_RechDatum", "Rechnungsdatum"
-    If KleinbetragOhneKaeufer() Then
+    If OhneERechnung() Then
+        ' Interner Beleg: keine weitere Prüfung (0,00-Belege ohne Positionen, Barverkauf-Tagesbeleg
+        ' mit Teilmengen; ab 1.45.1, Frank-Test 15.12.2026)
+        Protokoll "Info", "Kundennummer " & Feld("f_KundenNr").Value & " steht in der Einstellung 'Kundennummern ohne E-Rechnung' " & _
+                          "(interner Beleg, z. B. Abfüllung, Haustrunk, Barverkauf-Tagesbeleg): keine E-Rechnung, keine E-Mail, keine weitere Prüfung."
+        RechnungPruefen = (mFehler = 0)
+        If mFehler > 0 Then
+            Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
+        Else
+            Feld("f_Status").Value = "OK - keine E-Rechnung nötig (interner Beleg)"
+        End If
+        Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
+        Exit Function
+    ElseIf KleinbetragOhneKaeufer() Then
         Protokoll "Info", "Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig " & _
                              "(§ 33, § 34a UStDV). 'E-Mail erstellen' verschickt die Original-PDF. Für eine E-Rechnung Name, PLZ und Ort " & _
                              "des Käufers eintragen und erneut prüfen."
@@ -54,15 +67,25 @@ Public Function RechnungPruefen() As Boolean
             Protokoll "Warnung", "Gläubiger-ID fehlt (Blatt 'Brauerei', Zeile 'Gläubiger-ID'). Für die Lastschrift empfohlen (BT-90)."
         End If
     End If
-    ' IBAN des Kunden (BT-91) steht nicht auf der Rechnung: nur Info, keine Warnung (ab TXT2E 1.10.3 / PDF2E 1.39.1 / XL2E 1.29.1)
+    ' IBAN des Kunden (BT-91) aus dem Blatt Empfaenger: ohne sie fehlt in der E-Rechnung der Block
+    ' Zahlungsanweisungen BG-16 mit Code 59 (Smart Tools; Mustang BR-DE-1). Ab XL2E 1.44.0 Warnung.
     If IstLastschrift() Or KonditionLastschrift() Then
-        Protokoll "Info", "SEPA-Lastschrift: IBAN des Kunden (BT-91) ist nicht in der E-Rechnung. Nach EN 16931 (ZUGFeRD) optional, " & _
-                          "nur bei XRechnung Pflicht (Regel BR-DE-31)."
+        If Len(EmpfaengerKIBAN()) = 0 Then
+            Protokoll "Warnung", "SEPA-Lastschrift: IBAN des Kunden fehlt (Blatt 'Empfaenger', Spalte 'Kunden-IBAN'). Ohne sie " & _
+                                 "fehlt in der E-Rechnung die Zahlungsart Lastschrift (BG-16, Code 59); die Rechnung ist trotzdem gültig."
+        ElseIf Not IbanGueltig(EmpfaengerKIBAN()) Then
+            Fehler "Kunden-IBAN '" & EmpfaengerKIBAN() & "' im Blatt 'Empfaenger' ist ungültig (Prüfziffer oder Länge)."
+        End If
     End If
     If Len(Feld("f_Konto").Value) > 0 And TabellenZeile("Bankkonten", CStr(Feld("f_Konto").Value)) = 0 Then
         Fehler "Bankkonto '" & Feld("f_Konto").Value & "' gibt es im Blatt 'Bankkonten' nicht."
     End If
 
+    ' Lieferort ohne PLZ (steht nicht auf der Rechnung): im Blatt Lieferorte pflegen (ab 1.45.0)
+    If Len(Trim$(CStr(Feld("f_LOrt").Value))) > 0 And Len(Trim$(CStr(Feld("f_LPLZ").Value))) = 0 Then
+        Protokoll "Warnung", "Lieferort ohne PLZ: im Blatt '" & BLATT_LIEFERORTE & "' in der Zeile " & LieferortSchluessel() & _
+                             " die PLZ eintragen (Spalte PLZ), dann erneut prüfen. Gilt danach für alle Rechnungen an diesen Lieferort."
+    End If
     ' GLN (13 Stellen mit Prüfziffer), sofern angegeben
     GlnPruefen "f_KGLN", "GLN Rechnungsempfänger"
     GlnPruefen "f_LGLN", "GLN Lieferort"
@@ -106,6 +129,7 @@ Public Function RechnungPruefen() As Boolean
     End If
     PfandGtinPruefen EmpfaengerVorgabe() = "EDEKA"
     If EmpfaengerVorgabe() = "G5" Then G5Pruefen
+    LeitwegPruefen
 
     ' Innergemeinschaftliche Lieferung (USt-Kategorie K, EN 16931 BR-IC)
     If KategorieVorhanden("K") Then
@@ -178,6 +202,8 @@ Public Function RechnungPruefen() As Boolean
     RechnungPruefen = (mFehler = 0)
     If mFehler > 0 Then
         Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
+    ElseIf OhneERechnung() Then
+        Feld("f_Status").Value = "OK - keine E-Rechnung nötig (interner Beleg)"
     ElseIf KleinbetragOhneKaeufer() Then
         Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Kleinbetrag ohne Käufer)"
     ElseIf PerEDI() Then
@@ -212,6 +238,32 @@ Public Function KleinbetragOhneKaeufer() As Boolean
     KleinbetragOhneKaeufer = (Abs(CCur(Feld("f_PDF_Brutto").Value)) <= KLEINBETRAG_GRENZE)
 Ende:
 End Function
+
+' Leitweg-ID (öffentliche Auftraggeber, ab PDF2E 1.51.0 / XL2E 1.42.0 / TXT2E 1.23.0):
+' steht im Blatt "Empfaenger" in der Spalte "ZR-Nummer" und geht als Käuferreferenz
+' (BT-10) in die E-Rechnung. Prüfziffer falsch = Fehler (die Behörde weist die
+' Rechnung sonst ab). Die XRechnung-Regeln verlangen außerdem einen Ansprechpartner
+' des Verkäufers mit Telefon und E-Mail (BR-DE-5 bis 7): fehlt er, Warnung.
+Private Sub LeitwegPruefen()
+    Dim v As String
+    v = UCase$(Replace(EmpfaengerZRNummer(), " ", ""))
+    If Len(v) = 0 Or EmpfaengerVorgabe() = "G5" Then Exit Sub
+    If Not IstLeitwegForm(v) Then
+        If InStr(v, "-") > 0 Then Fehler "Spalte 'ZR-Nummer' beim Kunden " & EmpfaengerSchluessel() & " enthält '" & v & _
+                                         "'. Das sieht wie eine Leitweg-ID aus, hat aber nicht deren Form (z. B. 14521-LK01-48). Bitte im Blatt 'Empfaenger' prüfen."
+        Exit Sub
+    End If
+    If Not LeitwegPruefzifferOk(v) Then
+        Fehler "Leitweg-ID " & v & " beim Kunden " & EmpfaengerSchluessel() & ": Prüfziffer passt nicht. Bitte beim Kunden die " & _
+               "genaue Leitweg-ID erfragen und im Blatt 'Empfaenger' (Spalte 'ZR-Nummer') korrigieren."
+        Exit Sub
+    End If
+    Protokoll "Info", "Öffentlicher Auftraggeber: Leitweg-ID " & v & " geht als Käuferreferenz (BT-10) in die E-Rechnung (ZUGFeRD, Profil EN16931)."
+    If Len(StammOderLeer("Kontakt Name")) = 0 Or Len(StammOderLeer("Telefon")) = 0 Or Len(StammOderLeer("E-Mail")) = 0 Then
+        Protokoll "Warnung", "Behörden prüfen oft nach den XRechnung-Regeln: dafür im Blatt 'Brauerei' Kontakt Name, Telefon und E-Mail " & _
+                             "eintragen (Ansprechpartner des Verkäufers, BT-41 bis BT-43)."
+    End If
+End Sub
 
 ' Empfänger mit Vorgabe EDI (Gessner 07.12.2026: GEVA, EDEKA, Markgrafen): Die
 ' Rechnung geht per EDIFACT aus BSI, das ist bereits eine E-Rechnung. Keine

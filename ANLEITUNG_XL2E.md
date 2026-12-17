@@ -1,4 +1,4 @@
-# XL2E 1.41.0 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
+# XL2E 1.45.1 – Excel-Rechnungen als E-Rechnung (ZUGFeRD)
 
 > Hinweis: Die Einrichtung beim Kunden (Ordner, Starter, Backend, erster Start) beschreibt `doku/installation.md` im Repo; für XL2E gilt sie sinngemäß mit `XL2E.xlsm`, `Start.xlsm` (Produkt XL2E) und `XL2E_Daten.accdb`. Teile dieser Anleitung stammen aus 1.6.7; Briefpapier aktuell: Fiedler v6.
 
@@ -86,6 +86,20 @@ Besonderheiten:
 - **Pfand** steht wie von REWE verlangt getrennt: Lieferung mit positiver, Rücknahme mit negativer Menge. Einstellung „Pfand aufteilen“ = Nein fasst sie zur Differenz zusammen.
 - **Zeilen „Leergutrückgabe:“** im Positionsteil sind nur Hinweise. Das Pfand kommt ausschließlich aus dem Leergutkonto.
 - **Nachlässe** (negativer Betrag ohne Artikelnummer) werden als Abschlag übernommen.
+
+## Interne Belege, Sofortrechnungen, Behörden (ab 1.42.0, Fiedler)
+
+- **Interne Belege** (Abfüllung, Untergang, Vernichtung, Haustrunk, eigene Halle, Barverkauf-Tagesbeleg „nicht versenden“): Kundennummern im Blatt „Einstellungen“ unter **Kundennummern ohne E-Rechnung** eintragen, Fiedler: `1-5; 10000`. Einlesen klappt auch ohne Anschrift mit PLZ, Prüfen meldet „keine E-Rechnung nötig (interner Beleg)“, keine Datei, keine Mail.
+- **Sofortrechnungen** (Programm 200): Steht in Spalte B eine andere Nummer als die Lieferscheinnummer, ist es die Auftragsnummer. Sie geht als Freitext in die E-Rechnung („Lieferschein: 523 vom 30.11.2026 (Auftrag 16121)“).
+- **SEPA-Basislastschrift nach n Tagen**: Zahlungsziel und Einzugsdatum = Rechnungsdatum + n.
+- **Behörden**: Leitweg-ID im Blatt „Empfaenger“ in die Spalte **ZR-Nummer** (z. B. Landratsamt Annaberg-Buchholz `14521-LK01-48`). Die Prüfziffer wird geprüft; die ID geht als Käuferreferenz (BT-10) in die ZUGFeRD-Datei. Im Blatt „Brauerei“ Kontakt Name, Telefon und E-Mail füllen.
+
+## Lieferort im Text, Transportkosten, Sonderpositionen (ab 1.43.0, Fiedler)
+
+- **Lieferort als Textzeile** unter der Rechnung wird erkannt in den Formen `Name, Straße`, `Name PLZ Ort, Straße`, `Name Straße` (ohne Komma, Straße endet auf „Str.“, „straße“, „platz“, „weg“ …) und `GLN … Straße PLZ Ort`. Eine GLN oder ILN in der Zeile (13 Ziffern, auch mit Leerzeichen) wird zur Warenempfänger-GLN (BT-71) und hat Vorrang vor dem Blatt „Lieferorte“. Fehlt der Name, gilt der Kundenname. Ohne PLZ ist das letzte Wort des Namens der Ort.
+- **Transportkosten / Kasten** (Spalte J „Ka“): Menge × Satz je Kasten, als eigene Position.
+- **Zusatz in Spalte F** (z. B. „Vergütungssortiment“) steht nur noch im Protokoll, nicht in der Bezeichnung der E-Rechnung.
+- **Menge in Spalte Liter** mit Preis je Einheit (Lauge, Treber) und **Menge in Spalte Flaschen** (Glas-Bruch) werden ohne Warnung übernommen. Einheit Liter, wenn die Bezeichnung „Liter“/„Ltr“ enthält, sonst Stück; Glas-Bruch in Flaschen.
 
 ## Sammelkundennummern
 
