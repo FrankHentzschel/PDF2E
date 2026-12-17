@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.58.1"
+Public Const TOOL_VERSION As String = "1.59.0"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -144,6 +144,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.59.0", "16.12.2026", "Neue Funktion", "Stapelfenster: Die Einstellung „Stapel max. Dateien“ heißt jetzt „Stapel max. Rechnungen“ und zählt die Rechnungen (Zeilen im Stapel) statt der abgelegten Dateien, auch bei Spool-Dateien. Sind es mehr, fragt das Programm, ob alle übernommen werden (OK) oder nichts eingelesen wird (Abbrechen); es schneidet nie mehr ab. Ein Wert in der alten Zeile gilt weiter, solange die neue leer ist.")
     c.Add Array("1.58.1", "16.12.2026", "Korrektur", "Stapelfenster: Nach dem Klick auf eine Schaltfläche (z. B. Prüfen) oder beim Zurückwechseln ins Fenster sprang die Auswahl auf die erste Rechnung und lud sie. Ursache: Die Liste behielt den Fokus ohne markierte Zeile, Windows markierte beim erneuten Aktivieren die erste Zeile und meldete das als Klick. Der Fokus geht jetzt nach jedem Klick in der Liste auf die Schaltflächen, die Liste ist kein Tab-Ziel mehr, und ein solcher Klick wird beim Drücken einer Schaltfläche verworfen. Enthält außerdem PDF2E 1.57.6/1.57.7 und TXT2E 1.29.7/1.29.8 (Aktionsnachlass Krug)")
     c.Add Array("1.58.0", "16.12.2026", "Neue Funktion", "Neue Spalte E-Mail Gutschrift im Blatt Empfaenger (wird automatisch angelegt, Backend Schema 9): Gutschriften (Typ 389 und 381) gehen an diese Adresse, wenn sie gefüllt ist, sonst wie bisher an E-Mail Rechnung (Frank 16.12.2026, z. B. Gessner: Rechnungen an Händler und GES, Gutschriften nur an den Händler). G5-Empfänger bekommen weiter die zentrale G5-Adresse. Der Empfänger-Import füllt die Spalte ebenfalls")
     c.Add Array("1.57.7", "16.12.2026", "Korrektur", "Kompilierfehler in modProdukt.Versionen behoben (Anführungszeichen im Text der Version 1.57.6); Strukturtest prüft Zeichenketten")

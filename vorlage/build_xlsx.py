@@ -227,7 +227,7 @@ EINST+=[("Empfänger sortieren nach","Kundennummer","Reihenfolge im Blatt Empfae
        ("Zahlungskonditionen sortieren nach","Zahlungsziel","Reihenfolge im Blatt Zahlungskonditionen beim Laden aus der Datenbank. Zahlungsziel (Standard) = nach Zahlungsziel in Tagen, bei gleichem Ziel nach Bezeichnung; Bezeichnung = nach Bezeichnung; Eingabe = Reihenfolge der Erfassung"),
        ("Einstellungen sortieren nach","Einstellung","Reihenfolge im Blatt Einstellungen beim Laden aus der Datenbank. Einstellung (Standard) = alphabetisch nach Einstellung, bei gleichem Namen zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz; Eingabe = Reihenfolge der Erfassung")]
 EINST+=[("Meldung nach E-Rechnung erzeugen","","Ja = nach jeder erzeugten E-Rechnung eine Meldung (OK klicken). Leer/Nein = keine Meldung, nur Statusleiste und Protokoll")]
-if not TXT: EINST+=[("Stapel max. Dateien","","Höchstzahl Dateien, die auf einmal ins Ablagefenster gezogen einen Stapel bilden (Stapelfenster); leer = 50")]
+EINST+=[("Stapel max. Rechnungen","","Höchstzahl Rechnungen (Zeilen im Stapelfenster) ohne Rückfrage, egal ob aus mehreren abgelegten Dateien, einer Sammeldatei (XL2E) oder einer Spool-Datei (TXT2E). Bei mehr fragt das Programm, ob alle übernommen werden (nie abgeschnitten). Leer = Wert der alten Zeile 'Stapel max. Dateien', sonst 50")]
 if BRIEF:
     EINST=[e for e in EINST if e[0] not in ("pdftotext-Pfad","Layout","Layout-Variante","Textdatei behalten")]
     EINST=[(a,{"Eingangsordner":r"C:\Rechnungen\BSI-Spool" if TXT else r"C:\Rechnungen\BSI-Excel"}.get(a,b),

@@ -3,6 +3,18 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.59.0 / XL2E 1.51.0 / TXT2E 1.31.0 – 16.12.2026
+
+- Neue Funktion XL2E (Fiedler): **Sammeldatei** mit mehreren Rechnungen in einer Excel-Datei (BSI-Druck für einen Zeitraum oder einen Bereich von Rechnungsnummern, Muster „mehrere RE 2602701-2602704.xlsx“). Bisher las XL2E nur den Kopf der ersten Rechnung und mischte die Positionen aller Rechnungen. Jetzt erkennt XL2E beim Einlesen (Schaltfläche oder Ablagefenster) mehrere Rechnungsköpfe, teilt die Datei in eine Excel-Datei je Rechnung auf (`%TEMP%\XL2E\<Dateiname>\RE_<Nr>.xlsx`, Kopie des Blatts mit Spaltenbreiten und Seiteneinrichtung) und öffnet das Stapelfenster. Neues Modul `modSammel` (nur XL2E).
+  - Mehrseitige Rechnungen (ÜBERTRAG) bleiben zusammen; eine neue Rechnung beginnt nach der Summenzeile oder bei neuer Rechnungsnummer.
+  - Kopien werden übersprungen (Vermerk „Duplikat“/„Kopie“ im Kopf oder gleiche Rechnung mit gleicher Nummer und gleichem Inhalt), Protokoll-Info. Rechnungen und Gutschriften ohne Nummer werden **nicht** übersprungen (Frank 16.12.2026), Datei `RE_ohne_Nr_<n>.xlsx`.
+  - Sammeldateien zusammen mit anderen Excel-Dateien abgelegt: ein gemeinsamer Stapel.
+  - Fehlt eine Teildatei später (TEMP aufgeräumt), teilt XL2E die Sammeldatei erneut auf (neue Spalte „Herkunft“ im verborgenen Blatt Stapel, legt der Code selbst an).
+- Neue Funktion alle Produkte (Frank 16.12.2026): Einstellung **„Stapel max. Rechnungen“** ersetzt „Stapel max. Dateien“ und zählt die Zeilen im Stapelfenster, auch bei Spool-Dateien (TXT2E) und Sammeldateien. Bei mehr Rechnungen fragt das Programm, ob alle übernommen werden (OK) oder nichts eingelesen wird (Abbrechen); es wird nicht mehr abgeschnitten. Leer = Wert der alten Zeile „Stapel max. Dateien“, sonst 50.
+- Gemeinsame Module geändert: `modStapel`, `modAblage`, `modDaten`; XL2E außerdem `modProdukt`, neu `modSammel`; TXT2E `modSpool`.
+- Test: `tests/xl_sammel_test.py` (erfundene Sammeldatei mit Folgeseite, Gutschrift ohne Nummer, Kopie, Duplikat; echte Datei über `XL2E_SAMMEL`). Die Fiedler-Datei teilt sich in 4 Rechnungen, alle 4 lesen sich im Parser-Nachbau mit OK.
+- Mappen-Änderungen: keine. Die Zeile „Stapel max. Rechnungen“ legt das Programm im Blatt Einstellungen selbst an; die alte Zeile „Stapel max. Dateien“ kann danach gelöscht werden. Komplettes ZIP einspielen (XL2E: neues Modul `modSammel` wird mit „Alle importieren“ übernommen), Mappe speichern, schließen, neu öffnen.
+
 ## XL2E 1.50.2 – 16.12.2026
 
 - Korrektur PDF mit Briefpapier (Fiedler RE 2602716, Installation 16.12.2026): Die letzte Spalte der Rechnung (Spalte M mit „€“) kam allein auf eine zusätzliche zweite Seite. Ursache: Excel druckt die Spalten auf diesem PC (Bildschirmskalierung/Drucker) breiter, als `Columns().Width` angibt; die 3 % Reserve aus 1.21.1 reichten nicht (gemessen im PDF: rund 2 % zu breit trotz Reserve).

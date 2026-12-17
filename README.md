@@ -27,6 +27,7 @@ Aktueller Stand: **PDF2E 1.33.0**, **XL2E 1.24.0** und **TXT2E 1.0.0**, alle mit
 | `tests/pdftotext/`, `tests/parser_test.py` | Muster und Regressionstest der PDF-Einleselogik |
 | `tests/spool_test.py`, `tests/spool/` | Spool-Datei aufteilen und lesen (TXT2E), mit erfundener Musterdatei; echte Datei über `TXT2E_SPOOL` |
 | `tests/xl_parser_test.py` | Regressionstest der Excel-Einleselogik; die Muster in `tests/xlsx/` liegen nicht im Repository |
+| `tests/xl_sammel_test.py` | Sammeldatei (XL2E, mehrere Rechnungen in einer Excel-Datei) erkennen und aufteilen, mit erfundener Musterdatei; echte Datei über `XL2E_SAMMEL` |
 | `ANLEITUNG.md`, `ANLEITUNG_XL2E.md`, `ANLEITUNG_TXT2E.md` | Einrichtung, Test und bekannte Grenzen |
 | `doku/anwenderhilfe.md` | Quelle der Anwenderhilfe für Sachbearbeiter (was in welches Blatt, Vorgaben je Empfänger). **Bei jeder Änderung, die Anwender betrifft, mitpflegen** |
 | `doku/anwenderhilfe_pdf.py`, `doku/briefkopf.pdf` | Erzeugt daraus `Anwenderhilfe_<Produkt>_<Version>.pdf` mit dem Kopf des Office-Dev-Briefpapiers (neuer Briefkopf: `python doku/anwenderhilfe_pdf.py --briefkopf <Briefbogen.pdf>`) |
@@ -40,7 +41,7 @@ Aktueller Stand: **PDF2E 1.33.0**, **XL2E 1.24.0** und **TXT2E 1.0.0**, alle mit
 - **Änderungen in Excel:** Mit [VbaSync](https://github.com/FrankHentzschel/VbaSync) „Alle exportieren“ in einen lokalen Ordner je Mappe (z. B. `C:\Work\PDF2E\src` und `C:\Work\XL2E\src`); im Repository landet der Inhalt in `src/pdf2e` bzw. `src/xl2e`. Danach `python tools/abgleich.py --von <produkt>` und committen. Einmalig dafür im Trust Center den „Zugriff auf das VBA-Projektobjektmodell“ erlauben.
 - **Kodierung:** Im Arbeitsverzeichnis Windows-1252 mit CRLF, wie es der VBA-Editor braucht. Im Repository liegt UTF-8. Das regelt `.gitattributes` automatisch.
 - **Versionen:** `TOOL_VERSION` in `src/<produkt>/modProdukt.bas`, Eintrag in `CHANGELOG.md` und im Blatt „Versionshistorie“ (`vorlage/build_xlsx.py`), dazu ein Git-Tag `vX.Y.Z`.
-- **Vor jedem Release:** `python tests/vba_struktur_test.py` (Deklarationen nur im Kopf der Module), `python tests/parser_test.py`, `python tests/xl_parser_test.py` und `python tests/anwenderhilfe_test.py` müssen für alle Muster `OK` melden. Pakete: `python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]`.
+- **Vor jedem Release:** `python tests/vba_struktur_test.py` (Deklarationen nur im Kopf der Module), `python tests/parser_test.py`, `python tests/xl_parser_test.py`, `python tests/xl_sammel_test.py` und `python tests/anwenderhilfe_test.py` müssen für alle Muster `OK` melden. Pakete: `python vorlage/pakete.py <Zielordner> [<Logo-Ordner>]`.
 
 ## Voraussetzungen
 

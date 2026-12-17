@@ -120,6 +120,8 @@ Public Function StapelAusSpool(ByVal spool As String) As String
                "Erwartet wird die Druckdatei (Spool) der BSI-Software mit dem Kopf 'Kun-Nr. Rech-Nr. Datum'.", vbExclamation, TOOL_NAME
         Exit Function
     End If
+    ' Mehr Rechnungen als "Stapel max. Rechnungen": Rückfrage (ab TXT2E 1.31.0)
+    If Not StapelGrenzeOk(teile.Count, "Die Spool-Datei enthält") Then Exit Function
     ' Auch eine Spool-Datei mit nur einer Rechnung wird ein Stapel (mit einem Eintrag): jede
     ' eingelesene Datei ersetzt den Stapel (Frank 15.12.2026, ab TXT2E 1.28.4)
     For Each z In teile
