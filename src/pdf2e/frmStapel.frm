@@ -101,6 +101,11 @@ Private Sub UserForm_Initialize()
         Next i
         If Err.Number <> 0 Then Set mLv = Nothing: Me.Controls.Remove "lvStapel"
         Err.Clear
+        ' Liste nicht per Tab/Aktivieren fokussieren: bekommt die ListView den Fokus ohne
+        ' markierte Zeile, markiert Windows die erste Zeile und meldet sie als Klick, dann
+        ' wurde Rechnung 1 geladen (ab PDF2E 1.58.1 / XL2E 1.50.1 / TXT2E 1.30.1)
+        If Not mLv Is Nothing Then c.TabStop = False
+        Err.Clear
     End If
     On Error GoTo 0
     If mLv Is Nothing Then
@@ -282,6 +287,27 @@ Private Sub btnNaechste_Click()
     StapelNaechste
 End Sub
 
+' Fokus von der Liste auf "Nächste Rechnung" (nach einem Klick in die Liste, modStapel).
+' Sonst gibt Windows beim nächsten Aktivieren des Fensters der Liste den Fokus zurück,
+' markiert ohne Auswahl die erste Zeile und meldet das als Klick (ab PDF2E 1.58.1 /
+' XL2E 1.50.1 / TXT2E 1.30.1).
+Public Sub FokusAufKnopf()
+    On Error Resume Next
+    If mLv Is Nothing Then Exit Sub
+    If Not Me.Visible Then Exit Sub
+    btnNaechste.SetFocus
+End Sub
+
+' Maustaste auf einer Schaltfläche: hat das Aktivieren des Fensters eben die erste
+' Zeile "angeklickt", diesen Klick verwerfen und die Markierung wieder entfernen,
+' damit Prüfen usw. für die geladene Rechnung gilt (ab PDF2E 1.58.1 / XL2E 1.50.1 /
+' TXT2E 1.30.1)
+Private Sub FokusKlickVerwerfen()
+    On Error Resume Next
+    If mLv Is Nothing Then Exit Sub
+    If StapelKlickVerwerfen() Then Set mLv.SelectedItem = Nothing
+End Sub
+
 Private Sub btnLaden_Click()
     StapelZeileLaden Auswahl()
 End Sub
@@ -325,6 +351,47 @@ End Sub
 
 Private Sub btnMail_Click()
     EMailErstellen
+End Sub
+
+' Schaltflächen: Maustaste gedrückt (siehe FokusKlickVerwerfen)
+Private Sub btnNaechste_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnLaden_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnAnzeigen_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnZurueck_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnSchliessen_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnPruefen_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnPruefenEine_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnErzeugen_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnERechnung_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
+End Sub
+
+Private Sub btnMail_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    FokusKlickVerwerfen
 End Sub
 
 ' X: nur verbergen; "Stapel anzeigen" holt das Fenster zurück
