@@ -53,7 +53,7 @@ End Function
 ' andere Dateien bleiben. Danach wie mehrere abgelegte Dateien (modStapel).
 Public Function StapelAusSammlung(ByVal dateien As Collection, ByVal hinweis As String) As String
     Dim neu As New Collection, herkunft As New Collection, v As Variant, t As Variant
-    Dim teile As Collection, sammel As Long, nSammel As Long, bez As String, erste As String
+    Dim teile As Collection, sammel As Long, nSammel As Long, bez As String, erste As String, k As Long
     For Each v In dateien
         Set teile = SammelTeile(CStr(v))
         If teile Is Nothing Then
@@ -67,12 +67,20 @@ Public Function StapelAusSammlung(ByVal dateien As Collection, ByVal hinweis As 
                 neu.Add CStr(t)
                 herkunft.Add PfadBereinigt(CStr(v))
             Next t
-            If Len(mInfo) > 0 Then hinweis = Trim$(hinweis & " " & mInfo)
+            ' Eine Sammeldatei allein: Name und Anzahl stehen schon in der Kopfzeile, nur
+            ' übersprungene Kopien ergänzen (ab XL2E 1.52.1, vorher doppelt)
+            If dateien.Count = 1 Then
+                k = InStr(1, mInfo, " Kopie(n)")
+                If k > 0 Then k = InStrRev(mInfo, ", ", k)
+                If k > 0 Then hinweis = Trim$(hinweis & " " & Mid$(mInfo, k + 2))
+            ElseIf Len(mInfo) > 0 Then
+                hinweis = Trim$(hinweis & " " & mInfo)
+            End If
         End If
     Next v
     If neu.Count = 0 Then Exit Function
     If sammel = 1 And dateien.Count = 1 Then
-        bez = erste & " (" & nSammel & " Rechnung" & IIf(nSammel = 1, "", "en") & ")"
+        bez = erste                         ' Anzahl zeigt die Kopfzeile selbst (StapelKopf)
     ElseIf sammel > 0 Then
         bez = dateien.Count & " abgelegte Dateien, " & neu.Count & " Rechnungen"
     End If

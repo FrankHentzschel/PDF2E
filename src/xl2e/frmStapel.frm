@@ -281,7 +281,7 @@ End Function
 ' Liste aus dem Blatt Stapel aufbauen (modStapel)
 Public Sub ListeFuellen()
     Dim n As Long, z As Long, w As Variant, zustand As Long, aktuell As Boolean
-    Dim li As Object, k As Long, fb As Long, sel As Long, daten() As String
+    Dim li As Object, k As Long, fb As Long, sel As Long, daten() As String, geladen As Object
     n = StapelAnzahl()
     mKopf.Caption = StapelKopf()
     If Not mLv Is Nothing Then
@@ -305,13 +305,21 @@ Public Sub ListeFuellen()
                     li.ListSubItems(k).Bold = True
                 Next k
                 li.EnsureVisible
+                Set geladen = li
             End If
         Next z
-        ' Keine Zeile markieren: eine markierte Zeile malt Windows in Systemfarben, dann ist
-        ' Rot/Orange/Grün nicht zu sehen. Die geladene Rechnung erkennt man an ">" und Fettschrift
-        ' (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8); Auswahl() nimmt dann die geladene.
+        ' Markiert (grau hinterlegt) ist immer die geladene Rechnung, wie ">" und Fettschrift.
+        ' "Keine Markierung" (1.56.6 bis 1.60.0) ging nicht: nach dem Neuaufbau markiert die
+        ' ListView von sich aus die erste Zeile, und Set SelectedItem = Nothing wirkt nicht.
+        ' Die Liste hat nach einem Klick keinen Fokus mehr (FokusAufKnopf), daher ist die
+        ' Markierung hellgrau statt blau (ab PDF2E 1.60.1 / XL2E 1.52.1 / TXT2E 1.32.1).
         On Error Resume Next
-        Set mLv.SelectedItem = Nothing
+        If Not geladen Is Nothing Then
+            geladen.Selected = True
+            Set mLv.SelectedItem = geladen
+        ElseIf Not mLv.SelectedItem Is Nothing Then
+            mLv.SelectedItem.Selected = False
+        End If
         On Error GoTo 0
     Else
         lstListe.Clear
@@ -391,13 +399,13 @@ Public Sub FokusAufKnopf()
 End Sub
 
 ' Maustaste auf einer Schaltfläche: hat das Aktivieren des Fensters eben die erste
-' Zeile "angeklickt", diesen Klick verwerfen und die Markierung wieder entfernen,
+' Zeile "angeklickt", diesen Klick verwerfen und die Markierung zurücksetzen,
 ' damit Prüfen usw. für die geladene Rechnung gilt (ab PDF2E 1.58.1 / XL2E 1.50.1 /
 ' TXT2E 1.30.1)
 Private Sub FokusKlickVerwerfen()
     On Error Resume Next
     If mLv Is Nothing Then Exit Sub
-    If StapelKlickVerwerfen() Then Set mLv.SelectedItem = Nothing
+    If StapelKlickVerwerfen() Then ListeFuellen   ' Markierung wieder auf die geladene
 End Sub
 
 Private Sub btnLaden_Click()

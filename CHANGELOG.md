@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.60.1 / XL2E 1.52.1 / TXT2E 1.32.1 – 16.12.2026
+
+- Korrektur Stapelfenster (Frank): Grau hinterlegt ist jetzt immer die geladene Rechnung, also dieselbe Zeile wie „>“ und Fettschrift. Bisher blieb nach einem Klick auf eine andere Zeile die erste Zeile grau markiert. Ursache: Nach dem Neuaufbau der Liste markiert die ListView von sich aus die erste Zeile; das Entfernen der Markierung (seit 1.56.6 / 1.48.6 / 1.28.8) wirkte nicht. Da die Liste seit 1.58.1 nach einem Klick keinen Fokus behält, ist die Markierung hellgrau statt blau.
+- XL2E: Bei einer Sammeldatei stehen Dateiname und Anzahl Rechnungen nur noch einmal in der Kopfzeile des Stapelfensters (bisher dreifach). Übersprungene Kopien werden weiter genannt.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0 – 16.12.2026
 
 - Neue Funktion alle Produkte (Frank 16.12.2026): **Ablagefenster und Stapelfenster in der Größe änderbar**, Position und Größe merkt sich das Programm je Arbeitsplatz.
