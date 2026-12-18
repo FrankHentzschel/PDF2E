@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.7 / XL2E 1.53.6 / TXT2E 1.33.7 – 18.12.2026
+
+- Fehlerbehebung (Fiedler, 18.12.2026): Auf einem Arbeitsplatz mit Excel 2007 kam beim Start „Fehler beim Kompilieren: Erwartet: Sub oder Function“ bei `PtrSafe` in modAblage. Excel 2007 hat VBA6 und kennt `PtrSafe` und `LongPtr` nicht. Die Windows-Aufrufe (Declare) in modAblage und modFenster und alle Variablen mit `LongPtr` stehen jetzt in `#If VBA7 Then … #Else … #End If`, mit einer `Long`-Fassung für VBA6. `CLngPtr` entfällt.
+- XL2E: `Application.PrintCommunication` (erst ab Excel 2010) wird spät gebunden aufgerufen (modProdukt.DruckKommunikation), sonst kompiliert XL2E in Excel 2007 nicht. In Excel 2007 bleibt der Aufruf wirkungslos.
+- Hinweis Excel 2007: PDF-Ausgabe (ExportAsFixedFormat) braucht dort Service Pack 2 oder das Add-in „Als PDF speichern“. Ob die Smart-Tools-Bibliothek Excel 2007 unterstützt, ist nicht geprüft.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6 – 17.12.2026
 
 Robustheit (Frank 17.12.2026: „Was passiert bei ungültigen Eingaben, Dateien, Pfaden oder Einstellungen? Keine Abstürze, keine komischen Fehlermeldungen.“)

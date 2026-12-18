@@ -46,9 +46,15 @@ Private Const LOGPIXELSX As Long = 88
 Private Const LOGPIXELSY As Long = 90
 
 ' Bildschirm-DPI, um Pixel (PointsToScreenPixels) in Punkte (UserForm.Left/Top) umzurechnen
+#If VBA7 Then
 Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
 Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
 Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+#Else
+Private Declare Function GetDC Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function ReleaseDC Lib "user32" (ByVal hwnd As Long, ByVal hdc As Long) As Long
+Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hdc As Long, ByVal nIndex As Long) As Long
+#End If
 
 Private mDateien As Collection      ' abgelegte Dateien bis zur Verarbeitung (OnTime)
 Private mStapel As Collection        ' mehrere abgelegte Dateien für den Stapel (PDF2E/XL2E)
@@ -179,7 +185,11 @@ Public Function SchaltflaechenBereich(ByRef links As Double, ByRef oben As Doubl
                                       ByRef unten As Double, ByRef grund As String) As Boolean
     Dim ws As Worksheet, shp As Shape, pn As Object, gefunden As Boolean, i As Long, schritt As String
     Dim l As Double, r As Double, t As Double, u As Double
+#If VBA7 Then
     Dim dpiX As Long, dpiY As Long, hdc As LongPtr
+#Else
+    Dim dpiX As Long, dpiY As Long, hdc As Long
+#End If
     On Error GoTo Fehler
     grund = vbNullString
     schritt = "Schaltflächen"

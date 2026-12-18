@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.53.5"
+Public Const TOOL_VERSION As String = "1.53.6"
 Public Const TOOL_STAND As String = "16.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -657,7 +657,7 @@ Private Sub BriefkopfSetzen(ByVal ws As Worksheet)
     gf = StammOderLeer("Geschäftsführer")
     If Len(gf) > 0 Then gf = "Geschäftsführer: " & gf & vbLf
 
-    Application.PrintCommunication = False
+    DruckKommunikation False
     With ws.PageSetup
         .CenterHeader = ""          ' BSI-Datei hat dort den Blattnamen (&A = "PA400_00")
         .LeftHeader = "&B&12" & Stamm("Name") & "&B" & vbLf & _
@@ -684,7 +684,7 @@ Private Sub BriefkopfSetzen(ByVal ws As Worksheet)
         .FitToPagesWide = 1
         .FitToPagesTall = False
     End With
-    Application.PrintCommunication = True
+    DruckKommunikation True
 End Sub
 
 Private Function IbanLesbar(ByVal iban As String) As String
@@ -851,4 +851,15 @@ End Function
 Private Sub NormalAnsicht(ByVal wb As Workbook)
     On Error Resume Next
     wb.Windows(1).View = xlNormalView
+End Sub
+
+' Application.PrintCommunication gibt es erst ab Excel 2010. Spät gebunden aufrufen,
+' damit der Code auch in Excel 2007 kompiliert; dort bleibt der Aufruf wirkungslos
+' (ab XL2E 1.53.6).
+Private Sub DruckKommunikation(ByVal an As Boolean)
+    Dim app As Object
+    On Error Resume Next
+    Set app = Application
+    app.PrintCommunication = an
+    Err.Clear
 End Sub

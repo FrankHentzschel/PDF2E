@@ -66,6 +66,7 @@ Private Type MONITOR_INFO
     dwFlags As Long
 End Type
 
+#If VBA7 Then
 Private Declare PtrSafe Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As LongPtr
 #If Win64 Then
 Private Declare PtrSafe Function GetWindowLongPtrA Lib "user32" (ByVal hwnd As LongPtr, ByVal nIndex As Long) As LongPtr
@@ -85,6 +86,23 @@ Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hwnd As LongPtr) A
 Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
 Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
 Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+#Else
+' Excel 2007 und älter (VBA6, immer 32 Bit): kein PtrSafe/LongPtr (ab PDF2E 1.61.7 / XL2E 1.53.6 / TXT2E 1.33.7)
+Private Declare Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As Long
+Private Declare Function GetWindowLongPtrA Lib "user32" Alias "GetWindowLongA" (ByVal hwnd As Long, ByVal nIndex As Long) As Long
+Private Declare Function SetWindowLongPtrA Lib "user32" Alias "SetWindowLongA" (ByVal hwnd As Long, ByVal nIndex As Long, ByVal dwNewLong As Long) As Long
+Private Declare Function SetWindowPos Lib "user32" (ByVal hwnd As Long, ByVal hWndInsertAfter As Long, _
+    ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
+Private Declare Function MonitorFromRect Lib "user32" (ByRef lprc As FENSTER_RECHTECK, ByVal dwFlags As Long) As Long
+Private Declare Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As Long, ByRef lpmi As MONITOR_INFO) As Long
+Private Declare Function SendMessageA Lib "user32" (ByVal hwnd As Long, ByVal wMsg As Long, ByVal wParam As Long, ByRef lParam As Any) As Long
+Private Declare Function GetWindowRect Lib "user32" (ByVal hwnd As Long, ByRef lpRect As FENSTER_RECHTECK) As Long
+Private Declare Function GetSystemMetrics Lib "user32" (ByVal nIndex As Long) As Long
+Private Declare Function IsIconic Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function GetDC Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function ReleaseDC Lib "user32" (ByVal hwnd As Long, ByVal hdc As Long) As Long
+Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hdc As Long, ByVal nIndex As Long) As Long
+#End If
 
 Private mNichtMerken As Boolean     ' True während FensterZuruecksetzen
 Private mBeendenZeit As Single      ' Timer bei FensterBeenden (0 = nicht beim Schließen)
@@ -96,7 +114,11 @@ Private mBremseAnzahl As Long
 ' des Fensters muss vorher gesetzt sein (Suche über den Fenstertitel).
 '------------------------------------------------------------------------------
 Public Sub FensterRahmen(ByVal f As Object)
+#If VBA7 Then
     Dim h As LongPtr, stil As LongPtr
+#Else
+    Dim h As Long, stil As Long
+#End If
     On Error GoTo Ende
     If FensterBeendet() Then Exit Sub
     h = FindWindowA(FORM_KLASSE, CStr(f.Caption))
@@ -233,7 +255,11 @@ End Function
 ' minimiertem oder noch nicht aufgebautem Fenster, nicht bei verborgenem/minimiertem
 ' Excel, nicht in einer Schleife (Bremse)
 Public Function FensterAnpassbar(ByVal f As Object) As Boolean
+#If VBA7 Then
     Dim h As LongPtr
+#Else
+    Dim h As Long
+#End If
     On Error GoTo Ende
     If FensterBeendet() Then Exit Function
     If Not f.Visible Then Exit Function
@@ -291,11 +317,15 @@ End Sub
 ' False, wenn nicht messbar (keine Zeile, kein Fenster).
 '------------------------------------------------------------------------------
 Public Function ListViewHoehe(ByVal lv As Object, ByVal zeilen As Long, ByRef punkte As Single) As Boolean
+#If VBA7 Then
     Dim h As LongPtr, hk As LongPtr, r As FENSTER_RECHTECK, zeile As Long, kopf As Long
+#Else
+    Dim h As Long, hk As Long, r As FENSTER_RECHTECK, zeile As Long, kopf As Long
+#End If
     Dim dx As Double, dy As Double, px As Long
     On Error GoTo Ende
     If lv.ListItems.Count = 0 Then Exit Function
-    h = CLngPtr(lv.hWnd)
+    h = lv.hWnd
     If h = 0 Then Exit Function
     r.Links = LVIR_BOUNDS
     If SendMessageA(h, LVM_GETITEMRECT, 0, r) = 0 Then Exit Function
@@ -342,7 +372,11 @@ End Function
 ' in Punkten. False, wenn sie auf keinem Bildschirm liegt.
 Private Function Arbeitsbereich(ByVal l As Single, ByVal t As Single, ByVal w As Single, _
                                 ByRef al As Single, ByRef at As Single, ByRef ar As Single, ByRef au As Single) As Boolean
+#If VBA7 Then
     Dim r As FENSTER_RECHTECK, mi As MONITOR_INFO, hMon As LongPtr, dx As Double, dy As Double
+#Else
+    Dim r As FENSTER_RECHTECK, mi As MONITOR_INFO, hMon As Long, dx As Double, dy As Double
+#End If
     On Error GoTo Ende
     If Not Dpi(dx, dy) Then Exit Function
     r.Links = CLng(l * dx / 72)
@@ -363,7 +397,11 @@ End Function
 
 ' Bildschirm-DPI (wie modAblage: UserForm-Punkte <-> Bildschirmpixel)
 Private Function Dpi(ByRef dx As Double, ByRef dy As Double) As Boolean
+#If VBA7 Then
     Dim hdc As LongPtr
+#Else
+    Dim hdc As Long
+#End If
     hdc = GetDC(0)
     If hdc = 0 Then Exit Function
     dx = GetDeviceCaps(hdc, LOGPIXELSX)
