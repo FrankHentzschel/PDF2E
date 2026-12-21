@@ -548,6 +548,9 @@ Private Sub PruefeAblage()
     On Error GoTo 0
     If ok Then
         Zeile "Ablagefenster", "MSCOMCTL.OCX (ListView)", E_OK, "registriert", ""
+        If Len(AblageSperrGrund()) > 0 Then         ' ab 1.61.8: Office 2024 / Microsoft 365 sperren ActiveX ab Werk
+            Zeile "Ablagefenster", "ActiveX (Trust Center)", E_HINWEIS, "gesperrt", AblageSperrGrund()
+        End If
     Else
         Zeile "Ablagefenster", "MSCOMCTL.OCX (ListView)", E_HINWEIS, "nicht registriert", _
               "Ablagefenster nicht verfügbar, Einlesen über die Schaltfläche geht weiter. Einzelheiten: Makro " & TOOL_NAME & "_AblageDiagnose."

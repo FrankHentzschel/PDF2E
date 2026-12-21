@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.8 / XL2E 1.53.7 / TXT2E 1.33.8 – 21.12.2026
+
+(1.61.7 / 1.53.6 / 1.33.7 waren der verworfene Excel-2007-Stand, Nummern nicht wiederverwendet.)
+
+- **Ablagefenster unter Office 2024 / Microsoft 365** (Saalfeld 21.12.2026, Office 2024 64 Bit): Microsoft sperrt dort ActiveX-Steuerelemente ab Werk (entspricht „Alle Steuerelemente ohne Benachrichtigung deaktivieren“). Das ListView im Ablagefenster ließ sich nicht anlegen, Fehler -2146762748 (&H800B0004, „Der Antragsteller gilt … nicht als vertrauenswürdig“). Das Stapelfenster erschien, weil es still auf eine einfache Liste ausweicht. Die Sperre lässt sich nicht per Code umgehen. Jetzt: klare Meldung mit Abhilfe im Protokoll, Zeile „ActiveX (Trust Center)“ in Einrichtung prüfen, Diagnose zeigt DisableAllActiveX aus der Registry; kein neuer Versuch bei jedem Blattwechsel (erst nach neuem Öffnen oder über die Ablage-Diagnose). Abhilfe am PC: Trust Center > ActiveX-Einstellungen, zweite oder dritte Option, Excel neu starten.
+- **Dateiauswahl merkt den Ordner** (Frank 21.12.2026): „PDF einlesen“, „Excel einlesen“ und „Spool einlesen“ öffnen den Ordner der zuletzt gewählten Datei (Registry HKCU\Software\VB and VBA Program Settings\<Tool>\Pfade, je PC und Windows-Benutzer). Gibt es ihn nicht mehr, gilt wie bisher der Eingangsordner. Neue Funktionen modHilfen.DateiauswahlStartordner / DateiauswahlOrdnerMerken.
+- Enthält alle Änderungen aus PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6 (PR #49).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6 – 17.12.2026
 
 Robustheit (Frank 17.12.2026: „Was passiert bei ungültigen Eingaben, Dateien, Pfaden oder Einstellungen? Keine Abstürze, keine komischen Fehlermeldungen.“)

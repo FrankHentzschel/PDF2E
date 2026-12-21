@@ -30,8 +30,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.33.6"
-Public Const TOOL_STAND As String = "17.12.2026"
+Public Const TOOL_VERSION As String = "1.33.8"
+Public Const TOOL_STAND As String = "21.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
 ' Ablagefenster (modAblage): Spool-Dateien haben meist keine Endung, "*" = jede Datei
@@ -130,18 +130,10 @@ Public Function QuelleAuswaehlen() As String
             .AllowMultiSelect = False
             .Filters.Clear
             .Filters.Add "Alle Dateien", "*.*"
-            ordner = PfadEinstellung("Eingangsordner")
-            If Len(ordner) > 0 Then
-                If OrdnerVorhanden(ordner) Then
-                    .InitialFileName = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
-                Else
-                    Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
-                    MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
-                           "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
-                           "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
-                End If
-            End If
+            ordner = DateiauswahlStartordner()  ' zuletzt benutzter Ordner, sonst Eingangsordner (modHilfen, ab 1.61.8)
+            If Len(ordner) > 0 Then .InitialFileName = ordner
             If .Show = -1 Then pfad = .SelectedItems(1)
+            If Len(pfad) > 0 Then DateiauswahlOrdnerMerken pfad
         End With
     End If
     If Len(pfad) = 0 Then Exit Function
@@ -640,6 +632,8 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.33.8", "21.12.2026", "Fehlerbehebung", "Ablagefenster unter Office 2024 / Microsoft 365 (Saalfeld 21.12.2026, 64 Bit): Office sperrt dort ActiveX-Steuerelemente ab Werk, das Fenster kam nicht (Fehler -2146762748 'nicht vertrauenswürdig'). Protokoll, Einrichtung prüfen und Ablage-Diagnose nennen jetzt den Grund und die Abhilfe im Trust Center; kein erneuter Versuch bei jedem Blattwechsel. " & _
+        "Dateiauswahl beim Einlesen (Frank 21.12.2026): startet im Ordner der zuletzt gewählten Datei (je PC und Windows-Benutzer), erst wenn es den nicht mehr gibt, im Eingangsordner.")
     c.Add Array("1.33.6", "17.12.2026", "Fehlerbehebung", "Robustheit (Frank 17.12.2026): ungültige Eingaben, Dateien, Pfade und Einstellungen führen nicht mehr zu VBA-Debugger oder unverständlichen Excel-Meldungen. Knöpfe im Stapelfenster, Mappen-Ereignisse, Info und Einrichten fangen Fehler ab (EreignisFehler). Fehlertexte mit Hinweis auch für Typen unverträglich, Index außerhalb, Überlauf, Excel-Fehler 1004 u. a. Prüfen meldet Text " & _
         "statt Zahl in den Positionen, #WERT!-Felder, ungültiges Datum, Rechnungsart, Leistungszeitraum, unbekannte Einheit, ungültige IBAN der Brauerei und unbekannte Zahlungskondition. Falsche Datei: klare Meldung, wenn keine Rechnung erkannt wird. Einrichtung prüfen zeigt ungültige Einstellungswerte (Ja/Nein, Auswahl, Zahlen, Einheiten). E-Rechnung-Adapter wird vor dem Erzeugen " & _
         "geprüft.")
