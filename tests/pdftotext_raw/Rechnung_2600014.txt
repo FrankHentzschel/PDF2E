@@ -1,0 +1,42 @@
+Herr Klaus-Martin
+Stöcker
+LIEFERSCHEIN/RECHNUNG
+Dorfstraße 6a
+07768 Gumperda
+(Bei Zahlung und Schriftverkehr bitte angeben)
+ILN: Kun-Nr. Rech-Nr. Datum
+23131 2600014 2.01.2026
+Klaus-Martin
+Lieferung an: Stöcker Dorfstraße 4
+SV Orlamünde e.V./ Abt. Darts Eichenberg
+ILN:
+ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR
+_________________________________________________________________________________________
+997700 Liefertag: 2.01.2026 Lf-Nr: 31 5000
+114 Saalfelder Hell 20/0,5 BV 8 160 80,000 11,70 93,60
+342 Tafelwasser mild+sanft 20/0,5 1 20 10,000 5,02 5,02
+346 Gralsburg Orange 20/0,5 1 20 10,000 7,30 7,30
+347 Gralsburg Cola 20/0,5 2 40 20,000 6,55 13,10
+Leergutrückgabe:
+99006 Ka. 20x0,5l Gralsburg 2 40
+99010 Ka. 20x0,5l 1 20
+99015 Ka. 20x0,5l BV Saalfeld 7 140
+_________________________________________________________________________________________
+WARENWERT: 120,000 119,02
+Abholvergütung Saalfelder 1,20000 hl 3,00 3,60-
+_________________________________________________________________________________________
+LEERGUT-KONTO: ALTER MENGE MENGE NEUER MENGE PFAND PFAND
+SALDO LIEFERUNG ZURUECK SALDO DIFF. SATZ BETRAG
+6 Ka. 20x0,5l Grals 62 4 2 64 2 1,50 3,00
+10 Ka. 20x0,5l 6- 1 7- 1- 1,50 1,50-
+15 Ka. 20x0,5l BV Sa 19 8 7 20 1 1,50 1,50
+20 Flasche 0,08Euro 1163 80 60 1183 20 0,08 1,60
+21 Flasche 0,15Euro 389 160 140 409 20 0,15 3,00
+______________________________________________________
+Zwischensumme (incl. 7,60 Pfand) 123,02
++ 19,00 % MwSt (auf 123,02 ) 23,37
+______________________________________________________
+RECHNUNGSBETRAG EUR 146,39
+======================================================
+Kunde zahlt sofort
+

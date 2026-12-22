@@ -410,6 +410,9 @@ Private Sub PruefenStartenAblauf()
         If OhneERechnung() Then
             MsgBox "Prüfung ohne Fehler. Interner Beleg (Einstellung 'Kundennummern ohne E-Rechnung'): keine E-Rechnung und keine E-Mail nötig.", _
                    vbInformation, TOOL_NAME
+        ElseIf BelegOhneBetrag() Then
+            MsgBox "Prüfung ohne Fehler. Beleg ohne berechnete Positionen mit Rechnungsbetrag 0,00 " & _
+                   "(z. B. nur Rücknahme von Leihgeräten): keine E-Rechnung nötig.", vbInformation, TOOL_NAME
         ElseIf KleinbetragOhneKaeufer() Then
             MsgBox "Prüfung ohne Fehler, aber bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                    "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
