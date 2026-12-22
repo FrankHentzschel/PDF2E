@@ -57,9 +57,13 @@ Private Sub EMailErstellenAblauf()
         End If
         t = ""
     End If
-    If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And KleinbetragOhneKaeufer() Then
+    If Len(CStr(Feld("f_Ausgabedatei").Value)) = 0 And (KleinbetragOhneKaeufer() Or BelegOhneBetrag()) Then
         ' Eine einzige Rückfrage, auch wenn zusätzlich die E-Mail-Adresse fehlt
-        t = "Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig."
+        If BelegOhneBetrag() Then
+            t = "Beleg ohne berechnete Positionen mit Rechnungsbetrag 0,00: keine E-Rechnung nötig."
+        Else
+            t = "Kleinbetragsrechnung ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig."
+        End If
         If Not EMailGueltig(CStr(Feld("f_KEmail").Value)) Then
             Protokoll "Warnung", AdressHinweis()
             t = t & vbLf & vbLf & AdressHinweis() & vbLf & vbLf & "E-Mail-Entwurf mit der Original-PDF trotzdem erstellen?"

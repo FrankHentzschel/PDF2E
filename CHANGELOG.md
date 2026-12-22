@@ -3,6 +3,16 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.11 / XL2E 1.53.9 / TXT2E 1.33.11 – 22.12.2026
+
+Drei auffällige Saalfeld-Rechnungen vom 02.01.2026 (aufbauend auf 1.61.10, PR 53):
+
+- **RE 2600014 – Lieferort mit mehrzeiligem Namen:** Der Name des Lieferorts steht auf drei Zeilen („Klaus-Martin“ über, „Stöcker“ in und „SV Orlamünde e.V./ Abt. Darts“ unter der Zeile „Lieferung an:“), der Ort „Eichenberg“ rechts unter der Straße. Bisher wurde nur „Stöcker“ als Name übernommen und „SV Orlamünde …“ als Ort, der richtige Ort fehlte. Jetzt setzt `LieferungAnLesen` (modParserBSI) den Namen aus allen Zeilen der Namensspalte zusammen und nimmt den Ort aus der rechten Spalte; „ILN:“ ohne Nummer wird übergangen. Die PLZ des Lieferorts druckt BSI in diesem Layout nicht, die Warnung „Lieferort ohne PLZ“ bleibt also, bis die PLZ einmal im Blatt Lieferorte steht.
+- **RE 2600013 – Leergut-Konto ohne Saldo-Spalten (Barverkauf):** Das Leergut-Konto hat nur LIEFERUNG, ZURÜCK, DIFF. Die Aufteilung in Lieferung und Rücknahme erwartete immer einen NEUEN SALDO und meldete bei allen vier Zeilen „Pfand nicht aufteilbar“ (auch bei den Einzelflaschen „Flasche 0,08Euro“). Jetzt erkennt der Parser die Kopfzeile ohne SALDO und teilt nur nach Lieferung − Zurück = Differenz auf (z. B. Lieferung −2 durch Rückware, Rücknahme 3). Die Kopfzeile „LIEFERUNG ZURUECK DIFF. …“ steht nicht mehr als „Nicht übernommen“ im Protokoll.
+- **RE 2600011 – Beleg ohne Betrag:** Barverkauf, nur Leihgeräte (Biertischgarnitur) zurückgenommen, keine berechnete Position, Rechnungsbetrag 0,00. Bisher Fehler „Kein MwSt-Satz“ und „Keine Positionen vorhanden“. Neu `modPruefen.BelegOhneBetrag`: Status „OK - keine E-Rechnung nötig (Beleg ohne Betrag)“, keine weitere Prüfung, „E-Rechnung erzeugen“ weist nur darauf hin, „E-Mail erstellen“ bietet die Original-PDF an, im Stapel erledigt.
+- Testmuster `tests/pdftotext*/Rechnung_26000{11,13,14}.txt` (Poppler; unter Windows/Xpdf nicht nachgestellt).
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen. Eine im Blatt Lieferorte schon angelegte Zeile für RE 2600014 mit dem falschen Ort („… SV Orlamünde e.V./ Abt. Darts, Dorfstraße 4“) kann gelöscht werden.
+
 ## PDF2E 1.61.10 / XL2E 1.53.8 / TXT2E 1.33.10 – 22.12.2026
 
 - **Sammelkundennummern im Stapel** (Saalfeld 22.12.2026): Beim Prüfen mehrerer Rechnungen im Stapelfenster kam bei jeder Rechnung eines Sammelkunden eine Meldung mit dem zusammengesetzten Schlüssel „Kundennr. / Name / PLZ“ („Die Änderung wurde NICHT gespeichert: … gibt es schon“). Ursache: `TabellenZeile` suchte den Empfänger mit `Range.Find` exakt, das Backend speichert Schlüssel aber ohne Leerzeichen am Rand (`DbWert`) und mit eindeutigem Index ohne Groß-/Kleinschreibung. Fehlt z. B. die PLZ, endet der Schlüssel auf „/ “; nach dem Neuladen aus dem Backend stand er ohne Leerzeichen im Blatt, wurde nicht wiedergefunden, bei jeder Rechnung neu angelegt und vom Backend als doppelt abgelehnt. Außerdem wertete `Find` `* ? ~` als Platzhalter und übersprang ausgeblendete (gefilterte) Zeilen.

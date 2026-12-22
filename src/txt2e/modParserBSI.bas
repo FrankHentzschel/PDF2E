@@ -34,6 +34,10 @@ Private Const EU_LAENDER As String = "|AT|BE|BG|CY|CZ|DK|EE|ES|FI|FR|GR|HR|HU|IE
 ' darf sich auf ihn beziehen ("Rückvergütung ... 49,20-", "Skonto 447,70 EU", Spool)
 Private mWarenwertZeile As Currency
 
+' Leergut-Konto ohne Spalten ALTER/NEUER SALDO (Barverkauf, RE 2600013 Saalfeld):
+' vor MENGE DIFF. stehen nur LIEFERUNG und ZURÜCK (ab 1.61.11)
+Private mLgOhneSaldo As Boolean
+
 Private Enum Abschnitt
     abPositionen = 1
     abLeergut = 2
@@ -225,6 +229,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     End Select
 
     mWarenwertZeile = 0
+    mLgOhneSaldo = False
     seiten = Split(text, Chr$(12))
 
     ' ---- Kopf, Rechnungsempfänger und Lieferort (Seite 1) ----
@@ -344,8 +349,12 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                     GoTo weiter
                 End If
                 If Left$(s, 8) = "ÜBERTRAG" Then GoTo weiter
-                If Left$(s, 13) = "LEERGUT-KONTO" Then modus = abLeergut: lgKonto = True: GoTo weiter
-                If modus = abLeergut And Left$(s, 5) = "SALDO" Then GoTo weiter
+                If Left$(s, 13) = "LEERGUT-KONTO" Then
+                    modus = abLeergut: lgKonto = True
+                    mLgOhneSaldo = (InStr(s, "SALDO") = 0 And InStr(s, "ALTER") = 0 And InStr(s, "NEUER") = 0)
+                    GoTo weiter
+                End If
+                If modus = abLeergut And (Left$(s, 5) = "SALDO" Or Left$(s, 9) = "LIEFERUNG") Then GoTo weiter
 
                 Set m = Treffer(reLS, l)
                 If Not m Is Nothing Then
@@ -653,6 +662,8 @@ Private Sub SteuernAbschliessen(ByVal igLieferung As Boolean, steuerSaetze As Co
         SteuersatzSetzen steuerSaetze
         Protokoll "Info", "Beleg ohne Betrag und ohne MwSt-Zeile (z. B. Gratisware, Umtausch): Positionen mit " & nullSatz & _
                           " % MwSt, Rechnungsbetrag 0,00 (Einstellung 'MwSt-Satz Nullbeleg', leer = 19)."
+    ElseIf steuerSaetze.Count = 0 And BelegOhneBetrag() Then
+        Protokoll "Info", "Keine berechneten Positionen und Rechnungsbetrag 0,00 (z. B. nur Rücknahme von Leihgeräten): keine E-Rechnung nötig."
     ElseIf steuerSaetze.Count = 0 Then
         Protokoll "Fehler", "Kein MwSt-Satz und kein Hinweis auf eine Steuerbefreiung gefunden. Bitte Spalten 'USt-Satz' und 'USt-Kat.' im Blatt Positionen ausfüllen."
     Else
@@ -910,6 +921,25 @@ Private Function LeergutAufteilen(ByVal mitte As String, ByVal diff As Double, _
         If Not t(i) Like "*#*" Then Exit Function
         w(i) = CDbl(ZahlDE(t(i)))
     Next i
+    If mLgOhneSaldo Then
+        ' Nur LIEFERUNG und ZURÜCK (leere fehlen): "1" bei DIFF 1- = Rückgabe 1,
+        ' "2- 3" bei DIFF 5- = Lieferung -2 (Rückware), Rückgabe 3 (RE 2600013)
+        If n > 1 Then Exit Function
+        For maske = 1 To 3              ' Bit 0 = LIEFERUNG, 1 = ZURÜCK
+            bits = (maske And 1) + ((maske And 2) \ 2)
+            If bits = n + 1 Then
+                i = 0
+                If maske And 1 Then v(1) = w(i): i = i + 1 Else v(1) = 0
+                If maske And 2 Then v(2) = w(i) Else v(2) = 0
+                If v(1) - v(2) = diff Then
+                    If anzahl = 0 Or v(1) <> tL Or v(2) <> tZ Then anzahl = anzahl + 1
+                    tL = v(1): tZ = v(2)
+                End If
+            End If
+        Next maske
+        If anzahl = 1 Then lief = tL: zur = tZ: LeergutAufteilen = True
+        Exit Function
+    End If
     neu = w(n)
 
     ' Vorne kann ein Rest der Bezeichnung stehen ("202 Fass 30,00 EU 1  37  2  39  2 ...",
@@ -1079,33 +1109,65 @@ End Function
 '   "              Markt: 300                      Kaulsdorf"
 '   "         ILN: 4014418073002"
 ' Name links, Straße rechts; darunter Marktnummer, Ort (PLZ fehlt meist), GLN.
+' Mehrzeiliger Name (RE 2600014, ab 1.61.11): eine Zeile über "Lieferung an:" und
+' Zeilen darunter in der linken Spalte gehören zum Namen, der Ort steht rechts
+' unter der Straße:
+'   "                      Klaus-Martin"
+'   "        Lieferung an: Stöcker                         Dorfstraße 4"
+'   "                      SV Orlamünde e.V./ Abt. Darts   Eichenberg"
 Private Sub LieferungAnLesen(zeilen() As String, ByVal i As Long, rePLZ As Object)
-    Dim c As Collection, k As Long, j As Long, s As String, m As Object
-    Dim reMarktNr As Object, reGLN As Object
+    Dim c As Collection, k As Long, j As Long, s As String, m As Object, von As Long
+    Dim reMarktNr As Object, reGLN As Object, reGLNLeer As Object
+    Dim namePos As Long, strPos As Long, pos As Long, name As String
     Set reMarktNr = NeuesRegex("^Markt(?:nummer)?:\s*(\d+)$")
     Set reGLN = NeuesRegex("^(?:ILN|GLN)\.?:\s*(\d{13})$")
-    Set c = Spalten(Mid$(zeilen(i), InStr(zeilen(i), "Lieferung an:") + 13))
-    If c.Count >= 1 Then Feld("f_LName").Value = c(1)
-    If c.Count >= 2 Then Feld("f_LZeile2").Value = c(2)
+    Set reGLNLeer = NeuesRegex("^(?:ILN|GLN)\.?:\s*\d*$")
+    von = InStr(zeilen(i), "Lieferung an:") + 13
+    Set c = Spalten(Mid$(zeilen(i), von))
+    If c.Count >= 1 Then
+        name = c(1)
+        namePos = InStr(von, zeilen(i), c(1))
+    End If
+    If c.Count >= 2 Then
+        Feld("f_LZeile2").Value = c(2)
+        strPos = InStr(namePos + Len(c(1)), zeilen(i), c(2))
+    End If
+    ' Namensteile über der Zeile: allein in der Zeile und genau in der Namensspalte
+    For j = i - 1 To IIf(i > 4, i - 4, 0) Step -1
+        s = Trim$(zeilen(j))
+        If Len(s) > 0 Then
+            pos = Len(zeilen(j)) - Len(LTrim$(zeilen(j))) + 1
+            If namePos = 0 Or Abs(pos - namePos) > 2 Or Spalten(zeilen(j)).Count <> 1 Then Exit For
+            name = s & " " & name
+        End If
+    Next j
     For j = i + 1 To UBound(zeilen)
         If InStr(zeilen(j), "ARTNR") > 0 And InStr(zeilen(j), "BEZEICHNUNG") > 0 Then Exit For
         Set c = Spalten(zeilen(j))
+        von = 1
         For k = 1 To c.Count
             s = c(k)
+            pos = InStr(von, zeilen(j), s)
+            von = pos + Len(s)
             Set m = Treffer(reMarktNr, s)
             If Not m Is Nothing Then
                 Feld("f_Marktnr").Value = m.SubMatches(0)
             ElseIf Not Treffer(reGLN, s) Is Nothing Then
                 Feld("f_LGLN").Value = "'" & Treffer(reGLN, s).SubMatches(0)
+            ElseIf Not Treffer(reGLNLeer, s) Is Nothing Then
+                ' "ILN:" ohne Nummer
             ElseIf Not Treffer(rePLZ, s) Is Nothing Then
                 Set m = Treffer(rePLZ, s)
                 Feld("f_LPLZ").Value = "'" & m.SubMatches(1) & m.SubMatches(2)
                 Feld("f_LOrt").Value = Trim$(m.SubMatches(3))
+            ElseIf strPos > 0 And pos < strPos - 5 Then
+                name = name & " " & s          ' linke Spalte: Fortsetzung des Namens
             ElseIf Len(Feld("f_LOrt").Value) = 0 Then
                 Feld("f_LOrt").Value = s
             End If
         Next k
     Next j
+    Feld("f_LName").Value = name
     Protokoll "Info", "Lieferort übernommen: " & Feld("f_LName").Value & ", " & Feld("f_LZeile2").Value & ", " & _
                       Trim$(Feld("f_LPLZ").Value & " " & Feld("f_LOrt").Value) & _
                       IIf(Len(Feld("f_LPLZ").Value) = 0, " (ohne PLZ, steht nicht auf der Rechnung)", "")

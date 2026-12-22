@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.53.8"
-Public Const TOOL_STAND As String = "21.12.2026"
+Public Const TOOL_VERSION As String = "1.53.9"
+Public Const TOOL_STAND As String = "22.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
@@ -692,6 +692,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.53.9", "22.12.2026", "Fehlerbehebung", "Saalfeld 22.12.2026: Beleg ohne berechnete Positionen mit Rechnungsbetrag 0,00 (z. B. nur Leihgeräte zurückgenommen): keine Fehler mehr, Status 'OK - keine E-Rechnung nötig (Beleg ohne Betrag)'. Gemeinsame Module mit PDF2E 1.61.11 abgeglichen.")
     c.Add Array("1.53.8", "22.12.2026", "Fehlerbehebung", "Sammelkundennummern im Stapel (Saalfeld 22.12.2026): Beim Prüfen mehrerer Rechnungen kam bei jeder Rechnung eines Sammelkunden die Meldung 'Die Änderung wurde NICHT gespeichert: <Kundennr. / Name / PLZ> gibt es schon'. Ursache: Der Empfänger wurde im Blatt Empfaenger nicht wiedergefunden (Suche verglich Leerzeichen am Ende und Platzhalter anders als die Datenbank) und deshalb jedes Mal neu angelegt. Jetzt wird er wie in der Datenbank gefunden (ohne Leerzeichen am Rand, ohne Groß-/Kleinschreibung, auch in ausgeblendeten Zeilen). Sollte beim Prüfen eines Stapels trotzdem eine Stammdaten-Änderung nicht gespeichert werden können, kommt nur noch eine gemeinsame Meldung am Ende, Einzelheiten im Protokoll.")
     c.Add Array("1.53.7", "21.12.2026", "Fehlerbehebung", "Ablagefenster unter Office 2024 / Microsoft 365 (Saalfeld 21.12.2026, 64 Bit): Office sperrt dort ActiveX-Steuerelemente ab Werk, das Fenster kam nicht (Fehler -2146762748 'nicht vertrauenswürdig'). Protokoll, Einrichtung prüfen und Ablage-Diagnose nennen jetzt den Grund und die Abhilfe im Trust Center; kein erneuter Versuch bei jedem Blattwechsel. " & _
         "Dateiauswahl beim Einlesen (Frank 21.12.2026): startet im Ordner der zuletzt gewählten Datei (je PC und Windows-Benutzer), erst wenn es den nicht mehr gibt, im Eingangsordner.")
