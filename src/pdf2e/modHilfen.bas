@@ -32,6 +32,9 @@ Public Const GUTSCHRIFT_VERRECHNUNGSTEXT As String = "Gutschrift: Der Betrag wir
 
 ' UN/ECE-Einheiten, die der Smart-Tools-Adapter kennt (modAdapterSmartTools.EinheitCode).
 ' Für Prüfen und Einrichtung prüfen; bei einer neuen Einheit beide Stellen ergänzen.
+' Registry-Bereich für den zuletzt benutzten Ordner der Dateiauswahl (je Windows-Benutzer, ab PDF2E 1.61.8)
+Private Const REG_PFADE As String = "Pfade"
+Private Const REG_LETZTER_ORDNER As String = "Dateiauswahl"
 Public Const EINHEITEN_ERLAUBT As String = " C62 H87 XCR XCS XBO XKG XPX HLT DAY LTR KGM TNE LS "
 
 ' Laufende Aktion einer Schaltfläche (AktionBeginnen/AktionBeenden): verhindert
@@ -943,4 +946,43 @@ Public Sub DateiUmbenennen(ByVal von As String, ByVal nach As String)
     Protokoll "Info", "Umbenennen nicht möglich (Datei noch geöffnet), stattdessen kopiert: " & nach
     On Error Resume Next
     DateiLoeschen von               ' bleibt sie gesperrt, verschwindet sie später (siehe DateiLoeschen)
+End Sub
+'------------------------------------------------------------------------------
+' Startordner der Dateiauswahl "PDF/Excel/Spool einlesen" (ab PDF2E 1.61.8 /
+' XL2E 1.53.7 / TXT2E 1.33.8, Frank 21.12.2026): zuerst der Ordner, aus dem
+' zuletzt eine Datei gewählt wurde (Registry des Windows-Benutzers, also je PC
+' und Benutzer), sonst die Einstellung "Eingangsordner". Rückgabe mit "\" am
+' Ende oder leer (dann öffnet Windows seinen zuletzt benutzten Ordner).
+'------------------------------------------------------------------------------
+Public Function DateiauswahlStartordner() As String
+    Dim ordner As String
+    On Error Resume Next
+    ordner = PfadBereinigt(GetSetting(TOOL_NAME, REG_PFADE, REG_LETZTER_ORDNER, ""))
+    On Error GoTo 0
+    If Len(ordner) > 0 Then
+        If OrdnerVorhanden(ordner) Then
+            DateiauswahlStartordner = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+            Exit Function
+        End If
+    End If
+    ordner = PfadEinstellung("Eingangsordner")
+    If Len(ordner) = 0 Then Exit Function
+    If OrdnerVorhanden(ordner) Then
+        DateiauswahlStartordner = ordner & IIf(Right$(ordner, 1) = "\", "", "\")
+    Else
+        Protokoll "Warnung", "Eingangsordner nicht gefunden oder nicht erreichbar: " & ordner
+        MsgBox "Der Eingangsordner wurde nicht gefunden oder ist nicht erreichbar:" & vbLf & ordner & vbLf & vbLf & _
+               "Die Dateiauswahl öffnet stattdessen den zuletzt benutzten Ordner. " & _
+               "Bitte die Zeile 'Eingangsordner' im Blatt 'Einstellungen' prüfen.", vbInformation, TOOL_NAME
+    End If
+End Function
+
+' Ordner der gewählten Datei für die nächste Dateiauswahl merken
+Public Sub DateiauswahlOrdnerMerken(ByVal datei As String)
+    Dim p As Long
+    On Error Resume Next
+    datei = PfadBereinigt(datei)
+    p = InStrRev(datei, "\")
+    If p < 2 Then Exit Sub
+    SaveSetting TOOL_NAME, REG_PFADE, REG_LETZTER_ORDNER, Left$(datei, p - 1)
 End Sub

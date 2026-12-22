@@ -44,6 +44,10 @@ Private Const FENSTER_SCHLUESSEL As String = "Ablage"   ' gemerkte Lage in der R
 Private Const ABSTAND_SCHALTFLAECHEN As Single = 12        ' Punkte rechts neben den Schaltflächen
 Private Const LOGPIXELSX As Long = 88
 Private Const LOGPIXELSY As Long = 90
+Private Const FEHLER_NICHT_VERTRAUENSWUERDIG As Long = -2146762748   ' &H800B0004 TRUST_E_SUBJECT_NOT_TRUSTED
+Private Const ACTIVEX_ABHILFE As String = "Abhilfe am Arbeitsplatz: Datei > Optionen > Trust Center > Einstellungen für das Trust Center > " & _
+    "ActiveX-Einstellungen, statt 'Alle Steuerelemente ohne Benachrichtigung deaktivieren' die zweite oder dritte Option " & _
+    "(mit Benachrichtigung) wählen, Excel neu starten. Einlesen über die Schaltfläche geht auch ohne Ablagefenster."
 
 ' Bildschirm-DPI, um Pixel (PointsToScreenPixels) in Punkte (UserForm.Left/Top) umzurechnen
 Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
@@ -58,6 +62,7 @@ Private mLinks As Single, mOben As Single   ' zuletzt benutzte Fensterposition (
 Private mPositionGrund As String    ' warum das Fenster nicht neben den Schaltflächen steht (leer = steht dort)
 Private mPositionGemeldet As String
 Private mGeschlossen As Boolean     ' Anwender hat das Fenster mit X geschlossen
+Private mSperre As String           ' Office lässt das Steuerelement nicht zu (ActiveX gesperrt): Grund, bis zum nächsten Öffnen kein neuer Versuch
 
 '------------------------------------------------------------------------------
 ' Start (modAnwendung.ProduktNachStart, nach dem Splash)
@@ -95,6 +100,7 @@ Public Sub AblageZeigen()
     Dim f As Object
     On Error GoTo Fehler
     If FensterBeendet() Then Exit Sub       ' Mappe wird geschlossen (modFenster)
+    If Len(mSperre) > 0 Then Exit Sub       ' Office sperrt ActiveX: einmal gemeldet, nicht bei jedem Blattwechsel erneut
     If Not AblageRegistriert() Then Exit Sub
     Set f = Fenster()
     If f Is Nothing Then
@@ -285,8 +291,15 @@ Private Function FensterAnlegen() As Object
     On Error Resume Next
     Set c = f.Controls.Add(ABLAGE_PROGID, LISTE_NAME, True)
     If c Is Nothing Then
-        Meldung "Steuerelement im Fenster nicht anlegbar (" & Err.Number & ": " & Err.Description & _
-                "). Möglich: ActiveX im Trust Center deaktiviert."
+        ' Office 2024 / Microsoft 365 sperren ActiveX-Steuerelemente ab Werk ("Alle Steuerelemente
+        ' ohne Benachrichtigung deaktivieren"), dann Fehler &H800B0004 (Saalfeld 21.12.2026, 64 Bit)
+        If Err.Number = FEHLER_NICHT_VERTRAUENSWUERDIG Then
+            mSperre = "Office sperrt ActiveX-Steuerelemente (ab Office 2024 / Microsoft 365 Standard). " & ACTIVEX_ABHILFE
+        Else
+            mSperre = "Steuerelement im Fenster nicht anlegbar (" & Err.Number & ": " & EinzeiligerText(Err.Description) & _
+                      "). Möglich: ActiveX im Trust Center deaktiviert. " & ACTIVEX_ABHILFE
+        End If
+        Meldung mSperre
         Unload f
         Exit Function
     End If
@@ -552,6 +565,8 @@ Public Sub AblageDiagnose()
     t = t & "Einstellung " & ABLAGE_EINSTELLUNG & ": " & IIf(Len(wert) = 0, "(keine Zeile = an)", wert) & _
         IIf(AblageGewuenscht(), "  -> an", "  -> AUS") & vbLf
     t = t & "Steuerelement: " & RegistrierungText() & vbLf
+    t = t & "ActiveX (Trust Center): " & ActiveXText() & vbLf
+    If Len(mSperre) > 0 Then t = t & "Zuletzt: " & mSperre & vbLf
     Set f = Fenster()
     If f Is Nothing Then
         t = t & "Fenster: nicht geladen" & vbLf
@@ -579,6 +594,7 @@ Public Sub AblageDiagnose()
         If MsgBox(t & vbLf & vbLf & "Fenster jetzt anzeigen? (Blatt Rechnung wird aktiviert.)", _
                   vbYesNo + vbQuestion, TOOL_NAME) = vbYes Then
             mGeschlossen = False
+            mSperre = ""                    ' neuer Versuch (z. B. nach Änderung im Trust Center)
             ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
             AblageZeigen
         End If
@@ -614,6 +630,36 @@ Private Function RegistrierungText() As String
     Else
         RegistrierungText = ABLAGE_PROGID & " registriert, aber Datei " & datei & " FEHLT."
     End If
+End Function
+
+' Grund, warum Office das Steuerelement nicht zulässt (leer = kein Problem bekannt), für modEinrichtung
+Public Function AblageSperrGrund() As String
+    AblageSperrGrund = mSperre
+End Function
+
+' Trust-Center-Einstellung laut Registry (DisableAllActiveX). Fehlt der Wert, gilt
+' bei Office 2024 / Microsoft 365 die Sperre trotzdem (Vorgabe von Microsoft).
+Public Function ActiveXText() As String
+    Dim sh As Object, v As Variant, quelle As String, k As Variant
+    On Error Resume Next
+    Set sh = CreateObject("WScript.Shell")
+    If sh Is Nothing Then ActiveXText = "nicht lesbar": Exit Function
+    For Each k In Array("HKCU\Software\Policies\Microsoft\Office\Common\Security\DisableAllActiveX", _
+                        "HKCU\Software\Microsoft\Office\Common\Security\DisableAllActiveX")
+        Err.Clear
+        v = sh.RegRead(CStr(k))
+        If Err.Number = 0 Then
+            quelle = IIf(InStr(1, k, "Policies", vbTextCompare) > 0, "Gruppenrichtlinie", "Benutzer")
+            ActiveXText = "DisableAllActiveX = " & v & " (" & quelle & ")" & IIf(CLng(v) = 1, ", alle gesperrt", "")
+            Exit Function
+        End If
+    Next k
+    ActiveXText = "kein Eintrag DisableAllActiveX (bei Office 2024 / Microsoft 365 heißt das: gesperrt)"
+End Function
+
+' Fehlertexte von Windows enden oft mit Zeilenumbruch
+Private Function EinzeiligerText(ByVal t As String) As String
+    EinzeiligerText = Trim$(Replace(Replace(t, vbCr, " "), vbLf, " "))
 End Function
 
 ' Für clsDateiAblage (Eintrag beim Ablegen)
