@@ -40,11 +40,15 @@ End Sub
 ' modAblage). Getrennt vom Start, weil das Anlegen eines ActiveX-Felds den
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
+    On Error GoTo Fehler
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     ProduktAufruf "AblageStart"
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
     SchaltflaechenZustand           ' Schaltflächen ohne sinnvolle Funktion grau
     CodeStandMerken                 ' für SpeicherfrageVermeiden
+    Exit Sub
+Fehler:
+    EreignisFehler "Programmstart", False
 End Sub
 
 '------------------------------------------------------------------------------
@@ -378,8 +382,12 @@ End Sub
 
 ' Makro für die Schaltfläche "Info"
 Public Sub InfoAnzeigen()
+    On Error GoTo Fehler
     SplashSchliessen
     frmInfo.Anzeigen False
+    Exit Sub
+Fehler:
+    EreignisFehler "Info"
 End Sub
 
 ' Makro für die Schaltfläche "Prüfen"
@@ -502,6 +510,7 @@ End Function
 ' Schaltflächen auf den Blättern "Start" und "Rechnung" an (vorhandene werden ersetzt).
 '------------------------------------------------------------------------------
 Public Sub Einrichten()
+    On Error GoTo Fehler
     SchaltflaechenAnlegen ThisWorkbook.Worksheets("Start"), "B2"
     SchaltflaechenAnlegen ThisWorkbook.Worksheets(BLATT_RECHNUNG), "E2"
     EinrichtungSchaltflaeche
@@ -510,6 +519,9 @@ Public Sub Einrichten()
     SchaltflaechenZustand
     SpeicherfrageBehalten
     MsgBox "Schaltflächen angelegt.", vbInformation, TOOL_NAME
+    Exit Sub
+Fehler:
+    EreignisFehler "Einrichten"
 End Sub
 
 ' Schaltflächen als abgerundete Formen statt Formularsteuerelementen: Diese werden

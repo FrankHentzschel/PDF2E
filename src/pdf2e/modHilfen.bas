@@ -30,6 +30,10 @@ Public Const GUTSCHRIFT_ZAHLTEXT As String = "Gutschrift: Wir überweisen den Be
 ' ohne Kunden-IBAN: Verrechnung mit Rechnungen der Brauerei (ab 1.55.1 / 1.47.1 / 1.27.1)
 Public Const GUTSCHRIFT_VERRECHNUNGSTEXT As String = "Gutschrift: Der Betrag wird mit unseren Rechnungen an Sie verrechnet."
 
+' UN/ECE-Einheiten, die der Smart-Tools-Adapter kennt (modAdapterSmartTools.EinheitCode).
+' Für Prüfen und Einrichtung prüfen; bei einer neuen Einheit beide Stellen ergänzen.
+Public Const EINHEITEN_ERLAUBT As String = " C62 H87 XCR XCS XBO XKG XPX HLT DAY LTR KGM TNE LS "
+
 ' Laufende Aktion einer Schaltfläche (AktionBeginnen/AktionBeenden): verhindert
 ' einen zweiten Start, solange die erste noch läuft (Doppelklick, Ablagefenster)
 Private mAktion As String
@@ -293,7 +297,9 @@ End Function
 ' Rundungsbetrag (BT-114, Feld f_Rundung): nur bei Rechnungen mit Bruttobeträgen
 ' ("ENTHALTENE MWSt."), sonst leer. Ältere Mappen haben das Feld evtl. nicht.
 Public Function BruttoBetraege() As Boolean
-    If NameVorhanden("f_Rundung") Then BruttoBetraege = Len(Trim$(CStr(Feld("f_Rundung").Value))) > 0
+    If Not NameVorhanden("f_Rundung") Then Exit Function
+    If IsError(Feld("f_Rundung").Value) Then BruttoBetraege = True: Exit Function   ' Prüfen meldet den Fehlerwert
+    BruttoBetraege = Len(Trim$(CStr(Feld("f_Rundung").Value))) > 0
 End Function
 
 Public Function Rundung() As Currency
@@ -735,6 +741,46 @@ Public Function PfadFehlerHinweis(ByVal nr As Long) As String
             PfadFehlerHinweis = "Der Datensatz wird gerade an einem anderen Platz bearbeitet. Kurz warten und erneut versuchen."
         Case 3043, 3044
             PfadFehlerHinweis = "Netzwerk- oder Laufwerksfehler beim Zugriff auf das Backend (Netzlaufwerk verbunden?)."
+        Case 3024
+            PfadFehlerHinweis = "Die Datenbank (Backend) wurde nicht gefunden. Blatt 'Einstellungen', Zeile 'Backend-Pfad' prüfen."
+        Case 3343, 3049
+            PfadFehlerHinweis = "Die Datei im 'Backend-Pfad' ist keine gültige Access-Datenbank oder beschädigt. " & _
+                                "Pfad prüfen bzw. die Datenbank in Access mit 'Komprimieren und Reparieren' öffnen."
+        ' Windows-Fehler aus Programmbausteinen (FileSystemObject, Shell, Smart Tools), ab PDF2E 1.61.6
+        Case -2147024894, -2147024893
+            PfadFehlerHinweis = "Datei oder Ordner wurde nicht gefunden (verschoben, umbenannt, Laufwerk nicht verbunden?)."
+        Case -2147024891
+            PfadFehlerHinweis = "Zugriff verweigert: Schreibrechte fehlen oder die Datei ist schreibgeschützt."
+        Case -2147024864, -2147024863
+            PfadFehlerHinweis = "Die Datei wird gerade von einem anderen Programm verwendet (PDF-Programm, Explorer-Vorschau, Virenscanner)."
+        Case -2147024784, -2147024857
+            PfadFehlerHinweis = "Auf dem Laufwerk ist nicht genug Speicherplatz frei."
+        ' Allgemeine VBA-/Excel-Fehler, meist durch ungültige Eingaben (ab PDF2E 1.61.6)
+        Case 5
+            PfadFehlerHinweis = "Ein Wert ist hier nicht zulässig. Bitte die zuletzt geänderten Eingaben und Einstellungen prüfen."
+        Case 6
+            PfadFehlerHinweis = "Eine Zahl ist zu groß (Überlauf). Bitte Mengen, Beträge und Zahlen in den Einstellungen prüfen."
+        Case 9
+            PfadFehlerHinweis = "Ein Blatt, Feld oder Eintrag fehlt in der Mappe (umbenannt oder gelöscht?). " & _
+                                "'Einrichtung prüfen' zeigt, was fehlt."
+        Case 11
+            PfadFehlerHinweis = "Division durch 0: eine Menge, ein Preis oder ein Satz ist 0 oder leer."
+        Case 13
+            PfadFehlerHinweis = "Ein Feld enthält Text oder einen Excel-Fehlerwert (z. B. #WERT!), wo eine Zahl oder ein Datum " & _
+                                "erwartet wird. Bitte die zuletzt geänderten Eingaben (Mengen, Preise, Beträge, Datum) " & _
+                                "und Einstellungen prüfen."
+        Case 91, 424
+            PfadFehlerHinweis = "Ein benötigtes Blatt, Fenster oder Programm (z. B. Outlook) ist nicht verfügbar."
+        Case 429
+            PfadFehlerHinweis = "Ein benötigter Programmbaustein ist nicht installiert oder nicht registriert " & _
+                                "(z. B. Smart Tools, Access-Datenbankmodul, Outlook). 'Einrichtung prüfen' zeigt Einzelheiten."
+        Case 438
+            PfadFehlerHinweis = "Ein Programmbaustein hat eine andere Version als erwartet (z. B. Smart Tools). 'Einrichtung prüfen' zeigt Einzelheiten."
+        Case 462, -2147023174, -2147023170
+            PfadFehlerHinweis = "Die Verbindung zu einem anderen Programm (z. B. Outlook) ist abgerissen. Das Programm neu starten und erneut versuchen."
+        Case 1004, -2146827284
+            PfadFehlerHinweis = "Excel hat den Schritt abgelehnt. Häufige Ursachen: Blatt geschützt, gleichnamige Mappe schon offen, " & _
+                                "ungültiger Pfad oder Dateiname, Datei schreibgeschützt."
     End Select
 End Function
 
@@ -848,6 +894,23 @@ Public Sub AktionFehler(ByVal name As String)
     Protokoll "Fehler", name & ": " & txt & IIf(nr <> 0, " [Fehler " & nr & "]", "")
     MsgBox name & " ist mit einem unerwarteten Fehler abgebrochen:" & vbLf & txt & vbLf & vbLf & _
            "Excel wurde wieder in den Normalzustand gesetzt. Einzelheiten im Blatt 'Protokoll'.", vbExclamation, TOOL_NAME
+End Sub
+
+' Unerwarteter Fehler in einem Ereignis oder einem Fenster-Knopf ohne eigene
+' Fehlerbehandlung (ab PDF2E 1.61.6 / XL2E 1.53.5 / TXT2E 1.33.6): statt des
+' VBA-Debuggers Excel zurücksetzen, ins Protokoll schreiben und, wenn melden,
+' eine verständliche Meldung zeigen. Eine noch laufende Aktion bleibt unberührt.
+Public Sub EreignisFehler(ByVal wo As String, Optional ByVal melden As Boolean = True)
+    Dim nr As Long, txt As String
+    nr = Err.Number
+    txt = FehlerMitHinweis(nr, Err.Description)
+    On Error Resume Next
+    If Not AktionLaeuft() Then ExcelZuruecksetzen
+    Protokoll IIf(melden, "Fehler", "Warnung"), wo & ": " & txt & IIf(nr <> 0, " [Fehler " & nr & "]", "")
+    If melden Then
+        MsgBox wo & " ist mit einem unerwarteten Fehler abgebrochen:" & vbLf & txt & vbLf & vbLf & _
+               "Einzelheiten im Blatt 'Protokoll'.", vbExclamation, TOOL_NAME
+    End If
 End Sub
 
 ' Datei umbenennen (fertige E-Rechnung aus dem Arbeitsnamen). Hält ein anderes

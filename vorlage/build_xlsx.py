@@ -262,6 +262,8 @@ ws.cell(5,1,"Diese Werte setzt die Starter-Mappe bei jedem Start (Bereich 'Einst
 ws=wb.create_sheet("Versionshistorie")
 header(ws,["Version","Datum","Art","Änderung"],[10,12,16,100])
 # Versionshistorie aus src/<produkt>/modProdukt.bas (Funktion Versionen), damit sie nur an einer Stelle steht
+# lange Texte stehen mit Zeilenfortsetzung (" & _) im Code (VBA erlaubt max. 1023 Zeichen je Zeile)
+_mp=re.sub(r'" & _\r?\n\s*"','',_mp)
 HIST=[tuple(x.replace('""','"') for x in t) for t in re.findall(r'c\.Add Array\("((?:[^"]|"")*)", "((?:[^"]|"")*)", "((?:[^"]|"")*)", "((?:[^"]|"")*)"\)',_mp)]
 import datetime
 for i,row in enumerate(HIST,2):
