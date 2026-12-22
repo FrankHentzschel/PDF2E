@@ -18,7 +18,7 @@ RE_LS = re.compile(r"^\s*\d+\s+Lieferschein:\s+(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.
 # "1034927 Liefertag: 3.12.2026 Nr:    27630    4000" (RE 2625576): Datum, Lieferschein-Nr.
 RE_LT = re.compile(r"^\s*(?:\d+\s+)?Liefertag:\s+(\d{1,2}\.\d{1,2}\.\d{4})\s+(?:Lf-)?Nr:\s+(\d+)")
 # Layout mit Spalten Flaschen/Liter (RE 2625469 u. a.), Positionen aus pdftotext -raw
-RE_POS_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_POS_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)(?:\s*\*)?\s*$")
 RE_LG_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 RE_LG0_FL = re.compile(r"^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*-?\d[\d.]*-?)\s+(\d+,\d{2})\s*$")
 RE_VERG = re.compile(r"^\s*(\D.*?)\s+([\d.]*\d(?:,\d+)?-?)\s*(hl|Ka)\s+([\d.]*\d,\d{2}-?)\s+([\d.]*\d,\d{2}-?)\s*$")
@@ -40,7 +40,7 @@ RE_MINUS_RB = re.compile(r"RECHNUNGSBETRAG\s+\(?incl\.\s+([\d.,]+-?)\s+Pfand\)\s
 RE_ENTHALTEN = re.compile(r"ENTHALTENE\s+MWSt\.?\s+([\d,]+)\s*%\s*\(aus\s+([\d.,]+-?)\s*\)\s+([\d.,]+-?)")
 RE_RUECKWARE = re.compile(r"^(?:\d+\s+)?\*+\s*(?:Rückware|leihweise[^*]*?)\s*\*+$")
 # Layout Flaschen/Liter, Veranstaltung (RE 2619917): Stückartikel ohne Liter, Artikel ohne Betrag, gratis
-RE_STK_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+RE_STK_FL = re.compile(r"^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)(?:\s*\*)?\s*$")
 RE_OHNE_BETRAG_FL = re.compile(r"^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
 RE_GRATIS_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
 # Gratisware ohne Preis (Spool, TXT2E 1.5.0): "8003 Gessner Premium 30 l 1 30,000",

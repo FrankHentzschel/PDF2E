@@ -182,8 +182,9 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     flLayout = (Len(rumpf) > 0)
     If flLayout Then
         ' Position: ArtNr, Bezeichnung, Ka/Fa, [Flaschen] Liter (3 Nachkommastellen), Preis, Betrag
+        ' am Ende optional "*" (Preis mit Nachlass, Folgezeile "15 % Preisnachlass", Spool RE 2607448)
         ' "108 Saalfelder Premium 20/0,5 BV 15 300 150,000 10,35 155,25", Rücknahme mit "-"
-        Set rePos = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)\s*$")
+        Set rePos = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+((?:\d[\d.]*-?\s+)?[\d.]*\d,\d{3}-?)\s+([\d.]*\d,\d{2,3})\s+([\d.]*\d,\d{2}-?)(?:\s*\*)?\s*$")
         ' Leergut-Konto mit kurzer Artikelnummer und einfachen Leerzeichen (-raw):
         ' "10 Ka. 20x0,5l 707 5 14 698 9- 1,50 13,50-"  Gruppen wie reLG
         Set reLG = NeuesRegex("^\s*(\d{1,5})\s+(.+?)\s+((?:-?\d[\d.]*-?\s+)*)(-?\d+-?)\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
@@ -191,7 +192,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
         ' Veranstaltung (RE 2619917): Stückartikel ohne Liter "8821 Doppelspüle 2 27,00 54,00",
         ' Artikel ohne Betrag (Leihgerät, Ausgabe) "8860 Schanktisch 3", "001 ** gratis ** 48,45-",
         ' "Rückgabe-Datum: 14.08.26" und "Nr: 416215" (Flaschen- bzw. Lieferscheinnummer)
-        Set reStk = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
+        Set reStk = NeuesRegex("^\s*(\d+)\s+(.+?)\s+(\d[\d.]*-?)\s+([\d.]*\d,\d{2})\s+([\d.]*\d,\d{2}-?)(?:\s*\*)?\s*$")
         Set reOhneBetrag = NeuesRegex("^\s*(\d{2,5})\s+(.+?)\s+(\d[\d.]*-?)\s*$")
         Set reGratis = NeuesRegex("^(?:\d+\s+)?\*+\s*gratis\s*\*+\s+([\d.]*\d,\d{2}-?)\s*$")
         ' Gratisware ohne Preis und Betrag (Spool, TXT2E 1.5.0): "8003 Gessner Premium 30 l 1 30,000",

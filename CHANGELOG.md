@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.61.9 / TXT2E 1.33.9 – 22.12.2026 (XL2E unverändert 1.53.7)
+
+- **Positionen mit „*“ hinter dem Betrag im Layout Flaschen/Liter** (Gessner, Spool L400_261221_08361191, RE 2607448 Fristo SE): Positionen wie `3900 Gessner Bock 20/0,5 BV 80 1.600 800,000 8,49 679,20 *` mit Folgezeile „15 % Preisnachlass“ wurden nicht als Position erkannt (das Muster für Flaschen/Liter erlaubte kein Sternchen am Ende, das allgemeine BSI-Muster schon). Vier Positionen über 3.578,40 € fehlten, die Prüfung meldete Warenwert 3.163,94 statt 6.742,34 usw. Die Rechnung selbst geht auf (Warenwert 7.562,00 − Maut 400,40 − 192,40 − Skonto 226,86 = 6.742,34; + Pfand 2.076,00 = 8.818,34; + 19 % = 10.493,82). Jetzt erlauben Positions- und Stückmuster für Flaschen/Liter ein „*“ am Ende; „15 % Preisnachlass“ wird an die Bezeichnung gehängt (der Preis ist schon der Nachlasspreis, 80 × 8,49 = 679,20). Betrifft modParserBSI (PDF2E und TXT2E).
+- Alle früheren Gessner-Spool-Dateien im Python-Nachbau weiter mit stimmigen Summen.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.61.8 / XL2E 1.53.7 / TXT2E 1.33.8 – 21.12.2026
 
 (1.61.7 / 1.53.6 / 1.33.7 waren der verworfene Excel-2007-Stand, Nummern nicht wiederverwendet.)
