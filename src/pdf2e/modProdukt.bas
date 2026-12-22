@@ -8,8 +8,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.61.8"
-Public Const TOOL_STAND As String = "21.12.2026"
+Public Const TOOL_VERSION As String = "1.61.9"
+Public Const TOOL_STAND As String = "22.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit XL2E)
@@ -154,6 +154,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.61.9", "22.12.2026", "Fehlerbehebung", "Spool/Layout Flaschen/Liter (Gessner RE 2607448, Fristo, 21.12.2026): Positionen mit Sternchen hinter dem Betrag (Preis mit Nachlass, Folgezeile '15 % Preisnachlass') wurden nicht als Position erkannt, die Prüfung meldete Warenwert, Netto, MwSt und Rechnungsbetrag zu niedrig. Jetzt werden sie gelesen, der Hinweis '15 % Preisnachlass' steht an der Bezeichnung. Der Betrag laut Rechnung ist schon der Nettobetrag nach Nachlass.")
     c.Add Array("1.61.8", "21.12.2026", "Fehlerbehebung", "Ablagefenster unter Office 2024 / Microsoft 365 (Saalfeld 21.12.2026, 64 Bit): Office sperrt dort ActiveX-Steuerelemente ab Werk, das Fenster kam nicht (Fehler -2146762748 'nicht vertrauenswürdig'). Protokoll, Einrichtung prüfen und Ablage-Diagnose nennen jetzt den Grund und die Abhilfe im Trust Center; kein erneuter Versuch bei jedem Blattwechsel. " & _
         "Dateiauswahl beim Einlesen (Frank 21.12.2026): startet im Ordner der zuletzt gewählten Datei (je PC und Windows-Benutzer), erst wenn es den nicht mehr gibt, im Eingangsordner.")
     c.Add Array("1.61.6", "17.12.2026", "Fehlerbehebung", "Robustheit (Frank 17.12.2026): ungültige Eingaben, Dateien, Pfade und Einstellungen führen nicht mehr zu VBA-Debugger oder unverständlichen Excel-Meldungen. Knöpfe im Stapelfenster, Mappen-Ereignisse, Info und Einrichten fangen Fehler ab (EreignisFehler). Fehlertexte mit Hinweis auch für Typen unverträglich, Index außerhalb, Überlauf, Excel-Fehler 1004 u. a. Prüfen meldet Text " & _

@@ -236,6 +236,12 @@ def test_muster():
                  "225 Gessner Cola 20/0,5 5- 100- 50,000- 7,90 39,50\n010 ** Rückware **\n", fl=True)
     soll("Rückware in Minus-Rechnung", (rm["zeilen"], rm["zeilenfehler"]),
          ([("Ware", -80.0, 11.2, -896.0), ("Ware", 5.0, 7.9, 39.5)], []))
+    # Preis mit Nachlass RE 2607448 (TXT2E 1.33.9): Betrag mit "*" am Ende, Folgezeile "15 % Preisnachlass"
+    rn = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\n"
+                 "3900 Gessner Bock 20/0,5 BV 80 1.600 800,000 8,49 679,20 *\n15 % Preisnachlass\n"
+                 "3750 Gessner Doppelbock 20/0,5 BV 40 800 400,000 10,19 407,60\n", fl=True)
+    soll("Position mit * (Preisnachlass)", (rn["zeilen"], rn.get("folgezeilen"), rn.get("nicht")),
+         ([("Ware", 80.0, 8.49, 679.2), ("Ware", 40.0, 10.19, 407.6)], ["15 % Preisnachlass"], None))
     # Gratisrechnung RE 2604427 (TXT2E 1.26.2): WARENWERT nur mit Litersumme, ohne Betrag → Warenwert 0
     rw = P.parse("ARTNR BEZEICHNUNG Ka/Fa Flaschen Liter PREIS BETRAG EUR\n"
                  "278865 Liefertag: 31.07.2026 Nr: 4142 90000\n"
