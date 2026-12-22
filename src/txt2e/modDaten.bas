@@ -52,6 +52,9 @@ Private Const EINST_SORT_EINST As String = "Einstellungen sortieren nach"   ' ab
 
 Private mEngine As Object
 Private mIntern As Boolean              ' True = Blatt wird vom Programm geschrieben
+Private mSammeln As Boolean             ' True = Hinweise beim Speichern nur zählen (Stapel-Vorprüfung, ab 1.61.10)
+Private mGesammelt As Long              ' Anzahl gesammelter Hinweise
+Private mGesammeltErster As String      ' erster gesammelter Hinweis (für die Sammelmeldung)
 Private mBackendRoh As String           ' Backend-Pfad wie eingetragen (Zwischenspeicher BackendPfad)
 Private mBackendPfad As String          ' daraus ermittelter Dateipfad
 
@@ -1062,6 +1065,7 @@ End Sub
 Public Sub DatenBlattGeaendert(ByVal sh As Object, ByVal target As Range)
     Dim n As Long, bereich As Range, z As Variant, zeilen As Collection, r As Range, a As Range
     If mIntern Then Exit Sub
+    mSammeln = False                            ' Eingabe des Anwenders: Hinweise immer sofort zeigen
     UStIdEingabePruefen sh, target              ' Blatt Empfaenger: USt-IdNr. bereinigen und prüfen
     If Not IstDatenblatt(sh.Name) Then Exit Sub
     If Not DatenAktiv() Then Exit Sub
@@ -1092,7 +1096,35 @@ End Sub
 Private Sub NeuLadenMitHinweis(ByVal blatt As String, ByVal hinweis As String)
     On Error Resume Next
     BlattLaden blatt
+    If mSammeln Then                    ' Stapel-Vorprüfung: eine Meldung am Ende statt je Rechnung
+        mGesammelt = mGesammelt + 1
+        If Len(mGesammeltErster) = 0 Then mGesammeltErster = hinweis
+        Protokoll "Warnung", "Blatt '" & blatt & "': " & Replace(hinweis, vbLf, " ")
+        Exit Sub
+    End If
     MsgBox hinweis, vbInformation, TOOL_NAME
+End Sub
+
+' Stapel-Vorprüfung (modStapel, ab PDF2E 1.61.10 / XL2E 1.53.8 / TXT2E 1.33.10):
+' Hinweise beim Speichern der Stammdaten ("Die Änderung wurde NICHT gespeichert ...")
+' nicht bei jeder Rechnung einzeln zeigen, sondern sammeln. DatenHinweiseZeigen
+' beendet das Sammeln und zeigt höchstens eine Meldung.
+Public Sub DatenHinweiseSammeln()
+    mSammeln = True
+    mGesammelt = 0
+    mGesammeltErster = ""
+End Sub
+
+Public Sub DatenHinweiseZeigen()
+    Dim n As Long, erster As String
+    n = mGesammelt: erster = mGesammeltErster
+    mSammeln = False
+    mGesammelt = 0
+    mGesammeltErster = ""
+    If n = 0 Then Exit Sub
+    MsgBox IIf(n = 1, "Beim Prüfen des Stapels konnte eine Änderung an den Stammdaten nicht gespeichert werden:", _
+                      "Beim Prüfen des Stapels konnten " & n & " Änderungen an den Stammdaten nicht gespeichert werden. Die erste:") & _
+           vbLf & vbLf & erster & vbLf & vbLf & "Alle Einzelheiten stehen im Blatt 'Protokoll'.", vbInformation, TOOL_NAME
 End Sub
 
 '------------------------------------------------------------------------------
