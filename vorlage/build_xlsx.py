@@ -204,6 +204,7 @@ EINST=[("pdftotext-Pfad",r"C:\PDF2E\xpdf\pdftotext.exe","Xpdf command line tools
 ("G5 E-Mail","g5.e-invoice@documents.sgh-net.de","Zentrale Adresse der G5-Zentralregulierung (SGH Service) für alle Empfänger mit Vorgaben = G5"),
 ("G5 Skonto","","Skonto für Empfänger mit Vorgaben = G5, z. B. 14 Tage, 2 % (kein = ohne). Geht als #SKONTO#TAGE=..#PROZENT=..# in die Zahlungsbedingung (BT-20), Basis ohne Pfand"),
 ("REWE Kreditorennummer","","Kreditorennummer (Lieferantennummer) der Brauerei bei REWE, von der REWE-Zentralfinanz mitgeteilt. Steht im Betreff der Mails an REWE (ZR-Buchungsbelege;<Nummer>;), wird auf 10 Stellen mit Nullen aufgefüllt"),
+("Pfand-Artikelnummer Basis","","Nur wenn ein Empfänger (z. B. REWE) Pfand über die lange BSI-Artikelnummer zuordnet: Basis, die zur Leergut-Nr. aus dem Leergut-Konto addiert wird (z. B. 99000: 22 -> 99022). Leer = Leergut-Nr. unverändert"),
 ("REWE Hinweis AAK","Bezüglich der Entgeltminderungen verweisen wir auf die aktuellen Zahlungs- und Konditionsvereinbarungen","Pflichttext für Empfänger mit Vorgaben = REWE (BT-22, Code AAK)"),
 ("Quellcode-Ordner","","Nur Entwicklung: Zielordner für "+PROD.upper()+"_Exportieren (leer = Unterordner src neben der Mappe)"),
 ("Textdatei behalten","Nein","Ja = pdftotext-Ausgabe im TEMP-Ordner behalten (Fehlersuche), Pfad steht im Protokoll"),

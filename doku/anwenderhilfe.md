@@ -275,6 +275,7 @@ Fehlt eine Einstellung, die das Programm kennt, legt es sie selbst an (beim Star
 | G5 Lieferantennummer | Eigene Lieferantennummer der Brauerei bei der G5 (7 Ziffern, beginnt mit 27, endet auf 0) |
 | G5 E-Mail | Zentrale G5-Adresse, vorbelegt `g5.e-invoice@documents.sgh-net.de` |
 | G5 Skonto | Skonto für G5-Händler, z. B. `14 Tage, 2 %`; `kein`, wenn kein Skonto gewährt wird |
+| Pfand-Artikelnummer Basis | Nur nötig, wenn ein Empfänger Pfand über die lange BSI-Artikelnummer zuordnet (REWE-Artikeltabelle). Zahl, die zur Leergut-Nr. addiert wird, z. B. `99000`: Leergut 22 geht als 99022 in die E-Rechnung. Leer = Leergut-Nr. unverändert |
 | REWE Kreditorennummer | Lieferantennummer der Brauerei bei REWE (teilt die REWE-Zentralfinanz mit). Steht im Betreff jeder Mail an REWE |
 | REWE Hinweis AAK | Pflichttext zu Entgeltminderungen für REWE, vorbelegt |
 | PDF/A-Korrektur | `Ja` (Standard). Nicht abschalten, sonst wieder Fehler bei Getränke Ziegler |
@@ -355,6 +356,7 @@ Neue Filialen: Beim Einlesen einer Rechnung mit „+ Lieferfiliale: …“ legt 
 - Das Programm setzt `REWE`, wenn der Name mit „REWE“ beginnt und auf der Rechnung eine RE-GLN steht. RE-GLN und meist auch die Lieferort-GLN kommen aus der Rechnung.
 - Einmal eintragen: die USt-IdNr. von REWE im Blatt Empfaenger. Sie steht nicht auf der BSI-Rechnung.
 - Einstellung **Pfand aufteilen** = `Ja`. Den Pflichthinweis zu Entgeltminderungen schreibt das Programm aus der Einstellung „REWE Hinweis AAK“.
+- Artikeltabelle: REWE ordnet Positionen über die Artikelnummer zu. Pfand steht im Leergut-Konto mit kurzer Nummer (22), in BSI und in der Tabelle mit langer (99022). Dann die Einstellung **Pfand-Artikelnummer Basis** setzen (z. B. `99000`) und jede Pfandnummer, die auf Rechnungen vorkommt, in der Tabelle bei REWE melden.
 - E-Mail: REWE bekommt den neutralen „Text REWE“ ohne Betrag und Fälligkeit. Der Betreff lautet nur `ZR-Buchungsbelege;<Kreditorennummer>;` (Zeile „Betreff REWE“, Kreditorennummer im Blatt Einstellungen), der Dateiname der E-Rechnung beginnt mit `Dokument_`. Beides verlangt REWE („Technische Anforderungen an Ihre E-Mail“), sonst lehnt REWE die Rechnung ab. Je Mail genau eine Rechnung. REWE nimmt nur **angemeldete Absenderadressen** an. Deshalb im Blatt Mailvorlage ein festes Absenderkonto (Sammelpostfach) eintragen und diese Adresse bei REWE anmelden.
 - Nicht umgesetzt, weil nicht auf der BSI-Rechnung: REWE-Bestellnummer, Kostenstelle, Konditionsschlüssel.
 
