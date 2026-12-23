@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.54.0"
+Public Const TOOL_VERSION As String = "1.55.0"
 Public Const TOOL_STAND As String = "21.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -692,6 +692,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.55.0", "23.12.2026", "Neu", "Ablage- und Stapelfenster merken sich ihre Lage relativ zur linken oberen Ecke des Excel-Fensters und ziehen mit, wenn Excel verschoben wird (auch auf einen anderen Bildschirm). Wird Excel minimiert, verschwinden sie und kommen mit Excel wieder.")
     c.Add Array("1.54.0", "23.12.2026", "Neue Funktion", "Pfand-Artikelnummer: neue Einstellung Pfand-Artikelnummer Basis (z. B. 99000). Gesetzt = Pfandpositionen tragen in der E-Rechnung (BT-155) die lange BSI-Nummer (Leergut-Nr. 22 -> 99022), passend zur Artikeltabelle bei REWE. Leer = wie bisher")
     c.Add Array("1.53.7", "21.12.2026", "Fehlerbehebung", "Ablagefenster unter Office 2024 / Microsoft 365 (Saalfeld 21.12.2026, 64 Bit): Office sperrt dort ActiveX-Steuerelemente ab Werk, das Fenster kam nicht (Fehler -2146762748 'nicht vertrauenswürdig'). Protokoll, Einrichtung prüfen und Ablage-Diagnose nennen jetzt den Grund und die Abhilfe im Trust Center; kein erneuter Versuch bei jedem Blattwechsel. " & _
         "Dateiauswahl beim Einlesen (Frank 21.12.2026): startet im Ordner der zuletzt gewählten Datei (je PC und Windows-Benutzer), erst wenn es den nicht mehr gibt, im Eingangsordner.")

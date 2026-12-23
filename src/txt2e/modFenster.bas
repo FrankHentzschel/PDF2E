@@ -26,6 +26,15 @@ Attribute VB_Name = "modFenster"
 '   Die Größe wird außerdem nur korrigiert, wenn das Fenster sichtbar und nicht
 '   minimiert ist und Excel sichtbar ist; mehr als 15 Korrekturen in 2 Sekunden
 '   gelten als Schleife und werden nicht mehr ausgeführt.
+' - Relativ zum Excel-Fenster (ab PDF2E 1.63.0 / XL2E 1.55.0 / TXT2E 1.35.0, Frank
+'   23.12.2026): Gemerkt wird der Abstand zur linken oberen Ecke des Excel-Fensters
+'   der Programmmappe ("R;dx;dy;b;h"), nicht mehr die Bildschirmposition. Alte
+'   Einträge (4 Werte) gelten bis zum nächsten Speichern weiter als Bildschirmposition.
+'   Wird Excel verschoben (auch auf einen anderen Bildschirm), ziehen die Fenster
+'   mit: FensterFolgenPruefen läuft per OnTime jede Sekunde, solange eines der
+'   Fenster geladen ist, und wird in FensterBeenden abgemeldet. Die Fenster gehören
+'   (Windows-Besitzer) zum Excel-Fenster: Excel minimiert -> Fenster unsichtbar,
+'   Excel wiederhergestellt -> wieder da, wenn sie vorher sichtbar waren.
 '==============================================================================
 Option Explicit
 
@@ -51,6 +60,10 @@ Private Const LOGPIXELSX As Long = 88
 Private Const LOGPIXELSY As Long = 90
 Private Const TITEL_HOEHE As Single = 20                ' Punkte: Titelleiste muss sichtbar sein
 Private Const ABWEICHUNG As Single = 2                  ' Punkte: kleiner gilt als nicht verschoben
+Private Const GWLP_HWNDPARENT As Long = -8              ' Besitzer-Fenster
+Private Const MONITOR_DEFAULTTONEAREST As Long = 2
+Private Const FOLGEN_SEKUNDEN As Long = 1               ' Takt für das Mitziehen
+Private Const FOLGEN_MAKRO As String = "FensterFolgenPruefen"
 
 Private Type FENSTER_RECHTECK
     Links As Long
@@ -90,6 +103,10 @@ Private mNichtMerken As Boolean     ' True während FensterZuruecksetzen
 Private mBeendenZeit As Single      ' Timer bei FensterBeenden (0 = nicht beim Schließen)
 Private mBremseStart As Single      ' Beginn des Zählfensters für Größenkorrekturen
 Private mBremseAnzahl As Long
+Private mFolgenZeit As Date         ' geplanter OnTime-Zeitpunkt (0 = keiner geplant)
+Private mExLinks As Single          ' zuletzt bekannte Lage des Excel-Fensters (Punkte)
+Private mExOben As Single
+Private mExBekannt As Boolean
 
 '------------------------------------------------------------------------------
 ' Ziehbaren Rand einschalten (mehrfacher Aufruf schadet nicht). Die Beschriftung
@@ -101,6 +118,8 @@ Public Sub FensterRahmen(ByVal f As Object)
     If FensterBeendet() Then Exit Sub
     h = FindWindowA(FORM_KLASSE, CStr(f.Caption))
     If h = 0 Then Exit Sub
+    BesitzerSetzen h
+    FensterFolgenPlanen
     stil = GetWindowLongPtrA(h, GWL_STYLE)
     If (stil And WS_THICKFRAME) <> 0 Then Exit Sub
     SetWindowLongPtrA h, GWL_STYLE, stil Or WS_THICKFRAME
@@ -146,9 +165,17 @@ End Function
 Public Function FensterGemerktSetzen(ByVal f As Object, ByVal schluessel As String) As Boolean
     Dim l As Single, t As Single, w As Single, h As Single
     Dim al As Single, at As Single, ar As Single, au As Single
+    Dim rel As Boolean, el As Single, et As Single
     On Error GoTo Ende
-    If Not GemerktLesen(schluessel, l, t, w, h) Then Exit Function
-    If Not Arbeitsbereich(l, t, w, al, at, ar, au) Then Exit Function
+    If Not GemerktLesen(schluessel, l, t, w, h, rel) Then Exit Function
+    If rel Then
+        If Not ExcelLage(el, et) Then Exit Function     ' Excel minimiert/unbekannt: Standardposition
+        l = el + l: t = et + t
+        ' Bildschirm, auf dem die Titelleiste liegt, sonst der nächstgelegene
+        If Not Arbeitsbereich(l, t, w, al, at, ar, au, True) Then Exit Function
+    ElseIf Not Arbeitsbereich(l, t, w, al, at, ar, au) Then
+        Exit Function
+    End If
     If w > ar - al Then w = ar - al
     If h > au - at Then h = au - at
     If l + w > ar Then l = ar - w
@@ -169,8 +196,8 @@ End Function
 
 ' Gibt es für dieses Fenster eine gemerkte Lage? (dann keine automatische Ausrichtung)
 Public Function FensterIstGemerkt(ByVal schluessel As String) As Boolean
-    Dim l As Single, t As Single, w As Single, h As Single
-    FensterIstGemerkt = GemerktLesen(schluessel, l, t, w, h)
+    Dim l As Single, t As Single, w As Single, h As Single, rel As Boolean
+    FensterIstGemerkt = GemerktLesen(schluessel, l, t, w, h, rel)
 End Function
 
 ' Lage merken, die das Programm selbst gesetzt hat (Vergleich in FensterMerken)
@@ -184,12 +211,13 @@ End Sub
 ' verschoben oder seine Größe geändert hat oder schon eine Lage gemerkt ist.
 '------------------------------------------------------------------------------
 Public Sub FensterMerken(ByVal f As Object, ByVal schluessel As String)
-    Dim alt() As String, aenderung As Boolean, jetzt As String
+    Dim alt() As String, aenderung As Boolean, jetzt As String, el As Single, et As Single
     On Error GoTo Ende
     If mNichtMerken Then Exit Sub
     If Not f.Visible Then Exit Sub
     If f.Width < 20 Or f.Height < 20 Then Exit Sub  ' minimiert oder nicht aufgebaut
-    jetzt = LageText(f.Left, f.Top, f.Width, f.Height)
+    If Not ExcelLage(el, et) Then Exit Sub          ' Excel minimiert: Lage nicht aussagekräftig
+    jetzt = "R;" & LageText(f.Left - el, f.Top - et, f.Width, f.Height)
     If FensterIstGemerkt(schluessel) Then
         aenderung = True
     ElseIf Len(CStr(f.Tag)) = 0 Then
@@ -214,6 +242,121 @@ End Sub
 Public Sub FensterBeenden()
     mBeendenZeit = Timer
     If mBeendenZeit = 0 Then mBeendenZeit = 0.01
+    FensterFolgenAbmelden
+End Sub
+
+'------------------------------------------------------------------------------
+' Mitziehen mit dem Excel-Fenster (ab PDF2E 1.63.0 / XL2E 1.55.0 / TXT2E 1.35.0)
+'------------------------------------------------------------------------------
+' Nächste Prüfung in FOLGEN_SEKUNDEN planen (höchstens eine geplant)
+Public Sub FensterFolgenPlanen()
+    On Error GoTo Ende
+    If FensterBeendet() Then Exit Sub
+    If mFolgenZeit <> 0 Then Exit Sub
+    If Not mExBekannt Then mExBekannt = ExcelLage(mExLinks, mExOben)
+    mFolgenZeit = Now + TimeSerial(0, 0, FOLGEN_SEKUNDEN)
+    Application.OnTime mFolgenZeit, FolgenMakro()
+    Exit Sub
+Ende:
+    mFolgenZeit = 0
+End Sub
+
+' Geplante Prüfung abmelden (beim Schließen der Mappe). Sonst öffnet Excel die
+' Mappe nach dem Schließen wieder, um das Makro auszuführen.
+Public Sub FensterFolgenAbmelden()
+    If mFolgenZeit = 0 Then Exit Sub
+    On Error Resume Next
+    Application.OnTime mFolgenZeit, FolgenMakro(), , False
+    mFolgenZeit = 0
+End Sub
+
+' Per OnTime: hat sich das Excel-Fenster bewegt, die Fenster um denselben Betrag
+' verschieben und ganz auf den Bildschirm holen. Neu planen, solange eines geladen ist.
+Public Sub FensterFolgenPruefen()
+    Dim el As Single, et As Single, f As Object, geladen As Boolean
+    mFolgenZeit = 0
+    On Error GoTo Ende
+    If FensterBeendet() Then Exit Sub
+    For Each f In VBA.UserForms
+        If f.Name = "frmAblage" Or f.Name = "frmStapel" Then geladen = True
+    Next f
+    If Not geladen Then
+        mExBekannt = False
+        Exit Sub
+    End If
+    If ExcelLage(el, et) Then
+        If mExBekannt And (Abs(el - mExLinks) > 0.5 Or Abs(et - mExOben) > 0.5) Then
+            For Each f In VBA.UserForms
+                If f.Name = "frmAblage" Or f.Name = "frmStapel" Then
+                    If f.Visible Then Mitziehen f, el - mExLinks, et - mExOben
+                End If
+            Next f
+        End If
+        mExLinks = el: mExOben = et: mExBekannt = True
+    End If                                  ' Excel minimiert: Lage bleibt die alte
+Ende:
+    On Error Resume Next
+    If geladen Then FensterFolgenPlanen
+End Sub
+
+Private Sub Mitziehen(ByVal f As Object, ByVal dx As Single, ByVal dy As Single)
+    Dim l As Single, t As Single, w As Single, h As Single
+    Dim al As Single, at As Single, ar As Single, au As Single, vomProgramm As Boolean
+    On Error GoTo Ende
+    vomProgramm = (CStr(f.Tag) = LageText(f.Left, f.Top, f.Width, f.Height))
+    l = f.Left + dx: t = f.Top + dy: w = f.Width: h = f.Height
+    If Arbeitsbereich(l, t, w, al, at, ar, au, True) Then
+        If l + w > ar Then l = ar - w
+        If t + h > au Then t = au - h
+        If l < al Then l = al
+        If t < at Then t = at
+    End If
+    f.Left = l
+    f.Top = t
+    If vomProgramm Then FensterStand f      ' bleibt "vom Programm gesetzt" (nicht merken)
+Ende:
+End Sub
+
+Private Function FolgenMakro() As String
+    FolgenMakro = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & FOLGEN_MAKRO
+End Function
+
+' Fensterhandle des Excel-Fensters der Programmmappe (Excel 2013+: je Mappe ein
+' Fenster), sonst das Excel-Hauptfenster
+Private Function ExcelFenster() As LongPtr
+    Dim w As Object
+    On Error Resume Next
+    Set w = ThisWorkbook.Windows(1)
+    If Not w Is Nothing Then ExcelFenster = CLngPtr(w.Hwnd)
+    If ExcelFenster = 0 Then ExcelFenster = CLngPtr(Application.Hwnd)
+End Function
+
+' Linke obere Ecke des Excel-Fensters in Punkten. False, wenn minimiert/unsichtbar.
+Private Function ExcelLage(ByRef l As Single, ByRef t As Single) As Boolean
+    Dim h As LongPtr, r As FENSTER_RECHTECK, dx As Double, dy As Double
+    On Error GoTo Ende
+    If Not Application.Visible Then Exit Function
+    h = ExcelFenster()
+    If h = 0 Then Exit Function
+    If IsIconic(h) <> 0 Then Exit Function
+    If GetWindowRect(h, r) = 0 Then Exit Function
+    If Not Dpi(dx, dy) Then Exit Function
+    l = r.Links * 72 / dx
+    t = r.Oben * 72 / dy
+    ExcelLage = True
+Ende:
+End Function
+
+' Fenster gehört dem Excel-Fenster: wird mit ihm minimiert und wiederhergestellt
+' und liegt immer über ihm
+Private Sub BesitzerSetzen(ByVal h As LongPtr)
+    Dim ex As LongPtr
+    On Error GoTo Ende
+    ex = ExcelFenster()
+    If ex = 0 Or ex = h Then Exit Sub
+    If GetWindowLongPtrA(h, GWLP_HWNDPARENT) = ex Then Exit Sub
+    SetWindowLongPtrA h, GWLP_HWNDPARENT, ex
+Ende:
 End Sub
 
 ' True kurz nach FensterBeenden: AblageZeigen/FensterZeigen zeigen dann nichts
@@ -316,15 +459,22 @@ End Function
 '------------------------------------------------------------------------------
 ' Hilfen
 '------------------------------------------------------------------------------
+' rel = True: l/t sind der Abstand zur linken oberen Ecke des Excel-Fensters
 Private Function GemerktLesen(ByVal schluessel As String, ByRef l As Single, ByRef t As Single, _
-                              ByRef w As Single, ByRef h As Single) As Boolean
-    Dim s As String, teile() As String
+                              ByRef w As Single, ByRef h As Single, ByRef rel As Boolean) As Boolean
+    Dim s As String, teile() As String, i As Long
     On Error GoTo Ende
     s = GetSetting(TOOL_NAME, REG_BEREICH, schluessel, "")
     If Len(s) = 0 Then Exit Function
     teile = Split(s, ";")
-    If UBound(teile) <> 3 Then Exit Function
-    l = Val(teile(0)): t = Val(teile(1)): w = Val(teile(2)): h = Val(teile(3))
+    If UBound(teile) = 4 And teile(0) = "R" Then
+        rel = True: i = 1
+    ElseIf UBound(teile) = 3 Then
+        rel = False: i = 0
+    Else
+        Exit Function
+    End If
+    l = Val(teile(i)): t = Val(teile(i + 1)): w = Val(teile(i + 2)): h = Val(teile(i + 3))
     GemerktLesen = (w >= 20 And h >= 20)
 Ende:
 End Function
@@ -339,9 +489,11 @@ Private Function Zahl(ByVal x As Single) As String
 End Function
 
 ' Arbeitsbereich (ohne Taskleiste) des Bildschirms, auf dem die Titelleiste liegt,
-' in Punkten. False, wenn sie auf keinem Bildschirm liegt.
+' in Punkten. False, wenn sie auf keinem Bildschirm liegt (naechster: dann der
+' nächstgelegene Bildschirm).
 Private Function Arbeitsbereich(ByVal l As Single, ByVal t As Single, ByVal w As Single, _
-                                ByRef al As Single, ByRef at As Single, ByRef ar As Single, ByRef au As Single) As Boolean
+                                ByRef al As Single, ByRef at As Single, ByRef ar As Single, ByRef au As Single, _
+                                Optional ByVal naechster As Boolean = False) As Boolean
     Dim r As FENSTER_RECHTECK, mi As MONITOR_INFO, hMon As LongPtr, dx As Double, dy As Double
     On Error GoTo Ende
     If Not Dpi(dx, dy) Then Exit Function
@@ -349,7 +501,7 @@ Private Function Arbeitsbereich(ByVal l As Single, ByVal t As Single, ByVal w As
     r.Oben = CLng(t * dy / 72)
     r.Rechts = CLng((l + w) * dx / 72)
     r.Unten = CLng((t + TITEL_HOEHE) * dy / 72)
-    hMon = MonitorFromRect(r, MONITOR_DEFAULTTONULL)
+    hMon = MonitorFromRect(r, IIf(naechster, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL))
     If hMon = 0 Then Exit Function
     mi.cbSize = LenB(mi)
     If GetMonitorInfoA(hMon, mi) = 0 Then Exit Function

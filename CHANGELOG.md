@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.63.0 / XL2E 1.55.0 / TXT2E 1.35.0 – 23.12.2026
+
+- Neu (Frank 23.12.2026): Ablage- und Stapelfenster sitzen relativ zum Excel-Fenster. Gemerkt wird der Abstand zur linken oberen Ecke des Excel-Fensters der Programmmappe (Registry-Wert „R;dx;dy;b;h“; alte Einträge gelten bis zum nächsten Speichern als Bildschirmposition). Wird Excel verschoben, auch auf einen anderen Bildschirm, ziehen die Fenster mit (modFenster.FensterFolgenPruefen per OnTime jede Sekunde, solange eines geladen ist; Abmeldung in FensterBeenden beim Schließen der Mappe). Die Fenster gehören jetzt zum Excel-Fenster (Windows-Besitzer): Excel minimiert, dann unsichtbar, Excel wiederhergestellt, dann wieder da. Immer ganz auf dem Bildschirm.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.62.0 / XL2E 1.54.0 / TXT2E 1.34.0 – 23.12.2026
 
 - **Pfand-Artikelnummer für REWE** (Gessner): REWE ordnet Positionen über die Artikeltabelle zu, die Gessner mit den BSI-Nummern 99020, 99022, 99201, 99202 geschickt hat. In der E-Rechnung (BT-155) stand bisher die kurze Nummer aus dem Leergut-Konto (20, 22, 201, 202). In allen bisherigen Gessner-Spools gilt: Leergut-Nr. + 99000 = BSI-Nummer der Rückgabeliste (2, 10, 11, 20, 22, 30, 201, 202, 500).
