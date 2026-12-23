@@ -463,10 +463,26 @@ Private Function ExcelRechteck(ByRef h As LongPtr, ByRef r As FENSTER_RECHTECK, 
 Ende:
 End Function
 
-' Skalierung des Bildschirms eines Fensters (Windows 10 1607+), sonst 0
+' Skalierung, mit der Excel gerade zeichnet (dpi), sonst 0. Gemessen an Excel selbst:
+' Bildschirmpixel für 1000 Punkte Tabelle, geteilt durch den Zoom. GetDpiForWindow
+' lieferte bei Frank (zwei Bildschirme, unterschiedliche Skalierung) nicht die
+' Skalierung des Bildschirms (ab 1.63.2 / 1.55.2 / 1.35.2); nur noch als Ersatz.
 Private Function FensterDpi(ByVal h As LongPtr) As Double
+    Dim w As Object, px As Double, z As Double
     On Error Resume Next
-    FensterDpi = GetDpiForWindow(h)
+    Set w = ThisWorkbook.Windows(1)
+    If Not w Is Nothing Then
+        z = CDbl(w.Zoom)
+        If z >= 10 Then
+            px = w.PointsToScreenPixelsX(1000) - w.PointsToScreenPixelsX(0)
+            If px > 0 Then FensterDpi = px / 1000# * 72# / (z / 100#)
+        End If
+    End If
+    If FensterDpi < 60 Or FensterDpi > 600 Then
+        Err.Clear
+        FensterDpi = GetDpiForWindow(h)
+        If Err.Number <> 0 Then FensterDpi = 0
+    End If
 End Function
 
 ' Fenster gehört dem Excel-Fenster: wird mit ihm minimiert und wiederhergestellt

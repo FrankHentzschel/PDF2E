@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.63.1"
+Public Const TOOL_VERSION As String = "1.63.2"
 Public Const TOOL_STAND As String = "22.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -154,6 +154,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.63.2", "23.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 23.12.2026): Von großem auf kleineren Bildschirm stand das Ablagefenster noch über den Schaltflächen. Der Abstand zu Excel wird jetzt mit der Skalierung umgerechnet, mit der Excel tatsächlich zeichnet (gemessen an der Tabelle).")
     c.Add Array("1.63.1", "23.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 23.12.2026): Beim Verschieben von Excel auf einen Bildschirm mit anderer Auflösung/Skalierung stand das Stapelfenster falsch (ganz oben). Lage jetzt in Pixeln mit der Skalierung des Bildschirms von Excel; eine nur wegen Platzmangel verschobene Lage wird nicht gespeichert, zurück auf dem alten Bildschirm stimmt sie wieder.")
     c.Add Array("1.63.0", "23.12.2026", "Neu", "Ablage- und Stapelfenster merken sich ihre Lage relativ zur linken oberen Ecke des Excel-Fensters und ziehen mit, wenn Excel verschoben wird (auch auf einen anderen Bildschirm). Wird Excel minimiert, verschwinden sie und kommen mit Excel wieder.")
     c.Add Array("1.62.0", "23.12.2026", "Neue Funktion", "Pfand-Artikelnummer: neue Einstellung Pfand-Artikelnummer Basis (z. B. 99000). Gesetzt = Pfandpositionen tragen in der E-Rechnung (BT-155) die lange BSI-Nummer (Leergut-Nr. 22 -> 99022), passend zur Artikeltabelle bei REWE. Leer = wie bisher")

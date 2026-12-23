@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.63.2 / XL2E 1.55.2 / TXT2E 1.35.2 – 23.12.2026
+
+- Fehlerbehebung (Frank 23.12.2026): Von groß nach klein stand das Ablagefenster noch über den Schaltflächen. Schaltflächen und Fenstergröße wuchsen um etwa Faktor 1,21, der Abstand zur Excel-Ecke nur um 1,01: GetDpiForWindow lieferte offenbar nicht die Skalierung des Bildschirms (vermutlich wegen der DPI-Einstellung des VBA-Threads, nicht geprüft). Jetzt wird die Skalierung an Excel selbst gemessen (Window.PointsToScreenPixelsX über 1000 Punkte, geteilt durch den Zoom); GetDpiForWindow nur noch als Ersatz.
+- Mappen-Änderungen: keine.
+
 ## PDF2E 1.63.1 / XL2E 1.55.1 / TXT2E 1.35.1 – 23.12.2026
 
 - Fehlerbehebung (Frank 23.12.2026, Bildschirme 3840x2160 und 2560x1440): Nach dem Verschieben von Excel vom großen auf den kleinen Bildschirm stand das Stapelfenster ganz oben über dem Menüband. Ursache vermutlich: Umrechnung Punkte/Pixel mit der Skalierung des Hauptbildschirms und Zurechtrücken auf den Bildschirm Schritt für Schritt. Jetzt hat jedes Fenster eine Wunschlage (Abstand zu Excel in Pixeln bei 100 %, Registry „P;x;y;b;h“), umgerechnet mit der Skalierung des Bildschirms, auf dem Excel steht (GetDpiForWindow). Muss das Fenster wegen Platzmangel verschoben werden, bleibt die Wunschlage erhalten und wird so gespeichert; zurück auf dem alten Bildschirm stimmt die Lage wieder.
