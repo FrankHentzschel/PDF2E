@@ -3,10 +3,10 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
-## Starter 1.3.2 – 23.12.2026
+## Starter 1.3.2 / PDF2E 1.63.4 / XL2E 1.55.4 / TXT2E 1.35.4 – 23.12.2026
 
 - **Starter-Version im Blatt sichtbar (Frank 23.12.2026):** Zelle A1 zeigt „Starter 1.3.2 für TXT2E“, automatisch aus `STARTER_VERSION` und dem Eintrag „Produkt“. Gesetzt beim Öffnen mit Umschalt, bei `StarterEinrichten`, bei einem Startfehler und beim Selbst-Update (die neue Mappe bekommt gleich die neue Version). Ein normaler Start ändert die Mappe nicht; war sie gespeichert, bleibt sie es (keine Speichern-Rückfrage nur wegen des Titels).
-- Programmmappen unverändert. Mappen-Änderungen: keine.
+- Programmcode unverändert, neue Versionsnummern nur für die ZIPs mit Starter 1.3.2 (Franks Regel: jede Lieferung als komplettes ZIP). Mappen-Änderungen: keine.
 
 ## Starter 1.3.1 / PDF2E 1.63.3 / XL2E 1.55.3 / TXT2E 1.35.3 – 23.12.2026
 
