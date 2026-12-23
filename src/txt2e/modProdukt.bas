@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.35.0"
+Public Const TOOL_VERSION As String = "1.35.1"
 Public Const TOOL_STAND As String = "22.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -632,6 +632,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.35.1", "23.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 23.12.2026): Beim Verschieben von Excel auf einen Bildschirm mit anderer Auflösung/Skalierung stand das Stapelfenster falsch (ganz oben). Lage jetzt in Pixeln mit der Skalierung des Bildschirms von Excel; eine nur wegen Platzmangel verschobene Lage wird nicht gespeichert, zurück auf dem alten Bildschirm stimmt sie wieder.")
     c.Add Array("1.35.0", "23.12.2026", "Neu", "Ablage- und Stapelfenster merken sich ihre Lage relativ zur linken oberen Ecke des Excel-Fensters und ziehen mit, wenn Excel verschoben wird (auch auf einen anderen Bildschirm). Wird Excel minimiert, verschwinden sie und kommen mit Excel wieder.")
     c.Add Array("1.34.0", "23.12.2026", "Neue Funktion", "Pfand-Artikelnummer: neue Einstellung Pfand-Artikelnummer Basis (z. B. 99000). Gesetzt = Pfandpositionen tragen in der E-Rechnung (BT-155) die lange BSI-Nummer (Leergut-Nr. 22 -> 99022), passend zur Artikeltabelle bei REWE. Leer = wie bisher")
     c.Add Array("1.33.9", "22.12.2026", "Fehlerbehebung", "Spool/Layout Flaschen/Liter (Gessner RE 2607448, Fristo, 21.12.2026): Positionen mit Sternchen hinter dem Betrag (Preis mit Nachlass, Folgezeile '15 % Preisnachlass') wurden nicht als Position erkannt, die Prüfung meldete Warenwert, Netto, MwSt und Rechnungsbetrag zu niedrig. Jetzt werden sie gelesen, der Hinweis '15 % Preisnachlass' steht an der Bezeichnung. Der Betrag laut Rechnung ist schon der Nettobetrag nach Nachlass.")
