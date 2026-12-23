@@ -3,6 +3,21 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.63.2 / XL2E 1.55.2 / TXT2E 1.35.2 – 23.12.2026
+
+- Fehlerbehebung (Frank 23.12.2026): Von groß nach klein stand das Ablagefenster noch über den Schaltflächen. Schaltflächen und Fenstergröße wuchsen um etwa Faktor 1,21, der Abstand zur Excel-Ecke nur um 1,01: GetDpiForWindow lieferte offenbar nicht die Skalierung des Bildschirms (vermutlich wegen der DPI-Einstellung des VBA-Threads, nicht geprüft). Jetzt wird die Skalierung an Excel selbst gemessen (Window.PointsToScreenPixelsX über 1000 Punkte, geteilt durch den Zoom); GetDpiForWindow nur noch als Ersatz.
+- Mappen-Änderungen: keine.
+
+## PDF2E 1.63.1 / XL2E 1.55.1 / TXT2E 1.35.1 – 23.12.2026
+
+- Fehlerbehebung (Frank 23.12.2026, Bildschirme 3840x2160 und 2560x1440): Nach dem Verschieben von Excel vom großen auf den kleinen Bildschirm stand das Stapelfenster ganz oben über dem Menüband. Ursache vermutlich: Umrechnung Punkte/Pixel mit der Skalierung des Hauptbildschirms und Zurechtrücken auf den Bildschirm Schritt für Schritt. Jetzt hat jedes Fenster eine Wunschlage (Abstand zu Excel in Pixeln bei 100 %, Registry „P;x;y;b;h“), umgerechnet mit der Skalierung des Bildschirms, auf dem Excel steht (GetDpiForWindow). Muss das Fenster wegen Platzmangel verschoben werden, bleibt die Wunschlage erhalten und wird so gespeichert; zurück auf dem alten Bildschirm stimmt die Lage wieder.
+- Mappen-Änderungen: keine.
+
+## PDF2E 1.63.0 / XL2E 1.55.0 / TXT2E 1.35.0 – 23.12.2026
+
+- Neu (Frank 23.12.2026): Ablage- und Stapelfenster sitzen relativ zum Excel-Fenster. Gemerkt wird der Abstand zur linken oberen Ecke des Excel-Fensters der Programmmappe (Registry-Wert „R;dx;dy;b;h“; alte Einträge gelten bis zum nächsten Speichern als Bildschirmposition). Wird Excel verschoben, auch auf einen anderen Bildschirm, ziehen die Fenster mit (modFenster.FensterFolgenPruefen per OnTime jede Sekunde, solange eines geladen ist; Abmeldung in FensterBeenden beim Schließen der Mappe). Die Fenster gehören jetzt zum Excel-Fenster (Windows-Besitzer): Excel minimiert, dann unsichtbar, Excel wiederhergestellt, dann wieder da. Immer ganz auf dem Bildschirm.
+- Mappen-Änderungen: keine. Komplettes ZIP einspielen, Mappe speichern, schließen, neu öffnen.
+
 ## PDF2E 1.62.0 / XL2E 1.54.0 / TXT2E 1.34.0 – 23.12.2026
 
 - **Pfand-Artikelnummer für REWE** (Gessner): REWE ordnet Positionen über die Artikeltabelle zu, die Gessner mit den BSI-Nummern 99020, 99022, 99201, 99202 geschickt hat. In der E-Rechnung (BT-155) stand bisher die kurze Nummer aus dem Leergut-Konto (20, 22, 201, 202). In allen bisherigen Gessner-Spools gilt: Leergut-Nr. + 99000 = BSI-Nummer der Rückgabeliste (2, 10, 11, 20, 22, 30, 201, 202, 500).
