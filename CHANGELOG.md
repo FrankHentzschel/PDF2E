@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.62.0 / XL2E 1.54.0 / TXT2E 1.34.0 – 23.12.2026
+
+- **Pfand-Artikelnummer für REWE** (Gessner): REWE ordnet Positionen über die Artikeltabelle zu, die Gessner mit den BSI-Nummern 99020, 99022, 99201, 99202 geschickt hat. In der E-Rechnung (BT-155) stand bisher die kurze Nummer aus dem Leergut-Konto (20, 22, 201, 202). In allen bisherigen Gessner-Spools gilt: Leergut-Nr. + 99000 = BSI-Nummer der Rückgabeliste (2, 10, 11, 20, 22, 30, 201, 202, 500).
+  - Neue Einstellung **Pfand-Artikelnummer Basis**. Gesetzt (z. B. `99000`) = Pfandpositionen bekommen in BT-155 Basis + Leergut-Nr., wenn die Leergut-Nr. eine reine Ziffernfolge kleiner als die Basis ist. Leer (Standard) = unverändert, also keine Änderung für andere Kunden.
+  - Intern (Blatt Pfandartikel, GTIN-Suche, Protokoll) bleibt die kurze Leergut-Nr.
+  - Gemeinsame Module modEinlesen (neue Funktion PfandArtikelnummer), modAdapterSmartTools, modAdapterStub, modDaten (legt die Einstellung beim Start leer an).
+- Basis: main (PDF2E 1.61.9 / XL2E 1.53.7 / TXT2E 1.33.9). Die Stände aus PR 53/54 (1.61.10/1.61.11 usw.) sind **nicht** enthalten.
+- Mappen-Änderungen: keine (die Einstellungszeile legt das Programm selbst an). Bei Gessner `Pfand-Artikelnummer Basis` = `99000` eintragen.
+
 ## PDF2E 1.61.9 / TXT2E 1.33.9 – 22.12.2026 (XL2E unverändert 1.53.7)
 
 - **Positionen mit „*“ hinter dem Betrag im Layout Flaschen/Liter** (Gessner, Spool L400_261221_08361191, RE 2607448 Fristo SE): Positionen wie `3900 Gessner Bock 20/0,5 BV 80 1.600 800,000 8,49 679,20 *` mit Folgezeile „15 % Preisnachlass“ wurden nicht als Position erkannt (das Muster für Flaschen/Liter erlaubte kein Sternchen am Ende, das allgemeine BSI-Muster schon). Vier Positionen über 3.578,40 € fehlten, die Prüfung meldete Warenwert 3.163,94 statt 6.742,34 usw. Die Rechnung selbst geht auf (Warenwert 7.562,00 − Maut 400,40 − 192,40 − Skonto 226,86 = 6.742,34; + Pfand 2.076,00 = 8.818,34; + 19 % = 10.493,82). Jetzt erlauben Positions- und Stückmuster für Flaschen/Liter ein „*“ am Ende; „15 % Preisnachlass“ wird an die Bezeichnung gehängt (der Preis ist schon der Nachlasspreis, 80 × 8,49 = 679,20). Betrifft modParserBSI (PDF2E und TXT2E).

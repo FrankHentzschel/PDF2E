@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.61.9"
+Public Const TOOL_VERSION As String = "1.62.0"
 Public Const TOOL_STAND As String = "22.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -154,6 +154,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.62.0", "23.12.2026", "Neue Funktion", "Pfand-Artikelnummer: neue Einstellung Pfand-Artikelnummer Basis (z. B. 99000). Gesetzt = Pfandpositionen tragen in der E-Rechnung (BT-155) die lange BSI-Nummer (Leergut-Nr. 22 -> 99022), passend zur Artikeltabelle bei REWE. Leer = wie bisher")
     c.Add Array("1.61.9", "22.12.2026", "Fehlerbehebung", "Spool/Layout Flaschen/Liter (Gessner RE 2607448, Fristo, 21.12.2026): Positionen mit Sternchen hinter dem Betrag (Preis mit Nachlass, Folgezeile '15 % Preisnachlass') wurden nicht als Position erkannt, die Prüfung meldete Warenwert, Netto, MwSt und Rechnungsbetrag zu niedrig. Jetzt werden sie gelesen, der Hinweis '15 % Preisnachlass' steht an der Bezeichnung. Der Betrag laut Rechnung ist schon der Nettobetrag nach Nachlass.")
     c.Add Array("1.61.8", "21.12.2026", "Fehlerbehebung", "Ablagefenster unter Office 2024 / Microsoft 365 (Saalfeld 21.12.2026, 64 Bit): Office sperrt dort ActiveX-Steuerelemente ab Werk, das Fenster kam nicht (Fehler -2146762748 'nicht vertrauenswürdig'). Protokoll, Einrichtung prüfen und Ablage-Diagnose nennen jetzt den Grund und die Abhilfe im Trust Center; kein erneuter Versuch bei jedem Blattwechsel. " & _
         "Dateiauswahl beim Einlesen (Frank 21.12.2026): startet im Ordner der zuletzt gewählten Datei (je PC und Windows-Benutzer), erst wenn es den nicht mehr gibt, im Eingangsordner.")

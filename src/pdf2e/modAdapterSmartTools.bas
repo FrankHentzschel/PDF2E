@@ -445,7 +445,13 @@ Private Sub PositionenUndSummenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_
             With pos
                 .ID = CStr(nr)                                                      ' BT-126
                 .Item.name = CStr(ws.Cells(z, SP_BEZ).Value)                        ' BT-153
-                If Len(ws.Cells(z, SP_ARTNR).Value) > 0 Then .Item.SellerAssignedId = CStr(ws.Cells(z, SP_ARTNR).Value)   ' BT-155
+                If Len(ws.Cells(z, SP_ARTNR).Value) > 0 Then                         ' BT-155
+                    If typ = "Pfand" Then
+                        .Item.SellerAssignedId = PfandArtikelnummer(CStr(ws.Cells(z, SP_ARTNR).Value))
+                    Else
+                        .Item.SellerAssignedId = CStr(ws.Cells(z, SP_ARTNR).Value)
+                    End If
+                End If
                 .InvoicedQuantity = vz * ws.Cells(z, SP_MENGE).Value                ' BT-129 (Rücknahme negativ)
                 .InvoicedQuantityUnitCode = EinheitCode(CStr(ws.Cells(z, SP_EINHEIT).Value))   ' BT-130
                 .PriceDetails.NetAmount = ws.Cells(z, SP_PREIS).Value               ' BT-146

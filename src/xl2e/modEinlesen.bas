@@ -1297,6 +1297,22 @@ Private Sub LieferorteAnschriftSpaltenSicherstellen()
     End If
 End Sub
 
+' Artikelnummer eines Pfandartikels für die E-Rechnung (BT-155). Im Leergut-Konto
+' der BSI-Rechnung steht eine kurze Nummer (22), in der Rückgabeliste und in BSI die
+' lange (99022). Einstellung "Pfand-Artikelnummer Basis" (z. B. 99000): reine
+' Ziffernfolgen kleiner als die Basis werden um sie erhöht (22 -> 99022), damit die
+' Nummer zur Artikeltabelle beim Empfänger passt (REWE). Leer = Nummer unverändert.
+' Intern (Blatt Pfandartikel, GTIN) bleibt die kurze Nummer.
+Public Function PfandArtikelnummer(ByVal artNr As String) As String
+    Dim basis As String
+    artNr = Trim$(artNr)
+    PfandArtikelnummer = artNr
+    basis = Replace(Replace(Trim$(EinstellungOderLeer("Pfand-Artikelnummer Basis")), ".", ""), " ", "")
+    If Len(basis) = 0 Or Len(artNr) = 0 Then Exit Function
+    If basis Like "*[!0-9]*" Or artNr Like "*[!0-9]*" Or Len(basis) > 9 Or Len(artNr) > 9 Then Exit Function
+    If CLng(artNr) < CLng(basis) Then PfandArtikelnummer = CStr(CLng(basis) + CLng(artNr))
+End Function
+
 ' GTIN eines Pfandartikels aus dem Blatt "Pfandartikel", leer wenn unbekannt
 Public Function PfandGtin(ByVal artNr As String) As String
     Dim z As Long
