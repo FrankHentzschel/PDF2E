@@ -209,6 +209,8 @@ Ohne `PDF2E.version.txt` verhält sich der Starter wie bisher: Er holt nur eine 
 | Kompilierfehler „Benutzerdefinierter Typ nicht definiert“ in modAdapterSmartTools | Smart Tools fehlt, Verweis „NICHT VORHANDEN“ | Smart Tools installieren, Verweis prüfen |
 | „Smart-Tools-Lizenzdatei nicht gefunden“ | Lizenz im Profil eines anderen Windows-Benutzers | Lizenzdatei in `%APPDATA%` des aktuellen Benutzers |
 | Starter: „Update-Ordner nicht erreichbar“ | Netz weg | startet mit lokaler Kopie weiter |
+| Starter: „Ungültiger Pfad im Blatt Starter … Laufwerk darf nur am Anfang stehen“ | beim Kopieren ist ein unsichtbares Zeichen vor den Pfad geraten, oder zwei Pfade stehen in einer Zelle | Zelle leeren, Pfad neu eintippen. Ab Starter 1.3.1 werden Tabulator, geschütztes Leerzeichen u. Ä. selbst entfernt |
+| Starter-Blatt ohne Schaltflächen oder ohne Zeile „Update-URL“ | Code in eine ältere Mappe importiert, `StarterEinrichten` nicht ausgeführt | Alt+F8 > `StarterEinrichten`, speichern |
 | „Backend hat die Schema-Version x, dieses Programm kennt nur y“ bzw. „… von einer neueren Version umgestellt“ | Platz läuft mit alter lokaler Kopie, oder die Umstellung war nicht abwärtsverträglich | über den Starter neu starten |
 | Starter: „Programmmappe unvollständig“ | Kopie in `Programm` noch nicht fertig oder Versionsdatei passt nicht zur Mappe | später erneut starten; Versionsdatei neu schreiben |
 | Starter: „Programmmappe hat Version x, erwartet wird y“ | Versionsdatei und Mappe passen nicht zusammen | Versionsdatei neu schreiben (`VersionsdateiSchreiben`) |

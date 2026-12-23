@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.3.1 / PDF2E 1.63.3 / XL2E 1.55.3 / TXT2E 1.35.3 – 23.12.2026
+
+- **Starter, Fehlerbehebung (Frank 23.12.2026):** Steht vor einem absoluten Pfad ein unsichtbares Zeichen (bei Frank ein Tabulator vor dem Backend-Pfad), erkannte der Starter ihn nicht als absolut und schrieb `C:\StarterTest\Platz\ C:\StarterTest\Daten\TXT2E_Daten.accdb` ins Tool. Jetzt säubert der Starter jeden Eintrag beim Lesen (Tabulator, Zeilenumbruch, geschütztes Leerzeichen, Nullbreite-Zeichen, BOM, Anführungszeichen außen). Das gilt für Bereich 1, Bereich 2 und die Werte, die ins Blatt „Arbeitsplatz“ gehen. Ein Pfad mit Laufwerk oder `\\SERVER` mitten im Text wird mit klarer Meldung abgelehnt, statt ihn umzurechnen.
+- **Starter:** `StarterEinrichten` (und Öffnen mit Umschalt) ergänzt in älteren Starter-Blättern die Zeile „Update-URL“ unter „Programmordner lokal“ (leer = Standard). `StarterEinrichten` meldet danach, dass gespeichert werden muss. Vorlage `Start.xlsx`: Hinweis auf `StarterEinrichten` in Zeile 3.
+- **Programm (gemeinsam):** `PfadBereinigt` entfernt dieselben unsichtbaren Zeichen und typografische Anführungszeichen, damit auch von Hand eingetragene Pfade in Einstellungen/Arbeitsplatz robust sind.
+- Mappen-Änderungen: keine. Ein falscher Wert im Blatt „Arbeitsplatz“ wird beim nächsten Start über den Starter überschrieben.
+
 ## PDF2E 1.63.2 / XL2E 1.55.2 / TXT2E 1.35.2 – 23.12.2026
 
 - Fehlerbehebung (Frank 23.12.2026): Von groß nach klein stand das Ablagefenster noch über den Schaltflächen. Schaltflächen und Fenstergröße wuchsen um etwa Faktor 1,21, der Abstand zur Excel-Ecke nur um 1,01: GetDpiForWindow lieferte offenbar nicht die Skalierung des Bildschirms (vermutlich wegen der DPI-Einstellung des VBA-Threads, nicht geprüft). Jetzt wird die Skalierung an Excel selbst gemessen (Window.PointsToScreenPixelsX über 1000 Punkte, geteilt durch den Zoom); GetDpiForWindow nur noch als Ersatz.

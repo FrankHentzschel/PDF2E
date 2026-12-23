@@ -25,6 +25,8 @@ ws["A2"] = ("Startet das Programm, holt neue Versionen aus dem Update-Ordner und
             "Programmmappe. Zum Bearbeiten dieser Mappe oder für 'Vorversion starten' beim Öffnen Strg oder Umschalt gedrückt halten. "
             "Pfade absolut (C:\\..., \\\\SERVER\\...) oder relativ zum Ordner dieser Mappe (z. B. Programm, Daten\\...).")
 ws["A2"].font = HINW
+ws["A3"] = "Nach dem Import von modStarter.bas einmal Alt+F8 > StarterEinrichten ausführen (legt die Schaltflächen an), dann speichern."
+ws["A3"].font = Font(bold=True, color="B00000")
 
 
 def kopf(z, titel):

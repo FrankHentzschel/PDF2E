@@ -46,7 +46,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.3.0"
+Private Const STARTER_VERSION As String = "1.3.1"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -94,6 +94,7 @@ Private mWebFehler As String            ' Grund des letzten fehlgeschlagenen Web
 Public Sub StarterOeffnen()
     If GetKeyState(&H11) < 0 Or GetKeyState(&H10) < 0 Then       ' Strg oder Umschalt gedrückt
         On Error Resume Next
+        ZeilenSicherstellen
         SchaltflaechenSicherstellen
         On Error GoTo 0
         ThisWorkbook.Worksheets(BLATT).Activate
@@ -544,7 +545,31 @@ End Sub
 '------------------------------------------------------------------------------
 ' Einmalig oder nach Änderungen ausführen (Alt+F8); läuft auch beim Öffnen mit Strg/Umschalt
 Public Sub StarterEinrichten()
+    ZeilenSicherstellen
     SchaltflaechenSicherstellen True
+    MsgBox "Starter eingerichtet: Schaltflächen angelegt, fehlende Zeilen ergänzt." & vbLf & "Bitte speichern.", vbInformation, "Starter " & STARTER_VERSION
+End Sub
+
+' Zeilen, die ältere Starter-Blätter noch nicht haben, in Bereich 1 ergänzen
+' (direkt unter "Programmordner lokal"). Werte bleiben leer = Standard.
+Private Sub ZeilenSicherstellen()
+    Dim ws As Worksheet, b2 As Range, z As Long, zLokal As Long
+    Set ws = ThisWorkbook.Worksheets(BLATT)
+    Set b2 = ws.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
+    If b2 Is Nothing Then Exit Sub
+    For z = 4 To b2.Row - 1
+        Select Case LCase$(ZellText(ws.Cells(z, 1)))
+            Case "update-url": Exit Sub
+            Case "programmordner lokal": zLokal = z
+        End Select
+    Next z
+    If zLokal = 0 Then Exit Sub
+    ws.Rows(zLokal + 1).Insert Shift:=xlDown, CopyOrigin:=xlFormatFromLeftOrAbove
+    ws.Cells(zLokal + 1, 1).Value = "Update-URL"
+    ws.Cells(zLokal + 1, 2).NumberFormat = "@"
+    ws.Cells(zLokal + 1, 2).Value = ""
+    ws.Cells(zLokal + 1, 3).Value = "Leer = Standard (office-dev.de). Der Starter holt neue Versionen zuerst von dort und legt sie im Update-Ordner " & _
+                                    "für die anderen Plätze ab. 'aus' = nur Update-Ordner"
 End Sub
 
 Private Sub SchaltflaechenSicherstellen(Optional ByVal neu As Boolean = False)
@@ -694,9 +719,9 @@ Private Function EinstellungenAbgleichen(ByVal wb As Workbook) As Long
     Set start = ws.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
     If start Is Nothing Then Exit Function
     z = start.Row + 1
-    Do While Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0
-        k = Trim$(CStr(ws.Cells(z, 1).Value))
-        v = Trim$(CStr(ws.Cells(z, 2).Value))
+    Do While Len(ZellText(ws.Cells(z, 1))) > 0
+        k = ZellText(ws.Cells(z, 1))
+        v = ZellText(ws.Cells(z, 2))
         If InStr(1, k, "Pfad", vbTextCompare) > 0 Or InStr(1, k, "Ordner", vbTextCompare) > 0 Then v = PfadAbsolut(v)
         Set c = wsE.Columns(1).Find(What:=k, LookIn:=xlValues, LookAt:=xlWhole)
         If c Is Nothing Then
@@ -1005,7 +1030,7 @@ Private Function Wert(ByVal schluessel As String) As String
     Dim c As Range
     Set c = ThisWorkbook.Worksheets(BLATT).Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
     If c Is Nothing Then Err.Raise vbObjectError + 2, , "Eintrag '" & schluessel & "' fehlt im Blatt '" & BLATT & "'."
-    Wert = Trim$(CStr(c.Offset(0, 1).Value))
+    Wert = ZellText(c.Offset(0, 1))
 End Function
 
 '------------------------------------------------------------------------------
@@ -1014,17 +1039,24 @@ End Function
 ' . und .. werden aufgelöst.
 '------------------------------------------------------------------------------
 Private Function PfadAbsolut(ByVal pfad As String) As String
-    pfad = Trim$(pfad)
+    pfad = Gesaeubert(pfad)
     If Len(pfad) = 0 Or Left$(pfad, 2) = "\\" Or Mid$(pfad, 2, 1) = ":" Then
         PfadAbsolut = pfad
         Exit Function
+    End If
+    ' Laufwerk oder Server mitten im Text (z. B. "Platz\ C:\Daten\..." nach einem
+    ' unsichtbaren Zeichen am Anfang): nie zu "<Starter-Ordner>\..." machen
+    If InStr(pfad, ":") > 0 Or InStr(pfad, "\\") > 0 Then
+        Abbruch "Ungültiger Pfad im Blatt '" & BLATT & "':" & vbLf & pfad & vbLf & vbLf & _
+                "Ein Laufwerk (C:) oder ein Server (\\SERVER) darf nur ganz am Anfang stehen. " & _
+                "Bitte die Zelle leeren und den Pfad neu eintippen (beim Kopieren kommen manchmal unsichtbare Zeichen mit)."
     End If
     If Left$(pfad, 1) = "\" Then pfad = Mid$(pfad, 2)          ' "\Daten" wie "Daten" behandeln
     PfadAbsolut = CreateObject("Scripting.FileSystemObject").GetAbsolutePathName(ThisWorkbook.Path & "\" & pfad)
 End Function
 
 Private Function OhneBackslash(ByVal s As String) As String
-    s = Trim$(s)
+    s = Gesaeubert(s)
     Do While Len(s) > 3 And Right$(s, 1) = "\"
         s = Left$(s, Len(s) - 1)
     Loop
@@ -1058,7 +1090,38 @@ End Sub
 ' Zellinhalt als Text; Fehlerwerte (#NV usw.) ergeben "" statt Fehler 13
 Private Function ZellText(ByVal c As Range) As String
     If IsError(c.Value) Then Exit Function
-    ZellText = Trim$(CStr(c.Value))
+    ZellText = Gesaeubert(CStr(c.Value))
+End Function
+
+' Eintrag säubern: Tabulator, Zeilenumbruch und geschütztes Leerzeichen werden
+' zu Leerzeichen, unsichtbare Zeichen (Nullbreite, Richtungsmarken, BOM)
+' entfallen, außen Leerzeichen und Anführungszeichen ("...", „...“) weg.
+' Solche Zeichen kommen beim Kopieren aus Mails, PDFs oder dem Explorer mit.
+Private Function Gesaeubert(ByVal s As String) As String
+    Dim alt As String
+    s = Replace(s, vbTab, " ")
+    s = Replace(s, vbCr, " ")
+    s = Replace(s, vbLf, " ")
+    s = Replace(s, ChrW$(160), " ")
+    s = Replace(s, ChrW$(&H202F), " ")
+    s = Replace(s, ChrW$(&H2007), " ")
+    s = Replace(s, ChrW$(&H200B), "")
+    s = Replace(s, ChrW$(&H200C), "")
+    s = Replace(s, ChrW$(&H200D), "")
+    s = Replace(s, ChrW$(&H200E), "")
+    s = Replace(s, ChrW$(&H200F), "")
+    s = Replace(s, ChrW$(&H202A), "")
+    s = Replace(s, ChrW$(&H202C), "")
+    s = Replace(s, ChrW$(&HFEFF), "")
+    Do
+        alt = s
+        s = Trim$(s)
+        If Len(s) >= 2 Then
+            If InStr(1, """" & ChrW$(&H201E) & ChrW$(&H201C) & ChrW$(&H201D) & "'", Left$(s, 1)) > 0 And _
+               InStr(1, """" & ChrW$(&H201C) & ChrW$(&H201D) & "'", Right$(s, 1)) > 0 Then s = Mid$(s, 2, Len(s) - 2)
+        End If
+    Loop Until s = alt
+    Gesaeubert = s
 End Function
 
 Private Function DateiDa(ByVal pfad As String) As Boolean

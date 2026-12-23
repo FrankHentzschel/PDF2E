@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.55.2"
-Public Const TOOL_STAND As String = "21.12.2026"
+Public Const TOOL_VERSION As String = "1.55.3"
+Public Const TOOL_STAND As String = "23.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
@@ -692,6 +692,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.55.3", "23.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 23.12.2026): Ein Pfad mit unsichtbarem Zeichen am Anfang (Tabulator, geschütztes Leerzeichen, Zeilenumbruch, z. B. beim Kopieren mitgekommen) wurde nicht als Pfad mit Laufwerk erkannt. PfadBereinigt entfernt solche Zeichen und typografische Anführungszeichen jetzt (gemeinsam mit Starter 1.3.1).")
     c.Add Array("1.55.2", "23.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 23.12.2026): Von großem auf kleineren Bildschirm stand das Ablagefenster noch über den Schaltflächen. Der Abstand zu Excel wird jetzt mit der Skalierung umgerechnet, mit der Excel tatsächlich zeichnet (gemessen an der Tabelle).")
     c.Add Array("1.55.1", "23.12.2026", "Fehlerbehebung", "Fehlerbehebung (Frank 23.12.2026): Beim Verschieben von Excel auf einen Bildschirm mit anderer Auflösung/Skalierung stand das Stapelfenster falsch (ganz oben). Lage jetzt in Pixeln mit der Skalierung des Bildschirms von Excel; eine nur wegen Platzmangel verschobene Lage wird nicht gespeichert, zurück auf dem alten Bildschirm stimmt sie wieder.")
     c.Add Array("1.55.0", "23.12.2026", "Neu", "Ablage- und Stapelfenster merken sich ihre Lage relativ zur linken oberen Ecke des Excel-Fensters und ziehen mit, wenn Excel verschoben wird (auch auf einen anderen Bildschirm). Wird Excel minimiert, verschwinden sie und kommen mit Excel wieder.")
