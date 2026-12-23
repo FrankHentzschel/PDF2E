@@ -46,7 +46,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.3.1"
+Private Const STARTER_VERSION As String = "1.3.2"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -96,6 +96,7 @@ Public Sub StarterOeffnen()
         On Error Resume Next
         ZeilenSicherstellen
         SchaltflaechenSicherstellen
+        TitelSetzen
         On Error GoTo 0
         ThisWorkbook.Worksheets(BLATT).Activate
         Exit Sub
@@ -203,6 +204,7 @@ Fehler:
     On Error Resume Next
     ThisWorkbook.Worksheets(BLATT).Activate
     SchaltflaechenSicherstellen
+    TitelSetzen
     MsgBox "Start nicht möglich:" & vbLf & txt & FehlerHinweis(nr) & vbLf & vbLf & _
            "Einstellungen im Blatt '" & BLATT & "' prüfen und 'Jetzt starten' wählen.", vbExclamation, "Starter " & STARTER_VERSION
 End Sub
@@ -484,6 +486,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
     Set wbNeu = Workbooks.Open(tmp, UpdateLinks:=0)
     Application.EnableEvents = ereignisse
     StarterWerteUebertragen ThisWorkbook.Worksheets(BLATT), wbNeu.Worksheets(BLATT)
+    wbNeu.Worksheets(BLATT).Range("A1").Value = StarterTitel(vZiel, WertOptional("Produkt"))
     wbNeu.Close True
     Set wbNeu = Nothing
 
@@ -547,8 +550,26 @@ End Sub
 Public Sub StarterEinrichten()
     ZeilenSicherstellen
     SchaltflaechenSicherstellen True
+    TitelSetzen
     MsgBox "Starter eingerichtet: Schaltflächen angelegt, fehlende Zeilen ergänzt." & vbLf & "Bitte speichern.", vbInformation, "Starter " & STARTER_VERSION
 End Sub
+
+' Titel in A1 mit Version aus dem Code, z. B. "Starter 1.3.2 für TXT2E".
+' Ändert nur bei Abweichung; war die Mappe vorher gespeichert, bleibt sie es
+' (keine Speichern-Rückfrage beim Schließen nur wegen des Titels).
+Private Sub TitelSetzen()
+    Dim ws As Worksheet, t As String, warGespeichert As Boolean
+    Set ws = ThisWorkbook.Worksheets(BLATT)
+    t = StarterTitel(STARTER_VERSION, WertOptional("Produkt"))
+    If ZellText(ws.Range("A1")) = t Then Exit Sub
+    warGespeichert = ThisWorkbook.Saved
+    ws.Range("A1").Value = t
+    If warGespeichert Then ThisWorkbook.Saved = True
+End Sub
+
+Private Function StarterTitel(ByVal version As String, ByVal produkt As String) As String
+    StarterTitel = "Starter " & version & IIf(Len(produkt) > 0, " für " & UCase$(produkt), "")
+End Function
 
 ' Zeilen, die ältere Starter-Blätter noch nicht haben, in Bereich 1 ergänzen
 ' (direkt unter "Programmordner lokal"). Werte bleiben leer = Standard.

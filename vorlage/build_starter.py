@@ -19,7 +19,7 @@ ws.title = "Starter"
 ws.column_dimensions["A"].width = 34
 ws.column_dimensions["B"].width = 55
 ws.column_dimensions["C"].width = 80
-ws["A1"] = f"Starter für {PROD}"
+ws["A1"] = f"Starter für {PROD}"   # Version setzt der Code (TitelSetzen)
 ws["A1"].font = Font(bold=True, size=18, color="7A4A12")
 ws["A2"] = ("Startet das Programm, holt neue Versionen aus dem Update-Ordner und überträgt die Werte unten in die "
             "Programmmappe. Zum Bearbeiten dieser Mappe oder für 'Vorversion starten' beim Öffnen Strg oder Umschalt gedrückt halten. "
