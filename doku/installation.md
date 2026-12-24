@@ -127,11 +127,11 @@ Später von Einzelplatz auf Mehrplatz: `Programm`, `Daten`, `Sicherung` ins Netz
 
 ## Update über das Internet (ab Starter 1.3.0)
 
-Ab Starter 1.3.0 holen sich alle Plätze aller Kunden neue Versionen selbst von `https://www.office-dev.de/updates/<Kanal>/`. Du veröffentlichst eine Version einmal mit `tools\veroeffentlichen\Veroeffentlichen.ps1`, ohne TeamViewer. Der Abschnitt „Beim Kunden: Update bereitstellen“ entfällt dann.
+Ab Starter 1.3.0 holen sich alle Plätze aller Kunden neue Versionen selbst von `https://office-dev.de/updates/<Kanal>/`. Du veröffentlichst eine Version einmal mit `tools\veroeffentlichen\Veroeffentlichen.ps1`, ohne TeamViewer. Der Abschnitt „Beim Kunden: Update bereitstellen“ entfällt dann.
 
 **Ablauf beim Start:** Der Starter liest `<Produkt>.version.txt` aus dem Web (Zeitlimit 3 Sekunden). Weicht die lokale Version ab, lädt er `<Produkt>_<Version>.bin`, prüft Größe und Prüfsumme (HMAC-SHA256 mit dem Schlüssel im Starter) und legt sie als `<Produkt>_<Version>.xlsm` mit passender `<Produkt>.version.txt` in den Update-Ordner. Die anderen Plätze kopieren sie von dort. Ohne Schreibrechte im Update-Ordner lädt jeder Platz direkt in seinen Programmordner. Ohne Internet gilt der Update-Ordner wie bisher, ohne beides startet die lokale Mappe. Ohne eingetragenen Backend-Pfad lädt der Starter nichts aus dem Web. Das Web hat Vorrang vor einer Versionsdatei, die du von Hand in den Update-Ordner legst.
 
-**Einstellung im Starter:** Eintrag „Update-URL“ im Blatt Starter. Leer (Standard) = `https://www.office-dev.de/updates/uruw2xcrux4cgvbg`, `aus` = nur Update-Ordner, eine andere Adresse = eigener Kanal, z. B. für einen Kunden, der auf einer Version bleiben soll.
+**Einstellung im Starter:** Eintrag „Update-URL“ im Blatt Starter. Leer (Standard) = `https://office-dev.de/updates/uruw2xcrux4cgvbg`, `aus` = nur Update-Ordner, eine andere Adresse = eigener Kanal, z. B. für einen Kunden, der auf einer Version bleiben soll.
 
 **Einmalig einrichten (dein Rechner):**
 
@@ -151,7 +151,7 @@ Ab Starter 1.3.0 holen sich alle Plätze aller Kunden neue Versionen selbst von 
 
 **Sicherheit:** Der Starter übernimmt nur eine Mappe mit passender Prüfsumme und eine Versionsdatei mit passender Signatur. Wer nur den Webspace übernimmt, kann deshalb keine Mappe unterschieben. Der Schlüssel steckt aber lesbar im VBA-Code des Starters. Ein VBA-Kennwort auf `Start.xlsm` (Extras > Eigenschaften von VBAProject > Schutz) erschwert das Auslesen.
 
-**Vor der Einführung je Kunde prüfen:** Im Browser eines Arbeitsplatzes `https://www.office-dev.de/updates/uruw2xcrux4cgvbg/PDF2E.version.txt` öffnen (Firewall, Proxy). Ein Verzeichnis-Listing unter `https://www.office-dev.de/updates/` darf nicht erscheinen. Ereignisse stehen in `Starter.log` (Zeilen „Web: …“).
+**Vor der Einführung je Kunde prüfen:** Im Browser eines Arbeitsplatzes `https://office-dev.de/updates/uruw2xcrux4cgvbg/PDF2E.version.txt` öffnen (Firewall, Proxy). Ein Verzeichnis-Listing unter `https://office-dev.de/updates/` darf nicht erscheinen. Ereignisse stehen in `Starter.log` (Zeilen „Web: …“).
 
 ## Update auf eine neue Version
 

@@ -46,7 +46,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.3.2"
+Private Const STARTER_VERSION As String = "1.3.3"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -54,7 +54,7 @@ Private Const STARTER_NAME As String = "Start"            ' Start.xlsm / Start.v
 Private Const PROTOKOLL_DATEI As String = "Starter.log"
 ' Web-Update (ab 1.3.0). Eintrag "Update-URL" im Blatt Starter: leer oder fehlt =
 ' UPDATE_URL_STANDARD, "aus" = kein Web-Abruf.
-Private Const UPDATE_URL_STANDARD As String = "https://www.office-dev.de/updates/uruw2xcrux4cgvbg"
+Private Const UPDATE_URL_STANDARD As String = "https://office-dev.de/updates/uruw2xcrux4cgvbg"
 Private Const WEB_SEKUNDEN_VERSION As Double = 3          ' Zeitlimit Versionsdatei
 Private Const WEB_SEKUNDEN_DATEI As Double = 300          ' Zeitlimit Mappe
 ' Geheimer Schlüssel für HMAC-SHA256 (32 Byte hex). Gleicher Wert in
@@ -777,6 +777,9 @@ Private Function UpdateUrl() As String
     u = WertOptional("Update-URL")
     If StrComp(u, "aus", vbTextCompare) = 0 Then Exit Function
     If Len(u) = 0 Then u = UPDATE_URL_STANDARD
+    ' www.office-dev.de leitet auf office-dev.de um; dieser Umleitung folgt
+    ' MSXML2.XMLHTTP nicht (Status 0). Eingetragene www-Adresse daher umstellen.
+    u = Replace(u, "://www.office-dev.de", "://office-dev.de", , , vbTextCompare)
     Do While Right$(u, 1) = "/"
         u = Left$(u, Len(u) - 1)
     Loop
@@ -899,14 +902,44 @@ Fehler:
 End Sub
 
 ' HTTP-GET mit Zeitlimit. Rückgabe: HTTP-Status, 0 = keine Antwort (Grund in mWebFehler).
-' MSXML2.XMLHTTP nutzt die Proxy-Einstellungen von Windows. Der Zusatz ?z=...
-' verhindert, dass eine alte Versionsdatei aus dem Zwischenspeicher kommt.
+' Zuerst MSXML2.XMLHTTP (nutzt die Proxy-Einstellungen von Windows). Liefert es
+' Status 0 ohne Zeitüberschreitung (typisch: Umleitung auf einen anderen
+' Hostnamen, der es nicht folgt), einmal MSXML2.ServerXMLHTTP (WinHTTP, folgt
+' Umleitungen). Eine Umleitung 301/302/303/307/308 wird selbst verfolgt (max. 3).
+' Der Zusatz ?z=... verhindert, dass eine alte Datei aus dem Zwischenspeicher kommt.
 Private Function WebLaden(ByVal url As String, ByVal sekunden As Double, ByRef daten() As Byte) As Long
+    Dim st As Long, i As Long, ziel As String, ersterFehler As String
+    For i = 1 To 3
+        st = WebAbruf("MSXML2.XMLHTTP.6.0", url, sekunden, daten, ziel)
+        If st = 0 And InStr(mWebFehler, "keine Antwort nach") = 0 Then
+            ersterFehler = mWebFehler
+            st = WebAbruf("MSXML2.ServerXMLHTTP.6.0", url, sekunden, daten, ziel)
+            If st = 0 Then
+                If Len(ersterFehler) > 0 And ersterFehler <> mWebFehler Then mWebFehler = ersterFehler & "; " & mWebFehler
+            End If
+        End If
+        Select Case st
+            Case 301, 302, 303, 307, 308
+                If Len(ziel) = 0 Then Exit For
+                Protokoll "Web: " & url & " leitet um auf " & ziel
+                url = ziel
+            Case Else
+                Exit For
+        End Select
+    Next i
+    If st = 0 And Len(mWebFehler) = 0 Then mWebFehler = "keine Antwort"
+    If st = 0 Then mWebFehler = mWebFehler & " – Status 0 heißt: keine gültige Antwort vom Server " & _
+                                "(Adresse falsch, Internet/Firewall/Proxy blockiert, Zertifikatsproblem oder Umleitung auf eine andere Adresse). Adresse: " & url
+    WebLaden = st
+End Function
+
+Private Function WebAbruf(ByVal objekt As String, ByVal url As String, ByVal sekunden As Double, ByRef daten() As Byte, ByRef umleitung As String) As Long
     Dim x As Object, t0 As Double, t As Double
     On Error GoTo Fehler
     mWebFehler = ""
-    Set x = CreateObject("MSXML2.XMLHTTP.6.0")
-    x.Open "GET", url & "?z=" & Format$(Now, "yyyymmddhhnnss"), True
+    umleitung = ""
+    Set x = CreateObject(objekt)
+    x.Open "GET", url & IIf(InStr(url, "?") > 0, "&", "?") & "z=" & Format$(Now, "yyyymmddhhnnss"), True
     x.setRequestHeader "Cache-Control", "no-cache"
     x.setRequestHeader "Pragma", "no-cache"
     x.send
@@ -922,12 +955,19 @@ Private Function WebLaden(ByVal url As String, ByVal sekunden As Double, ByRef d
             Exit Function
         End If
     Loop
-    WebLaden = x.Status
-    If x.Status = 200 Then daten = x.responseBody
+    WebAbruf = x.Status
+    Select Case x.Status
+        Case 200
+            daten = x.responseBody
+        Case 301, 302, 303, 307, 308
+            On Error Resume Next
+            umleitung = x.getResponseHeader("Location")
+            umleitung = Split(umleitung, "?")(0)
+    End Select
     Exit Function
 Fehler:
-    mWebFehler = "Fehler " & Err.Number & ": " & Err.Description
-    WebLaden = 0
+    mWebFehler = "Fehler " & Err.Number & " (" & Replace(objekt, "MSXML2.", "") & "): " & Trim$(Replace(Err.Description, vbCrLf, " "))
+    WebAbruf = 0
 End Function
 
 Private Function OrdnerBeschreibbar(ByVal ordner As String) As Boolean

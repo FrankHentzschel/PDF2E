@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.3.3 / PDF2E 1.63.5 / XL2E 1.55.5 / TXT2E 1.35.5 – 24.12.2026
+
+- **Starter, Fehlerbehebung (Franks Internet-Test 24.12.2026):** `https://www.office-dev.de/...` leitet mit 301 auf `https://office-dev.de/...` um. `MSXML2.XMLHTTP` folgte dieser Umleitung auf einen anderen Hostnamen nicht, im Log stand „HTTP-Status 0“, und es blieb bei der alten Version. Jetzt:
+  - Standardadresse `https://office-dev.de/updates/<Kanal>` (ohne www), ebenso `WebUrl` in `Veroeffentlichen.ini` und die Doku. Eine eingetragene Update-URL mit `www.office-dev.de` stellt der Starter selbst um.
+  - Liefert XMLHTTP Status 0 ohne Zeitüberschreitung, versucht der Starter es einmal mit `MSXML2.ServerXMLHTTP` (folgt Umleitungen). Antworten 301/302/303/307/308 verfolgt er selbst (höchstens 3) und schreibt sie ins Log.
+  - Status 0 wird im Log erklärt (Adresse falsch, Internet/Firewall/Proxy, Zertifikat oder Umleitung) und nennt die abgerufene Adresse.
+- Programmcode unverändert, neue Nummern für das komplette ZIP. Mappen-Änderungen: keine.
+
 ## Starter 1.3.2 / PDF2E 1.63.4 / XL2E 1.55.4 / TXT2E 1.35.4 – 23.12.2026
 
 - **Starter-Version im Blatt sichtbar (Frank 23.12.2026):** Zelle A1 zeigt „Starter 1.3.2 für TXT2E“, automatisch aus `STARTER_VERSION` und dem Eintrag „Produkt“. Gesetzt beim Öffnen mit Umschalt, bei `StarterEinrichten`, bei einem Startfehler und beim Selbst-Update (die neue Mappe bekommt gleich die neue Version). Ein normaler Start ändert die Mappe nicht; war sie gespeichert, bleibt sie es (keine Speichern-Rückfrage nur wegen des Titels).
