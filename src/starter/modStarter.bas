@@ -9,13 +9,14 @@ Attribute VB_Name = "modStarter"
 '   2. Ist der letzte Start nicht fertig geworden (Merker <Produkt>.start im
 '      lokalen Programmordner), Vorversion anbieten
 '   3. Vorgegebene Version bestimmen:
-'        - ab 1.3.0 zuerst im Web (Eintrag "Update-URL", Standard office-dev.de):
+'        - ab 1.3.0 zuerst im Web (Eintrag "Update-URL" = Kanal des Kunden):
 '          <URL>/<Produkt>.version.txt mit Version, Datei (.bin), Groesse,
-'          Pruefsumme (HMAC-SHA256) und Signatur. Weicht die lokale Version ab,
+'          Sha256 (der Datei) und Signatur (RSA, ab 1.4.0). Weicht die lokale Version ab,
 '          wird die Mappe geladen: in den Update-Ordner (Zwischenspeicher für
 '          die anderen Plätze, mit Versionsdatei), ohne Schreibrechte dort
 '          direkt in den lokalen Programmordner. Übernommen wird nur eine Mappe
-'          mit passender Prüfsumme. Web nicht erreichbar (3 s): weiter wie unten
+'          mit gültiger Signatur und passender Prüfsumme. Web nicht erreichbar
+'          (3 s): weiter wie unten
 '        - Versionsdatei <Produkt>.version.txt im Update-Ordner vorhanden:
 '          deren "Version" gilt, auch wenn sie niedriger ist als die lokale
 '          (Rückschritt bzw. Korrekturversion zentral steuerbar)
@@ -46,21 +47,24 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.3.3"
+Private Const STARTER_VERSION As String = "1.4.0"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
 Private Const STARTER_NAME As String = "Start"            ' Start.xlsm / Start.version.txt im Update-Ordner
 Private Const PROTOKOLL_DATEI As String = "Starter.log"
-' Web-Update (ab 1.3.0). Eintrag "Update-URL" im Blatt Starter: leer oder fehlt =
-' UPDATE_URL_STANDARD, "aus" = kein Web-Abruf.
-Private Const UPDATE_URL_STANDARD As String = "https://office-dev.de/updates/uruw2xcrux4cgvbg"
+' Web-Update (ab 1.3.0). Eintrag "Update-URL" im Blatt Starter, ab 1.4.0 je Kunde
+' ein eigener Kanal: vollständige Adresse (https://...) oder nur der Kanalname
+' (dann UPDATE_BASIS davor). Leer, fehlt oder "aus" = kein Web-Abruf.
+Private Const UPDATE_BASIS As String = "https://office-dev.de/updates/"
 Private Const WEB_SEKUNDEN_VERSION As Double = 3          ' Zeitlimit Versionsdatei
 Private Const WEB_SEKUNDEN_DATEI As Double = 300          ' Zeitlimit Mappe
-' Geheimer Schlüssel für HMAC-SHA256 (32 Byte hex). Gleicher Wert in
-' Schluessel.txt neben Veroeffentlichen.ps1. Nie auf den Webspace legen.
-Private Const SCHLUESSEL_HEX As String = "af0d6bc6b983fcdbd6514ebd3c42e618c07bc85b24adfb9ab80bf8461c91a442"
-Private Const BCRYPT_ALG_HANDLE_HMAC_FLAG As Long = 8
+' Öffentlicher Schlüssel (RSA-2048, BCRYPT_RSAPUBLIC_BLOB als Hex) zum Prüfen
+' der Signatur. Darf jeder sehen. Den privaten Schlüssel zum Unterschreiben hat
+' nur Frank (SchluesselErzeugen.ps1 / Veroeffentlichen.ps1). Leer = kein Web-Update.
+Private Const OEFFENTLICHER_SCHLUESSEL As String = ""
+Private Const BCRYPT_PAD_PKCS1 As Long = 2
+Private Const SIGNATUR_PRAEFIX As String = "Starter-Signatur-1|"
 
 Private mLokal As String                ' lokaler Programmordner (für Protokoll und Vorversionen)
 Private mUrl As String                  ' Web-Adresse ohne / am Ende, leer = kein Web-Abruf
@@ -77,6 +81,11 @@ Private mWebFehler As String            ' Grund des letzten fehlgeschlagenen Web
     Private Declare PtrSafe Function BCryptHashData Lib "bcrypt.dll" (ByVal hHash As LongPtr, ByVal pbInput As LongPtr, ByVal cbInput As Long, ByVal dwFlags As Long) As Long
     Private Declare PtrSafe Function BCryptFinishHash Lib "bcrypt.dll" (ByVal hHash As LongPtr, ByVal pbOutput As LongPtr, ByVal cbOutput As Long, ByVal dwFlags As Long) As Long
     Private Declare PtrSafe Function BCryptDestroyHash Lib "bcrypt.dll" (ByVal hHash As LongPtr) As Long
+    Private Declare PtrSafe Function BCryptImportKeyPair Lib "bcrypt.dll" (ByVal hAlgorithm As LongPtr, ByVal hImportKey As LongPtr, _
+        ByVal pszBlobType As LongPtr, ByRef phKey As LongPtr, ByVal pbInput As LongPtr, ByVal cbInput As Long, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptVerifySignature Lib "bcrypt.dll" (ByVal hKey As LongPtr, ByVal pPaddingInfo As LongPtr, _
+        ByVal pbHash As LongPtr, ByVal cbHash As Long, ByVal pbSignature As LongPtr, ByVal cbSignature As Long, ByVal dwFlags As Long) As Long
+    Private Declare PtrSafe Function BCryptDestroyKey Lib "bcrypt.dll" (ByVal hKey As LongPtr) As Long
 #Else
     Private Declare Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
     Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
@@ -88,6 +97,11 @@ Private mWebFehler As String            ' Grund des letzten fehlgeschlagenen Web
     Private Declare Function BCryptHashData Lib "bcrypt.dll" (ByVal hHash As Long, ByVal pbInput As Long, ByVal cbInput As Long, ByVal dwFlags As Long) As Long
     Private Declare Function BCryptFinishHash Lib "bcrypt.dll" (ByVal hHash As Long, ByVal pbOutput As Long, ByVal cbOutput As Long, ByVal dwFlags As Long) As Long
     Private Declare Function BCryptDestroyHash Lib "bcrypt.dll" (ByVal hHash As Long) As Long
+    Private Declare Function BCryptImportKeyPair Lib "bcrypt.dll" (ByVal hAlgorithm As Long, ByVal hImportKey As Long, _
+        ByVal pszBlobType As Long, ByRef phKey As Long, ByVal pbInput As Long, ByVal cbInput As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptVerifySignature Lib "bcrypt.dll" (ByVal hKey As Long, ByVal pPaddingInfo As Long, _
+        ByVal pbHash As Long, ByVal cbHash As Long, ByVal pbSignature As Long, ByVal cbSignature As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function BCryptDestroyKey Lib "bcrypt.dll" (ByVal hKey As Long) As Long
 #End If
 
 ' Aufruf aus Workbook_Open
@@ -228,7 +242,7 @@ Private Function UpdatePruefen(ByVal quelle As String, ByVal lok As String, ByVa
                 Application.StatusBar = "Starter: " & produkt & " " & vZiel & " wird aus dem Internet geladen ..."
                 netz = WebDateiBereitstellen(produkt, vd, quelle, mLokal)
                 If Len(netz) > 0 Then
-                    Installieren netz, lok, produkt, vLok, vZiel, Val(vd("Groesse")), vd("Pruefsumme")
+                    Installieren netz, lok, produkt, vLok, vZiel, Val(vd("Groesse")), vd("Sha256")
                     If InStr(1, netz, "\~", vbTextCompare) > 0 Then DateiLoeschen netz            ' lokale Download-Datei
                     Protokoll produkt & " " & vZiel & " aus dem Web geladen über " & netz & " (bisher " & IIf(Len(vLok) > 0, vLok, "keine") & ")."
                     UpdatePruefen = vZiel
@@ -259,9 +273,9 @@ Private Function UpdatePruefen(ByVal quelle As String, ByVal lok As String, ByVa
         vZiel = vd("Version")
         netz = quelle & "\" & IIf(Len(vd("Datei")) > 0, vd("Datei"), produkt & ".xlsm")
         groesse = Val(vd("Groesse"))
-        pruef = vd("Pruefsumme")
+        pruef = vd("Sha256")              ' nur signierte Versionsdateien (ab 1.4.0) tragen Sha256
         If Len(vZiel) = 0 Then Abbruch "In der Versionsdatei fehlt die Zeile 'Version=...':" & vbLf & quelle & "\" & produkt & ".version.txt"
-        If Len(pruef) > 0 And Not SignaturOk(vd) Then Abbruch "Die Versionsdatei im Update-Ordner ist verändert worden (Signatur passt nicht):" & vbLf & _
+        If Len(pruef) > 0 And Len(OEFFENTLICHER_SCHLUESSEL) > 0 And Not SignaturOk(produkt, vd) Then Abbruch "Die Versionsdatei im Update-Ordner ist verändert worden (Signatur passt nicht):" & vbLf & _
                                                               quelle & "\" & produkt & ".version.txt" & vbLf & "Bitte den Betreuer informieren."
     Else
         netz = quelle & "\" & produkt & ".xlsm"
@@ -310,7 +324,7 @@ Private Sub Installieren(ByVal von As String, ByVal lok As String, ByVal produkt
         End If
     End If
     If Len(pruefsumme) > 0 Then
-        If StrComp(DateiHmac(tmp), pruefsumme, vbTextCompare) <> 0 Then
+        If StrComp(DateiSha256(tmp), pruefsumme, vbTextCompare) <> 0 Then
             fso.DeleteFile tmp, True
             Abbruch "Die Prüfsumme der Programmmappe stimmt nicht (Datei beschädigt oder verändert):" & vbLf & von & vbLf & _
                     "Bitte den Betreuer informieren."
@@ -446,7 +460,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
         If vd Is Nothing Then Exit Sub
         vZiel = vd("Version")
         If Len(vZiel) = 0 Or VersionVergleich(vZiel, STARTER_VERSION) = 0 Then Exit Sub
-        If Len(vd("Pruefsumme")) > 0 And Not SignaturOk(vd) Then
+        If Len(vd("Sha256")) > 0 And Len(OEFFENTLICHER_SCHLUESSEL) > 0 And Not SignaturOk(STARTER_NAME, vd) Then
             Protokoll "Start.version.txt im Update-Ordner hat eine ungültige Signatur, Starter-Update übersprungen."
             Exit Sub
         End If
@@ -455,7 +469,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
     End If
     If StrComp(neu, ThisWorkbook.FullName, vbTextCompare) = 0 Then Exit Sub    ' Master-Starter im Update-Ordner selbst
     groesse = Val(vd("Groesse"))
-    pruef = vd("Pruefsumme")
+    pruef = vd("Sha256")
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     ziel = ThisWorkbook.FullName
@@ -472,7 +486,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
         End If
     End If
     If Len(pruef) > 0 Then
-        If StrComp(DateiHmac(tmp), pruef, vbTextCompare) <> 0 Then
+        If StrComp(DateiSha256(tmp), pruef, vbTextCompare) <> 0 Then
             fso.DeleteFile tmp, True
             Protokoll "Starter " & vZiel & ": Prüfsumme stimmt nicht, nicht übernommen."
             Exit Sub
@@ -589,8 +603,8 @@ Private Sub ZeilenSicherstellen()
     ws.Cells(zLokal + 1, 1).Value = "Update-URL"
     ws.Cells(zLokal + 1, 2).NumberFormat = "@"
     ws.Cells(zLokal + 1, 2).Value = ""
-    ws.Cells(zLokal + 1, 3).Value = "Leer = Standard (office-dev.de). Der Starter holt neue Versionen zuerst von dort und legt sie im Update-Ordner " & _
-                                    "für die anderen Plätze ab. 'aus' = nur Update-Ordner"
+    ws.Cells(zLokal + 1, 3).Value = "Kanal des Kunden auf office-dev.de (Name oder vollständige Adresse, von Frank). Leer oder 'aus' = kein Internet-Update, " & _
+                                    "nur Update-Ordner"
 End Sub
 
 Private Sub SchaltflaechenSicherstellen(Optional ByVal neu As Boolean = False)
@@ -662,12 +676,13 @@ Private Function VersionsdateiLesen(ByVal pfad As String) As Object
 End Function
 
 ' Text "Schlüssel=Wert" je Zeile, # = Kommentar. Version, Datei, Groesse,
-' Pruefsumme und Signatur sind immer vorhanden (ggf. leer).
+' Sha256 und Signatur sind immer vorhanden (ggf. leer). Pruefsumme= aus
+' Versionsdateien von 1.3.x (HMAC) wird ignoriert.
 Private Function VersionsText(ByVal t As String) As Object
     Dim d As Object, zeile As Variant, z As String, p As Long
     Set d = CreateObject("Scripting.Dictionary")
     d.CompareMode = 1                                      ' TextCompare
-    d("Version") = "": d("Datei") = "": d("Groesse") = "": d("Pruefsumme") = "": d("Signatur") = ""
+    d("Version") = "": d("Datei") = "": d("Groesse") = "": d("Sha256") = "": d("Signatur") = ""
     t = Replace(t, ChrW$(&HFEFF), "")
     If Left$(t, 3) = "ï»¿" Then t = Mid$(t, 4)            ' UTF-8-BOM
     For Each zeile In Split(Replace(t, vbCr, ""), vbLf)
@@ -761,22 +776,23 @@ Private Function EinstellungenAbgleichen(ByVal wb As Workbook) As Long
 End Function
 
 '------------------------------------------------------------------------------
-' Web-Update (ab 1.3.0)
+' Web-Update (ab 1.3.0, Signatur mit Schlüsselpaar ab 1.4.0)
 '
 ' Auf dem Webspace je Kanal (Ordner mit Zufallsnamen):
 '   <Name>.version.txt   Version=, Datei= (z. B. PDF2E_1.40.0.bin), Groesse=,
-'                        Pruefsumme= (HMAC-SHA256 der Datei, hex),
-'                        Signatur= (HMAC-SHA256 von "Version|Groesse|Pruefsumme")
+'                        Sha256= (der Datei, hex),
+'                        Signatur= (RSA-2048, PKCS#1 v1.5, SHA-256, hex) über
+'                        "Starter-Signatur-1|<Name>|<Version>|<Groesse>|<Sha256>"
 '   <Name>_<Version>.bin die Mappe (Endung .bin wegen Download-Filtern)
-' Beides schreibt Veroeffentlichen.ps1. Der Schlüssel liegt nur im Starter und
-' bei Frank, deshalb kann auch, wer den Webspace übernimmt, keine Mappe
-' unterschieben.
+' Beides schreibt Veroeffentlichen.ps1 mit Franks privatem Schlüssel. Im
+' Starter steht nur der öffentliche; wer den Webspace übernimmt, kann deshalb
+' keine Mappe unterschieben.
 '------------------------------------------------------------------------------
 Private Function UpdateUrl() As String
     Dim u As String
     u = WertOptional("Update-URL")
-    If StrComp(u, "aus", vbTextCompare) = 0 Then Exit Function
-    If Len(u) = 0 Then u = UPDATE_URL_STANDARD
+    If Len(u) = 0 Or StrComp(u, "aus", vbTextCompare) = 0 Then Exit Function
+    If InStr(1, u, "://") = 0 Then u = UPDATE_BASIS & u          ' nur Kanalname eingetragen
     ' www.office-dev.de leitet auf office-dev.de um; dieser Umleitung folgt
     ' MSXML2.XMLHTTP nicht (Status 0). Eingetragene www-Adresse daher umstellen.
     u = Replace(u, "://www.office-dev.de", "://office-dev.de", , , vbTextCompare)
@@ -791,6 +807,11 @@ End Function
 Private Function WebVorgabe(ByVal name As String) As Object
     Dim b() As Byte, d As Object, st As Long
     mWebFehler = ""
+    If Len(OEFFENTLICHER_SCHLUESSEL) = 0 Then
+        mWebFehler = "im Starter ist kein öffentlicher Schlüssel eingetragen"
+        Protokoll "Web: übersprungen, " & mWebFehler & "."
+        Exit Function
+    End If
     st = WebLaden(mUrl & "/" & name & ".version.txt", WEB_SEKUNDEN_VERSION, b)
     If st <> 200 Then
         If Len(mWebFehler) = 0 Then mWebFehler = "HTTP-Status " & st
@@ -798,9 +819,9 @@ Private Function WebVorgabe(ByVal name As String) As Object
         Exit Function
     End If
     Set d = VersionsText(StrConv(b, vbUnicode))
-    If Len(d("Version")) = 0 Or Len(d("Datei")) = 0 Or Len(d("Pruefsumme")) <> 64 Then
-        mWebFehler = "Versionsdatei unvollständig"
-    ElseIf Not SignaturOk(d) Then
+    If Len(d("Version")) = 0 Or Len(d("Datei")) = 0 Or Len(d("Sha256")) <> 64 Then
+        mWebFehler = "Versionsdatei unvollständig oder im alten Format (ab Starter 1.4.0 mit Sha256 und Signatur neu veröffentlichen)"
+    ElseIf Not SignaturOk(name, d) Then
         mWebFehler = "Signatur der Versionsdatei ungültig"
     End If
     If Len(mWebFehler) > 0 Then
@@ -823,7 +844,7 @@ Private Function WebDateiBereitstellen(ByVal name As String, ByVal d As Object, 
     If Len(quelle) > 0 And OrdnerExistiert(quelle) Then
         ziel = quelle & "\" & basis
         If DateiDa(ziel) Then
-            If StrComp(DateiHmac(ziel), d("Pruefsumme"), vbTextCompare) = 0 Then
+            If StrComp(DateiSha256(ziel), d("Sha256"), vbTextCompare) = 0 Then
                 NetzVersionsdateiSchreiben quelle, name, d, basis
                 WebDateiBereitstellen = ziel
                 Exit Function
@@ -867,7 +888,7 @@ Private Function WebDateiLaden(ByVal d As Object, ByVal ziel As String) As Boole
         mWebFehler = d("Datei") & " unvollständig (" & n & " statt " & d("Groesse") & " Byte)"
         Exit Function
     End If
-    If StrComp(Hmac(b), d("Pruefsumme"), vbTextCompare) <> 0 Then
+    If StrComp(Sha256Hex(b), d("Sha256"), vbTextCompare) <> 0 Then
         mWebFehler = d("Datei") & ": Prüfsumme stimmt nicht"
         Exit Function
     End If
@@ -881,7 +902,7 @@ Private Sub NetzVersionsdateiSchreiben(ByVal quelle As String, ByVal name As Str
     pfad = quelle & "\" & name & ".version.txt"
     Set alt = VersionsdateiLesen(pfad)
     If Not alt Is Nothing Then
-        If alt("Version") = d("Version") And StrComp(alt("Datei"), basis, vbTextCompare) = 0 And alt("Pruefsumme") = d("Pruefsumme") Then Exit Sub
+        If alt("Version") = d("Version") And StrComp(alt("Datei"), basis, vbTextCompare) = 0 And alt("Sha256") = d("Sha256") Then Exit Sub
     End If
     On Error GoTo Fehler
     Set fso = CreateObject("Scripting.FileSystemObject")
@@ -890,7 +911,7 @@ Private Sub NetzVersionsdateiSchreiben(ByVal quelle As String, ByVal name As Str
                        "Version=" & d("Version") & vbCrLf & _
                        "Datei=" & basis & vbCrLf & _
                        "Groesse=" & d("Groesse") & vbCrLf & _
-                       "Pruefsumme=" & d("Pruefsumme") & vbCrLf & _
+                       "Sha256=" & d("Sha256") & vbCrLf & _
                        "Signatur=" & d("Signatur") & vbCrLf & _
                        "Stand=" & Format$(Now, "yyyy-mm-dd hh:nn")
     If DateiDa(pfad) Then fso.DeleteFile pfad, True
@@ -987,17 +1008,47 @@ Fehler:
 End Function
 
 '------------------------------------------------------------------------------
-' Prüfsummen: HMAC-SHA256 über bcrypt.dll (Windows-Bordmittel, ab Windows 7)
+' Prüfsumme (SHA-256) und Signaturprüfung (RSA) über bcrypt.dll
+' (Windows-Bordmittel, ab Windows 7)
 '------------------------------------------------------------------------------
-Private Function SignaturOk(ByVal d As Object) As Boolean
-    Dim t As String, b() As Byte
-    If Len(d("Signatur")) <> 64 Then Exit Function
-    t = d("Version") & "|" & d("Groesse") & "|" & LCase$(d("Pruefsumme"))
+' Signatur der Versionsdatei prüfen. name = PDF2E, XL2E, TXT2E oder Start.
+Private Function SignaturOk(ByVal name As String, ByVal d As Object) As Boolean
+    Dim t As String, b() As Byte, signatur() As Byte, schluessel() As Byte, hash() As Byte, rc As Long, algRsa As String, blobTyp As String, algHash As String
+#If VBA7 Then
+    Dim hAlg As LongPtr, hKey As LongPtr, padding As LongPtr
+#Else
+    Dim hAlg As Long, hKey As Long, padding As Long
+#End If
+    If Len(OEFFENTLICHER_SCHLUESSEL) = 0 Then
+        mWebFehler = "im Starter ist kein öffentlicher Schlüssel eingetragen"
+        Exit Function
+    End If
+    If Len(d("Signatur")) < 128 Or Len(d("Sha256")) <> 64 Then Exit Function
+    t = SIGNATUR_PRAEFIX & UCase$(name) & "|" & d("Version") & "|" & d("Groesse") & "|" & LCase$(d("Sha256"))
+    On Error GoTo Fehler
     b = StrConv(t, vbFromUnicode)
-    SignaturOk = (StrComp(Hmac(b), d("Signatur"), vbTextCompare) = 0)
+    hash = Sha256Bytes(b)
+    signatur = HexBytes(d("Signatur"))
+    schluessel = HexBytes(OEFFENTLICHER_SCHLUESSEL)
+    algRsa = "RSA": blobTyp = "RSAPUBLICBLOB": algHash = "SHA256"
+    rc = BCryptOpenAlgorithmProvider(hAlg, StrPtr(algRsa), 0, 0)
+    If rc <> 0 Then GoTo Ende
+    rc = BCryptImportKeyPair(hAlg, 0, StrPtr(blobTyp), hKey, VarPtr(schluessel(0)), UBound(schluessel) + 1, 0)
+    If rc <> 0 Then GoTo Ende
+    padding = StrPtr(algHash)                  ' BCRYPT_PKCS1_PADDING_INFO { LPCWSTR pszAlgId }
+    rc = BCryptVerifySignature(hKey, VarPtr(padding), VarPtr(hash(0)), 32, VarPtr(signatur(0)), UBound(signatur) + 1, BCRYPT_PAD_PKCS1)
+    SignaturOk = (rc = 0)
+Ende:
+    If rc <> 0 And Not SignaturOk Then Protokoll "Signaturprüfung " & name & " " & d("Version") & ": abgelehnt (bcrypt " & Hex$(rc) & ")."
+    If hKey <> 0 Then BCryptDestroyKey hKey
+    If hAlg <> 0 Then BCryptCloseAlgorithmProvider hAlg, 0
+    Exit Function
+Fehler:
+    Protokoll "Signaturprüfung " & name & ": Fehler " & Err.Number & " " & Err.Description
+    Resume Ende
 End Function
 
-Private Function DateiHmac(ByVal pfad As String) As String
+Private Function DateiSha256(ByVal pfad As String) As String
     Dim f As Integer, b() As Byte, n As Long
     f = FreeFile
     Open pfad For Binary Access Read Shared As #f
@@ -1007,35 +1058,41 @@ Private Function DateiHmac(ByVal pfad As String) As String
         Get #f, 1, b
     End If
     Close #f
-    DateiHmac = Hmac(b)                                    ' leere Datei: b ohne Elemente
+    DateiSha256 = Sha256Hex(b)                             ' leere Datei: b ohne Elemente
 End Function
 
-' HMAC-SHA256 als Hex-Text (klein)
-Private Function Hmac(ByRef daten() As Byte) As String
-    Dim k() As Byte, aus(0 To 31) As Byte, i As Long, n As Long, rc As Long, alg As String, s As String
+' SHA-256 als Hex-Text (klein)
+Private Function Sha256Hex(ByRef daten() As Byte) As String
+    Dim h() As Byte, i As Long, s As String
+    h = Sha256Bytes(daten)
+    For i = 0 To 31
+        s = s & Right$("0" & LCase$(Hex$(h(i))), 2)
+    Next i
+    Sha256Hex = s
+End Function
+
+Private Function Sha256Bytes(ByRef daten() As Byte) As Byte()
+    Dim aus() As Byte, n As Long, rc As Long, alg As String
 #If VBA7 Then
     Dim hAlg As LongPtr, hHash As LongPtr
 #Else
     Dim hAlg As Long, hHash As Long
 #End If
-    k = HexBytes(SCHLUESSEL_HEX)
+    ReDim aus(0 To 31)
     alg = "SHA256"
     On Error Resume Next
     n = UBound(daten) - LBound(daten) + 1
     If Err.Number <> 0 Then n = 0
     On Error GoTo 0
-    rc = BCryptOpenAlgorithmProvider(hAlg, StrPtr(alg), 0, BCRYPT_ALG_HANDLE_HMAC_FLAG)
+    rc = BCryptOpenAlgorithmProvider(hAlg, StrPtr(alg), 0, 0)
     If rc <> 0 Then Err.Raise vbObjectError + 20, , "Prüfsumme: SHA256 nicht verfügbar (bcrypt " & Hex$(rc) & ")."
-    rc = BCryptCreateHash(hAlg, hHash, 0, 0, VarPtr(k(0)), UBound(k) + 1, 0)
+    rc = BCryptCreateHash(hAlg, hHash, 0, 0, 0, 0, 0)
     If rc = 0 And n > 0 Then rc = BCryptHashData(hHash, VarPtr(daten(LBound(daten))), n, 0)
     If rc = 0 Then rc = BCryptFinishHash(hHash, VarPtr(aus(0)), 32, 0)
     If hHash <> 0 Then BCryptDestroyHash hHash
     BCryptCloseAlgorithmProvider hAlg, 0
     If rc <> 0 Then Err.Raise vbObjectError + 21, , "Prüfsumme konnte nicht berechnet werden (bcrypt " & Hex$(rc) & ")."
-    For i = 0 To 31
-        s = s & Right$("0" & LCase$(Hex$(aus(i))), 2)
-    Next i
-    Hmac = s
+    Sha256Bytes = aus
 End Function
 
 Private Function HexBytes(ByVal h As String) As Byte()
