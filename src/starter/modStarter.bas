@@ -46,7 +46,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.3.0"
+Private Const STARTER_VERSION As String = "1.3.3"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -54,7 +54,7 @@ Private Const STARTER_NAME As String = "Start"            ' Start.xlsm / Start.v
 Private Const PROTOKOLL_DATEI As String = "Starter.log"
 ' Web-Update (ab 1.3.0). Eintrag "Update-URL" im Blatt Starter: leer oder fehlt =
 ' UPDATE_URL_STANDARD, "aus" = kein Web-Abruf.
-Private Const UPDATE_URL_STANDARD As String = "https://www.office-dev.de/updates/uruw2xcrux4cgvbg"
+Private Const UPDATE_URL_STANDARD As String = "https://office-dev.de/updates/uruw2xcrux4cgvbg"
 Private Const WEB_SEKUNDEN_VERSION As Double = 3          ' Zeitlimit Versionsdatei
 Private Const WEB_SEKUNDEN_DATEI As Double = 300          ' Zeitlimit Mappe
 ' Geheimer Schlüssel für HMAC-SHA256 (32 Byte hex). Gleicher Wert in
@@ -94,7 +94,9 @@ Private mWebFehler As String            ' Grund des letzten fehlgeschlagenen Web
 Public Sub StarterOeffnen()
     If GetKeyState(&H11) < 0 Or GetKeyState(&H10) < 0 Then       ' Strg oder Umschalt gedrückt
         On Error Resume Next
+        ZeilenSicherstellen
         SchaltflaechenSicherstellen
+        TitelSetzen
         On Error GoTo 0
         ThisWorkbook.Worksheets(BLATT).Activate
         Exit Sub
@@ -202,6 +204,7 @@ Fehler:
     On Error Resume Next
     ThisWorkbook.Worksheets(BLATT).Activate
     SchaltflaechenSicherstellen
+    TitelSetzen
     MsgBox "Start nicht möglich:" & vbLf & txt & FehlerHinweis(nr) & vbLf & vbLf & _
            "Einstellungen im Blatt '" & BLATT & "' prüfen und 'Jetzt starten' wählen.", vbExclamation, "Starter " & STARTER_VERSION
 End Sub
@@ -483,6 +486,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
     Set wbNeu = Workbooks.Open(tmp, UpdateLinks:=0)
     Application.EnableEvents = ereignisse
     StarterWerteUebertragen ThisWorkbook.Worksheets(BLATT), wbNeu.Worksheets(BLATT)
+    wbNeu.Worksheets(BLATT).Range("A1").Value = StarterTitel(vZiel, WertOptional("Produkt"))
     wbNeu.Close True
     Set wbNeu = Nothing
 
@@ -544,7 +548,49 @@ End Sub
 '------------------------------------------------------------------------------
 ' Einmalig oder nach Änderungen ausführen (Alt+F8); läuft auch beim Öffnen mit Strg/Umschalt
 Public Sub StarterEinrichten()
+    ZeilenSicherstellen
     SchaltflaechenSicherstellen True
+    TitelSetzen
+    MsgBox "Starter eingerichtet: Schaltflächen angelegt, fehlende Zeilen ergänzt." & vbLf & "Bitte speichern.", vbInformation, "Starter " & STARTER_VERSION
+End Sub
+
+' Titel in A1 mit Version aus dem Code, z. B. "Starter 1.3.2 für TXT2E".
+' Ändert nur bei Abweichung; war die Mappe vorher gespeichert, bleibt sie es
+' (keine Speichern-Rückfrage beim Schließen nur wegen des Titels).
+Private Sub TitelSetzen()
+    Dim ws As Worksheet, t As String, warGespeichert As Boolean
+    Set ws = ThisWorkbook.Worksheets(BLATT)
+    t = StarterTitel(STARTER_VERSION, WertOptional("Produkt"))
+    If ZellText(ws.Range("A1")) = t Then Exit Sub
+    warGespeichert = ThisWorkbook.Saved
+    ws.Range("A1").Value = t
+    If warGespeichert Then ThisWorkbook.Saved = True
+End Sub
+
+Private Function StarterTitel(ByVal version As String, ByVal produkt As String) As String
+    StarterTitel = "Starter " & version & IIf(Len(produkt) > 0, " für " & UCase$(produkt), "")
+End Function
+
+' Zeilen, die ältere Starter-Blätter noch nicht haben, in Bereich 1 ergänzen
+' (direkt unter "Programmordner lokal"). Werte bleiben leer = Standard.
+Private Sub ZeilenSicherstellen()
+    Dim ws As Worksheet, b2 As Range, z As Long, zLokal As Long
+    Set ws = ThisWorkbook.Worksheets(BLATT)
+    Set b2 = ws.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
+    If b2 Is Nothing Then Exit Sub
+    For z = 4 To b2.Row - 1
+        Select Case LCase$(ZellText(ws.Cells(z, 1)))
+            Case "update-url": Exit Sub
+            Case "programmordner lokal": zLokal = z
+        End Select
+    Next z
+    If zLokal = 0 Then Exit Sub
+    ws.Rows(zLokal + 1).Insert Shift:=xlDown, CopyOrigin:=xlFormatFromLeftOrAbove
+    ws.Cells(zLokal + 1, 1).Value = "Update-URL"
+    ws.Cells(zLokal + 1, 2).NumberFormat = "@"
+    ws.Cells(zLokal + 1, 2).Value = ""
+    ws.Cells(zLokal + 1, 3).Value = "Leer = Standard (office-dev.de). Der Starter holt neue Versionen zuerst von dort und legt sie im Update-Ordner " & _
+                                    "für die anderen Plätze ab. 'aus' = nur Update-Ordner"
 End Sub
 
 Private Sub SchaltflaechenSicherstellen(Optional ByVal neu As Boolean = False)
@@ -694,9 +740,9 @@ Private Function EinstellungenAbgleichen(ByVal wb As Workbook) As Long
     Set start = ws.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
     If start Is Nothing Then Exit Function
     z = start.Row + 1
-    Do While Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0
-        k = Trim$(CStr(ws.Cells(z, 1).Value))
-        v = Trim$(CStr(ws.Cells(z, 2).Value))
+    Do While Len(ZellText(ws.Cells(z, 1))) > 0
+        k = ZellText(ws.Cells(z, 1))
+        v = ZellText(ws.Cells(z, 2))
         If InStr(1, k, "Pfad", vbTextCompare) > 0 Or InStr(1, k, "Ordner", vbTextCompare) > 0 Then v = PfadAbsolut(v)
         Set c = wsE.Columns(1).Find(What:=k, LookIn:=xlValues, LookAt:=xlWhole)
         If c Is Nothing Then
@@ -731,6 +777,9 @@ Private Function UpdateUrl() As String
     u = WertOptional("Update-URL")
     If StrComp(u, "aus", vbTextCompare) = 0 Then Exit Function
     If Len(u) = 0 Then u = UPDATE_URL_STANDARD
+    ' www.office-dev.de leitet auf office-dev.de um; dieser Umleitung folgt
+    ' MSXML2.XMLHTTP nicht (Status 0). Eingetragene www-Adresse daher umstellen.
+    u = Replace(u, "://www.office-dev.de", "://office-dev.de", , , vbTextCompare)
     Do While Right$(u, 1) = "/"
         u = Left$(u, Len(u) - 1)
     Loop
@@ -853,14 +902,44 @@ Fehler:
 End Sub
 
 ' HTTP-GET mit Zeitlimit. Rückgabe: HTTP-Status, 0 = keine Antwort (Grund in mWebFehler).
-' MSXML2.XMLHTTP nutzt die Proxy-Einstellungen von Windows. Der Zusatz ?z=...
-' verhindert, dass eine alte Versionsdatei aus dem Zwischenspeicher kommt.
+' Zuerst MSXML2.XMLHTTP (nutzt die Proxy-Einstellungen von Windows). Liefert es
+' Status 0 ohne Zeitüberschreitung (typisch: Umleitung auf einen anderen
+' Hostnamen, der es nicht folgt), einmal MSXML2.ServerXMLHTTP (WinHTTP, folgt
+' Umleitungen). Eine Umleitung 301/302/303/307/308 wird selbst verfolgt (max. 3).
+' Der Zusatz ?z=... verhindert, dass eine alte Datei aus dem Zwischenspeicher kommt.
 Private Function WebLaden(ByVal url As String, ByVal sekunden As Double, ByRef daten() As Byte) As Long
+    Dim st As Long, i As Long, ziel As String, ersterFehler As String
+    For i = 1 To 3
+        st = WebAbruf("MSXML2.XMLHTTP.6.0", url, sekunden, daten, ziel)
+        If st = 0 And InStr(mWebFehler, "keine Antwort nach") = 0 Then
+            ersterFehler = mWebFehler
+            st = WebAbruf("MSXML2.ServerXMLHTTP.6.0", url, sekunden, daten, ziel)
+            If st = 0 Then
+                If Len(ersterFehler) > 0 And ersterFehler <> mWebFehler Then mWebFehler = ersterFehler & "; " & mWebFehler
+            End If
+        End If
+        Select Case st
+            Case 301, 302, 303, 307, 308
+                If Len(ziel) = 0 Then Exit For
+                Protokoll "Web: " & url & " leitet um auf " & ziel
+                url = ziel
+            Case Else
+                Exit For
+        End Select
+    Next i
+    If st = 0 And Len(mWebFehler) = 0 Then mWebFehler = "keine Antwort"
+    If st = 0 Then mWebFehler = mWebFehler & " – Status 0 heißt: keine gültige Antwort vom Server " & _
+                                "(Adresse falsch, Internet/Firewall/Proxy blockiert, Zertifikatsproblem oder Umleitung auf eine andere Adresse). Adresse: " & url
+    WebLaden = st
+End Function
+
+Private Function WebAbruf(ByVal objekt As String, ByVal url As String, ByVal sekunden As Double, ByRef daten() As Byte, ByRef umleitung As String) As Long
     Dim x As Object, t0 As Double, t As Double
     On Error GoTo Fehler
     mWebFehler = ""
-    Set x = CreateObject("MSXML2.XMLHTTP.6.0")
-    x.Open "GET", url & "?z=" & Format$(Now, "yyyymmddhhnnss"), True
+    umleitung = ""
+    Set x = CreateObject(objekt)
+    x.Open "GET", url & IIf(InStr(url, "?") > 0, "&", "?") & "z=" & Format$(Now, "yyyymmddhhnnss"), True
     x.setRequestHeader "Cache-Control", "no-cache"
     x.setRequestHeader "Pragma", "no-cache"
     x.send
@@ -876,12 +955,19 @@ Private Function WebLaden(ByVal url As String, ByVal sekunden As Double, ByRef d
             Exit Function
         End If
     Loop
-    WebLaden = x.Status
-    If x.Status = 200 Then daten = x.responseBody
+    WebAbruf = x.Status
+    Select Case x.Status
+        Case 200
+            daten = x.responseBody
+        Case 301, 302, 303, 307, 308
+            On Error Resume Next
+            umleitung = x.getResponseHeader("Location")
+            umleitung = Split(umleitung, "?")(0)
+    End Select
     Exit Function
 Fehler:
-    mWebFehler = "Fehler " & Err.Number & ": " & Err.Description
-    WebLaden = 0
+    mWebFehler = "Fehler " & Err.Number & " (" & Replace(objekt, "MSXML2.", "") & "): " & Trim$(Replace(Err.Description, vbCrLf, " "))
+    WebAbruf = 0
 End Function
 
 Private Function OrdnerBeschreibbar(ByVal ordner As String) As Boolean
@@ -1005,7 +1091,7 @@ Private Function Wert(ByVal schluessel As String) As String
     Dim c As Range
     Set c = ThisWorkbook.Worksheets(BLATT).Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
     If c Is Nothing Then Err.Raise vbObjectError + 2, , "Eintrag '" & schluessel & "' fehlt im Blatt '" & BLATT & "'."
-    Wert = Trim$(CStr(c.Offset(0, 1).Value))
+    Wert = ZellText(c.Offset(0, 1))
 End Function
 
 '------------------------------------------------------------------------------
@@ -1014,17 +1100,24 @@ End Function
 ' . und .. werden aufgelöst.
 '------------------------------------------------------------------------------
 Private Function PfadAbsolut(ByVal pfad As String) As String
-    pfad = Trim$(pfad)
+    pfad = Gesaeubert(pfad)
     If Len(pfad) = 0 Or Left$(pfad, 2) = "\\" Or Mid$(pfad, 2, 1) = ":" Then
         PfadAbsolut = pfad
         Exit Function
+    End If
+    ' Laufwerk oder Server mitten im Text (z. B. "Platz\ C:\Daten\..." nach einem
+    ' unsichtbaren Zeichen am Anfang): nie zu "<Starter-Ordner>\..." machen
+    If InStr(pfad, ":") > 0 Or InStr(pfad, "\\") > 0 Then
+        Abbruch "Ungültiger Pfad im Blatt '" & BLATT & "':" & vbLf & pfad & vbLf & vbLf & _
+                "Ein Laufwerk (C:) oder ein Server (\\SERVER) darf nur ganz am Anfang stehen. " & _
+                "Bitte die Zelle leeren und den Pfad neu eintippen (beim Kopieren kommen manchmal unsichtbare Zeichen mit)."
     End If
     If Left$(pfad, 1) = "\" Then pfad = Mid$(pfad, 2)          ' "\Daten" wie "Daten" behandeln
     PfadAbsolut = CreateObject("Scripting.FileSystemObject").GetAbsolutePathName(ThisWorkbook.Path & "\" & pfad)
 End Function
 
 Private Function OhneBackslash(ByVal s As String) As String
-    s = Trim$(s)
+    s = Gesaeubert(s)
     Do While Len(s) > 3 And Right$(s, 1) = "\"
         s = Left$(s, Len(s) - 1)
     Loop
@@ -1058,7 +1151,38 @@ End Sub
 ' Zellinhalt als Text; Fehlerwerte (#NV usw.) ergeben "" statt Fehler 13
 Private Function ZellText(ByVal c As Range) As String
     If IsError(c.Value) Then Exit Function
-    ZellText = Trim$(CStr(c.Value))
+    ZellText = Gesaeubert(CStr(c.Value))
+End Function
+
+' Eintrag säubern: Tabulator, Zeilenumbruch und geschütztes Leerzeichen werden
+' zu Leerzeichen, unsichtbare Zeichen (Nullbreite, Richtungsmarken, BOM)
+' entfallen, außen Leerzeichen und Anführungszeichen ("...", „...“) weg.
+' Solche Zeichen kommen beim Kopieren aus Mails, PDFs oder dem Explorer mit.
+Private Function Gesaeubert(ByVal s As String) As String
+    Dim alt As String
+    s = Replace(s, vbTab, " ")
+    s = Replace(s, vbCr, " ")
+    s = Replace(s, vbLf, " ")
+    s = Replace(s, ChrW$(160), " ")
+    s = Replace(s, ChrW$(&H202F), " ")
+    s = Replace(s, ChrW$(&H2007), " ")
+    s = Replace(s, ChrW$(&H200B), "")
+    s = Replace(s, ChrW$(&H200C), "")
+    s = Replace(s, ChrW$(&H200D), "")
+    s = Replace(s, ChrW$(&H200E), "")
+    s = Replace(s, ChrW$(&H200F), "")
+    s = Replace(s, ChrW$(&H202A), "")
+    s = Replace(s, ChrW$(&H202C), "")
+    s = Replace(s, ChrW$(&HFEFF), "")
+    Do
+        alt = s
+        s = Trim$(s)
+        If Len(s) >= 2 Then
+            If InStr(1, """" & ChrW$(&H201E) & ChrW$(&H201C) & ChrW$(&H201D) & "'", Left$(s, 1)) > 0 And _
+               InStr(1, """" & ChrW$(&H201C) & ChrW$(&H201D) & "'", Right$(s, 1)) > 0 Then s = Mid$(s, 2, Len(s) - 2)
+        End If
+    Loop Until s = alt
+    Gesaeubert = s
 End Function
 
 Private Function DateiDa(ByVal pfad As String) As Boolean

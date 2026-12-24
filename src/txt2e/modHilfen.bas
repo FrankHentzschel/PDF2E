@@ -583,8 +583,16 @@ End Sub
 ' Anführungszeichen außen (Explorer "Als Pfad kopieren"), Backslash am Ende
 ' (außer bei "D:\").
 Public Function PfadBereinigt(ByVal pfad As String) As String
-    pfad = Trim$(Replace(pfad, vbTab, " "))
+    ' Tabulator, Zeilenumbruch, geschütztes Leerzeichen und unsichtbare Zeichen
+    ' (kommen beim Kopieren aus Mails/PDFs mit) wie im Starter entfernen
+    pfad = Replace(Replace(Replace(pfad, vbTab, " "), vbCr, " "), vbLf, " ")
+    pfad = Replace(Replace(Replace(pfad, ChrW$(160), " "), ChrW$(&H202F), " "), ChrW$(&H2007), " ")
+    pfad = Replace(Replace(Replace(pfad, ChrW$(&H200B), ""), ChrW$(&H200E), ""), ChrW$(&H200F), "")
+    pfad = Replace(Replace(Replace(pfad, ChrW$(&H202A), ""), ChrW$(&H202C), ""), ChrW$(&HFEFF), "")
+    pfad = Trim$(pfad)
     If Len(pfad) >= 2 And Left$(pfad, 1) = """" And Right$(pfad, 1) = """" Then pfad = Trim$(Mid$(pfad, 2, Len(pfad) - 2))
+    If Len(pfad) >= 2 And (Left$(pfad, 1) = ChrW$(&H201E) Or Left$(pfad, 1) = ChrW$(&H201C)) And _
+       (Right$(pfad, 1) = ChrW$(&H201C) Or Right$(pfad, 1) = ChrW$(&H201D)) Then pfad = Trim$(Mid$(pfad, 2, Len(pfad) - 2))
     Do While Len(pfad) > 3 And Right$(pfad, 1) = "\"
         pfad = Left$(pfad, Len(pfad) - 1)
     Loop
