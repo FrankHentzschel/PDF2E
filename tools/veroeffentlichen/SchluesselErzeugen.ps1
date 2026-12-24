@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Erzeugt EINMALIG das Schlüsselpaar für das Internet-Update (ab Starter 1.4.0).
 
