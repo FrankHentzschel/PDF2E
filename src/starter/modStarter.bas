@@ -65,6 +65,9 @@ Private Const WEB_SEKUNDEN_DATEI As Double = 300          ' Zeitlimit Mappe
 Private Const OEFFENTLICHER_SCHLUESSEL As String = "525341310008000003000000000100000000000000000000010001c3c79f70ccb49559392f3f61673a497d6eb42a6b63f629b722d50949b4638455928f82a10e758057a4188117de8ba8167b922ea1c52cd7c04f5bd2c0132fc83bca7624e233b270cbb7a746eefca9a27e12005c24197b862099e067fbaf9ee486caed78c806898b83586a10810d5489c6d1fa8158f0a524d9216deea5c6409ef0c30bfcfe5961a3bb74e9e28851cc8de891004ca5e9d789a893c64724d68a2ba228279a820540341a7d7b83332cddb57fed652521f68eee255274a581e0aa1b449fffbbff81532b0dd21bd5decedf335477da5bd364ffbf101e38c520a4b5a961e04b1fe69ab2998c4fa8094718de97c32f9641f8d1258b33cd4a6e2e6728e3d1"
 Private Const BCRYPT_PAD_PKCS1 As Long = 2
 Private Const SIGNATUR_PRAEFIX As String = "Starter-Signatur-1|"
+' Ältere Starter prüfen keine Signatur: kein Selbst-Update auf eine Version darunter
+' (auch nicht über eine alte Start.version.txt im Update-Ordner).
+Private Const STARTER_MIN_VERSION As String = "1.4.0"
 
 Private mLokal As String                ' lokaler Programmordner (für Protokoll und Vorversionen)
 Private mUrl As String                  ' Web-Adresse ohne / am Ende, leer = kein Web-Abruf
@@ -435,6 +438,13 @@ End Sub
 ' Selbst-Update des Starters: Start.version.txt und Start.xlsm im Update-Ordner.
 ' Läuft nach dem Programmstart; Fehler werden nur protokolliert.
 '------------------------------------------------------------------------------
+' Kein Selbst-Update auf einen Starter ohne Signaturprüfung (vor STARTER_MIN_VERSION)
+Private Function StarterZielErlaubt(ByVal vZiel As String, ByVal wo As String) As Boolean
+    StarterZielErlaubt = (VersionVergleich(vZiel, STARTER_MIN_VERSION) >= 0)
+    If Not StarterZielErlaubt Then Protokoll "Starter-Rückschritt auf " & vZiel & " (Start.version.txt " & wo & ") abgelehnt: Starter vor " & _
+        STARTER_MIN_VERSION & " prüfen keine Signatur. Alte Start.version.txt löschen oder durch eine neue ersetzen."
+End Function
+
 Private Sub StarterAktualisieren(ByVal quelle As String)
     Dim vd As Object, neu As String, tmp As String, ziel As String, wbNeu As Workbook, ereignisse As Boolean
     Dim fso As Object, schritt As String, vZiel As String, pruef As String, groesse As Double, webDatei As String, ausWeb As Boolean
@@ -446,6 +456,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
     If Not vd Is Nothing Then
         vZiel = vd("Version")
         If VersionVergleich(vZiel, STARTER_VERSION) = 0 Then Exit Sub
+        If Not StarterZielErlaubt(vZiel, "im Web") Then Exit Sub
         schritt = "Laden aus dem Web"
         ausWeb = True
         neu = WebDateiBereitstellen(STARTER_NAME, vd, quelle, ThisWorkbook.Path)
@@ -460,6 +471,7 @@ Private Sub StarterAktualisieren(ByVal quelle As String)
         If vd Is Nothing Then Exit Sub
         vZiel = vd("Version")
         If Len(vZiel) = 0 Or VersionVergleich(vZiel, STARTER_VERSION) = 0 Then Exit Sub
+        If Not StarterZielErlaubt(vZiel, "im Update-Ordner") Then Exit Sub
         If Len(vd("Sha256")) > 0 And Len(OEFFENTLICHER_SCHLUESSEL) > 0 And Not SignaturOk(STARTER_NAME, vd) Then
             Protokoll "Start.version.txt im Update-Ordner hat eine ungültige Signatur, Starter-Update übersprungen."
             Exit Sub
