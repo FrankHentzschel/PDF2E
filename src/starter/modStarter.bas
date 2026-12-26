@@ -588,23 +588,29 @@ End Function
 ' Zeilen, die ältere Starter-Blätter noch nicht haben, in Bereich 1 ergänzen
 ' (direkt unter "Programmordner lokal"). Werte bleiben leer = Standard.
 Private Sub ZeilenSicherstellen()
-    Dim ws As Worksheet, b2 As Range, z As Long, zLokal As Long
+    Dim ws As Worksheet, b2 As Range, z As Long, zLokal As Long, zUrl As Long, hinweis As String
     Set ws = ThisWorkbook.Worksheets(BLATT)
     Set b2 = ws.Columns(1).Find(What:=BEREICH2, LookIn:=xlValues, LookAt:=xlWhole)
     If b2 Is Nothing Then Exit Sub
+    hinweis = "Kanal des Kunden auf office-dev.de (Name oder vollständige Adresse, von Frank). Leer oder 'aus' = kein Internet-Update, " & _
+              "nur Update-Ordner"
     For z = 4 To b2.Row - 1
         Select Case LCase$(ZellText(ws.Cells(z, 1)))
-            Case "update-url": Exit Sub
+            Case "update-url": zUrl = z
             Case "programmordner lokal": zLokal = z
         End Select
     Next z
+    If zUrl > 0 Then
+        ' Hinweis bis 1.3.3 ("Leer = Standard ...") stimmt seit 1.4.0 nicht mehr
+        If ZellText(ws.Cells(zUrl, 3)) <> hinweis Then ws.Cells(zUrl, 3).Value = hinweis
+        Exit Sub
+    End If
     If zLokal = 0 Then Exit Sub
     ws.Rows(zLokal + 1).Insert Shift:=xlDown, CopyOrigin:=xlFormatFromLeftOrAbove
     ws.Cells(zLokal + 1, 1).Value = "Update-URL"
     ws.Cells(zLokal + 1, 2).NumberFormat = "@"
     ws.Cells(zLokal + 1, 2).Value = ""
-    ws.Cells(zLokal + 1, 3).Value = "Kanal des Kunden auf office-dev.de (Name oder vollständige Adresse, von Frank). Leer oder 'aus' = kein Internet-Update, " & _
-                                    "nur Update-Ordner"
+    ws.Cells(zLokal + 1, 3).Value = hinweis
 End Sub
 
 Private Sub SchaltflaechenSicherstellen(Optional ByVal neu As Boolean = False)
