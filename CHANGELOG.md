@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.1 / PDF2E 1.63.7 / XL2E 1.55.7 / TXT2E 1.35.7 – 26.12.2026
+
+- **Starter:** öffentlicher Schlüssel (`OEFFENTLICHER_SCHLUESSEL`, RSA-2048, erzeugt von Frank mit `SchluesselErzeugen.ps1` am 26.12.2026) eingetragen. Damit ist das signierte Internet-Update aktiv, sobald im Starter-Blatt ein Kanal eingetragen ist.
+- Programmcode unverändert, neue Nummern für das komplette ZIP. Mappen-Änderungen: keine.
+
 ## Starter 1.4.0 / PDF2E 1.63.6 / XL2E 1.55.6 / TXT2E 1.35.6 – 24.12.2026
 
 - **Starter, Internet-Update mit Signatur (Schlüsselpaar):** Bis 1.3.3 stand der HMAC-Schlüssel lesbar in jedem Starter und damit auch in der Starter-Datei auf dem Webspace. Wer Schreibzugriff auf den Webspace bekam, hätte eine manipulierte Mappe gültig „unterschreiben“ können. Jetzt:

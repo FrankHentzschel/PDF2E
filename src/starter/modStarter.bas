@@ -47,7 +47,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.4.0"
+Private Const STARTER_VERSION As String = "1.4.1"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -62,7 +62,7 @@ Private Const WEB_SEKUNDEN_DATEI As Double = 300          ' Zeitlimit Mappe
 ' Öffentlicher Schlüssel (RSA-2048, BCRYPT_RSAPUBLIC_BLOB als Hex) zum Prüfen
 ' der Signatur. Darf jeder sehen. Den privaten Schlüssel zum Unterschreiben hat
 ' nur Frank (SchluesselErzeugen.ps1 / Veroeffentlichen.ps1). Leer = kein Web-Update.
-Private Const OEFFENTLICHER_SCHLUESSEL As String = ""
+Private Const OEFFENTLICHER_SCHLUESSEL As String = "525341310008000003000000000100000000000000000000010001c3c79f70ccb49559392f3f61673a497d6eb42a6b63f629b722d50949b4638455928f82a10e758057a4188117de8ba8167b922ea1c52cd7c04f5bd2c0132fc83bca7624e233b270cbb7a746eefca9a27e12005c24197b862099e067fbaf9ee486caed78c806898b83586a10810d5489c6d1fa8158f0a524d9216deea5c6409ef0c30bfcfe5961a3bb74e9e28851cc8de891004ca5e9d789a893c64724d68a2ba228279a820540341a7d7b83332cddb57fed652521f68eee255274a581e0aa1b449fffbbff81532b0dd21bd5decedf335477da5bd364ffbf101e38c520a4b5a961e04b1fe69ab2998c4fa8094718de97c32f9641f8d1258b33cd4a6e2e6728e3d1"
 Private Const BCRYPT_PAD_PKCS1 As Long = 2
 Private Const SIGNATUR_PRAEFIX As String = "Starter-Signatur-1|"
 
