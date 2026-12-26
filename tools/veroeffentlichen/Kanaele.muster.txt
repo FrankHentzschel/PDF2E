@@ -1,0 +1,6 @@
+; Muster für Kanaele.txt (diese Datei kopieren und umbenennen).
+; Je Zeile Kunde=Kanal. Neue Kunden am einfachsten mit
+;   .\Veroeffentlichen.ps1 -NeuerKunde <Name>
+; Der Kanal kommt beim Kunden in den Starter (Zeile Update-URL).
+; Kanaele.txt nicht weitergeben: wer einen Kanalnamen kennt, kann die Mappe laden.
+Test=test-k7q2m9x4

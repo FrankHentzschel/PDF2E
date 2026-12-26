@@ -51,8 +51,8 @@ zeilen(5, [
     ("Programmordner lokal", rf"C:\{PROD}",
      "Lokale Kopie der Programmmappe. Im Trust Center als vertrauenswürdigen Speicherort eintragen"),
     ("Update-URL", "",
-     "Leer = Standard (office-dev.de). Der Starter holt neue Versionen zuerst von dort und legt sie im Update-Ordner "
-     "für die anderen Plätze ab. 'aus' = nur Update-Ordner"),
+     "Kanal des Kunden auf office-dev.de (Name oder vollständige Adresse, von Frank). Der Starter holt neue Versionen "
+     "zuerst von dort und legt sie im Update-Ordner für die anderen Plätze ab. Leer oder 'aus' = kein Internet-Update"),
 ])
 # Bereich 2: Text in A10 muss genau so lauten (modStarter, BEREICH2); Liste endet an der ersten leeren Zeile
 kopf(10, "Einstellung für die Programmmappe")

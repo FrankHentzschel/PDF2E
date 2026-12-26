@@ -3,6 +3,23 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.1 / PDF2E 1.63.7 / XL2E 1.55.7 / TXT2E 1.35.7 – 26.12.2026
+
+- **Starter:** öffentlicher Schlüssel (`OEFFENTLICHER_SCHLUESSEL`, RSA-2048, erzeugt von Frank mit `SchluesselErzeugen.ps1` am 26.12.2026) eingetragen. Damit ist das signierte Internet-Update aktiv, sobald im Starter-Blatt ein Kanal eingetragen ist.
+- Programmcode unverändert, neue Nummern für das komplette ZIP. Mappen-Änderungen: keine.
+
+## Starter 1.4.0 / PDF2E 1.63.6 / XL2E 1.55.6 / TXT2E 1.35.6 – 24.12.2026
+
+- **Starter, Internet-Update mit Signatur (Schlüsselpaar):** Bis 1.3.3 stand der HMAC-Schlüssel lesbar in jedem Starter und damit auch in der Starter-Datei auf dem Webspace. Wer Schreibzugriff auf den Webspace bekam, hätte eine manipulierte Mappe gültig „unterschreiben“ können. Jetzt:
+  - Die Versionsdatei trägt `Sha256=` (Prüfsumme der Datei) und `Signatur=` (RSA-2048, PKCS#1 v1.5, SHA-256) über `Starter-Signatur-1|<PRODUKT>|<Version>|<Groesse>|<Sha256>`. Das Produkt gehört zum signierten Text, eine TXT2E-Signatur passt also nicht für PDF2E oder den Starter.
+  - Im Starter steht nur der öffentliche Schlüssel (`OEFFENTLICHER_SCHLUESSEL`, Prüfung mit `BCryptVerifySignature`, Windows-Bordmittel). Der private Schlüssel liegt nur beim Betreuer. Ist die Konstante leer, lädt der Starter nichts aus dem Web.
+  - Versionsdateien im alten Format (`Pruefsumme=`) werden aus dem Web abgelehnt. Im Update-Ordner gelten sie als unsigniert wie Versionsdateien ohne Prüfsumme (Kundennetz, wie bisher).
+  - Keine Übergangszeit mit beiden Verfahren: Noch kein Kunde nutzte das Internet-Update.
+- **Starter, Kanal je Kunde:** Den gemeinsamen Standardkanal gibt es nicht mehr. „Update-URL“ enthält den Kanal des Kunden (nur der Name genügt, `https://office-dev.de/updates/` wird davorgesetzt) oder eine vollständige Adresse. **Leer oder `aus` = kein Internet-Update.**
+- **Veroeffentlichen.ps1:** signiert mit dem privaten Schlüssel (Kennwortabfrage), `-Kunde Name[,Name]` bzw. `-Kunde alle` mit Kanälen aus `Kanaele.txt` (nur beim Betreuer), `-NeuerKunde Name` legt einen Kanal mit Zufallsnamen an, `-Kanal` weiterhin für den Testkanal. FTP-Kennwort wird in der Konsole abgefragt (statt Get-Credential-Fenster); bei 530 klare Meldung und neue Abfrage beim nächsten Lauf. Rückschritt mit `-Version` prüft die Signatur der archivierten Versionsdatei.
+- **Neu: SchluesselErzeugen.ps1** erzeugt einmalig das Schlüsselpaar; der private Schlüssel wird mit einem Kennwort verschlüsselt (PBKDF2, AES-256) gespeichert. `Schluessel.txt` entfällt.
+- Programmcode unverändert, neue Nummern für das komplette ZIP. Mappen-Änderungen: keine. Der neue Starter wird einmalig auf jeden Platz gebracht (von Hand oder über den Update-Ordner); im Starter-Blatt bei „Update-URL“ den Kanal des Kunden eintragen.
+
 ## Starter 1.3.3 / PDF2E 1.63.5 / XL2E 1.55.5 / TXT2E 1.35.5 – 24.12.2026
 
 - **Starter, Fehlerbehebung (Franks Internet-Test 24.12.2026):** `https://www.office-dev.de/...` leitet mit 301 auf `https://office-dev.de/...` um. `MSXML2.XMLHTTP` folgte dieser Umleitung auf einen anderen Hostnamen nicht, im Log stand „HTTP-Status 0“, und es blieb bei der alten Version. Jetzt:
