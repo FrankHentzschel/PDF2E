@@ -130,6 +130,8 @@ Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster ei
 <!-- nur pdf2e -->
 
 **Barverkauf / Kleinbetrag ohne Käufer:** Steht auf der Rechnung kein Käufer und beträgt sie höchstens 250 EUR brutto, ist keine E-Rechnung nötig. Der Status zeigt dann „OK - keine E-Rechnung nötig“. „E-Rechnung erzeugen“ weist nur darauf hin. „E-Mail erstellen“ fragt, ob eine E-Mail mit der Original-PDF erstellt werden soll. Will der Kunde doch eine E-Rechnung, Name, Straße, PLZ und Ort im Blatt Rechnung eintragen und erneut prüfen.
+
+**Beleg ohne Betrag:** Enthält ein Beleg keine berechnete Position und beträgt der Rechnungsbetrag 0,00 (z. B. es wurden nur Leihgeräte wie Biertischgarnituren zurückgenommen), ist keine E-Rechnung nötig. Der Status zeigt „OK - keine E-Rechnung nötig (Beleg ohne Betrag)“, im Stapel gilt der Beleg als erledigt. „E-Mail erstellen“ bietet die Original-PDF an.
 <!-- ende -->
 
 ## Grundregeln für alle Blätter
@@ -140,7 +142,7 @@ Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster ei
 - Beim Schließen fragt Excel bei Mehrplatzbetrieb (mit Datenbank) nicht mehr nach dem Speichern: alles Wichtige steht schon in der Datenbank. Nur wenn im Stapel noch Rechnungen ohne E-Rechnung stehen, fragt das Programm, ob der Stapel für den nächsten Start behalten werden soll.
 - Nach einer Änderung **Prüfen** drücken. Das Programm übernimmt nachgetragene Werte in die geöffnete Rechnung.
 <!-- nur pdf2e txt2e -->
-- **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Teilkästen (z. B. 10 Flaschen aus einem 20er-Kasten) stehen als Bruchteil (0,5). Bei PDF2E fehlt beim Lieferort die PLZ, weil sie nicht auf der Rechnung steht; TXT2E liest sie aus dem Block „Wir lieferten an:“. Steht auf der Rechnung kein Leergut-Konto, sondern nur eine Pfandsumme, übernimmt das Programm diese als eine Position „Pfand (Saldo laut Rechnung)“.
+- **Rechnungen mit Spalten Flaschen und Liter:** Vergütung Flaschenbier und Skonto stehen im Blatt Positionen als Nachlass, CO2-Miete als eigene Position (Menge = Tage), Fassbier mit Menge in Hektoliter. Teilkästen (z. B. 10 Flaschen aus einem 20er-Kasten) stehen als Bruchteil (0,5). Bei PDF2E fehlt beim Lieferort die PLZ, weil sie nicht auf der Rechnung steht; TXT2E liest sie aus dem Block „Wir lieferten an:“. Steht der Name des Lieferorts auf mehreren Zeilen, setzt das Programm sie zusammen; der Ort steht rechts unter der Straße. Fehlt beim Leergut-Konto die Spalte Saldo (Barverkauf), wird das Pfand trotzdem in Lieferung und Rücknahme aufgeteilt, auch bei Einzelflaschen. Steht auf der Rechnung kein Leergut-Konto, sondern nur eine Pfandsumme, übernimmt das Programm diese als eine Position „Pfand (Saldo laut Rechnung)“.
 - **Leihgeräte und Leergut ohne Betrag** (z. B. „Schanktisch 3“ mit „** leihweise / vermietet **“) kommen nicht in die E-Rechnung, sie stehen nur im Protokoll. Leihgeräte mit Mietpreis, CO2-Flaschen und fehlende Gläser sind normale Positionen, „** gratis **“ ist ein Nachlass.
 - **Lieferung in ein anderes EU-Land ohne MwSt:** Steht auf der Rechnung weder MwSt noch ein Hinweis auf die Steuerbefreiung, der Empfänger sitzt aber in einem anderen EU-Land und hat eine USt-IdNr., übernimmt PDF2E die Rechnung als steuerfreie innergemeinschaftliche Lieferung und warnt im Protokoll. Bitte prüfen. Die Rechnung selbst muss den Hinweis „Steuerfreie innergemeinschaftliche Lieferung“ und beide USt-IdNrn. enthalten (§ 14a Abs. 3 UStG).
 - **Barverkauf ohne Anschrift** (oben links nur „-Barverkauf-“): Die Rechnung enthält keinen Käufer. Für eine E-Rechnung Name, Straße, PLZ und Ort im Blatt Rechnung eintragen. Kleinbetragsrechnungen bis 250 € brutto und Rechnungen an Privatkunden müssen keine E-Rechnung sein (Kleinbetragsrechnung nach § 34a UStDV; die Pflicht gilt nur zwischen Unternehmen).
@@ -181,7 +183,7 @@ Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster ei
 
 | Blatt | Spalten | Hinweis |
 | --- | --- | --- |
-| Bankkonten | Bezeichnung, Kontoinhaber, IBAN, BIC, Standard (x) | Genau ein Konto mit `x`. Abweichendes Konto je Kunde im Blatt Empfaenger |
+| Bankkonten | Bezeichnung, Kontoinhaber, IBAN, BIC, Standard (x) | Genau ein Konto mit `x`. Gibt es nur ein Konto, gilt es auch ohne `x` als Standard. Abweichendes Konto je Kunde im Blatt Empfaenger |
 | Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung (BT-20), Zahlungsziel Tage, Standard (x) | Genau eine Kondition mit `x`. Abweichende Kondition je Kunde im Blatt Empfaenger |
 
 Die Zahlungskonditionen werden nach Zahlungsziel sortiert geladen (Einstellung „Zahlungskonditionen sortieren nach“, auch `Bezeichnung`).
@@ -193,7 +195,7 @@ Enthält Bezeichnung oder Text einer Zahlungskondition das Wort **Lastschrift**,
 Ist bei der Brauerei die **Kundennummer zugleich die Mandatsreferenz**, die Einstellung „Mandatsreferenz aus Kundennummer“ auf `Ja` setzen. Dann trägt das Programm bei Kunden mit Lastschrift-Kondition die Kundennummer als Mandatsreferenz ein und berechnet das Einzugsdatum: Rechnungsdatum plus „Lastschrift Einzug nach (Tagen)“ (leer = 5 Tage). Hat die Kondition des Kunden ein längeres Zahlungsziel (z. B. 10 Tage), gilt dieses. Das Einzugsdatum lässt sich im Blatt Rechnung von Hand ändern. Voraussetzung ist die **eigene Gläubiger-ID der Brauerei** (von der Deutschen Bundesbank, Form DE..ZZZ...) im Blatt Brauerei; fehlt sie, meldet die Prüfung einen Fehler.
 
 <!-- nur pdf2e txt2e -->
-Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.).
+Steht auf der Rechnung eine Zahlungsfrist („Rechnung wird nach 27 Tagen auch ohne Mahnung fällig“, „Zahlbar sofort“), übernimmt das Programm sie: Passt die Standard-Kondition nicht, legt es eine Kondition mit dem Text der Rechnung an (z. B. „Fällig nach 27 Tagen“) und trägt sie beim Kunden im Blatt Empfaenger ein. Steht dort schon eine andere Kondition, gilt diese, das Protokoll meldet die Abweichung. Fällig ist die Rechnung am Rechnungsdatum plus die Tage der Frist (19.10. + 27 Tage = 15.11.). Das gilt auch für „Zahlungsziel: 30 Tage, 3 % Skonto“ und „Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto“: Die Tage zählen ab Rechnungsdatum (01.12. + 30 Tage = 31.12.). Ist der Skonto auf der Rechnung schon abgezogen, steht er nicht noch einmal als Zahlungsbedingung in der E-Rechnung. Steht ein Zahlungsziel auf der Rechnung, das das Programm nicht lesen kann, meldet das Protokoll eine Warnung; dann gilt die Kondition aus dem Blatt Empfaenger bzw. die Standard-Kondition.
 <!-- ende -->
 
 ### Empfaenger

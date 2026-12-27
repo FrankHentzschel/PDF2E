@@ -404,11 +404,31 @@ Public Sub Protokoll(ByVal art As String, ByVal meldung As String)
 End Sub
 
 ' Zeile in einer Stammdatentabelle suchen (Spalte 1 = Schlüssel). 0 = nicht gefunden
+' Ab PDF2E 1.61.10 / XL2E 1.53.8 / TXT2E 1.33.10 ohne Range.Find: Verglichen wird
+' ohne Leerzeichen am Anfang/Ende und ohne Groß-/Kleinschreibung, so wie das
+' Backend den Schlüssel speichert (modDaten.DbWert, eindeutiger Index). Vorher fand
+' z. B. "12100 / Name / " (Sammelkundennummer, Rechnung ohne PLZ) die gespeicherte
+' Zeile "12100 / Name /" nicht; der Empfänger wurde bei jeder Rechnung neu angelegt
+' und das Backend meldete jedes Mal "... gibt es schon" (Saalfeld 22.12.2026).
+' Find wertete außerdem * ? ~ als Platzhalter und übersprang ausgeblendete Zeilen.
 Public Function TabellenZeile(ByVal blatt As String, ByVal schluessel As String) As Long
-    Dim c As Range
+    Dim ws As Worksheet, letzte As Long, werte As Variant, i As Long
+    schluessel = Trim$(schluessel)
     If Len(schluessel) = 0 Then Exit Function
-    Set c = ThisWorkbook.Worksheets(blatt).Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
-    If Not c Is Nothing Then TabellenZeile = c.Row
+    Set ws = ThisWorkbook.Worksheets(blatt)
+    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    If letzte < 1 Then Exit Function
+    If letzte = 1 Then
+        ReDim werte(1 To 1, 1 To 1)
+        werte(1, 1) = ws.Cells(1, 1).Value
+    Else
+        werte = ws.Range(ws.Cells(1, 1), ws.Cells(letzte, 1)).Value
+    End If
+    For i = 1 To letzte
+        If Not IsError(werte(i, 1)) Then
+            If StrComp(Trim$(CStr(werte(i, 1))), schluessel, vbTextCompare) = 0 Then TabellenZeile = i: Exit Function
+        End If
+    Next i
 End Function
 
 ' Zeile mit "x" in der Standard-Spalte. 0 = keine
@@ -418,6 +438,28 @@ Public Function StandardZeile(ByVal blatt As String, ByVal standardSpalte As Lon
     For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
         If LCase$(Trim$(CStr(ws.Cells(z, standardSpalte).Value))) = "x" Then StandardZeile = z: Exit Function
     Next z
+End Function
+
+' Standard-Bankkonto: Zeile mit "x" in Spalte 5 (Standard). Ohne "x" gilt das
+' Konto als Standard, wenn im Blatt "Bankkonten" genau ein Konto steht
+' (ab PDF2E 1.63.9 / XL2E 1.55.9 / TXT2E 1.35.9). Bei mehreren Konten ohne "x" bleibt es bei 0.
+Public Function StandardBankkontoZeile() As Long
+    Dim ws As Worksheet, z As Long, einzig As Long, anzahl As Long
+    StandardBankkontoZeile = StandardZeile("Bankkonten", 5)
+    If StandardBankkontoZeile > 0 Then Exit Function
+    Set ws = ThisWorkbook.Worksheets("Bankkonten")
+    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+        If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
+            anzahl = anzahl + 1
+            einzig = z
+        End If
+    Next z
+    If anzahl = 1 Then StandardBankkontoZeile = einzig
+End Function
+
+' True, wenn das Standard-Bankkonto nur deshalb gilt, weil es das einzige ist
+Public Function BankkontoAutomatischStandard() As Boolean
+    BankkontoAutomatischStandard = (StandardZeile("Bankkonten", 5) = 0 And StandardBankkontoZeile() > 0)
 End Function
 
 ' Optionaler Eintrag im Blatt "Brauerei": leer, wenn er fehlt

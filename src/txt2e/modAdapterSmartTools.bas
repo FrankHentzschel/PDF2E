@@ -542,14 +542,15 @@ End Sub
 
 ' Skonto als strukturierte Angabe in BT-20 (Format nach XRechnung/ZUGFeRD:
 ' "#SKONTO#TAGE=18#PROZENT=2.00#BASISBETRAG=4851.26#", Zeile mit LF am Ende).
-' Quelle: BSI-Text "Zahlungsziel: 18 Tage, 2 % Skonto" (Gessner 07.12.2026:
+' Quelle: BSI-Text "Zahlungsziel: 18 Tage, 2 % Skonto", auch "Zahlungsziel: Monatsrechnung
+' 30 Tage, 3 % Skonto" (ab 1.63.10) (Gessner 07.12.2026:
 ' Skonto gilt als Zahlungsbedingung, Tage ab Rechnungsdatum), sonst bei Vorgabe
 ' G5 die Einstellung "G5 Skonto" (z. B. "14 Tage, 2 %", Krug 14.12.2026).
 ' Basisbetrag: Rechnungsbetrag ohne Pfand (Pfand inkl. MwSt), da Pfand nicht
 ' skontierfähig ist.
 Private Function SkontoZeile(ByVal text As String) As String
     Dim m As Object, tage As Long, prozent As Double, basis As Currency, quelle As String
-    Set m = Treffer(NeuesRegex("Zahlungsziel:?\s*(\d{1,3})\s*Tag(?:e|en)?\s*,?\s*(\d+(?:,\d+)?)\s*%\s*Skonto"), text)
+    Set m = Treffer(NeuesRegex("Zahlungsziel:?\s*(?:[^\d\r\n]*?\s)?(\d{1,3})\s*Tag(?:e|en)?\s*,?\s*(\d+(?:,\d+)?)\s*%\s*Skonto"), text)
     If Not m Is Nothing Then
         tage = CLng(m.SubMatches(0))
         prozent = CDbl(Val(Replace(m.SubMatches(1), ",", ".")))

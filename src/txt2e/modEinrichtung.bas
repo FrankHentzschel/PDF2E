@@ -565,7 +565,7 @@ Private Sub PruefeLogos()
 End Sub
 
 Private Sub PruefeStammdaten()
-    Dim s As Variant, z As Long, iban As String, fehlt As String
+    Dim s As Variant, z As Long, iban As String, fehlt As String, autoStd As Boolean
     For Each s In Array("Name", "Straße", "PLZ", "Ort")
         If Len(Trim$(StammOderLeer(CStr(s)))) = 0 Then fehlt = fehlt & ", " & s
     Next s
@@ -580,13 +580,16 @@ Private Sub PruefeStammdaten()
         Zeile "Stammdaten", "Brauerei: USt-IdNr./Steuernummer", E_OK, Trim$(StammOderLeer("USt-IdNr") & " " & StammOderLeer("Steuernummer")), ""
     End If
     On Error Resume Next
-    z = StandardZeile("Bankkonten", 5)
+    z = StandardBankkontoZeile()
     If z > 0 Then iban = Trim$(CStr(ThisWorkbook.Worksheets("Bankkonten").Cells(z, 3).Value))
+    autoStd = BankkontoAutomatischStandard()
     On Error GoTo 0
     If z = 0 Then
-        Zeile "Stammdaten", "Standard-Bankkonto", E_WARNUNG, "keins", "Im Blatt 'Bankkonten' ein Konto mit x als Standard markieren."
+        Zeile "Stammdaten", "Standard-Bankkonto", E_WARNUNG, "keins", "Im Blatt 'Bankkonten' ein Konto mit x als Standard markieren (bei nur einem Konto nicht nötig)."
     ElseIf Len(iban) = 0 Then
         Zeile "Stammdaten", "Standard-Bankkonto", E_FEHLER, "ohne IBAN", "Im Blatt 'Bankkonten' die IBAN des Standardkontos eintragen."
+    ElseIf autoStd Then
+        Zeile "Stammdaten", "Standard-Bankkonto", E_OK, iban, "Einziges Konto im Blatt 'Bankkonten', gilt automatisch als Standard."
     Else
         Zeile "Stammdaten", "Standard-Bankkonto", E_OK, iban, ""
     End If

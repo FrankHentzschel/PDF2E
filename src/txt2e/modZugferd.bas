@@ -37,6 +37,11 @@ Private Sub ZugferdErzeugenAblauf()
                "keine E-Rechnung nötig.", vbInformation, TOOL_NAME
         Exit Sub
     End If
+    If BelegOhneBetrag() Then
+        MsgBox "Beleg ohne berechnete Positionen mit Rechnungsbetrag 0,00 (z. B. nur Rücknahme von Leihgeräten): " & _
+               "keine E-Rechnung nötig.", vbInformation, TOOL_NAME
+        Exit Sub
+    End If
     If KleinbetragOhneKaeufer() Then
         MsgBox "Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
