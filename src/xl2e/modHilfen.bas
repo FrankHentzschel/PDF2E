@@ -420,6 +420,28 @@ Public Function StandardZeile(ByVal blatt As String, ByVal standardSpalte As Lon
     Next z
 End Function
 
+' Standard-Bankkonto: Zeile mit "x" in Spalte 5 (Standard). Ohne "x" gilt das
+' Konto als Standard, wenn im Blatt "Bankkonten" genau ein Konto steht
+' (ab PDF2E 1.63.9 / XL2E 1.55.9 / TXT2E 1.35.9). Bei mehreren Konten ohne "x" bleibt es bei 0.
+Public Function StandardBankkontoZeile() As Long
+    Dim ws As Worksheet, z As Long, einzig As Long, anzahl As Long
+    StandardBankkontoZeile = StandardZeile("Bankkonten", 5)
+    If StandardBankkontoZeile > 0 Then Exit Function
+    Set ws = ThisWorkbook.Worksheets("Bankkonten")
+    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+        If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
+            anzahl = anzahl + 1
+            einzig = z
+        End If
+    Next z
+    If anzahl = 1 Then StandardBankkontoZeile = einzig
+End Function
+
+' True, wenn das Standard-Bankkonto nur deshalb gilt, weil es das einzige ist
+Public Function BankkontoAutomatischStandard() As Boolean
+    BankkontoAutomatischStandard = (StandardZeile("Bankkonten", 5) = 0 And StandardBankkontoZeile() > 0)
+End Function
+
 ' Optionaler Eintrag im Blatt "Brauerei": leer, wenn er fehlt
 Public Function StammOderLeer(ByVal schluessel As String) As String
     On Error Resume Next

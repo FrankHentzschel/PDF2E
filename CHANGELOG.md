@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.2 / PDF2E 1.63.9 / XL2E 1.55.9 / TXT2E 1.35.9 – 27.12.2026
+
+- **Einziges Bankkonto gilt als Standard (Franks Test 27.12.2026, TXT2E 1.35.8, Gessner):** „Einrichtung prüfen“ warnte „Standard-Bankkonto: keins“, obwohl im Blatt Bankkonten nur ein Konto steht; ohne `x` blieb beim Einlesen auch das Bankkonto der Rechnung leer. Neu `StandardBankkontoZeile` (gemeinsames Modul `modHilfen`): Konto mit `x`, sonst das einzige Konto im Blatt. Genutzt beim Einlesen (`f_Konto`, wenn der Empfänger kein eigenes Konto vorgibt) und in „Einrichtung prüfen“ (OK mit Hinweis „Einziges Konto …, gilt automatisch als Standard“). Bei mehreren Konten ohne `x` bleibt die Warnung. Zahlungskonditionen unverändert.
+- Starter unverändert (1.4.2).
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.2 / PDF2E 1.63.8 / XL2E 1.55.8 / TXT2E 1.35.8 – 27.12.2026
 
 - **XL2E/TXT2E, Briefpapier als PDF – qpdf ohne cmd.exe (Franks Test 27.12.2026, Malwarebytes „Exploit.OfficeSpawningBatchCommands“):** `QpdfAufruf` (gemeinsames Modul `modBriefpapierPdf`) startete qpdf über `cmd /c qpdf … > Datei 2>&1`. Malwarebytes blockiert, dass Excel `cmd.exe` startet; betroffen waren die stille Einrichtungsprüfung beim Start (`qpdf --version`), die Seitenzahl (`--show-npages`) und das Unterlegen des Briefpapiers. Jetzt startet `QpdfAufruf` qpdf.exe direkt per Windows-API (`CreateProcessW`, unsichtbar mit `CREATE_NO_WINDOW`, 32- und 64-Bit-Office), Ausgabe und Fehlerausgabe gehen über ein vererbbares Dateihandle in eine Textdatei im TEMP-Ordner, der Exit-Code kommt aus `GetExitCodeProcess`. Kein Kommandointerpreter mehr beteiligt (gleiches Startmuster wie pdftotext in PDF2E). Lehnt Windows bzw. der Virenschutz den Start ab, nennen „Einrichtung prüfen“ und das Erzeugen der Rechnung den Grund verständlich (Windows-Fehlercode, Hinweis auf Virenschutz/IT-Betreuer). Hängt qpdf länger als 120 Sekunden, wird es beendet und gemeldet.

@@ -370,7 +370,7 @@ Private Sub VorgabenSetzen()
     End If
 
     If Len(Feld("f_Konto").Value) = 0 Then
-        z = StandardZeile("Bankkonten", 5)
+        z = StandardBankkontoZeile()
         If z > 0 Then Feld("f_Konto").Value = ThisWorkbook.Worksheets("Bankkonten").Cells(z, 1).Value
     End If
     If Len(Feld("f_Kondition").Value) = 0 Then

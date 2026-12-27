@@ -181,7 +181,7 @@ Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster ei
 
 | Blatt | Spalten | Hinweis |
 | --- | --- | --- |
-| Bankkonten | Bezeichnung, Kontoinhaber, IBAN, BIC, Standard (x) | Genau ein Konto mit `x`. Abweichendes Konto je Kunde im Blatt Empfaenger |
+| Bankkonten | Bezeichnung, Kontoinhaber, IBAN, BIC, Standard (x) | Genau ein Konto mit `x`. Gibt es nur ein Konto, gilt es auch ohne `x` als Standard. Abweichendes Konto je Kunde im Blatt Empfaenger |
 | Zahlungskonditionen | Bezeichnung, Text auf der E-Rechnung (BT-20), Zahlungsziel Tage, Standard (x) | Genau eine Kondition mit `x`. Abweichende Kondition je Kunde im Blatt Empfaenger |
 
 Die Zahlungskonditionen werden nach Zahlungsziel sortiert geladen (Einstellung „Zahlungskonditionen sortieren nach“, auch `Bezeichnung`).
