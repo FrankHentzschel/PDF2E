@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.55.9"
+Public Const TOOL_VERSION As String = "1.55.10"
 Public Const TOOL_STAND As String = "27.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -692,6 +692,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.55.10", "27.12.2026", "Fehlerbehebung", "Skonto-Angabe in der E-Rechnung: Zahlungsbedingungen mit Wörtern vor der Tageszahl (z. B. 'Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto') werden als Skonto erkannt (gemeinsamer Teil mit PDF2E/TXT2E).")
     c.Add Array("1.55.9", "27.12.2026", "Fehlerbehebung", "Bankkonto: Steht im Blatt 'Bankkonten' nur ein Konto, gilt es automatisch als Standard, auch ohne x. Bisher blieb das Konto der Rechnung dann leer und 'Einrichtung prüfen' warnte. Bei mehreren Konten ohne x bleibt die Warnung.")
     c.Add Array("1.55.8", "27.12.2026", "Fehlerbehebung", "Briefpapier als PDF: qpdf.exe wird jetzt direkt gestartet statt über die Eingabeaufforderung (cmd.exe). Malwarebytes hatte den bisherigen Start aus Excel als Exploit blockiert, dadurch fielen die Prüfung beim Start und das Unterlegen des Briefpapiers aus. Lehnt der Virenschutz den Start trotzdem ab, kommt eine verständliche Meldung. Paket mit Starter 1.4.2.")
     c.Add Array("1.55.7", "26.12.2026", "Fehlerbehebung", "Paket mit Starter 1.4.1: öffentlicher Schlüssel für das signierte Internet-Update eingetragen. Programm unverändert.")

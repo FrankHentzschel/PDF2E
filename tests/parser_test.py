@@ -1105,7 +1105,7 @@ def null_beleg(r):
     return bool(r["zeilen"]) and abs(sum(z[3] for z in r["zeilen"])) < 0.005 and not r.get("pdf_brutto")
 
 
-RE_FRIST_ZIEL = re.compile(r"^Zahlungsziel:?\s*(\d{1,3})\s+Tag(?:e|en)?\b")   # Spool, TXT2E 1.5.0
+RE_FRIST_ZIEL = re.compile(r"^Zahlungsziel:?\s*(?:[^\d\r\n]*?\s)?(\d{1,3})\s*Tag(?:e|en)?\b")   # Spool, TXT2E 1.5.0 / 1.35.10
 
 
 def zahlungsziel(text):

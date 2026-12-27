@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.2 / PDF2E 1.63.10 / XL2E 1.55.10 / TXT2E 1.35.10 – 27.12.2026
+
+- **Zahlungsziel mit Wörtern vor der Tageszahl (Franks Test 27.12.2026, TXT2E 1.35.8, Fristo RE 2607448):** Gedruckt war „Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto“, im XML standen „Zahlbar sofort ohne Abzug.“ und Fälligkeit = Rechnungsdatum. `ZahlungszielLesen` (`modParserBSI`) und das Skonto-Muster in `SkontoZeile` (`modAdapterSmartTools`) erwarteten die Zahl direkt hinter „Zahlungsziel:“; dadurch galt still die Standard-Kondition. Jetzt sind Wörter vor der Zahl und „30Tage“ ohne Leerzeichen erlaubt (in den vorhandenen Spool-Mustern zwei solche Fälle, alle übrigen Zahlungsziele unverändert erkannt). Die Tage zählen ab Rechnungsdatum (Gessner 07.12.2026, Frage 3b; RE 2607448: 01.12. + 30 = 31.12.2026). Ist der Skonto schon abgezogen (Zeile „Skonto … 226,86-“), bleibt es wie bisher bei keiner weiteren Skonto-Angabe (#SKONTO#).
+- **Warnung statt stiller Standard-Kondition:** Beginnt eine Zeile mit „Zahlungsziel“, ohne dass Tage lesbar sind, meldet das Protokoll eine Warnung (Fälligkeit und Zahlungsbedingung prüfen).
+- Test `spool_test.py` prüft die Muster direkt aus dem VBA-Quelltext.
+- Starter unverändert (1.4.2).
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.2 / PDF2E 1.63.9 / XL2E 1.55.9 / TXT2E 1.35.9 – 27.12.2026
 
 - **Einziges Bankkonto gilt als Standard (Franks Test 27.12.2026, TXT2E 1.35.8, Gessner):** „Einrichtung prüfen“ warnte „Standard-Bankkonto: keins“, obwohl im Blatt Bankkonten nur ein Konto steht; ohne `x` blieb beim Einlesen auch das Bankkonto der Rechnung leer. Neu `StandardBankkontoZeile` (gemeinsames Modul `modHilfen`): Konto mit `x`, sonst das einzige Konto im Blatt. Genutzt beim Einlesen (`f_Konto`, wenn der Empfänger kein eigenes Konto vorgibt) und in „Einrichtung prüfen“ (OK mit Hinweis „Einziges Konto …, gilt automatisch als Standard“). Bei mehreren Konten ohne `x` bleibt die Warnung. Zahlungskonditionen unverändert.

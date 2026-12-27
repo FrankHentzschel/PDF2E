@@ -251,6 +251,22 @@ def test_muster():
     soll("Gratisrechnung WARENWERT nur Liter", (rw.get("pdf_warenwert"), rw["ware"], P.null_beleg(rw)), (0.0, 0.0, True))
     soll("Zahlungsziel", (P.zahlungsziel("    Zahlungsziel: 18 Tage, 2 % Skonto\n"), P.zahlungsziel("Zahlungsziel: 10 Tage")),
          ((18, "Zahlungsziel: 18 Tage, 2 % Skonto"), (10, "Zahlungsziel: 10 Tage")))
+    # Fristo RE 2607448 (TXT2E 1.35.10): Wörter vor der Tageszahl, "30Tage" ohne Leerzeichen.
+    # Muster direkt aus dem VBA-Quelltext (Parser und Skonto-Angabe im Adapter)
+    vba_p = open(os.path.join(os.path.dirname(__file__), "..", "src", "txt2e", "modParserBSI.bas"), encoding="cp1252").read()
+    vba_a = open(os.path.join(os.path.dirname(__file__), "..", "src", "txt2e", "modAdapterSmartTools.bas"), encoding="cp1252").read()
+    re_ziel = re.compile(re.search(r'Set reZiel = NeuesRegex\("(.+?)"\)', vba_p).group(1))
+    re_sk = re.compile(re.search(r'Treffer\(NeuesRegex\("(Zahlungsziel.+?Skonto)"\)', vba_a).group(1))
+    faelle = ["Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto", "Zahlungsziel: 30Tage, 3,5 % Skonto",
+              "Zahlungsziel: 25 Tage 2 % Skonto", "Zahlungsziel: 44 Tage, 2,7 % Skonto", "Zahlungsziel: 14 Tage netto"]
+    soll("Zahlungsziel mit Wort davor / ohne Leerzeichen (VBA-Muster)",
+         ([int(re_ziel.search(f).group(1)) for f in faelle],
+          [(m.group(1), m.group(2)) if (m := re_sk.search(f)) else None for f in faelle],
+          P.zahlungsziel("Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto"),
+          re_ziel.search("Zahlungsziel: nach Vereinbarung")),
+         ([30, 30, 25, 44, 14],
+          [("30", "3"), ("30", "3,5"), ("25", "2"), ("44", "2,7"), None],
+          (30, "Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto"), None))
     # Spool 261201 (TXT2E 1.7.1): Überschrift GUTSCHRIFT (RE 2606995), Skonto-Basis ohne Aufschlag (RE 2606989)
     kg = kopf("         An\n         Muster Verlag GmbH\n         Musterweg 1\n         99999 Musterstadt\n\n"
               "         ILN-Nr.:                                \x01   \x01 \x01 GUTSCHRIFT                    \n"

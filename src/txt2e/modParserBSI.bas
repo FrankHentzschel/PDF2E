@@ -45,11 +45,13 @@ End Enum
 ' "Zahlbar sofort rein netto!" -> 0. Ergebnis in ZielTageRechnung und
 ' ZahlungstextRechnung (modEinlesen), die Zeile selbst wird der Zahlungstext (BT-20).
 Public Sub ZahlungszielLesen(ByVal text As String)
-    Dim reNach As Object, reSofort As Object, reZiel As Object, z As Variant, l As String, m As Object
+    Dim reNach As Object, reSofort As Object, reZiel As Object, z As Variant, l As String, m As Object, zielUnklar As String
     Set reNach = NeuesRegex("nach\s+(\d{1,3})\s+Tag(?:en)?\b.*f(?:ae|" & ChrW(228) & ")llig")
     Set reSofort = NeuesRegex("^[Zz]ahlbar\s+sofort\b")
     ' Spool (TXT2E 1.5.0): "Zahlungsziel: 18 Tage, 2 % Skonto" -> 18; Skonto bleibt Text (BT-20)
-    Set reZiel = NeuesRegex("^Zahlungsziel:?\s*(\d{1,3})\s+Tag(?:e|en)?\b")
+    ' auch mit Wörtern vor der Zahl "Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto" und
+    ' ohne Leerzeichen "Zahlungsziel: 30Tage" (PDF2E 1.63.10 / TXT2E 1.35.10); Tage zählen ab Rechnungsdatum
+    Set reZiel = NeuesRegex("^Zahlungsziel:?\s*(?:[^\d\r\n]*?\s)?(\d{1,3})\s*Tag(?:e|en)?\b")
     For Each z In Split(text, vbLf)
         l = Trim$(Replace(CStr(z), vbCr, ""))
         Do While InStr(l, "  ") > 0
@@ -67,8 +69,16 @@ Public Sub ZahlungszielLesen(ByVal text As String)
             ZahlungstextRechnung = l
             Exit For
         End If
+        If Len(zielUnklar) = 0 And Left$(l, 12) = "Zahlungsziel" Then zielUnklar = l
     Next z
-    If ZielTageRechnung >= 0 Then Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & ZahlungstextRechnung & "')."
+    If ZielTageRechnung >= 0 Then
+        Protokoll "Info", "Zahlungsfrist laut Rechnung: " & ZielTageRechnung & " Tage ('" & ZahlungstextRechnung & "')."
+    ElseIf Len(zielUnklar) > 0 Then
+        ' Zahlungsziel steht auf der Rechnung, die Tage sind aber nicht lesbar: nicht still
+        ' die Kondition aus dem Blatt nehmen (PDF2E 1.63.10 / TXT2E 1.35.10, RE 2607448)
+        Protokoll "Warnung", "Zahlungsziel auf der Rechnung nicht erkannt ('" & zielUnklar & "'). Verwendet wird die Zahlungskondition " & _
+                             "aus dem Blatt 'Empfaenger' bzw. die Standard-Kondition. Bitte Fälligkeit und Zahlungsbedingung prüfen."
+    End If
     EntgeltHinweisLesen text
 End Sub
 
