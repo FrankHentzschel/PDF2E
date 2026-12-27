@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.2 / PDF2E 1.63.8 / XL2E 1.55.8 / TXT2E 1.35.8 – (Datum bei Auslieferung)
+
+- **Starter, Fehlerbehebung (Franks Test 26.12.2026):** Eine alte `Start.version.txt` (1.3.3, ohne Signatur) im Update-Ordner setzte den Starter von 1.4.1 auf 1.3.3 zurück, damit fiel die Signaturprüfung weg. Jetzt kein Selbst-Update mehr auf einen Starter vor 1.4.0 (`STARTER_MIN_VERSION`), weder aus dem Web noch aus dem Update-Ordner; das Log nennt den Grund. Rückschritt ab 1.4.0 bleibt möglich. Der Update-Ordner bleibt bewusst ohne Signaturpflicht (Kundennetz, von Hand befüllbar), ebenso der Programm-Rückschritt.
+- **Starter:** Der Hinweis neben „Update-URL“ aus Starter-Blättern bis 1.3.3 („Leer = Standard …“) wird beim Öffnen mit Umschalt bzw. bei `StarterEinrichten` durch den aktuellen ersetzt (leer = kein Internet-Update).
+
 ## Starter 1.4.1 / PDF2E 1.63.7 / XL2E 1.55.7 / TXT2E 1.35.7 – 26.12.2026
 
 - **Starter:** öffentlicher Schlüssel (`OEFFENTLICHER_SCHLUESSEL`, RSA-2048, erzeugt von Frank mit `SchluesselErzeugen.ps1` am 26.12.2026) eingetragen. Damit ist das signierte Internet-Update aktiv, sobald im Starter-Blatt ein Kanal eingetragen ist.
