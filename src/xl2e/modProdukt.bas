@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.55.7"
-Public Const TOOL_STAND As String = "26.12.2026"
+Public Const TOOL_VERSION As String = "1.55.8"
+Public Const TOOL_STAND As String = "27.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
@@ -692,6 +692,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.55.8", "27.12.2026", "Fehlerbehebung", "Briefpapier als PDF: qpdf.exe wird jetzt direkt gestartet statt über die Eingabeaufforderung (cmd.exe). Malwarebytes hatte den bisherigen Start aus Excel als Exploit blockiert, dadurch fielen die Prüfung beim Start und das Unterlegen des Briefpapiers aus. Lehnt der Virenschutz den Start trotzdem ab, kommt eine verständliche Meldung. Paket mit Starter 1.4.2.")
     c.Add Array("1.55.7", "26.12.2026", "Fehlerbehebung", "Paket mit Starter 1.4.1: öffentlicher Schlüssel für das signierte Internet-Update eingetragen. Programm unverändert.")
     c.Add Array("1.55.6", "24.12.2026", "Funktion", "Paket mit Starter 1.4.0: Internet-Update nur noch mit Signatur (Schlüsselpaar, privater Schlüssel nur beim Betreuer) und mit eigenem Kanal je Kunde. Update-URL leer = kein Internet-Update. Programm unverändert.")
     c.Add Array("1.55.5", "24.12.2026", "Fehlerbehebung", "Paket mit Starter 1.3.3: Internet-Update über https://office-dev.de (ohne www, die www-Adresse leitet um und der Abruf folgte dem nicht). Programm unverändert.")

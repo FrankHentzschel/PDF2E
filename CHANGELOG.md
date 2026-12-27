@@ -3,7 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
-## Starter 1.4.2 / PDF2E 1.63.8 / XL2E 1.55.8 / TXT2E 1.35.8 – (Datum bei Auslieferung)
+## Starter 1.4.2 / PDF2E 1.63.8 / XL2E 1.55.8 / TXT2E 1.35.8 – 27.12.2026
+
+- **XL2E/TXT2E, Briefpapier als PDF – qpdf ohne cmd.exe (Franks Test 27.12.2026, Malwarebytes „Exploit.OfficeSpawningBatchCommands“):** `QpdfAufruf` (gemeinsames Modul `modBriefpapierPdf`) startete qpdf über `cmd /c qpdf … > Datei 2>&1`. Malwarebytes blockiert, dass Excel `cmd.exe` startet; betroffen waren die stille Einrichtungsprüfung beim Start (`qpdf --version`), die Seitenzahl (`--show-npages`) und das Unterlegen des Briefpapiers. Jetzt startet `QpdfAufruf` qpdf.exe direkt per Windows-API (`CreateProcessW`, unsichtbar mit `CREATE_NO_WINDOW`, 32- und 64-Bit-Office), Ausgabe und Fehlerausgabe gehen über ein vererbbares Dateihandle in eine Textdatei im TEMP-Ordner, der Exit-Code kommt aus `GetExitCodeProcess`. Kein Kommandointerpreter mehr beteiligt (gleiches Startmuster wie pdftotext in PDF2E). Lehnt Windows bzw. der Virenschutz den Start ab, nennen „Einrichtung prüfen“ und das Erzeugen der Rechnung den Grund verständlich (Windows-Fehlercode, Hinweis auf Virenschutz/IT-Betreuer). Hängt qpdf länger als 120 Sekunden, wird es beendet und gemeldet.
+- PDF2E: Programm unverändert, neue Nummer für das komplette ZIP.
+- Mappen-Änderungen: keine.
 
 - **Starter, Fehlerbehebung (Franks Test 26.12.2026):** Eine alte `Start.version.txt` (1.3.3, ohne Signatur) im Update-Ordner setzte den Starter von 1.4.1 auf 1.3.3 zurück, damit fiel die Signaturprüfung weg. Jetzt kein Selbst-Update mehr auf einen Starter vor 1.4.0 (`STARTER_MIN_VERSION`), weder aus dem Web noch aus dem Update-Ordner; das Log nennt den Grund. Rückschritt ab 1.4.0 bleibt möglich. Der Update-Ordner bleibt bewusst ohne Signaturpflicht (Kundennetz, von Hand befüllbar), ebenso der Programm-Rückschritt.
 - **Starter:** Der Hinweis neben „Update-URL“ aus Starter-Blättern bis 1.3.3 („Leer = Standard …“) wird beim Öffnen mit Umschalt bzw. bei `StarterEinrichten` durch den aktuellen ersetzt (leer = kein Internet-Update).
