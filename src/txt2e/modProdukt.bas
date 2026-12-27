@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.36.2"
+Public Const TOOL_VERSION As String = "1.36.3"
 Public Const TOOL_STAND As String = "27.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -637,6 +637,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.3", "27.12.2026 23:30", "Korrektur", "Einrichtung prüfen: Bankkonten und Zahlungskonditionen werden vor der Prüfung aus der Datenbank geladen. Nach einem Update meldete die Prüfung sonst 'Standard-Bankkonto: keins' bzw. die Zahlungskondition der leeren Mappe, obwohl in der Datenbank ein Standard mit x steht (Franks Test 1.64.2). Rechnungen waren nicht betroffen, das Einlesen lädt alle Stammdaten.")
     c.Add Array("1.36.2", "27.12.2026 22:32", "Änderung", "Versionsliste mit Uhrzeit (Frank 27.12.2026): Datum einer Version darf die Uhrzeit enthalten ('27.12.2026 22:40'), ab dieser Version Pflicht (tests/neuerungen_test.py). Fenster Neuerungen zeigt sie ('vom 27.12.2026, 22:40 Uhr'), Blatt Versionshistorie mit Datum und Uhrzeit. Ältere Versionen ohne bekannte Uhrzeit nur mit Datum; 1.36.0 und 1.36.1 nachgetragen aus dem Zeitpunkt der Pakete. Starter unverändert 1.4.3.")
     c.Add Array("1.36.1", "27.12.2026 22:31", "Änderung", "Fenster Neuerungen (Franks Test 27.12.2026): Überschrift und bisherige Version mit Datum aus der Versionsliste (z. B. TXT2E 1.36.1 vom 27.12.2026, bisherige Version 1.35.8 vom 27.12.2026); die Sätze stehen bei einem Sprung über mehrere Versionen unter einer Zwischenüberschrift je Version mit Datum, neueste zuerst, Versionen ohne Anwendertext entfallen, gleiche Sätze nur bei der neuesten Version. Uhrzeiten führt die Versionsliste nicht. Starter unverändert 1.4.3.")
     c.Add Array("1.36.0", "27.12.2026 14:48", "Neue Funktion", "Neuerungen nach einem Update: Der Starter (ab 1.4.3) ruft nach einem Update auf eine höhere Version NeuerungenZeigen(bisher, neu) auf; ein Fenster listet die Anwendertexte aller Versionen dazwischen (neue Funktion Neuerungen in modProdukt, ein kurzer Satz je Version, leer = intern). Ersetzt die Meldung des Starters. Neues Makro TXT2E_Neuerungen (Alt+F8) zeigt die Neuerungen seit einer wählbaren Version.")
@@ -772,6 +773,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.3", "Einrichtung prüfen zeigt das Standard-Bankkonto und die Standard-Zahlungskondition jetzt auch direkt nach einem Update richtig an.")
     c.Add Array("1.36.2", "Im Fenster Neuerungen und im Blatt Versionshistorie steht bei neuen Versionen zusätzlich die Uhrzeit.")
     c.Add Array("1.36.1", "Im Fenster Neuerungen stehen die Änderungen jetzt nach Version und Datum gegliedert.")
     c.Add Array("1.36.0", "Nach einem Update zeigt das Programm einmal dieses Fenster mit den Neuerungen seit Ihrer bisherigen Version.")

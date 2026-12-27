@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.3 / XL2E 1.56.3 / TXT2E 1.36.3 – 27.12.2026
+
+- **Einrichtung prüfen nach Update (Franks Test PDF2E 1.64.2, frischer Platz über den Starter):** „Standard-Bankkonto: keins“, obwohl im Backend ein Konto mit `x` steht. Ursache: `DatenStart` lädt beim Start nur Einstellungen und Brauerei; `PruefeStammdaten` (gemeinsames Modul `modEinrichtung`) las Bankkonten und Zahlungskonditionen aus dem Blatt, also den Stand der Mappe aus dem ZIP. Ebenso zeigte die Standard-Zahlungskondition den Vorgabewert der leeren Mappe statt des Kundenwerts. Jetzt lädt `PruefeStammdaten` beide Blätter vorher per `BlattLaden` (Fehler dabei meldet schon die Backend-Prüfung). Rechnungen waren nicht betroffen: Einlesen ruft `StammdatenLaden` für alle Blätter auf.
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine (Code aus dem ZIP übernehmen).
+
 ## Starter 1.4.3 / PDF2E 1.64.2 / XL2E 1.56.2 / TXT2E 1.36.2 – 27.12.2026
 
 - **Uhrzeit in der Versionsliste (Frank 27.12.2026):** Das Datum in `modProdukt.Versionen` darf die Uhrzeit enthalten (`"27.12.2026 22:32"`), ab dieser Version ist sie Pflicht (`tests/neuerungen_test.py` prüft Format und aktuelle Version). Das Fenster Neuerungen zeigt „TXT2E 1.36.2 vom 27.12.2026, 22:32 Uhr“ und „Bisherige Version: 1.35.8 vom 27.12.2026“, die Zwischenüberschriften ebenso. Ältere Versionen ohne bekannte Uhrzeit bleiben ohne; 1.64.0/1.56.0/1.36.0 (14:48) und 1.64.1/1.56.1/1.36.1 (22:31) sind aus dem Zeitpunkt der Pakete nachgetragen.

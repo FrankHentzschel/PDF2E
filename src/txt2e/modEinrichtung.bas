@@ -579,7 +579,14 @@ Private Sub PruefeStammdaten()
     Else
         Zeile "Stammdaten", "Brauerei: USt-IdNr./Steuernummer", E_OK, Trim$(StammOderLeer("USt-IdNr") & " " & StammOderLeer("Steuernummer")), ""
     End If
+    ' Bankkonten und Zahlungskonditionen erst aus dem Backend laden: beim Start
+    ' lädt modDaten nur Einstellungen und Brauerei. Ohne das prüfte "Einrichtung
+    ' prüfen" nach einem Update den Stand der Mappe aus dem ZIP (Konto "keins",
+    ' Kondition = Vorgabewert der leeren Mappe), ab PDF2E 1.64.3 / XL2E 1.56.3 / TXT2E 1.36.3.
     On Error Resume Next
+    BlattLaden "Bankkonten"
+    BlattLaden "Zahlungskonditionen"
+    Err.Clear
     z = StandardBankkontoZeile()
     If z > 0 Then iban = Trim$(CStr(ThisWorkbook.Worksheets("Bankkonten").Cells(z, 3).Value))
     autoStd = BankkontoAutomatischStandard()
