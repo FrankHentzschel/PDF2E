@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.55.11"
+Public Const TOOL_VERSION As String = "1.56.0"
 Public Const TOOL_STAND As String = "27.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -65,6 +65,11 @@ End Sub
 ' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
 Public Sub XL2E_DiagnoseExportieren()
     DiagnoseExportieren
+End Sub
+
+' Neuerungen seit einer wählbaren Version anzeigen (wie nach einem Update)
+Public Sub XL2E_Neuerungen()
+    NeuerungenSeitVersion
 End Sub
 
 Public Sub XL2E_Selbsttest()
@@ -692,6 +697,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.56.0", "27.12.2026", "Neue Funktion", "Neuerungen nach einem Update: Der Starter (ab 1.4.3) ruft nach einem Update auf eine höhere Version NeuerungenZeigen(bisher, neu) auf; ein Fenster listet die Anwendertexte aller Versionen dazwischen (neue Funktion Neuerungen in modProdukt, ein kurzer Satz je Version, leer = intern). Ersetzt die Meldung des Starters. Neues Makro XL2E_Neuerungen (Alt+F8) zeigt die Neuerungen seit einer wählbaren Version.")
     c.Add Array("1.55.11", "27.12.2026", "Fehlerbehebung", "Paket für die Kunden-Installationen (Frank 27.12.2026): Enthält jetzt auch die Saalfeld-Korrekturen, die bisher nur einzeln ausgeliefert waren (siehe 1.53.8 und 1.53.9: Sammelkunden im Stapel ohne wiederholte Meldung, Lieferort mit mehrzeiligem Namen, Leergut-Konto ohne Saldo-Spalten, Beleg ohne Betrag). Dazu Starter 1.4.2, einziges Bankkonto als Standard und Zahlungsziel mit Wörtern vor der Tageszahl.")
     c.Add Array("1.55.10", "27.12.2026", "Fehlerbehebung", "Skonto-Angabe in der E-Rechnung: Zahlungsbedingungen mit Wörtern vor der Tageszahl (z. B. 'Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto') werden als Skonto erkannt (gemeinsamer Teil mit PDF2E/TXT2E).")
     c.Add Array("1.55.9", "27.12.2026", "Fehlerbehebung", "Bankkonto: Steht im Blatt 'Bankkonten' nur ein Konto, gilt es automatisch als Standard, auch ohne x. Bisher blieb das Konto der Rechnung dann leer und 'Einrichtung prüfen' warnte. Bei mehreren Konten ohne x bleibt die Warnung.")
@@ -852,6 +858,63 @@ Public Function Versionen() As Collection
     c.Add Array("1.1.0", "19.11.2026", "Neue Funktion", "Mehrplatzbetrieb wie PDF2E 1.7.0 (gemeinsame Module, in XL2E noch nicht getestet)")
     c.Add Array("1.0.0", "17.11.2026", "Erstversion", "BSI-Excel-Rechnung (Blatt PA400_00) einlesen, PDF mit Briefkopf aus den Stammdaten, ZUGFeRD EN16931 mit Smart Tools, Fassbier je hl, Pfand getrennt, Sammelkundennummern; gemeinsamer Kern mit PDF2E 1.6.0")
     Set Versionen = c
+End Function
+
+'------------------------------------------------------------------------------
+' Neuerungen für Anwender (Fenster nach einem Update, modNeuerungen). Je Version
+' ein kurzer Satz ohne Fachbegriffe aus der Programmierung; "" = nur intern,
+' erscheint nicht. Jede neue Version in Versionen braucht hier eine Zeile
+' (tests/neuerungen_test.py). Ältere Versionen fehlen bewusst: das Fenster
+' verweist dafür auf das Blatt Versionshistorie.
+'------------------------------------------------------------------------------
+Public Function Neuerungen() As Collection
+    Dim c As New Collection
+    c.Add Array("1.56.0", "Nach einem Update zeigt das Programm einmal dieses Fenster mit den Neuerungen seit Ihrer bisherigen Version.")
+    c.Add Array("1.55.11", "")
+    c.Add Array("1.55.10", "Zahlungsziele wie 'Monatsrechnung 30 Tage, 3 % Skonto' werden jetzt mit dem Skonto richtig erkannt.")
+    c.Add Array("1.55.9", "Gibt es im Blatt 'Bankkonten' nur ein Konto, gilt es automatisch als Standard, auch ohne x.")
+    c.Add Array("1.55.8", "Das Briefpapier wird nicht mehr vom Virenschutz (z. B. Malwarebytes) blockiert.")
+    c.Add Array("1.55.7", "")
+    c.Add Array("1.55.6", "Updates können jetzt sicher über das Internet kommen. Der Betreuer muss dafür nicht mehr per Fernwartung kopieren.")
+    c.Add Array("1.55.5", "")
+    c.Add Array("1.55.4", "")
+    c.Add Array("1.55.3", "Pfade mit unsichtbaren Zeichen am Anfang (z. B. beim Kopieren mitgekommen) werden jetzt richtig erkannt.")
+    c.Add Array("1.55.2", "Das Ablagefenster überdeckt auf kleineren Bildschirmen nicht mehr die Schaltflächen.")
+    c.Add Array("1.55.1", "Das Stapelfenster steht nach dem Wechsel auf einen anderen Bildschirm wieder an der richtigen Stelle.")
+    c.Add Array("1.55.0", "Ablage- und Stapelfenster wandern mit, wenn Sie das Excel-Fenster verschieben, und verschwinden mit Excel beim Minimieren.")
+    c.Add Array("1.54.0", "Neue Einstellung 'Pfand-Artikelnummer Basis': Pfandpositionen bekommen in der E-Rechnung die lange BSI-Artikelnummer (z. B. für REWE).")
+    c.Add Array("1.53.9", "Belege ohne Betrag (z. B. nur Leihgeräte zurück) führen nicht mehr zu Fehlern.")
+    c.Add Array("1.53.8", "Sammelkunden: Beim Prüfen eines Stapels kommt die Meldung 'Die Änderung wurde NICHT gespeichert' nicht mehr bei jeder Rechnung.")
+    c.Add Array("1.53.7", "Die Dateiauswahl beim Einlesen öffnet den Ordner der zuletzt gewählten Datei. Fehlt das Ablagefenster unter Microsoft 365, nennt 'Einrichtung prüfen' Grund und Abhilfe.")
+    c.Add Array("1.53.5", "Falsche Eingaben, Dateien oder Einstellungen führen nicht mehr zu Fehlerfenstern von Excel, sondern zu einer verständlichen Meldung. 'Einrichtung prüfen' zeigt ungültige Einstellungen. Rechnungen mit Treber in Tonnen lassen sich wieder erzeugen.")
+    c.Add Array("1.53.4", "Beim E-Mail-Erstellen erscheint nicht mehr der Hinweis, man solle keine Zeilen löschen oder einfügen.")
+    c.Add Array("1.53.3", "'E-Rechnung anzeigen' und 'E-Mail erstellen' sind nur noch aktiv, wenn die E-Rechnung als Datei wirklich vorhanden ist.")
+    c.Add Array("1.53.2", "Stapelfenster: Ein Klick in die Liste lädt die Rechnung, die Schaltfläche 'Ausgewählte laden' entfällt.")
+    c.Add Array("1.53.1", "Stapelfenster: Erledigte Rechnungen lassen sich nicht mehr zurückstellen.")
+    c.Add Array("1.53.0", "Stapelfenster: Eine einzelne neue Datei wird an den offenen Stapel angehängt. Neue Schaltfläche 'Stapel leeren'.")
+    c.Add Array("1.52.3", "")
+    c.Add Array("1.52.2", "Excel lässt sich wieder normal schließen, die Fenster blinken dabei nicht mehr.")
+    c.Add Array("1.52.1", "Stapelfenster: Grau markiert ist immer die gerade geladene Rechnung.")
+    c.Add Array("1.52.0", "Ablage- und Stapelfenster lassen sich mit der Maus in der Größe ändern und merken sich Größe und Lage.")
+    c.Add Array("1.51.0", "Eine Excel-Datei mit mehreren Rechnungen wird automatisch aufgeteilt, alle Rechnungen erscheinen im Stapelfenster.")
+    c.Add Array("1.50.2", "Die letzte Spalte der Rechnung rutscht im PDF nicht mehr auf eine eigene Seite.")
+    c.Add Array("1.50.1", "Stapelfenster: Die Auswahl springt nach einem Klick auf eine Schaltfläche nicht mehr auf die erste Rechnung.")
+    c.Add Array("1.50.0", "Neue Spalte 'E-Mail Gutschrift' im Blatt Empfaenger: Gutschriften können an eine eigene Adresse gehen.")
+    c.Add Array("1.49.5", "")
+    c.Add Array("1.49.4", "")
+    c.Add Array("1.49.3", "")
+    c.Add Array("1.49.2", "")
+    c.Add Array("1.49.1", "")
+    c.Add Array("1.49.0", "Das Blatt Einstellungen ist alphabetisch sortiert.")
+    c.Add Array("1.48.7", "Neue Einstellungen erscheinen automatisch im Blatt Einstellungen, mit Hinweis, wofür sie da sind.")
+    c.Add Array("1.48.6", "Stapelfenster: Fehler- und Warnfarben sind auch in der Zeile der geladenen Rechnung zu sehen.")
+    c.Add Array("1.48.5", "")
+    c.Add Array("1.48.4", "")
+    c.Add Array("1.48.3", "")
+    c.Add Array("1.48.2", "Fehlt die Rechnungsnummer, können Sie sie von Hand eintragen und dann prüfen.")
+    c.Add Array("1.48.1", "")
+    c.Add Array("1.48.0", "Die Blätter Empfaenger, Pfandartikel und Zahlungskonditionen sind sortiert (z. B. nach Kundennummer). Die Sortierung lässt sich einstellen.")
+    Set Neuerungen = c
 End Function
 
 ' Vorlage in der Seitenlayout-Ansicht gespeichert: Excel fragt sonst beim Setzen

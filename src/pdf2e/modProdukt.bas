@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.63.11"
+Public Const TOOL_VERSION As String = "1.64.0"
 Public Const TOOL_STAND As String = "27.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -53,6 +53,11 @@ End Sub
 ' Einrichtung prüfen (modEinrichtung), Ergebnis im Blatt Einrichtung
 Public Sub PDF2E_DiagnoseExportieren()
     DiagnoseExportieren
+End Sub
+
+' Neuerungen seit einer wählbaren Version anzeigen (wie nach einem Update)
+Public Sub PDF2E_Neuerungen()
+    NeuerungenSeitVersion
 End Sub
 
 Public Sub PDF2E_Selbsttest()
@@ -154,6 +159,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.0", "27.12.2026", "Neue Funktion", "Neuerungen nach einem Update: Der Starter (ab 1.4.3) ruft nach einem Update auf eine höhere Version NeuerungenZeigen(bisher, neu) auf; ein Fenster listet die Anwendertexte aller Versionen dazwischen (neue Funktion Neuerungen in modProdukt, ein kurzer Satz je Version, leer = intern). Ersetzt die Meldung des Starters. Neues Makro PDF2E_Neuerungen (Alt+F8) zeigt die Neuerungen seit einer wählbaren Version.")
     c.Add Array("1.63.11", "27.12.2026", "Fehlerbehebung", "Paket für die Kunden-Installationen (Frank 27.12.2026): Enthält jetzt auch die Saalfeld-Korrekturen, die bisher nur einzeln ausgeliefert waren (siehe 1.61.10 und 1.61.11: Sammelkunden im Stapel ohne wiederholte Meldung, Lieferort mit mehrzeiligem Namen, Leergut-Konto ohne Saldo-Spalten, Beleg ohne Betrag). Dazu Starter 1.4.2, einziges Bankkonto als Standard und Zahlungsziel mit Wörtern vor der Tageszahl.")
     c.Add Array("1.63.10", "27.12.2026", "Fehlerbehebung", "Zahlungsziel: Wird das Zahlungsziel mit Wörtern vor der Tageszahl gedruckt (z. B. 'Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto') oder ohne Leerzeichen ('30Tage'), werden die Tage jetzt erkannt (Fälligkeit = Rechnungsdatum + Tage). Bisher galt still die Standard-Kondition (z. B. 'Zahlbar sofort'). Ist der Skonto schon abgezogen, kommt keine zweite Skonto-Angabe. Steht ein Zahlungsziel auf der Rechnung, das nicht lesbar ist, warnt das Protokoll.")
     c.Add Array("1.63.9", "27.12.2026", "Fehlerbehebung", "Bankkonto: Steht im Blatt 'Bankkonten' nur ein Konto, gilt es automatisch als Standard, auch ohne x. Bisher blieb das Konto der Rechnung dann leer und 'Einrichtung prüfen' warnte. Bei mehreren Konten ohne x bleibt die Warnung.")
@@ -339,4 +345,64 @@ Public Function Versionen() As Collection
     c.Add Array("1.0.1", "26.10.2026", "Fehlerbehebung", "Umgebrochene Leergutzeilen (pdftotext unter Windows) werden zusammengeführt; Option ""Textdatei behalten""")
     c.Add Array("1.0.0", "26.10.2026", "Erstversion", "Einlesen BSI-PDF, Prüfung, Stub-Adapter, Splash- und Info-Fenster, Schaltflächen")
     Set Versionen = c
+End Function
+
+'------------------------------------------------------------------------------
+' Neuerungen für Anwender (Fenster nach einem Update, modNeuerungen). Je Version
+' ein kurzer Satz ohne Fachbegriffe aus der Programmierung; "" = nur intern,
+' erscheint nicht. Jede neue Version in Versionen braucht hier eine Zeile
+' (tests/neuerungen_test.py). Ältere Versionen fehlen bewusst: das Fenster
+' verweist dafür auf das Blatt Versionshistorie.
+'------------------------------------------------------------------------------
+Public Function Neuerungen() As Collection
+    Dim c As New Collection
+    c.Add Array("1.64.0", "Nach einem Update zeigt das Programm einmal dieses Fenster mit den Neuerungen seit Ihrer bisherigen Version.")
+    c.Add Array("1.63.11", "")
+    c.Add Array("1.63.10", "Zahlungsziele wie 'Monatsrechnung 30 Tage' oder '30Tage' werden jetzt richtig erkannt. Bisher stand in der E-Rechnung dann 'Zahlbar sofort'.")
+    c.Add Array("1.63.9", "Gibt es im Blatt 'Bankkonten' nur ein Konto, gilt es automatisch als Standard, auch ohne x.")
+    c.Add Array("1.63.8", "")
+    c.Add Array("1.63.7", "")
+    c.Add Array("1.63.6", "Updates können jetzt sicher über das Internet kommen. Der Betreuer muss dafür nicht mehr per Fernwartung kopieren.")
+    c.Add Array("1.63.5", "")
+    c.Add Array("1.63.4", "")
+    c.Add Array("1.63.3", "Pfade mit unsichtbaren Zeichen am Anfang (z. B. beim Kopieren mitgekommen) werden jetzt richtig erkannt.")
+    c.Add Array("1.63.2", "Das Ablagefenster überdeckt auf kleineren Bildschirmen nicht mehr die Schaltflächen.")
+    c.Add Array("1.63.1", "Das Stapelfenster steht nach dem Wechsel auf einen anderen Bildschirm wieder an der richtigen Stelle.")
+    c.Add Array("1.63.0", "Ablage- und Stapelfenster wandern mit, wenn Sie das Excel-Fenster verschieben, und verschwinden mit Excel beim Minimieren.")
+    c.Add Array("1.62.0", "Neue Einstellung 'Pfand-Artikelnummer Basis': Pfandpositionen bekommen in der E-Rechnung die lange BSI-Artikelnummer (z. B. für REWE).")
+    c.Add Array("1.61.11", "Lieferorte mit mehrzeiligem Namen, Leergut-Konten ohne Saldo-Spalten und Belege ohne Betrag (z. B. nur Leihgeräte zurück) werden richtig gelesen.")
+    c.Add Array("1.61.10", "Sammelkunden: Beim Prüfen eines Stapels kommt die Meldung 'Die Änderung wurde NICHT gespeichert' nicht mehr bei jeder Rechnung.")
+    c.Add Array("1.61.9", "Positionen mit Sternchen hinter dem Betrag (Preis mit Nachlass) werden jetzt gelesen. Bisher meldete die Prüfung zu niedrige Summen.")
+    c.Add Array("1.61.8", "Die Dateiauswahl beim Einlesen öffnet den Ordner der zuletzt gewählten Datei. Fehlt das Ablagefenster unter Microsoft 365, nennt 'Einrichtung prüfen' Grund und Abhilfe.")
+    c.Add Array("1.61.6", "Falsche Eingaben, Dateien oder Einstellungen führen nicht mehr zu Fehlerfenstern von Excel, sondern zu einer verständlichen Meldung. 'Einrichtung prüfen' zeigt ungültige Einstellungen.")
+    c.Add Array("1.61.5", "Rückware mit Minus-Menge, aber positivem Betrag führt nicht mehr zum Fehler 'Menge x Preis'.")
+    c.Add Array("1.61.4", "Beim E-Mail-Erstellen erscheint nicht mehr der Hinweis, man solle keine Zeilen löschen oder einfügen.")
+    c.Add Array("1.61.3", "'E-Rechnung anzeigen' und 'E-Mail erstellen' sind nur noch aktiv, wenn die E-Rechnung als Datei wirklich vorhanden ist.")
+    c.Add Array("1.61.2", "Stapelfenster: Ein Klick in die Liste lädt die Rechnung, die Schaltfläche 'Ausgewählte laden' entfällt.")
+    c.Add Array("1.61.1", "Stapelfenster: Erledigte Rechnungen lassen sich nicht mehr zurückstellen.")
+    c.Add Array("1.61.0", "Stapelfenster: Eine einzelne neue Datei wird an den offenen Stapel angehängt. Neue Schaltfläche 'Stapel leeren'.")
+    c.Add Array("1.60.3", "")
+    c.Add Array("1.60.2", "Excel lässt sich wieder normal schließen, die Fenster blinken dabei nicht mehr.")
+    c.Add Array("1.60.1", "Stapelfenster: Grau markiert ist immer die gerade geladene Rechnung.")
+    c.Add Array("1.60.0", "Ablage- und Stapelfenster lassen sich mit der Maus in der Größe ändern und merken sich Größe und Lage.")
+    c.Add Array("1.59.0", "Stapelfenster: Bei sehr vielen Rechnungen fragt das Programm nach, statt still abzuschneiden. Die Einstellung heißt jetzt 'Stapel max. Rechnungen'.")
+    c.Add Array("1.58.1", "Stapelfenster: Die Auswahl springt nach einem Klick auf eine Schaltfläche nicht mehr auf die erste Rechnung.")
+    c.Add Array("1.58.0", "Neue Spalte 'E-Mail Gutschrift' im Blatt Empfaenger: Gutschriften können an eine eigene Adresse gehen.")
+    c.Add Array("1.57.7", "")
+    c.Add Array("1.57.6", "Aktionsnachlässe in Prozent (z. B. 'Aktion Eigenbier') werden als Nachlass in die E-Rechnung übernommen.")
+    c.Add Array("1.57.5", "")
+    c.Add Array("1.57.4", "")
+    c.Add Array("1.57.3", "")
+    c.Add Array("1.57.2", "")
+    c.Add Array("1.57.1", "")
+    c.Add Array("1.57.0", "Das Blatt Einstellungen ist alphabetisch sortiert.")
+    c.Add Array("1.56.7", "Neue Einstellungen erscheinen automatisch im Blatt Einstellungen, mit Hinweis, wofür sie da sind.")
+    c.Add Array("1.56.6", "Stapelfenster: Fehler- und Warnfarben sind auch in der Zeile der geladenen Rechnung zu sehen.")
+    c.Add Array("1.56.5", "")
+    c.Add Array("1.56.4", "")
+    c.Add Array("1.56.3", "")
+    c.Add Array("1.56.2", "Fehlt die Rechnungsnummer, können Sie sie von Hand eintragen und dann prüfen.")
+    c.Add Array("1.56.1", "")
+    c.Add Array("1.56.0", "Die Blätter Empfaenger, Pfandartikel und Zahlungskonditionen sind sortiert (z. B. nach Kundennummer). Die Sortierung lässt sich einstellen.")
+    Set Neuerungen = c
 End Function

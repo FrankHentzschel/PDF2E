@@ -47,7 +47,7 @@ Option Explicit
 
 Private Const BLATT As String = "Starter"
 Private Const BEREICH2 As String = "Einstellung für die Programmmappe"
-Private Const STARTER_VERSION As String = "1.4.2"
+Private Const STARTER_VERSION As String = "1.4.3"
 Private Const PRODUKTE As String = "|PDF2E|XL2E|TXT2E|"
 Private Const ORDNER_VORVERSIONEN As String = "Vorversionen"
 Private Const VORVERSIONEN_BEHALTEN As Long = 2
@@ -201,6 +201,13 @@ Private Sub StartAblauf(ByVal vorversion As Boolean)
     If geaendert > 0 Then wb.Save
     Application.StatusBar = False
 
+    ' Update auf eine höhere Version: Fenster mit den Neuerungen aus der Programmmappe
+    ' (ab PDF2E 1.64.0 / XL2E 1.56.0 / TXT2E 1.36.0) statt der eigenen Meldung
+    If Len(meldung) > 0 And Not vorversion And Len(vLok) > 0 And Len(vNeu) > 0 Then
+        If VersionVergleich(vNeu, vLok) > 0 Then
+            If NeuerungenAnzeigen(wb, vLok, vNeu) Then meldung = ""
+        End If
+    End If
     If Len(meldung) > 0 Then MsgBox meldung, vbInformation, "Starter"
 
     ' Merker: bleibt er stehen (Absturz beim Start), bietet der nächste Start die Vorversion an
@@ -742,6 +749,23 @@ End Function
 Private Function VersionLesenOffen(ByVal wb As Workbook) As String
     On Error Resume Next
     VersionLesenOffen = Trim$(CStr(wb.Worksheets("Start").Range("Z1").Value))
+End Function
+
+' Neuerungen-Fenster der Programmmappe (Makro NeuerungenZeigen, ab PDF2E 1.64.0 /
+' XL2E 1.56.0 / TXT2E 1.36.0). True = gezeigt. Fehlt das Makro (ältere Version)
+' oder schlägt es fehl, False: dann kommt die bisherige Meldung. Ein Fehler
+' hier bricht den Start nie ab, er steht nur im Starter.log.
+Private Function NeuerungenAnzeigen(ByVal wb As Workbook, ByVal bisher As String, ByVal neu As String) As Boolean
+    Dim erg As Variant
+    On Error GoTo Fehler
+    Application.StatusBar = False
+    erg = Application.Run("'" & wb.Name & "'!NeuerungenZeigen", bisher, neu)
+    If VarType(erg) = vbBoolean Then NeuerungenAnzeigen = erg
+    If Not NeuerungenAnzeigen Then Protokoll "Neuerungen-Fenster nicht gezeigt (" & bisher & " -> " & neu & "), Meldung des Starters."
+    Exit Function
+Fehler:
+    Protokoll "Neuerungen-Fenster nicht verfügbar (" & bisher & " -> " & neu & ", Fehler " & Err.Number & ": " & Err.Description & "), Meldung des Starters."
+    NeuerungenAnzeigen = False
 End Function
 
 ' > 0: a ist neuer, 0: gleich, < 0: b ist neuer. Leer gilt als ältester Stand.

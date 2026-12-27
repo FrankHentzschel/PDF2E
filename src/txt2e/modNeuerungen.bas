@@ -1,0 +1,111 @@
+Attribute VB_Name = "modNeuerungen"
+'==============================================================================
+' Neuerungen nach einem Update (ab PDF2E 1.64.0 / XL2E 1.56.0 / TXT2E 1.36.0)
+'
+' Der Starter (ab 1.4.3) kennt nach einem Update die bisherige und die neue
+' Version. Er öffnet die Programmmappe und ruft NeuerungenZeigen(bisher, neu)
+' auf, bevor das Programm startet. Das Fenster frmNeuerungen listet dann die
+' Anwendertexte aller Versionen nach "bisher" bis zur aktuellen (Funktion
+' Neuerungen in modProdukt). Liefert die Funktion False (oder fehlt sie in
+' einer älteren Programmversion), zeigt der Starter seine bisherige Meldung
+' "... wurde auf Version x umgestellt".
+'
+' Anwendertexte: modProdukt.Neuerungen, je Version ein kurzer Satz für die
+' Sachbearbeiter. Leerer Text = nur interne Änderung, erscheint nicht.
+' Versionen ohne Eintrag (älter als die erste Zeile in Neuerungen) werden mit
+' einem Verweis auf das Blatt Versionshistorie zusammengefasst.
+' Test: tests/neuerungen_test.py (jede neue Version braucht einen Eintrag).
+'==============================================================================
+Option Explicit
+
+' Aufruf aus der Starter-Mappe: Application.Run "'<Mappe>'!NeuerungenZeigen", bisher, neu
+' True = Fenster gezeigt (Starter zeigt keine eigene Meldung mehr)
+Public Function NeuerungenZeigen(ByVal bisher As String, Optional ByVal neu As String = "") As Boolean
+    Dim text As String
+    On Error GoTo Fehler
+    bisher = Trim$(bisher)
+    If Len(neu) = 0 Then neu = TOOL_VERSION
+    If Len(bisher) = 0 Then Exit Function
+    If VersionsVergleich(bisher, TOOL_VERSION) >= 0 Then Exit Function    ' kein Update nach oben
+    text = NeuerungenText(bisher)
+    frmNeuerungen.Anzeigen TOOL_NAME & " " & TOOL_VERSION, _
+        "Ihr Programm wurde aktualisiert (bisher Version " & bisher & "). Das ist neu:", text
+    NeuerungenZeigen = True
+    Exit Function
+Fehler:
+    NeuerungenZeigen = False                ' Starter zeigt dann seine eigene Meldung
+End Function
+
+' Zum Ausprobieren (Alt+F8 über <Produkt>_Neuerungen): Neuerungen seit einer
+' frei gewählten Version anzeigen
+Public Sub NeuerungenSeitVersion()
+    Dim v As String
+    v = InputBox("Neuerungen seit welcher Version anzeigen?" & vbLf & "(z. B. " & AeltesteNeuerung() & ")", TOOL_NAME, AeltesteNeuerung())
+    If Len(Trim$(v)) = 0 Then Exit Sub
+    If Not NeuerungenZeigen(v) Then MsgBox "Version " & v & " ist nicht älter als " & TOOL_VERSION & ".", vbInformation, TOOL_NAME
+End Sub
+
+' Text für das Fenster: Anwendertexte aller Versionen nach "bisher", neueste
+' zuerst, gleiche Sätze nur einmal
+Public Function NeuerungenText(ByVal bisher As String) As String
+    Dim texte As Object, v As Variant, n As Variant, t As String, erg As String
+    Dim ohneText As Boolean, nurIntern As Boolean, gesehen As Object
+    Set texte = CreateObject("Scripting.Dictionary")
+    For Each n In Neuerungen()
+        texte(CStr(n(0))) = CStr(n(1))
+    Next n
+    Set gesehen = CreateObject("Scripting.Dictionary")
+    For Each v In Versionen()
+        If VersionsVergleich(CStr(v(0)), bisher) > 0 And VersionsVergleich(CStr(v(0)), TOOL_VERSION) <= 0 Then
+            If texte.Exists(CStr(v(0))) Then
+                t = Trim$(texte(CStr(v(0))))
+                If Len(t) > 0 Then
+                    If Not gesehen.Exists(t) Then
+                        gesehen(t) = True
+                        erg = erg & ChrW$(8226) & " " & t & vbCrLf & vbCrLf
+                    End If
+                Else
+                    nurIntern = True
+                End If
+            Else
+                ohneText = True
+            End If
+        End If
+    Next v
+    If Len(erg) = 0 Then
+        erg = "Diese Version enthält nur technische Verbesserungen im Hintergrund. " & _
+              "An der Bedienung ändert sich für Sie nichts." & vbCrLf & vbCrLf
+    ElseIf nurIntern Then
+        erg = erg & ChrW$(8226) & " Dazu kleinere technische Verbesserungen im Hintergrund." & vbCrLf & vbCrLf
+    End If
+    If ohneText Then
+        erg = erg & "Änderungen vor Version " & AeltesteNeuerung() & " stehen im Blatt 'Versionshistorie'." & vbCrLf
+    Else
+        erg = erg & "Alle Einzelheiten stehen im Blatt 'Versionshistorie'." & vbCrLf
+    End If
+    NeuerungenText = erg
+End Function
+
+' Älteste Version mit Anwendertext (unterste Zeile in modProdukt.Neuerungen)
+Private Function AeltesteNeuerung() As String
+    Dim n As Variant
+    For Each n In Neuerungen()
+        AeltesteNeuerung = CStr(n(0))
+    Next n
+End Function
+
+' -1, 0, 1 wie StrComp, Teile numerisch (1.9.0 < 1.10.0); fehlende Teile = 0
+Public Function VersionsVergleich(ByVal a As String, ByVal b As String) As Long
+    Dim ta() As String, tb() As String, i As Long, x As Long, y As Long, n As Long
+    ta = Split(Trim$(a), ".")
+    tb = Split(Trim$(b), ".")
+    n = UBound(ta)
+    If UBound(tb) > n Then n = UBound(tb)
+    For i = 0 To n
+        x = 0: y = 0
+        If i <= UBound(ta) Then If IsNumeric(ta(i)) Then x = CLng(ta(i))
+        If i <= UBound(tb) Then If IsNumeric(tb(i)) Then y = CLng(tb(i))
+        If x < y Then VersionsVergleich = -1: Exit Function
+        If x > y Then VersionsVergleich = 1: Exit Function
+    Next i
+End Function
