@@ -28,8 +28,8 @@ Public Function NeuerungenZeigen(ByVal bisher As String, Optional ByVal neu As S
     If Len(bisher) = 0 Then Exit Function
     If VersionsVergleich(bisher, TOOL_VERSION) >= 0 Then Exit Function    ' kein Update nach oben
     text = NeuerungenText(bisher)
-    frmNeuerungen.Anzeigen TOOL_NAME & " " & TOOL_VERSION, _
-        "Ihr Programm wurde aktualisiert (bisher Version " & bisher & "). Das ist neu:", text
+    frmNeuerungen.Anzeigen TOOL_NAME & " " & TOOL_VERSION & DatumZusatz(TOOL_VERSION), _
+        "Ihr Programm wurde aktualisiert. Bisherige Version: " & bisher & DatumZusatz(bisher) & ". Das ist neu:", text
     NeuerungenZeigen = True
     Exit Function
 Fehler:
@@ -45,11 +45,14 @@ Public Sub NeuerungenSeitVersion()
     If Not NeuerungenZeigen(v) Then MsgBox "Version " & v & " ist nicht älter als " & TOOL_VERSION & ".", vbInformation, TOOL_NAME
 End Sub
 
-' Text für das Fenster: Anwendertexte aller Versionen nach "bisher", neueste
-' zuerst, gleiche Sätze nur einmal
+' Text für das Fenster: je Version nach "bisher" eine Zwischenüberschrift
+' "Version x vom tt.mm.jjjj" mit ihren Anwendertexten, neueste zuerst.
+' Versionen ohne Anwendertext (nur intern) erscheinen nicht; ein Satz, der bei
+' einer neueren Version schon steht, wird nicht wiederholt. Uhrzeiten kennt die
+' Versionsliste nicht, deshalb nur das Datum.
 Public Function NeuerungenText(ByVal bisher As String) As String
-    Dim texte As Object, v As Variant, n As Variant, t As String, erg As String
-    Dim ohneText As Boolean, nurIntern As Boolean, gesehen As Object
+    Dim texte As Object, gesehen As Object, v As Variant, n As Variant
+    Dim t As String, erg As String, ohneText As Boolean, nurIntern As Boolean
     Set texte = CreateObject("Scripting.Dictionary")
     For Each n In Neuerungen()
         texte(CStr(n(0))) = CStr(n(1))
@@ -59,13 +62,14 @@ Public Function NeuerungenText(ByVal bisher As String) As String
         If VersionsVergleich(CStr(v(0)), bisher) > 0 And VersionsVergleich(CStr(v(0)), TOOL_VERSION) <= 0 Then
             If texte.Exists(CStr(v(0))) Then
                 t = Trim$(texte(CStr(v(0))))
-                If Len(t) > 0 Then
-                    If Not gesehen.Exists(t) Then
-                        gesehen(t) = True
-                        erg = erg & ChrW$(8226) & " " & t & vbCrLf & vbCrLf
-                    End If
-                Else
+                If Len(t) = 0 Then
                     nurIntern = True
+                ElseIf gesehen.Exists(t) Then
+                    nurIntern = True                ' gleicher Satz steht schon bei einer neueren Version
+                Else
+                    gesehen(t) = True
+                    erg = erg & "Version " & CStr(v(0)) & " vom " & CStr(v(1)) & vbCrLf & _
+                          ChrW$(8226) & " " & t & vbCrLf & vbCrLf
                 End If
             Else
                 ohneText = True
@@ -76,7 +80,7 @@ Public Function NeuerungenText(ByVal bisher As String) As String
         erg = "Diese Version enthält nur technische Verbesserungen im Hintergrund. " & _
               "An der Bedienung ändert sich für Sie nichts." & vbCrLf & vbCrLf
     ElseIf nurIntern Then
-        erg = erg & ChrW$(8226) & " Dazu kleinere technische Verbesserungen im Hintergrund." & vbCrLf & vbCrLf
+        erg = erg & "Dazu kleinere technische Verbesserungen im Hintergrund." & vbCrLf & vbCrLf
     End If
     If ohneText Then
         erg = erg & "Änderungen vor Version " & AeltesteNeuerung() & " stehen im Blatt 'Versionshistorie'." & vbCrLf
@@ -84,6 +88,18 @@ Public Function NeuerungenText(ByVal bisher As String) As String
         erg = erg & "Alle Einzelheiten stehen im Blatt 'Versionshistorie'." & vbCrLf
     End If
     NeuerungenText = erg
+End Function
+
+' " vom tt.mm.jjjj" aus der Versionsliste, "" wenn die Version dort fehlt
+Private Function DatumZusatz(ByVal version As String) As String
+    Dim v As Variant
+    On Error Resume Next
+    For Each v In Versionen()
+        If VersionsVergleich(CStr(v(0)), version) = 0 Then
+            DatumZusatz = " vom " & CStr(v(1))
+            Exit Function
+        End If
+    Next v
 End Function
 
 ' Älteste Version mit Anwendertext (unterste Zeile in modProdukt.Neuerungen)

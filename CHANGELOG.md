@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.1 / XL2E 1.56.1 / TXT2E 1.36.1 – 27.12.2026
+
+- **Fenster Neuerungen (Franks Test 27.12.2026, TXT2E 1.35.8 → 1.36.0 über Starter 1.4.3):** Überschrift mit Datum der neuen Version („TXT2E 1.36.1 vom 27.12.2026“), Einleitung „Bisherige Version: 1.35.8 vom 27.12.2026“. Datum aus `modProdukt.Versionen`; Uhrzeiten führt die Versionsliste nicht, deshalb nur das Datum.
+- **Sprung über mehrere Versionen:** Die Sätze stehen jetzt unter einer Zwischenüberschrift je Version („Version 1.35.9 vom 27.12.2026“), neueste zuerst. Versionen ohne Anwendertext entfallen (Sammelzeile „Dazu kleinere technische Verbesserungen im Hintergrund“), ein gleicher Satz steht nur bei der neuesten Version.
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine (Code aus dem ZIP übernehmen).
+
 ## Starter 1.4.3 / PDF2E 1.64.0 / XL2E 1.56.0 / TXT2E 1.36.0 – 27.12.2026
 
 - **Neuerungen nach einem Update (Frank 27.12.2026):** Nach einem Update auf eine höhere Version zeigt das Programm einmal ein Fenster „Neuerungen“ (neue UserForm `frmNeuerungen`, Bedienelemente zur Laufzeit wie `frmInfo`): Überschrift mit neuer Version, Einleitung mit der bisherigen Version, scrollbares Textfeld mit den Anwendertexten aller Versionen dazwischen (neueste zuerst, gleiche Sätze nur einmal), Hinweis auf das Blatt Versionshistorie. Neues gemeinsames Modul `modNeuerungen` (`NeuerungenZeigen(bisher, neu)`, `NeuerungenText`, `VersionsVergleich`).
