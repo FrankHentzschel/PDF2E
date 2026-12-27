@@ -597,7 +597,7 @@ Private Sub EmpfaengerAnlegen()
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
     z = wsE.Cells(wsE.Rows.Count, 1).End(xlUp).Row + 1
     wsE.Cells(z, 1).NumberFormat = "@"
-    wsE.Cells(z, 1).Value = EmpfaengerSchluessel()
+    wsE.Cells(z, 1).Value = Trim$(EmpfaengerSchluessel())    ' wie im Backend (ab 1.61.10)
     wsE.Cells(z, 2).Value = Feld("f_KName").Value
     wsE.Cells(z, 3).Value = Feld("f_KEmail").Value
     ' USt-IdNr. nur, wenn sie wie eine aussieht (nie Name o. Ä. aus einem falsch verknüpften Feld)
@@ -1196,7 +1196,7 @@ Private Sub LieferortGlnSetzen()
     End If
     z = wsL.Cells(wsL.Rows.Count, 1).End(xlUp).Row + 1
     wsL.Cells(z, 1).NumberFormat = "@"
-    wsL.Cells(z, 1).Value = schluessel
+    wsL.Cells(z, 1).Value = Trim$(schluessel)                ' wie im Backend (ab 1.61.10)
     wsL.Cells(z, 2).Value = Feld("f_LName").Value
     wsL.Cells(z, 3).NumberFormat = "@"
     If Not ohneGln Then wsL.Cells(z, 3).Value = Replace(Trim$(CStr(Feld("f_LGLN").Value)), "'", "")

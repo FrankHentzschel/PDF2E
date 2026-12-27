@@ -239,6 +239,7 @@ Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis 
     Set ws = StapelBlatt()
     If bis = 0 Then bis = StapelAnzahl() + 1
     n = bis - von + 1
+    DatenHinweiseSammeln                ' Stammdaten-Hinweise einmal am Ende statt je Rechnung (ab 1.61.10)
     For z = von To bis
         Application.StatusBar = TOOL_NAME & ": Rechnung " & z - von + 1 & " von " & n & " wird geprüft ..."
         If TeilSicherstellen(z) Then
@@ -270,6 +271,7 @@ Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis 
     Next z
     Application.StatusBar = False
     Protokoll "Info", "Stapel: " & n & " Rechnungen vorab geprüft."
+    DatenHinweiseZeigen
 End Sub
 
 '------------------------------------------------------------------------------

@@ -80,7 +80,7 @@ def zahl(s):
     return -v if neg else v
 
 
-def leergut_aufteilen(mitte, diff):
+def leergut_aufteilen(mitte, diff, ohne_saldo=False):
     """Lieferung und Rücknahme aus den Mengen vor MENGE DIFF. bestimmen.
 
     mitte: Zahlen zwischen Bezeichnung und MENGE DIFF., also eine Auswahl aus
@@ -91,6 +91,19 @@ def leergut_aufteilen(mitte, diff):
     werte = [zahl(t) for t in mitte.split()] if mitte else []
     if not werte:
         return None
+    if ohne_saldo:
+        # Leergut-Konto ohne ALTER/NEUER SALDO (Barverkauf, RE 2600013): nur LIEFERUNG, ZURÜCK
+        if len(werte) > 2:
+            return None
+        loesungen = set()
+        for maske in (1, 2, 3):
+            if bin(maske).count("1") != len(werte):
+                continue
+            it = iter(werte)
+            lief, zur = [next(it) if maske & (1 << k) else 0.0 for k in range(2)]
+            if abs(lief - zur - diff) < 1e-9:
+                loesungen.add((lief, zur))
+        return loesungen.pop() if len(loesungen) == 1 else None
     neu, alle = werte[-1], werte[:-1]
     # vorne kann ein Rest der Bezeichnung stehen (Spool: "Fass 30,00 EU 1  37 2 39 2"):
     # höchstens 3 Werte vor NEU; ohne eindeutige Lösung vordere Werte weglassen
@@ -154,7 +167,7 @@ def parse(text, fl=False):
 
     def pfand_ohne_differenz(m):
         """Zeile ohne Pfandbetrag: Lieferung = Rückgabe ergibt trotzdem zwei Positionen."""
-        teile = leergut_aufteilen(m[3], 0.0)
+        teile = leergut_aufteilen(m[3], 0.0, r.get("lg_ohne_saldo", False))
         if teile is None:
             r["warnungen"].append("Leergut ohne Pfandbetrag nicht auswertbar: " + m[0].strip())
             return
@@ -170,7 +183,7 @@ def parse(text, fl=False):
         menge, satz, betrag = zahl(m[4]), zahl(m[5]), zahl(m[6])
         if abs(round(menge * satz, 2) - betrag) > 0.005:
             r["zeilenfehler"].append(m[0].strip())
-        teile = leergut_aufteilen(m[3], menge)
+        teile = leergut_aufteilen(m[3], menge, r.get("lg_ohne_saldo", False))
         if teile is None:
             r["warnungen"].append("Pfand nicht aufteilbar: " + m[0].strip())
             r["pfand"] += betrag
@@ -202,8 +215,9 @@ def parse(text, fl=False):
             if s.startswith("LEERGUT-KONTO"):
                 modus = "lg"
                 r["lg_konto"] = True
+                r["lg_ohne_saldo"] = not any(w in s for w in ("SALDO", "ALTER", "NEUER"))
                 continue
-            if modus == "lg" and s.startswith("SALDO"):
+            if modus == "lg" and (s.startswith("SALDO") or s.startswith("LIEFERUNG")):
                 continue
             m = RE_LS.match(l)
             if m:
@@ -707,6 +721,10 @@ def pruefe(pfad):
         r = parse(text)
     if r["brutto"]:
         return pruefe_brutto(pfad, r)
+    if not r["zeilen"] and r.get("pdf_brutto") == 0.0 and not r["warnungen"]:
+        # wie modPruefen.BelegOhneBetrag: keine berechnete Position, 0,00 -> keine E-Rechnung
+        print("OK      " + os.path.basename(pfad) + "  (Beleg ohne Betrag, keine E-Rechnung nötig)")
+        return True
     if ist_flaschen_liter(text) and r["satz"] is None and not r.get("ig"):
         # VBA SteuernAbschliessen: keine MwSt, Empfänger in anderem EU-Land mit USt-IdNr. (RE 2615039)
         ustid, _, land = ausland_raw(open(roh, encoding="utf-8").read())
@@ -888,20 +906,40 @@ def kopf_fl(text):
             break
         s = l.lstrip()
         if "Lieferung an:" in l:
-            c = spalten(l[l.index("Lieferung an:") + 13:])
+            von = l.index("Lieferung an:") + 13
+            c = spalten(l[von:])
             r["lname"], r["lstrasse"] = (c + [None, None])[:2]
+            name_pos = l.index(c[0], von) if c else -1
+            str_pos = l.index(c[1], name_pos + len(c[0])) if len(c) > 1 else -1
+            name = [c[0]] if c else []
+            # mehrzeiliger Name (RE 2600014): Zeile darüber allein in der Namensspalte
+            for z in reversed(zeilen[max(i - 4, 0):i]):
+                if not z.strip():
+                    continue
+                if name_pos < 0 or abs(len(z) - len(z.lstrip()) - name_pos) > 2 or len(spalten(z)) != 1:
+                    break
+                name.insert(0, z.strip())
             for z in zeilen[i + 1:]:
                 if "ARTNR" in z and "BEZEICHNUNG" in z:
                     break
+                von = 0
                 for x in spalten(z):
+                    pos = z.index(x, von)
+                    von = pos + len(x)
                     if (m := re.match(r"^Markt(?:nummer)?:\s*(\d+)$", x)):
                         r["marktnr"] = m[1]
                     elif (m := re.match(r"^(?:ILN|GLN)\.?:\s*(\d{13})$", x)):
                         r["lgln"] = m[1]
+                    elif re.match(r"^(?:ILN|GLN)\.?:\s*\d*$", x):
+                        pass                # "ILN:" ohne Nummer
                     elif (m := RE_PLZ.match(x)):
                         r["lplz"], r["lort"] = (m[2] or m[3]), m[4].strip()
+                    elif str_pos >= 0 and pos < str_pos - 5:
+                        name.append(x)      # linke Spalte: Fortsetzung des Namens
                     elif not r["lort"]:
                         r["lort"] = x
+            if name:
+                r["lname"] = " ".join(name)
             break
         if s and len(l) - len(s) < 30:
             if "     " in s:
@@ -1044,6 +1082,14 @@ def test_flaschen_liter():
                     ("REWE Markt GmbH -Ost-", "", "Domstr. 20"),
                     dict(leer, lname="REWE André Schneider oHG", lstrasse="Rathenaustraße 5-7", lort="Saalfeld",
                          lgln="4388092593225")),
+        # Saalfeld 22.12.2026: Lieferort mit dreizeiligem Namen, Ort rechts, keine PLZ (2600014);
+        # Barverkauf mit Leergut-Konto ohne Saldo-Spalten (2600013); Beleg ohne Betrag (2600011)
+        "2600014": ([("31", "2.01.2026")], 4, 115.42, None, ["Kunde zahlt sofort"],
+                    ("Herr Klaus-Martin Stöcker", "", "Dorfstraße 6a"),
+                    dict(leer, lname="Klaus-Martin Stöcker SV Orlamünde e.V./ Abt. Darts", lstrasse="Dorfstraße 4",
+                         lort="Eichenberg")),
+        "2600013": ([("30", "2.01.2026")], 3, -52.99, None, None, ("Marcel Stark", "", "Karl-Marx-Straße 43"), leer),
+        "2600011": ([("27", "2.01.2026")], 0, 0.0, None, None, None, leer),
         "2615039": ([("14727", "28.07.2026")], 5, 5017.60, None,
                     ["Wochenendbereitschaftstelefon: 0151-62914059", "Zeit von 08:00-16:00 Uhr"],
                     ("DIFFUSION BEER S.R.L.", "", "Via per Vittorito"), leer),
@@ -1077,7 +1123,19 @@ def test_flaschen_liter():
     if ausland_raw(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2622627.txt"), encoding="utf-8").read())[2] != "DE":
         print("FEHLER  2622627: Land nicht DE")
         ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (15 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    # Leergut-Konto ohne Saldo: alle Zeilen aufteilbar (Lieferung -2 = Rückware, Einzelflaschen)
+    r = parse(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2600013.txt"), encoding="utf-8").read(), fl=True)
+    if r["warnungen"] or sorted(r["pfandzeilen"]) != sorted([("1", -1.0, 1.5), ("6", -2.0, 1.5), ("6", -3.0, 1.5),
+                                                            ("20", -40.0, 0.08), ("20", -64.0, 0.08),
+                                                            ("126", -1.0, 30.0), ("126", -3.0, 30.0)]):
+        print(f"FEHLER  2600013 Leergut ohne Saldo: {r['pfandzeilen']!r} {r['warnungen']!r}")
+        ok = False
+    # Beleg ohne berechnete Position, Rechnungsbetrag 0,00 (modPruefen.BelegOhneBetrag)
+    r = parse(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2600011.txt"), encoding="utf-8").read(), fl=True)
+    if r["zeilen"] or r.get("pdf_brutto") != 0.0:
+        print(f"FEHLER  2600011 Beleg ohne Betrag: {r['zeilen']!r} {r.get('pdf_brutto')!r}")
+        ok = False
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (18 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
 

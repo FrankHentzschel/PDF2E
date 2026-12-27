@@ -36,6 +36,19 @@ Public Function RechnungPruefen() As Boolean
         End If
         Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
         Exit Function
+    ElseIf BelegOhneBetrag() Then
+        ' Keine berechnete Position, Rechnungsbetrag 0,00 (Saalfeld RE 2600011: nur Rücknahme
+        ' von Leihgeräten). Ohne Entgelt keine Rechnung im Sinne des UStG, also keine E-Rechnung (ab 1.61.11)
+        Protokoll "Info", "Beleg ohne berechnete Positionen, Rechnungsbetrag 0,00 (z. B. nur Rücknahme von Leihgeräten): " & _
+                          "keine E-Rechnung nötig, keine weitere Prüfung. 'E-Mail erstellen' verschickt auf Wunsch die Original-PDF."
+        RechnungPruefen = (mFehler = 0)
+        If mFehler > 0 Then
+            Feld("f_Status").Value = mFehler & " Fehler - siehe Protokoll"
+        Else
+            Feld("f_Status").Value = "OK - keine E-Rechnung nötig (Beleg ohne Betrag)"
+        End If
+        Protokoll "Prüfung", "---- Ergebnis: " & Feld("f_Status").Value & " ----"
+        Exit Function
     ElseIf KleinbetragOhneKaeufer() Then
         Protokoll "Info", "Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR ohne Käufer (z. B. Barverkauf): keine E-Rechnung nötig " & _
                              "(§ 33, § 34a UStDV). 'E-Mail erstellen' verschickt die Original-PDF. Für eine E-Rechnung Name, PLZ und Ort " & _
@@ -290,6 +303,20 @@ Public Function KleinbetragOhneKaeufer() As Boolean
     Next f
     If Not IsNumeric(Feld("f_PDF_Brutto").Value) Then Exit Function
     KleinbetragOhneKaeufer = (Abs(CCur(Feld("f_PDF_Brutto").Value)) <= KLEINBETRAG_GRENZE)
+Ende:
+End Function
+
+' Beleg ohne berechnete Positionen und mit Rechnungsbetrag 0,00 laut Quelle (Saalfeld
+' RE 2600011: Barverkauf, nur Leihgeräte zurückgenommen). Kein Entgelt, also keine
+' E-Rechnung; Positionen mit 0,00 (Gratisware, Umtausch) zählen nicht hierzu (ab 1.61.11).
+Public Function BelegOhneBetrag() As Boolean
+    Dim ws As Worksheet, v As Variant
+    On Error GoTo Ende
+    Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row >= 2 Then Exit Function
+    v = Feld("f_PDF_Brutto").Value
+    If Len(Trim$(CStr(v))) = 0 Or Not IsNumeric(v) Then Exit Function
+    BelegOhneBetrag = (CCur(v) = 0)
 Ende:
 End Function
 

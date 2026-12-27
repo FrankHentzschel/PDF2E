@@ -404,11 +404,31 @@ Public Sub Protokoll(ByVal art As String, ByVal meldung As String)
 End Sub
 
 ' Zeile in einer Stammdatentabelle suchen (Spalte 1 = Schlüssel). 0 = nicht gefunden
+' Ab PDF2E 1.61.10 / XL2E 1.53.8 / TXT2E 1.33.10 ohne Range.Find: Verglichen wird
+' ohne Leerzeichen am Anfang/Ende und ohne Groß-/Kleinschreibung, so wie das
+' Backend den Schlüssel speichert (modDaten.DbWert, eindeutiger Index). Vorher fand
+' z. B. "12100 / Name / " (Sammelkundennummer, Rechnung ohne PLZ) die gespeicherte
+' Zeile "12100 / Name /" nicht; der Empfänger wurde bei jeder Rechnung neu angelegt
+' und das Backend meldete jedes Mal "... gibt es schon" (Saalfeld 22.12.2026).
+' Find wertete außerdem * ? ~ als Platzhalter und übersprang ausgeblendete Zeilen.
 Public Function TabellenZeile(ByVal blatt As String, ByVal schluessel As String) As Long
-    Dim c As Range
+    Dim ws As Worksheet, letzte As Long, werte As Variant, i As Long
+    schluessel = Trim$(schluessel)
     If Len(schluessel) = 0 Then Exit Function
-    Set c = ThisWorkbook.Worksheets(blatt).Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
-    If Not c Is Nothing Then TabellenZeile = c.Row
+    Set ws = ThisWorkbook.Worksheets(blatt)
+    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    If letzte < 1 Then Exit Function
+    If letzte = 1 Then
+        ReDim werte(1 To 1, 1 To 1)
+        werte(1, 1) = ws.Cells(1, 1).Value
+    Else
+        werte = ws.Range(ws.Cells(1, 1), ws.Cells(letzte, 1)).Value
+    End If
+    For i = 1 To letzte
+        If Not IsError(werte(i, 1)) Then
+            If StrComp(Trim$(CStr(werte(i, 1))), schluessel, vbTextCompare) = 0 Then TabellenZeile = i: Exit Function
+        End If
+    Next i
 End Function
 
 ' Zeile mit "x" in der Standard-Spalte. 0 = keine
