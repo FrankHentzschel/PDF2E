@@ -1,6 +1,6 @@
 # PDF2E – Installationsanleitung neue Kunden
 
-Stand 08.12.2026, geprüft gegen PDF2E 1.27.0, ergänzt für Starter 1.3.0 (Update über das Internet). Für Entwickler (Einrichtung beim Kunden), nicht für Anwender. Veröffentlichte Fassung mit Checkliste zum Abhaken: https://claude.ai/artifact/UATmruS5CktcMWcj26Dbny
+Stand 08.12.2026, geprüft gegen PDF2E 1.27.0, ergänzt für Starter 1.4.0 (Update über das Internet mit Signatur, Kanal je Kunde). Für Entwickler (Einrichtung beim Kunden), nicht für Anwender. Veröffentlichte Fassung mit Checkliste zum Abhaken: https://claude.ai/artifact/UATmruS5CktcMWcj26Dbny
 
 ## Überblick und Ordnerstruktur
 
@@ -125,33 +125,37 @@ Variante ohne doppelte Datei: Update-Ordner leer, Programmordner lokal = `C:\PDF
 
 Später von Einzelplatz auf Mehrplatz: `Programm`, `Daten`, `Sicherung` ins Netz verschieben, im Starter Update-Ordner und Backend-Pfad umstellen, Backup-Ordner im Blatt Einstellungen anpassen. Die Daten bleiben erhalten.
 
-## Update über das Internet (ab Starter 1.3.0)
+## Update über das Internet (ab Starter 1.4.0)
 
-Ab Starter 1.3.0 holen sich alle Plätze aller Kunden neue Versionen selbst von `https://office-dev.de/updates/<Kanal>/`. Du veröffentlichst eine Version einmal mit `tools\veroeffentlichen\Veroeffentlichen.ps1`, ohne TeamViewer. Der Abschnitt „Beim Kunden: Update bereitstellen“ entfällt dann.
+Ab Starter 1.4.0 holen sich die Plätze eines Kunden neue Versionen selbst von `https://office-dev.de/updates/<Kanal>/`. **Jeder Kunde hat einen eigenen Kanal.** So gibst du eine Version erst einem Kunden frei und später den anderen, und eine fehlerhafte Version trifft nie alle auf einmal. Du veröffentlichst mit `tools\veroeffentlichen\Veroeffentlichen.ps1`, ohne TeamViewer. Der Abschnitt „Beim Kunden: Update bereitstellen“ entfällt dann.
 
-**Ablauf beim Start:** Der Starter liest `<Produkt>.version.txt` aus dem Web (Zeitlimit 3 Sekunden). Weicht die lokale Version ab, lädt er `<Produkt>_<Version>.bin`, prüft Größe und Prüfsumme (HMAC-SHA256 mit dem Schlüssel im Starter) und legt sie als `<Produkt>_<Version>.xlsm` mit passender `<Produkt>.version.txt` in den Update-Ordner. Die anderen Plätze kopieren sie von dort. Ohne Schreibrechte im Update-Ordner lädt jeder Platz direkt in seinen Programmordner. Ohne Internet gilt der Update-Ordner wie bisher, ohne beides startet die lokale Mappe. Ohne eingetragenen Backend-Pfad lädt der Starter nichts aus dem Web. Das Web hat Vorrang vor einer Versionsdatei, die du von Hand in den Update-Ordner legst.
+**Ablauf beim Start:** Der Starter liest `<Produkt>.version.txt` aus dem Kanal (Zeitlimit 3 Sekunden) und prüft deren Signatur mit dem öffentlichen Schlüssel im Starter. Weicht die lokale Version ab, lädt er `<Produkt>_<Version>.bin`, prüft Größe und SHA-256-Prüfsumme und legt sie als `<Produkt>_<Version>.xlsm` mit passender `<Produkt>.version.txt` in den Update-Ordner. Die anderen Plätze kopieren sie von dort. Ohne Schreibrechte im Update-Ordner lädt jeder Platz direkt in seinen Programmordner. Ohne Internet gilt der Update-Ordner wie bisher, ohne beides startet die lokale Mappe. Ohne eingetragenen Backend-Pfad lädt der Starter nichts aus dem Web. Das Web hat Vorrang vor einer Versionsdatei, die du von Hand in den Update-Ordner legst.
 
-**Einstellung im Starter:** Eintrag „Update-URL“ im Blatt Starter. Leer (Standard) = `https://office-dev.de/updates/uruw2xcrux4cgvbg`, `aus` = nur Update-Ordner, eine andere Adresse = eigener Kanal, z. B. für einen Kunden, der auf einer Version bleiben soll.
+**Einstellung im Starter:** Eintrag „Update-URL“ im Blatt Starter. Dort steht der Kanal des Kunden, z. B. `k-7m2x9q4w8v3n5b6c` (oder die vollständige Adresse). **Leer oder `aus` = kein Internet-Update**, nur Update-Ordner. Bis Starter 1.3.3 bedeutete „leer“ einen gemeinsamen Kanal, den es nicht mehr gibt.
+
+**Signatur:** Jede Versionsdatei ist mit deinem privaten Schlüssel unterschrieben (RSA-2048, SHA-256). Im Starter steht nur der öffentliche Schlüssel, der nichts verrät. Wer den Webspace oder dein FTP-Kennwort übernimmt, kann deshalb keine Mappe unterschieben. Der private Schlüssel liegt nur auf deinem Rechner, mit einem Kennwort verschlüsselt.
 
 **Einmalig einrichten (dein Rechner):**
 
-1. Ordner `tools\veroeffentlichen` aus dem Repo/ZIP an einen festen Ort kopieren, z. B. `C:\Work\Veroeffentlichen`.
-2. `Schluessel.txt` daneben legen (64 Hex-Zeichen, gleich `SCHLUESSEL_HEX` im Starter). Nicht weitergeben, nicht auf den Webspace.
-3. `Veroeffentlichen.ini` prüfen: `FtpPfad` ist der Ordner `/updates`, wie ihn dein FTP-Zugang sieht (beschränkter Zugang: meist `/`).
-4. Beim ersten Lauf fragt das Skript das FTP-Kennwort ab und speichert es verschlüsselt für deinen Windows-Benutzer (`ftp.cred.xml`).
-5. Falls PowerShell Skripte blockiert: `powershell -ExecutionPolicy Bypass -File .\Veroeffentlichen.ps1 ...` oder `Unblock-File .\Veroeffentlichen.ps1`.
+1. Ordner `veroeffentlichen` aus dem Paket an einen festen Ort kopieren, z. B. `C:\Work\Veroeffentlichen`.
+2. Dort `.\SchluesselErzeugen.ps1` ausführen und ein Kennwort mit mindestens 12 Zeichen vergeben. Es entstehen `PrivaterSchluessel.dat` (geheim) und `OeffentlicherSchluessel.txt` (nicht geheim).
+3. **Sicherung:** `PrivaterSchluessel.dat` auf einen USB-Stick und als Anhang in deinen Passwort-Manager, das Kennwort in den Passwort-Manager. Nie ins Repo, in ein ZIP, auf den Webspace oder per Mail. Geht der Schlüssel verloren, brauchen alle Plätze einmalig einen neuen Starter.
+4. Den Inhalt von `OeffentlicherSchluessel.txt` an Claude schicken. Er kommt in `modStarter.bas` (Konstante `OEFFENTLICHER_SCHLUESSEL`). Solange sie leer ist, lädt der Starter nichts aus dem Web.
+5. `Veroeffentlichen.ini` prüfen: `FtpPfad` ist der Ordner `/updates`, wie ihn dein FTP-Zugang sieht (beschränkter Zugang: meist `/`).
+6. Beim ersten Lauf fragt das Skript das FTP-Kennwort in der Konsole ab und speichert es verschlüsselt für deinen Windows-Benutzer (`ftp.cred.xml`). Bei falschem Kennwort (530) löscht es die Datei und fragt beim nächsten Lauf neu.
+7. Falls PowerShell Skripte blockiert: `powershell -ExecutionPolicy Bypass -File .\Veroeffentlichen.ps1 ...` oder `Unblock-File .\*.ps1`.
+
+**Neuer Kunde:** `.\Veroeffentlichen.ps1 -NeuerKunde Gessner` erzeugt einen Kanal mit Zufallsnamen und trägt ihn in `Kanaele.txt` ein (nur auf deinem Rechner, mitsichern). Den angezeigten Kanal im Starter des Kunden bei „Update-URL“ eintragen. Vorher Programm und Starter in diesen Kanal veröffentlichen.
 
 **Neue Version veröffentlichen:**
 
 1. Mastermappe wie unter „Im Büro: Mastermappe aktualisieren“ fertig machen, `VersionsdateiSchreiben` ausführen.
-2. `.\Veroeffentlichen.ps1 -Produkt PDF2E -Ordner C:\Work\PDF2E\Master` (Ordner mit Mappe und `PDF2E.version.txt`). Das Skript lädt zuerst die `.bin`, dann die Versionsdatei hoch und prüft danach über HTTPS, dass beides stimmt.
-3. Starter genauso: in der Starter-Vorlage `StarterVersionsdateiSchreiben`, dann `.\Veroeffentlichen.ps1 -Produkt Start -Ordner <Ordner mit Start.xlsm>`.
+2. `.\Veroeffentlichen.ps1 -Produkt PDF2E -Ordner C:\Work\PDF2E\Master -Kunde Krug` (Ordner mit Mappe und `PDF2E.version.txt`). Mehrere Kunden: `-Kunde Krug,Saalfeld`, alle: `-Kunde alle`. Das Skript fragt das Kennwort des privaten Schlüssels, unterschreibt, lädt je Kanal zuerst die `.bin`, dann die Versionsdatei hoch und prüft danach über HTTPS, dass beides stimmt.
+3. Starter genauso: in der Starter-Vorlage `StarterVersionsdateiSchreiben`, dann `.\Veroeffentlichen.ps1 -Produkt Start -Ordner <Ordner mit Start.xlsm> -Kunde ...`.
 
-**Rückschritt:** `.\Veroeffentlichen.ps1 -Produkt PDF2E -Version 1.38.0` gibt eine früher veröffentlichte Version wieder vor (aus `Archiv\<Kanal>\`). Was gerade gilt: `-Anzeigen`. Die `.bin`-Dateien auf dem Webspace nie löschen.
+**Rückschritt:** `.\Veroeffentlichen.ps1 -Produkt PDF2E -Version 1.38.0 -Kunde Krug` gibt eine früher für diesen Kunden veröffentlichte Version wieder vor (aus `Archiv\<Kanal>\`). Was gerade gilt: `-Anzeigen`. Die `.bin`-Dateien auf dem Webspace nie löschen.
 
-**Sicherheit:** Der Starter übernimmt nur eine Mappe mit passender Prüfsumme und eine Versionsdatei mit passender Signatur. Wer nur den Webspace übernimmt, kann deshalb keine Mappe unterschieben. Der Schlüssel steckt aber lesbar im VBA-Code des Starters. Ein VBA-Kennwort auf `Start.xlsm` (Extras > Eigenschaften von VBAProject > Schutz) erschwert das Auslesen.
-
-**Vor der Einführung je Kunde prüfen:** Im Browser eines Arbeitsplatzes `https://office-dev.de/updates/uruw2xcrux4cgvbg/PDF2E.version.txt` öffnen (Firewall, Proxy). Ein Verzeichnis-Listing unter `https://office-dev.de/updates/` darf nicht erscheinen. Ereignisse stehen in `Starter.log` (Zeilen „Web: …“).
+**Vor der Einführung je Kunde prüfen:** Im Browser eines Arbeitsplatzes `https://office-dev.de/updates/<Kanal>/PDF2E.version.txt` öffnen (Firewall, Proxy). Ein Verzeichnis-Listing unter `https://office-dev.de/updates/` darf nicht erscheinen. Ereignisse stehen in `Starter.log` (Zeilen „Web: …“).
 
 ## Update auf eine neue Version
 
@@ -210,6 +214,8 @@ Ohne `PDF2E.version.txt` verhält sich der Starter wie bisher: Er holt nur eine 
 | „Smart-Tools-Lizenzdatei nicht gefunden“ | Lizenz im Profil eines anderen Windows-Benutzers | Lizenzdatei in `%APPDATA%` des aktuellen Benutzers |
 | Starter: „Update-Ordner nicht erreichbar“ | Netz weg | startet mit lokaler Kopie weiter |
 | Starter: „Ungültiger Pfad im Blatt Starter … Laufwerk darf nur am Anfang stehen“ | beim Kopieren ist ein unsichtbares Zeichen vor den Pfad geraten, oder zwei Pfade stehen in einer Zelle | Zelle leeren, Pfad neu eintippen. Ab Starter 1.3.1 werden Tabulator, geschütztes Leerzeichen u. Ä. selbst entfernt |
+| Starter.log: „Web: übersprungen, im Starter ist kein öffentlicher Schlüssel eingetragen“ | Starter ohne `OEFFENTLICHER_SCHLUESSEL` | Starter-Version mit Schlüssel einspielen |
+| Starter.log: „Signatur der Versionsdatei ungültig“ bzw. „… im alten Format“ | Datei im Kanal verändert, mit anderem Schlüssel unterschrieben oder noch mit Skript vor 1.4.0 veröffentlicht | mit aktuellem `Veroeffentlichen.ps1` neu veröffentlichen; bei Verdacht auf Manipulation FTP-Kennwort ändern |
 | Starter-Blatt ohne Schaltflächen oder ohne Zeile „Update-URL“ | Code in eine ältere Mappe importiert, `StarterEinrichten` nicht ausgeführt | Alt+F8 > `StarterEinrichten`, speichern |
 | „Backend hat die Schema-Version x, dieses Programm kennt nur y“ bzw. „… von einer neueren Version umgestellt“ | Platz läuft mit alter lokaler Kopie, oder die Umstellung war nicht abwärtsverträglich | über den Starter neu starten |
 | Starter: „Programmmappe unvollständig“ | Kopie in `Programm` noch nicht fertig oder Versionsdatei passt nicht zur Mappe | später erneut starten; Versionsdatei neu schreiben |
