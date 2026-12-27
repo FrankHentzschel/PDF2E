@@ -319,6 +319,10 @@ Meldet die Prüfung eine **Internet-Markierung**, hat Windows die Datei als „a
 
 Die Schaltfläche **Diagnose exportieren** im Blatt Start schreibt alles, was der Betreuer zur Fehlersuche braucht, in eine Textdatei: Programm- und Excel-Version, Rechner, Benutzer, das Ergebnis von „Einrichtung prüfen“, die Einstellungen, die VBA-Verweise, die Kopfdaten der zuletzt eingelesenen Rechnung und die letzten 300 Einträge des Protokolls. Stammdaten wie Bankverbindungen und Kunden sind nicht enthalten. Den Speicherort schlägt das Programm vor (Ausgabeordner, sonst „Dokumente“). Diese Datei bei Problemen per E-Mail an den Betreuer schicken.
 
+## Nach einem Update
+
+Startet das Programm zum ersten Mal mit einer neuen Version, zeigt es ein Fenster **Neuerungen**: Es nennt die neue und die bisherige Version mit Datum (bei neueren Versionen auch mit Uhrzeit) und listet in kurzen Sätzen, was sich seitdem für Sie geändert hat, gegliedert nach Version, die neueste zuerst. Rein technische Änderungen im Hintergrund stehen dort nicht einzeln. Mit **OK** geht es wie gewohnt weiter. Alle Einzelheiten, auch zu älteren Versionen, stehen im Blatt **Versionshistorie**. Das Fenster kommt nur, wenn der Starter das Update geholt hat; bei einer Rückkehr zu einer älteren Version erscheint es nicht.
+
 ## Was braucht welcher Empfänger?
 
 Die Spalte **Vorgaben** im Blatt Empfaenger steuert, welche Zusatzangaben geprüft und in die E-Rechnung geschrieben werden. REWE und EDEKA erkennt das Programm am Namen selbst, `G5` an der Mitgliedsnummer in der Anschrift („Mitgl. Nr: 270 0040“). `GLN` und `G5` ohne Mitgliedsnummer trägt man von Hand ein.

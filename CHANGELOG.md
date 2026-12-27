@@ -3,6 +3,27 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.2 / XL2E 1.56.2 / TXT2E 1.36.2 – 27.12.2026
+
+- **Uhrzeit in der Versionsliste (Frank 27.12.2026):** Das Datum in `modProdukt.Versionen` darf die Uhrzeit enthalten (`"27.12.2026 22:32"`), ab dieser Version ist sie Pflicht (`tests/neuerungen_test.py` prüft Format und aktuelle Version). Das Fenster Neuerungen zeigt „TXT2E 1.36.2 vom 27.12.2026, 22:32 Uhr“ und „Bisherige Version: 1.35.8 vom 27.12.2026“, die Zwischenüberschriften ebenso. Ältere Versionen ohne bekannte Uhrzeit bleiben ohne; 1.64.0/1.56.0/1.36.0 (14:48) und 1.64.1/1.56.1/1.36.1 (22:31) sind aus dem Zeitpunkt der Pakete nachgetragen.
+- Blatt Versionshistorie: Spalte Datum mit Uhrzeit, wo vorhanden (`VersionshistorieAktualisieren` in `modAnwendung`, `vorlage/build_xlsx.py`).
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine (Code aus dem ZIP übernehmen).
+
+## Starter 1.4.3 / PDF2E 1.64.1 / XL2E 1.56.1 / TXT2E 1.36.1 – 27.12.2026
+
+- **Fenster Neuerungen (Franks Test 27.12.2026, TXT2E 1.35.8 → 1.36.0 über Starter 1.4.3):** Überschrift mit Datum der neuen Version („TXT2E 1.36.1 vom 27.12.2026“), Einleitung „Bisherige Version: 1.35.8 vom 27.12.2026“. Datum aus `modProdukt.Versionen`; Uhrzeiten führt die Versionsliste nicht, deshalb nur das Datum.
+- **Sprung über mehrere Versionen:** Die Sätze stehen jetzt unter einer Zwischenüberschrift je Version („Version 1.35.9 vom 27.12.2026“), neueste zuerst. Versionen ohne Anwendertext entfallen (Sammelzeile „Dazu kleinere technische Verbesserungen im Hintergrund“), ein gleicher Satz steht nur bei der neuesten Version.
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine (Code aus dem ZIP übernehmen).
+
+## Starter 1.4.3 / PDF2E 1.64.0 / XL2E 1.56.0 / TXT2E 1.36.0 – 27.12.2026
+
+- **Neuerungen nach einem Update (Frank 27.12.2026):** Nach einem Update auf eine höhere Version zeigt das Programm einmal ein Fenster „Neuerungen“ (neue UserForm `frmNeuerungen`, Bedienelemente zur Laufzeit wie `frmInfo`): Überschrift mit neuer Version, Einleitung mit der bisherigen Version, scrollbares Textfeld mit den Anwendertexten aller Versionen dazwischen (neueste zuerst, gleiche Sätze nur einmal), Hinweis auf das Blatt Versionshistorie. Neues gemeinsames Modul `modNeuerungen` (`NeuerungenZeigen(bisher, neu)`, `NeuerungenText`, `VersionsVergleich`).
+- **Anwendertexte:** neue Funktion `Neuerungen` in jedem `modProdukt` mit einem kurzen Satz je Version ohne Programmier-Begriffe, `""` = nur intern (erscheint nicht, das Fenster fasst sie als „kleinere technische Verbesserungen“ zusammen). Nachgetragen ab PDF2E 1.56.0, XL2E 1.48.0, TXT2E 1.20.0 (ältester Stand, von dem Kunden kommen können); für ältere Versionen verweist das Fenster auf die Versionshistorie. Neuer Test `tests/neuerungen_test.py` (läuft auch in `pakete.py`): jede neue Version braucht einen Eintrag.
+- **Starter 1.4.3:** Statt der Meldung „… wurde auf Version x umgestellt (bisher y)“ ruft der Starter nach dem Öffnen der Programmmappe `NeuerungenZeigen` auf, nur bei einem Update nach oben (nicht bei Vorversion oder Rückschritt). Fehlt das Makro (ältere Programmversion) oder schlägt es fehl, kommt die bisherige Meldung, der Grund steht in `Starter.log`; der Start läuft immer weiter. Signatur-, Rückschritt- und Selbst-Update-Logik unverändert. So gibt es nach einem Update genau eine Meldung.
+- Neues Makro `<Produkt>_Neuerungen` (Alt+F8): Neuerungen seit einer wählbaren Version anzeigen, z. B. zum Ausprobieren.
+- Anwenderhilfe (Abschnitt „Nach einem Update“) und Installationsanleitung ergänzt.
+- Mappen-Änderungen: keine an Blättern. Neu im VBA-Projekt: Modul `modNeuerungen` und UserForm `frmNeuerungen` (`.frm` + `.frx`), beide aus dem ZIP mit importieren. Starter: `modStarter.bas` aus dem ZIP in `Start.xlsm` übernehmen.
+
 ## Starter 1.4.2 / PDF2E 1.63.11 / XL2E 1.55.11 / TXT2E 1.35.11 – 27.12.2026
 
 Paket für die Installationen bei allen Kunden (Frank 27.12.2026: alle Kunden auf einen Stand, neuer Starter überall).

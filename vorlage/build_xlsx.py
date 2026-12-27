@@ -269,6 +269,11 @@ HIST=[tuple(x.replace('""','"') for x in t) for t in re.findall(r'c\.Add Array\(
 import datetime
 for i,row in enumerate(HIST,2):
     ws.cell(i,1,row[0]).number_format='@'
-    d,mo,y=map(int,row[1].split(".")); c=ws.cell(i,2,datetime.date(y,mo,d)); c.number_format="DD.MM.YYYY"
+    tag,_,zeit=row[1].strip().partition(" ")   # ab PDF2E 1.64.2 auch mit Uhrzeit ("27.12.2026 22:40")
+    d,mo,y=map(int,tag.split("."))
+    if zeit:
+        hh,mm=map(int,zeit.split(":")); c=ws.cell(i,2,datetime.datetime(y,mo,d,hh,mm)); c.number_format="DD.MM.YYYY HH:MM"
+    else:
+        c=ws.cell(i,2,datetime.date(y,mo,d)); c.number_format="DD.MM.YYYY"
     ws.cell(i,3,row[2]); ws.cell(i,4,row[3])
 wb.save(out)

@@ -470,7 +470,7 @@ End Sub
 ' oberste Zeile nicht zur Programmversion passt (z. B. nach einem Update),
 ' damit die Mappe nicht bei jedem Öffnen als geändert gilt.
 Public Sub VersionshistorieAktualisieren()
-    Dim ws As Worksheet, v As Variant, z As Long, t() As String
+    Dim ws As Worksheet, v As Variant, z As Long, t() As String, zeit As String
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets("Versionshistorie")
     On Error GoTo 0
@@ -479,11 +479,17 @@ Public Sub VersionshistorieAktualisieren()
     If ws.Cells(ws.Rows.Count, 1).End(xlUp).Row > 1 Then ws.Range("A2:D" & ws.Cells(ws.Rows.Count, 1).End(xlUp).Row).ClearContents
     z = 2
     For Each v In Versionen()
-        t = Split(v(1), ".")
+        t = Split(Left$(Trim$(CStr(v(1))), 10), ".")
+        zeit = Trim$(Mid$(Trim$(CStr(v(1))), 11))                                  ' ab 1.64.2 auch Uhrzeit ("27.12.2026 22:40")
         ws.Cells(z, 1).NumberFormat = "@"
         ws.Cells(z, 1).Value = v(0)
-        ws.Cells(z, 2).NumberFormat = "dd.mm.yyyy"
-        ws.Cells(z, 2).Value = DateSerial(CInt(t(2)), CInt(t(1)), CInt(t(0)))      ' echtes Datum, kein Text
+        If Len(zeit) > 0 And IsDate(zeit) Then
+            ws.Cells(z, 2).NumberFormat = "dd.mm.yyyy hh:mm"
+            ws.Cells(z, 2).Value = DateSerial(CInt(t(2)), CInt(t(1)), CInt(t(0))) + TimeValue(zeit)
+        Else
+            ws.Cells(z, 2).NumberFormat = "dd.mm.yyyy"
+            ws.Cells(z, 2).Value = DateSerial(CInt(t(2)), CInt(t(1)), CInt(t(0)))  ' echtes Datum, kein Text
+        End If
         ws.Cells(z, 3).Value = v(2)
         ws.Cells(z, 4).Value = v(3)
         z = z + 1
