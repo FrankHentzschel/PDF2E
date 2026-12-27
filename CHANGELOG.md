@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.2 / XL2E 1.56.2 / TXT2E 1.36.2 – 27.12.2026
+
+- **Uhrzeit in der Versionsliste (Frank 27.12.2026):** Das Datum in `modProdukt.Versionen` darf die Uhrzeit enthalten (`"27.12.2026 22:32"`), ab dieser Version ist sie Pflicht (`tests/neuerungen_test.py` prüft Format und aktuelle Version). Das Fenster Neuerungen zeigt „TXT2E 1.36.2 vom 27.12.2026, 22:32 Uhr“ und „Bisherige Version: 1.35.8 vom 27.12.2026“, die Zwischenüberschriften ebenso. Ältere Versionen ohne bekannte Uhrzeit bleiben ohne; 1.64.0/1.56.0/1.36.0 (14:48) und 1.64.1/1.56.1/1.36.1 (22:31) sind aus dem Zeitpunkt der Pakete nachgetragen.
+- Blatt Versionshistorie: Spalte Datum mit Uhrzeit, wo vorhanden (`VersionshistorieAktualisieren` in `modAnwendung`, `vorlage/build_xlsx.py`).
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine (Code aus dem ZIP übernehmen).
+
 ## Starter 1.4.3 / PDF2E 1.64.1 / XL2E 1.56.1 / TXT2E 1.36.1 – 27.12.2026
 
 - **Fenster Neuerungen (Franks Test 27.12.2026, TXT2E 1.35.8 → 1.36.0 über Starter 1.4.3):** Überschrift mit Datum der neuen Version („TXT2E 1.36.1 vom 27.12.2026“), Einleitung „Bisherige Version: 1.35.8 vom 27.12.2026“. Datum aus `modProdukt.Versionen`; Uhrzeiten führt die Versionsliste nicht, deshalb nur das Datum.

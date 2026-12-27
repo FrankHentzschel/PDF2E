@@ -4,6 +4,8 @@ Jede Version in modProdukt.Versionen ab der ältesten Zeile von
 modProdukt.Neuerungen braucht dort einen Eintrag (leerer Text = nur intern).
 Außerdem: keine Einträge für unbekannte Versionen, keine doppelten, kurze Texte
 ohne Begriffe aus der Programmierung, die aktuelle Version hat einen Text.
+Datum in Versionen: tt.mm.jjjj, optional mit hh:mm; ab der aktuellen Version Pflicht
+(Fenster und Blatt Versionshistorie zeigen die Uhrzeit).
 
 Aufruf:  python tests/neuerungen_test.py
 """
@@ -38,6 +40,11 @@ def pruefen(prod):
     if n_teil is None:
         return [f"{prod}: Funktion Neuerungen fehlt in modProdukt"]
     versionen = re.findall(r'c\.Add Array\("([\d.]+)", "', v_teil)
+    for v, d in re.findall(r'c\.Add Array\("([\d.]+)", "([^"]*)", "', v_teil):
+        if not re.fullmatch(r"\d\d\.\d\d\.\d{4}( \d\d:\d\d)?", d):
+            fehler.append(f"{prod} {v}: Datum '{d}' nicht im Format tt.mm.jjjj oder tt.mm.jjjj hh:mm")
+        elif v == version and " " not in d:
+            fehler.append(f"{prod} {v}: aktuelle Version braucht Datum mit Uhrzeit (tt.mm.jjjj hh:mm)")
     eintraege = re.findall(r'c\.Add Array\("([\d.]+)", "((?:[^"]|"")*)"\)', n_teil)
     if not eintraege:
         return [f"{prod}: Neuerungen ist leer"]

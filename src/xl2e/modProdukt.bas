@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.56.1"
+Public Const TOOL_VERSION As String = "1.56.2"
 Public Const TOOL_STAND As String = "27.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -697,8 +697,9 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
-    c.Add Array("1.56.1", "27.12.2026", "Änderung", "Fenster Neuerungen (Franks Test 27.12.2026): Überschrift und bisherige Version mit Datum aus der Versionsliste (z. B. TXT2E 1.36.1 vom 27.12.2026, bisherige Version 1.35.8 vom 27.12.2026); die Sätze stehen bei einem Sprung über mehrere Versionen unter einer Zwischenüberschrift je Version mit Datum, neueste zuerst, Versionen ohne Anwendertext entfallen, gleiche Sätze nur bei der neuesten Version. Uhrzeiten führt die Versionsliste nicht. Starter unverändert 1.4.3.")
-    c.Add Array("1.56.0", "27.12.2026", "Neue Funktion", "Neuerungen nach einem Update: Der Starter (ab 1.4.3) ruft nach einem Update auf eine höhere Version NeuerungenZeigen(bisher, neu) auf; ein Fenster listet die Anwendertexte aller Versionen dazwischen (neue Funktion Neuerungen in modProdukt, ein kurzer Satz je Version, leer = intern). Ersetzt die Meldung des Starters. Neues Makro XL2E_Neuerungen (Alt+F8) zeigt die Neuerungen seit einer wählbaren Version.")
+    c.Add Array("1.56.2", "27.12.2026 22:32", "Änderung", "Versionsliste mit Uhrzeit (Frank 27.12.2026): Datum einer Version darf die Uhrzeit enthalten ('27.12.2026 22:40'), ab dieser Version Pflicht (tests/neuerungen_test.py). Fenster Neuerungen zeigt sie ('vom 27.12.2026, 22:40 Uhr'), Blatt Versionshistorie mit Datum und Uhrzeit. Ältere Versionen ohne bekannte Uhrzeit nur mit Datum; 1.56.0 und 1.56.1 nachgetragen aus dem Zeitpunkt der Pakete. Starter unverändert 1.4.3.")
+    c.Add Array("1.56.1", "27.12.2026 22:31", "Änderung", "Fenster Neuerungen (Franks Test 27.12.2026): Überschrift und bisherige Version mit Datum aus der Versionsliste (z. B. TXT2E 1.36.1 vom 27.12.2026, bisherige Version 1.35.8 vom 27.12.2026); die Sätze stehen bei einem Sprung über mehrere Versionen unter einer Zwischenüberschrift je Version mit Datum, neueste zuerst, Versionen ohne Anwendertext entfallen, gleiche Sätze nur bei der neuesten Version. Uhrzeiten führt die Versionsliste nicht. Starter unverändert 1.4.3.")
+    c.Add Array("1.56.0", "27.12.2026 14:48", "Neue Funktion", "Neuerungen nach einem Update: Der Starter (ab 1.4.3) ruft nach einem Update auf eine höhere Version NeuerungenZeigen(bisher, neu) auf; ein Fenster listet die Anwendertexte aller Versionen dazwischen (neue Funktion Neuerungen in modProdukt, ein kurzer Satz je Version, leer = intern). Ersetzt die Meldung des Starters. Neues Makro XL2E_Neuerungen (Alt+F8) zeigt die Neuerungen seit einer wählbaren Version.")
     c.Add Array("1.55.11", "27.12.2026", "Fehlerbehebung", "Paket für die Kunden-Installationen (Frank 27.12.2026): Enthält jetzt auch die Saalfeld-Korrekturen, die bisher nur einzeln ausgeliefert waren (siehe 1.53.8 und 1.53.9: Sammelkunden im Stapel ohne wiederholte Meldung, Lieferort mit mehrzeiligem Namen, Leergut-Konto ohne Saldo-Spalten, Beleg ohne Betrag). Dazu Starter 1.4.2, einziges Bankkonto als Standard und Zahlungsziel mit Wörtern vor der Tageszahl.")
     c.Add Array("1.55.10", "27.12.2026", "Fehlerbehebung", "Skonto-Angabe in der E-Rechnung: Zahlungsbedingungen mit Wörtern vor der Tageszahl (z. B. 'Zahlungsziel: Monatsrechnung 30 Tage, 3 % Skonto') werden als Skonto erkannt (gemeinsamer Teil mit PDF2E/TXT2E).")
     c.Add Array("1.55.9", "27.12.2026", "Fehlerbehebung", "Bankkonto: Steht im Blatt 'Bankkonten' nur ein Konto, gilt es automatisch als Standard, auch ohne x. Bisher blieb das Konto der Rechnung dann leer und 'Einrichtung prüfen' warnte. Bei mehreren Konten ohne x bleibt die Warnung.")
@@ -870,6 +871,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.56.2", "Im Fenster Neuerungen und im Blatt Versionshistorie steht bei neuen Versionen zusätzlich die Uhrzeit.")
     c.Add Array("1.56.1", "Im Fenster Neuerungen stehen die Änderungen jetzt nach Version und Datum gegliedert.")
     c.Add Array("1.56.0", "Nach einem Update zeigt das Programm einmal dieses Fenster mit den Neuerungen seit Ihrer bisherigen Version.")
     c.Add Array("1.55.11", "Sammelkunden im Stapel ohne wiederholte Meldung 'Die Änderung wurde NICHT gespeichert'. Lieferorte mit mehrzeiligem Namen, Leergut-Konten ohne Saldo-Spalten und Belege ohne Betrag werden richtig gelesen.")

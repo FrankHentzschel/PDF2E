@@ -48,8 +48,8 @@ End Sub
 ' Text für das Fenster: je Version nach "bisher" eine Zwischenüberschrift
 ' "Version x vom tt.mm.jjjj" mit ihren Anwendertexten, neueste zuerst.
 ' Versionen ohne Anwendertext (nur intern) erscheinen nicht; ein Satz, der bei
-' einer neueren Version schon steht, wird nicht wiederholt. Uhrzeiten kennt die
-' Versionsliste nicht, deshalb nur das Datum.
+' einer neueren Version schon steht, wird nicht wiederholt. Datum mit Uhrzeit,
+' soweit die Versionsliste sie führt (ab PDF2E 1.64.2 / XL2E 1.56.2 / TXT2E 1.36.2).
 Public Function NeuerungenText(ByVal bisher As String) As String
     Dim texte As Object, gesehen As Object, v As Variant, n As Variant
     Dim t As String, erg As String, ohneText As Boolean, nurIntern As Boolean
@@ -68,7 +68,7 @@ Public Function NeuerungenText(ByVal bisher As String) As String
                     nurIntern = True                ' gleicher Satz steht schon bei einer neueren Version
                 Else
                     gesehen(t) = True
-                    erg = erg & "Version " & CStr(v(0)) & " vom " & CStr(v(1)) & vbCrLf & _
+                    erg = erg & "Version " & CStr(v(0)) & " vom " & DatumText(CStr(v(1))) & vbCrLf & _
                           ChrW$(8226) & " " & t & vbCrLf & vbCrLf
                 End If
             Else
@@ -96,7 +96,7 @@ Private Function DatumZusatz(ByVal version As String) As String
     On Error Resume Next
     For Each v In Versionen()
         If VersionsVergleich(CStr(v(0)), version) = 0 Then
-            DatumZusatz = " vom " & CStr(v(1))
+            DatumZusatz = " vom " & DatumText(CStr(v(1)))
             Exit Function
         End If
     Next v
@@ -108,6 +108,16 @@ Private Function AeltesteNeuerung() As String
     For Each n In Neuerungen()
         AeltesteNeuerung = CStr(n(0))
     Next n
+End Function
+
+' "27.12.2026 22:40" -> "27.12.2026, 22:40 Uhr"; ohne Uhrzeit nur das Datum
+Private Function DatumText(ByVal d As String) As String
+    d = Trim$(d)
+    If Len(d) > 10 Then
+        DatumText = Left$(d, 10) & ", " & Trim$(Mid$(d, 11)) & " Uhr"
+    Else
+        DatumText = d
+    End If
 End Function
 
 ' -1, 0, 1 wie StrComp, Teile numerisch (1.9.0 < 1.10.0); fehlende Teile = 0
