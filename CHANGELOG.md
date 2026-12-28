@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.7 / XL2E 1.56.6 / TXT2E 1.36.7 – 28.12.2026
+
+- **Verdrehte Zeile nach dem Neuladen bei gesetztem Filter (Franks Test 28.12.2026, TXT2E 1.36.6, Gessner-Testplatz):** Nach dem Einlesen von RE 2603544 (neuer Empfänger Koch GmbH, 21224, richtig angelegt) standen in Zeile 167 des Blatts Empfaenger nebeneinander Kundennummern anderer Empfänger (12038, 12089, 17001 …), unter „Geändert von“ `####` (Datum). Nach einem Blattwechsel war die Zeile wieder richtig. Ursache: `BlattLaden` schreibt Daten und Verwaltungsspalten als Arrays per `Range.Value`; bei gesetztem AutoFilter hat Excel sie nicht zeilengleich in die Zellen geschrieben (beobachtet; den genauen Ablauf in Excel kann ich nur aus dem Bild ableiten). Das gab es schon vor 1.64.5.
+- Folge: In der verdrehten Zeile stand in ID/Rev ein Datum. `EmpfaengerUStIdBereinigen` las sie beim Einlesen jeder Rechnung (Warnung „Empfänger 12038, USt-IdNr.: …“ im Stapel bei RE 2603547); gespeichert hat es sie nur, wenn die USt-IdNr. bereinigt werden konnte, dann mit ID = Tag des Datums. Bei anderer Verteilung (mehrere sichtbare Zeilen) konnten ID und Rev eines echten Datensatzes in einer Zeile mit fremden Werten stehen, eine Änderung dort hätte ihn überschrieben.
+- Neu in `modHilfen`: `FilterAufheben(ws)` merkt Filterbereich und Bedingungen und zeigt alle Zeilen, `FilterWiederherstellen(ws, zustand, bisZeile)` setzt sie wieder (Bereich bis zur letzten Datenzeile erweitert; nicht wiederherstellbare Bedingungen, z. B. Farbfilter, als Info im Protokoll). Verwendet in `BlattLaden` (ersetzt `FilterNeuAnwenden` aus 1.64.5), Stapel leeren (`StapelLeerenKnopf`, `StapelLeeren`, dort wirkten `ClearContents`/`Delete` sonst nur auf sichtbare Zeilen) und beim Leeren von Positionen/Protokoll vor dem Einlesen.
+- `ZeileSpeichern` (Absicherung): speichert nicht, wenn ID oder Rev keine ganzen Zahlen sind (Datum, Text), wenn eine Zeile ohne ID schon „Geändert am/von“ hat, oder wenn der Schlüssel der Zeile nicht zum Datensatz mit dieser ID passt. Ausnahme: Der Anwender hat in dieser Zeile die erste Spalte geändert (neuer Parameter `schluesselGeaendert`, setzt `DatenBlattGeaendert`). Sonst Meldung, Protokoll-Fehler, Neuladen. Fängt auch den Fall aus 1.64.3 ab, dass eine Neuanlage in einer Zeile mit fremder ID landet.
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine (Code aus dem ZIP übernehmen).
+
 ## Starter 1.4.3 / PDF2E 1.64.6 / XL2E 1.56.5 / TXT2E 1.36.6 – 28.12.2026
 
 - **Unnötige Warnungen bei Saalfeld-Rechnungen (Herr Schmidt 28.12.2026):**

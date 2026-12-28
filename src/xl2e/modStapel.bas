@@ -432,7 +432,7 @@ End Function
 ' sonst Ja = alle entfernen, Nein = nur erledigte entfernen, Abbrechen. Das Fenster
 ' bleibt offen, neue Dateien werden angehängt (ab PDF2E 1.61.0 / XL2E 1.53.0 / TXT2E 1.33.0)
 Public Sub StapelLeerenKnopf()
-    Dim ws As Worksheet, n As Long, z As Long, offen As Long, alle As Boolean, weg As Long
+    Dim ws As Worksheet, n As Long, z As Long, offen As Long, alle As Boolean, weg As Long, filterZustand As Variant
     On Error GoTo Fehler
     n = StapelAnzahl()
     If n = 0 Then Exit Sub
@@ -452,6 +452,7 @@ Public Sub StapelLeerenKnopf()
             Case Else: Exit Sub
         End Select
     End If
+    filterZustand = FilterAufheben(ws)      ' Delete/ClearContents wirken sonst nur auf sichtbare Zeilen (ab 1.64.7)
     If alle Then
         ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
         weg = n
@@ -466,6 +467,7 @@ Public Sub StapelLeerenKnopf()
             ws.Cells(z, S_NR).Value = z - 1
         Next z
     End If
+    FilterWiederherstellen ws, filterZustand
     ws.Range(ZELLE_AKTUELL).ClearContents
     ws.Range(ZELLE_ERGEBNIS).ClearContents
     If StapelAusAblage() Then ws.Range(ZELLE_SPOOL).Value = "Abgelegte Dateien"
@@ -1127,10 +1129,12 @@ Public Function StapelBlatt() As Worksheet
 End Function
 
 Private Sub StapelLeeren()
-    Dim ws As Worksheet
+    Dim ws As Worksheet, filterZustand As Variant
     Set ws = StapelBlatt()
+    filterZustand = FilterAufheben(ws)      ' ab 1.64.7, siehe StapelLeerenKnopf
     ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
     ws.Range("N1:N5").ClearContents
+    FilterWiederherstellen ws, filterZustand
 End Sub
 
 ' E-Rechnung erzeugt (auch früher/anderer Platz) oder keine nötig

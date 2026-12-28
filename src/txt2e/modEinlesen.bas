@@ -211,11 +211,13 @@ Private Sub ArbeitsblaetterLeeren()
     Feld("f_LLand").Value = "DE"
 
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
+    FilterAufheben ws                       ' ClearContents wirkt sonst nur auf sichtbare Zeilen (ab 1.64.7)
     If LetzteZeile(ws, SP_TYP) > 1 Then
         ws.Range(ws.Cells(2, SP_TYP), ws.Cells(ws.Rows.Count, SP_INFO)).ClearContents
     End If
 
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
+    FilterAufheben ws
     If LetzteZeile(ws, 1) > 1 Then ws.Range("A2:C" & ws.Rows.Count).ClearContents
 End Sub
 
