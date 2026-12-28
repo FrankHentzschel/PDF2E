@@ -119,6 +119,20 @@ def leergut_aufteilen(mitte, diff, ohne_saldo=False):
                 loesungen.add((lief, zur))
         if len(loesungen) == 1:
             return loesungen.pop()
+    # NEUER SALDO 0 druckt BSI leer (Saalfeld RE 2626888: "15 ... 1 2 3 1- 1,50 1,50-"):
+    # alle Werte sind ALT, LIEF, ZUR, und es gilt ALT + DIFF = 0
+    for s in range(max(len(werte) - 3, 0), len(werte)):
+        vorne = werte[s:]
+        loesungen = set()
+        for maske in range(8):
+            if bin(maske).count("1") != len(vorne):
+                continue
+            it = iter(vorne)
+            alt, lief, zur = [next(it) if maske & (1 << k) else 0.0 for k in range(3)]
+            if abs(lief - zur - diff) < 1e-9 and abs(alt + diff) < 1e-9:
+                loesungen.add((lief, zur))
+        if len(loesungen) == 1:
+            return loesungen.pop()
     return None
 
 
@@ -1135,6 +1149,17 @@ def test_flaschen_liter():
     if r["zeilen"] or r.get("pdf_brutto") != 0.0:
         print(f"FEHLER  2600011 Beleg ohne Betrag: {r['zeilen']!r} {r.get('pdf_brutto')!r}")
         ok = False
+    # Saalfeld 28.12.2026: NEUER SALDO 0 leer gedruckt (2626888, Leergut 15: 1 + 2 - 3);
+    # mehrere Lieferscheine (2627322: 2, 2627336: 6, Minus-Rechnung) ohne Warnung
+    r = parse(open(os.path.join(pfad, "pdftotext_raw", "Rechnung_2626888.txt"), encoding="utf-8").read(), fl=True)
+    if r["warnungen"] or ("15", 2.0, 1.5) not in r["pfandzeilen"] or ("15", -3.0, 1.5) not in r["pfandzeilen"]:
+        print(f"FEHLER  2626888 Leergut mit leerem neuen Saldo: {r['pfandzeilen']!r} {r['warnungen']!r}")
+        ok = False
+    for nr, anzahl in (("2627322", 2), ("2627336", 6)):
+        r = parse(open(os.path.join(pfad, "pdftotext_raw", f"Rechnung_{nr}.txt"), encoding="utf-8").read(), fl=True)
+        if r["warnungen"] or len(r.get("lieferscheine", [])) != anzahl:
+            print(f"FEHLER  {nr} mehrere Lieferscheine: {r.get('lieferscheine')!r} {r['warnungen']!r}")
+            ok = False
     print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (18 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
