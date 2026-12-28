@@ -198,6 +198,15 @@ Public Function FensterGemerktSetzen(ByVal f As Object, ByVal schluessel As Stri
     Dim art As String, ex As LongPtr, re As FENSTER_RECHTECK, d As Double, sx As Double, sy As Double
     On Error GoTo Ende
     If Not GemerktLesen(schluessel, l, t, w, h, art) Then Exit Function
+    ' Größe immer übernehmen, auch wenn die Lage (noch) nicht bestimmbar ist, z. B.
+    ' Excel beim Öffnen noch minimiert/unsichtbar. Sonst stand das Fenster in
+    ' Standardgröße da und diese wurde beim Schließen gespeichert (ab 1.64.10 /
+    ' 1.56.9 / 1.36.10, Frank 28.12.2026: Lage und Größe nach Update verloren)
+    On Error Resume Next
+    f.StartUpPosition = 0                   ' manuell
+    f.Width = w
+    f.Height = h
+    On Error GoTo Ende
     If Len(art) > 0 Then
         ' Relativ zu Excel: hier nur ungefähr (Punkte); genau nach dem Anzeigen in
         ' FensterRahmen -> WunschUebernehmen (Pixel, Skalierung des Bildschirms)
@@ -249,6 +258,7 @@ End Sub
 Public Sub FensterMerken(ByVal f As Object, ByVal schluessel As String)
     Dim alt() As String, aenderung As Boolean, i As Long, x As Double, y As Double
     Dim hf As LongPtr, ex As LongPtr, rf As FENSTER_RECHTECK, re As FENSTER_RECHTECK, d As Double
+    Dim gl As Single, gt As Single, gw As Single, gh As Single, art As String
     On Error GoTo Ende
     i = FensterNr(CStr(f.Name))
     If mNichtMerken Then GoTo Ende
@@ -274,10 +284,12 @@ Public Sub FensterMerken(ByVal f As Object, ByVal schluessel As String)
     Else
         x = (rf.Links - re.Links) * 96# / d: y = (rf.Oben - re.Oben) * 96# / d
     End If
+    ' Nur speichern, was der Anwender in dieser Sitzung verändert hat: verschoben
+    ' oder Größe geändert. Eine vom Programm gesetzte Lage (Standardposition, weil
+    ' die gemerkte gerade nicht bestimmbar war) überschreibt nie die gemerkte
+    ' (ab 1.64.10 / 1.56.9 / 1.36.10; vorher: immer speichern, sobald gemerkt).
     If i >= 0 Then aenderung = mVomAnwender(i)
-    If FensterIstGemerkt(schluessel) Then
-        aenderung = True
-    ElseIf aenderung Then
+    If aenderung Then
         ' vom Anwender verschoben
     ElseIf Len(CStr(f.Tag)) > 0 Then
         alt = Split(CStr(f.Tag), ";")       ' Größe geändert?
@@ -285,7 +297,16 @@ Public Sub FensterMerken(ByVal f As Object, ByVal schluessel As String)
             aenderung = Abs(f.Width - Val(alt(2))) > ABWEICHUNG Or Abs(f.Height - Val(alt(3))) > ABWEICHUNG
         End If
     End If
-    If aenderung Then SaveSetting TOOL_NAME, REG_BEREICH, schluessel, "P;" & LageText(CSng(x), CSng(y), f.Width, f.Height)
+    If Not aenderung Then GoTo Ende
+    ' Nur die Größe geändert, nicht verschoben: gemerkte Lage behalten
+    If i >= 0 Then
+        If Not mVomAnwender(i) Then
+            If GemerktLesen(schluessel, gl, gt, gw, gh, art) Then
+                If art = "P" Then x = gl: y = gt
+            End If
+        End If
+    End If
+    SaveSetting TOOL_NAME, REG_BEREICH, schluessel, "P;" & LageText(CSng(x), CSng(y), f.Width, f.Height)
 Ende:
     On Error Resume Next
     If i >= 0 Then mGesetzt(i) = False      ' beim nächsten Anzeigen neu übernehmen
@@ -357,7 +378,7 @@ End Sub
 ' relativ zu Excel setzen (nur wenn nötig, kein Flackern)
 Private Sub Anordnen(ByVal f As Object, ByVal i As Long)
     Dim hf As LongPtr, ex As LongPtr, rf As FENSTER_RECHTECK, re As FENSTER_RECHTECK
-    Dim d As Double, x As Long, y As Long, w As Long, h As Long
+    Dim d As Double, x As Long, y As Long, w As Long, h As Long, vomProgramm As Boolean
     On Error GoTo Ende
     hf = FindWindowA(FORM_KLASSE, CStr(f.Caption))
     If hf = 0 Then Exit Sub
@@ -379,8 +400,10 @@ Private Sub Anordnen(ByVal f As Object, ByVal i As Long)
     y = re.Oben + CLng(mWunschY(i) * d / 96#)
     AufBildschirm x, y, w, h
     If Abs(x - rf.Links) > 1 Or Abs(y - rf.Oben) > 1 Then
+        vomProgramm = IstProgrammLage(f)
         SetWindowPos hf, 0, x, y, 0, 0, SWP_NOSIZE Or SWP_NOZORDER Or SWP_NOACTIVATE
         If GetWindowRect(hf, rf) <> 0 Then x = rf.Links: y = rf.Oben
+        If vomProgramm Then TagLageSetzen f   ' eigenes Verschieben ist keine Anwender-Änderung
     End If
     mSetzX(i) = x: mSetzY(i) = y
 Ende:
@@ -411,6 +434,16 @@ Private Function IstProgrammLage(ByVal f As Object) As Boolean
     IstProgrammLage = Abs(f.Left - Val(alt(0))) <= ABWEICHUNG And Abs(f.Top - Val(alt(1))) <= ABWEICHUNG
 Ende:
 End Function
+
+' Lage im Tag nachführen, Größe im Tag behalten (Vergleich in FensterMerken)
+Private Sub TagLageSetzen(ByVal f As Object)
+    Dim alt() As String
+    On Error GoTo Ende
+    alt = Split(CStr(f.Tag), ";")
+    If UBound(alt) <> 3 Then Exit Sub
+    f.Tag = LageText(f.Left, f.Top, Val(alt(2)), Val(alt(3)))
+Ende:
+End Sub
 
 ' Nach dem Anzeigen: gemerkte Wunschlage übernehmen und sofort anwenden, sonst
 ' gilt die vom Programm gesetzte Lage als Wunschlage (beim nächsten Prüfen)

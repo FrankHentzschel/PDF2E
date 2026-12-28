@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.10 / XL2E 1.56.9 / TXT2E 1.36.10 – 28.12.2026
+
+- Korrektur (Frank 28.12.2026): Nach einem Update hatten Ablage- und Stapelfenster ihre Lage und Größe verloren. Ursache im Code: FensterMerken speicherte beim Verbergen/Schließen immer, sobald schon eine Lage gemerkt war, also auch eine Standardlage, die das Programm gesetzt hatte, weil die gemerkte beim Öffnen nicht bestimmbar war (FensterGemerktSetzen braucht das Excel-Fenster; ist Excel noch minimiert/unsichtbar, galt die Standardlage samt Standardgröße). Jetzt: gespeichert wird nur, was der Anwender in der Sitzung verändert hat (verschoben oder Größe geändert); nur Größe geändert = gemerkte Lage bleibt. Die gemerkte Größe wird immer übernommen. Eigenes Mitziehen gilt nicht als Änderung.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.9 / XL2E 1.56.8 / TXT2E 1.36.9 – 28.12.2026
 
 - **Neuerungen-Fenster größer ziehen (Frank 28.12.2026):** `frmNeuerungen` hat jetzt einen ziehbaren Rand (rechts, unten, Ecke, auch links/oben). Das Textfeld wächst mit, **OK** bleibt unten rechts im gleichen Abstand, Farbband, Überschrift und Einleitung werden breiter (`Anordnen` in `UserForm_Resize`). Die bisherige Größe (520 × 420 pt) ist Standard- und Mindestgröße (`FensterMindestgroesse`); die Größe wird nicht gemerkt, das Fenster kommt immer in Standardgröße.
