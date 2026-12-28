@@ -75,18 +75,30 @@ Private Sub EinrichtungAusfuehren(ByVal still As Boolean)
     BlattVorbereiten
     mFehler = 0: mWarnungen = 0
 
+    If still Then FensterLog "Einrichtung: PruefeProgramm"
     PruefeProgramm
+    If still Then FensterLog "Einrichtung: PruefeVerweise"
     PruefeVerweise
+    If still Then FensterLog "Einrichtung: PruefeOrdner"
     PruefeOrdner
+    If still Then FensterLog "Einrichtung: PruefeBackend"
     PruefeBackend
+    If still Then FensterLog "Einrichtung: PruefeAdapter"
     PruefeAdapter
+    If still Then FensterLog "Einrichtung: PruefeEinstellungswerte"
     PruefeEinstellungswerte
+    If still Then FensterLog "Einrichtung: PruefeOutlook"
     PruefeOutlook
+    If still Then FensterLog "Einrichtung: PruefeAblage"
     PruefeAblage
+    If still Then FensterLog "Einrichtung: PruefeLogos"
     PruefeLogos
+    If still Then FensterLog "Einrichtung: PruefeStammdaten"
     PruefeStammdaten
     On Error Resume Next
+    If still Then FensterLog "Einrichtung: EinrichtungProdukt"
     Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!EinrichtungProdukt"     ' modProdukt
+    If still Then FensterLog "Einrichtung: Blatt abschließen"
     If Err.Number <> 0 Then Zeile "Programm", "Produktprüfung", E_HINWEIS, Err.Description, ""
     On Error GoTo Fehler
 

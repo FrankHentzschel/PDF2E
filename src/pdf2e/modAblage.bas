@@ -69,7 +69,9 @@ Private mSperre As String           ' Office lässt das Steuerelement nicht zu (
 '------------------------------------------------------------------------------
 Public Sub AblageStart()
     On Error GoTo Ende
+    FensterLog "AblageStart: altes Feld entfernen"
     AltesFeldEntfernen
+    FensterLog "AblageStart: Registrierung prüfen"
     If Not AblageGewuenscht() Then
         Meldung "aus, Einstellung " & ABLAGE_EINSTELLUNG & " = " & EinstellungOderLeer(ABLAGE_EINSTELLUNG) & "."
         Exit Sub
@@ -78,6 +80,7 @@ Public Sub AblageStart()
         Meldung "nicht verfügbar. " & RegistrierungText()
         Exit Sub
     End If
+    FensterLog "AblageStart: auffrischen"
     AblageAuffrischen
     Exit Sub
 Ende:

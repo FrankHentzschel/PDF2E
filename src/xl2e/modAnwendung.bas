@@ -43,13 +43,25 @@ End Sub
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
     On Error GoTo Fehler
+    FensterLog "Start: EinrichtungBeimStart ..."
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
+    FensterLog "Start: EinrichtungBeimStart fertig"
     mStartSeit = 0                  ' ab hier dürfen Ablage- und Stapelfenster entstehen
+    FensterLog "Start: AblageStart ..."
     ProduktAufruf "AblageStart"
+    FensterLog "Start: AblageStart fertig"
+    FensterLog "Start: ProduktStart ..."
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+    FensterLog "Start: ProduktStart fertig"
+    FensterLog "Start: StapelAuffrischen ..."
     ProduktAufruf "StapelAuffrischen"   ' falls schon auf "Rechnung" gewechselt (ab 1.64.13)
+    FensterLog "Start: StapelAuffrischen fertig"
+    FensterLog "Start: SchaltflaechenZustand ..."
     SchaltflaechenZustand           ' Schaltflächen ohne sinnvolle Funktion grau
+    FensterLog "Start: SchaltflaechenZustand fertig"
+    FensterLog "Start: CodeStandMerken ..."
     CodeStandMerken                 ' für SpeicherfrageVermeiden
+    FensterLog "Start: CodeStandMerken fertig"
     Exit Sub
 Fehler:
     mStartSeit = 0
@@ -278,7 +290,9 @@ Private Sub CodeStandMerken()
     On Error Resume Next
     If mMappeErgaenzt Then Exit Sub         ' ohne Merker bleibt die Speicherfrage
     gespeichert = ThisWorkbook.Saved
+    FensterLog "Start: CodeStand lesen"
     ThisWorkbook.Names.Add Name:=NAME_CODESTAND, RefersTo:="=""" & CodeStand() & """", Visible:=False
+    FensterLog "Start: CodeStand gemerkt"
     mCodeStandGemerkt = True
     ThisWorkbook.Saved = gespeichert
 End Sub
@@ -334,6 +348,7 @@ Private Function CodeStand() As String
     Dim k As Object, b() As Byte, i As Long, n As Long, h As Double, txt As String
     On Error GoTo Ende
     For Each k In ThisWorkbook.VBProject.VBComponents
+        If mStartSeit <> 0 Or Not mCodeStandGemerkt Then FensterLog "CodeStand: " & k.Name
         n = k.CodeModule.CountOfLines
         txt = k.Name & vbLf
         If n > 0 Then txt = txt & k.CodeModule.Lines(1, n)

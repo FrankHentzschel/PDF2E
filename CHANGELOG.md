@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.14 / XL2E 1.56.13 / TXT2E 1.36.14 – 28.12.2026
+
+- Spur „Nicht genügend Speicher“ (Frank 28.12.2026): Meldung (Titel VBA-Editor, nur OK/Hilfe) kommt bei jedem Start etwa 4 s nach dem Öffnen auf dem Blatt Start, auch mit 1.36.7 und ohne „Bei Bedarf kompilieren“; Blatt Einrichtung danach vollständig, erneutes „Einrichtung prüfen“ ohne Meldung. Neu: FensterLog-Zeilen vor/nach jedem Schritt von ProduktNachStart, je Prüfschritt der Einrichtung, in AblageStart, TXT2E-ProduktStart, CodeStandMerken und in CodeStand je VBA-Komponente (nur beim Start). Hauptverdacht CodeStand (VBProject.VBComponents, CodeModule.Lines aller Module, seit 09.12.2026), nicht belegt.
+- 1.64.13 (Fenster erst nach ProduktNachStart) bleibt drin, war aber nicht die Ursache.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.13 / XL2E 1.56.12 / TXT2E 1.36.13 – 28.12.2026
 
 - „Nicht genügend Speicher“ (Frank 28.12.2026, TXT2E, 32-Bit): kommt beim Wechsel Start → Rechnung kurz nach dem Öffnen, auch mit 1.36.7; die Statusleiste zeigt dabei „Einrichtung wird geprüft …“, Ablage- und Stapelfenster sind schon sichtbar. Also baute Workbook_SheetActivate die Fenster (Controls.Add ListView) noch vor ProduktNachStart, und die Einrichtungsprüfung lief danach. Neu: modAnwendung.StartLaeuft (ab AnwendungStart bis nach EinrichtungBeimStart, höchstens 30 s); AblageAuffrischen/StapelAuffrischen tun bis dahin nichts, ProduktNachStart zeigt die Fenster danach. Ursache der Meldung selbst vermutet (Projekt-Reset durch ActiveX + Neuübersetzen per Application.Run), nicht belegt.
