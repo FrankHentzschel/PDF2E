@@ -281,6 +281,7 @@ End Sub
 Private Function FensterAnlegen() As Object
     Dim f As Object, c As Object
     On Error GoTo Fehler
+    FensterLog "Ablagefenster: laden"      ' Spur (Speichermeldung 28.12.2026)
     Set f = VBA.UserForms.Add(FENSTER_NAME)
     f.Caption = TOOL_NAME & " - " & ABLAGE_DATEIART & " ablegen"
     f.BackColor = vbWhite

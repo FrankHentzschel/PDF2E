@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.64.11"
+Public Const TOOL_VERSION As String = "1.64.12"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -159,6 +159,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.12", "28.12.2026 13:20", "Korrektur", "Ablage-/Stapelfenster (Frank 28.12.2026): Lage wird je Bildschirm in echten Pixeln relativ zur Excel-Ecke gemerkt, ohne Umrechnung (die an Excel gemessene Skalierung speicherte falsche Lagen, z. B. Ablagefenster immer am rechten Rand). Gespeichert wird schon beim Verschieben bzw. Ändern der Größe (Sekundentakt), nicht erst beim Schließen. Alte Einträge liefern nur noch die Größe, die Lage gilt dann als Standard. Spur in %TEMP%\PDF2E\Fenster.log (Merken, Wiederherstellen, Gründe fürs Nicht-Speichern, Laden der Fenster zur Eingrenzung der Speichermeldung). Mappen-Änderungen: keine.")
     c.Add Array("1.64.11", "28.12.2026 13:05", "Korrektur", "Intern: Versionshistorie auf zwei Prozeduren verteilt (Versionen und VersionenAelter), weil VBA eine Prozedur auf 64 KB begrenzt und Versionen in PDF2E kurz davor war. Neuer Test tests/prozedur_groesse_test.py warnt ab 32.000 und bricht ab 40.000 Zeichen je Prozedur ab. Anzeige im Blatt Versionshistorie unverändert. Mappen-Änderungen: keine.")
     c.Add Array("1.64.10", "28.12.2026 12:55", "Korrektur", "Ablage-/Stapelfenster (Frank 28.12.2026): Lage und Größe gingen nach einem Update verloren. Gespeichert wird jetzt nur noch, was der Anwender in der Sitzung verändert hat (verschoben oder Größe geändert); eine vom Programm gesetzte Standardlage überschreibt nie mehr die gemerkte. Die gemerkte Größe gilt auch, wenn die Lage beim Öffnen (Excel noch minimiert/unsichtbar) nicht bestimmbar ist. Mappen-Änderungen: keine.")
     c.Add Array("1.64.9", "28.12.2026 12:38", "Korrektur", "Neuerungen-Fenster (Frank 28.12.2026): Größe mit der Maus änderbar (Rand/Ecke ziehen, WS_THICKFRAME über modFenster.FensterRandEin). Textfeld wächst mit, OK bleibt unten rechts, Band/Überschrift/Einleitung werden breiter. Bisherige Größe ist Standard- und Mindestgröße, Größe wird nicht gemerkt. Mappen-Änderungen: keine. Starter unverändert 1.4.3.")
@@ -234,6 +235,13 @@ Public Function Versionen() As Collection
     c.Add Array("1.52.1", "14.12.2026", "Fehlerbehebung", "Anwenderhilfe und Installationsanleitung: Hinweis Kunden-IBAN bei SEPA-Lastschrift (kein Code geändert außer Versionsnummer)")
     c.Add Array("1.52.0", "14.12.2026", "Neue Funktion", "Neue Spalte Kunden-IBAN im Blatt Empfaenger (BT-91, wird automatisch angelegt, Backend Schema 6): bei SEPA-Lastschrift geht sie in die E-Rechnung, damit schreibt Smart Tools die Zahlungsart 59 (BG-16); Prüfen warnt, wenn sie bei einem Lastschrift-Kunden fehlt, und meldet einen Fehler bei ungültiger IBAN")
     c.Add Array("1.51.1", "14.12.2026", "Fehlerbehebung", "Lastschrift: Zahlungsart als Text (BT-82) übergeben, damit Smart Tools den Block Zahlungsanweisungen BG-16 mit Code 59 schreibt (fehlte bei Fiedler RE 2602571, Mustang BR-DE-1)")
+    VersionenAelter c                       ' ab 1.51.0 abwärts: eigene Prozedur (64-KB-Grenze je Prozedur)
+    Set Versionen = c
+End Function
+
+' Ältere Einträge der Versionshistorie. Eigene Prozedur, weil VBA eine Prozedur auf
+' 64 KB begrenzt (tests/prozedur_groesse_test.py, ab PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11).
+Private Sub VersionenAelter(ByVal c As Collection)
     c.Add Array("1.51.0", "14.12.2026", "Neue Funktion", "Fiedler 14.12.2026: neue Einstellung Kundennummern ohne E-Rechnung (z. B. 1-5; 10000) für interne Belege wie Abfüllung, Haustrunk, Vernichtung, Barverkauf-Tagesbeleg: keine E-Rechnung, keine E-Mail, im Stapel erledigt; Leitweg-ID öffentlicher Auftraggeber in Spalte ZR-Nummer wird erkannt, Prüfziffer geprüft und als Käuferreferenz BT-10 übergeben")
     c.Add Array("1.50.0", "14.12.2026", "Neue Funktion", "G5 (Krug-Rückmeldung 14.12.2026): Käuferkennung ram:ID = Debitorennummer (Kundennummer) statt Käufer-GLN, da EN16931 nur eine Käuferkennung erlaubt; Skonto im G5-Format #SKONTO#TAGE=n#PROZENT=n.nn#BASISBETRAG=...# in BT-20 aus neuer Einstellung G5 Skonto (z. B. 14 Tage, 2 %), sofern die Rechnung keinen eigenen Skontotext hat; Prüfen warnt bei fehlender Kundennummer und fehlender oder unlesbarer Einstellung G5 Skonto")
     c.Add Array("1.49.0", "10.12.2026", "Neue Funktion", "REWE (e-documents@rewe-group.com): Betreff aus neuer Mailvorlage-Zeile Betreff REWE (Standard ZR-Buchungsbelege;{Kreditorennummer};, Einstellung REWE Kreditorennummer, zehnstellig), Dateiname der E-Rechnung beginnt mit Dokument_")
@@ -249,13 +257,6 @@ Public Function Versionen() As Collection
     c.Add Array("1.43.0", "09.12.2026", "Neue Funktion", "Stapelfenster ruhiger: bei neuem Stapel erscheint zuerst die Liste, die Zeilen werden dann nacheinander geprüft und sofort aktualisiert; während Einlesen, Prüfen, E-Rechnung erzeugen und E-Mail wird das Fenster nicht mehr aus- und eingeblendet (auch beim Klick auf eine andere Zeile)")
     c.Add Array("1.42.0", "09.12.2026", "Neue Funktion", "Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist (Daten stehen in der Datenbank). Die Frage bleibt ohne Backend, nach einem Code-Import (Code-Stand seit Start geändert) und nach <Produkt>_Einrichten. Offener Stapel: Rückfrage, ob er für den nächsten Start gespeichert wird")
     c.Add Array("1.41.0", "09.12.2026", "Neue Funktion", "Stapelfenster wie in TXT2E: werden mehrere PDF-Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Prüfen, Erzeugen, E-Mail für alle). Fehler einer Datei stehen in ihrer Zeile, der Stapel läuft weiter; falsche Dateitypen und doppelte Dateien werden übersprungen. Höchstzahl über Einstellung „Stapel max. Dateien“ (leer = 50)")
-    VersionenAelter c                       ' ab 1.40.0 abwärts: eigene Prozedur (64-KB-Grenze je Prozedur)
-    Set Versionen = c
-End Function
-
-' Ältere Einträge der Versionshistorie. Eigene Prozedur, weil VBA eine Prozedur auf
-' 64 KB begrenzt (tests/prozedur_groesse_test.py, ab PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11).
-Private Sub VersionenAelter(ByVal c As Collection)
     c.Add Array("1.40.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.39.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
     c.Add Array("1.39.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
@@ -301,6 +302,11 @@ Private Sub VersionenAelter(ByVal c As Collection)
     c.Add Array("1.23.5", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Fensterbereiche über den Index statt For Each durchlaufen (Fehler 438 bei der Position), Protokoll nennt den Schritt")
     c.Add Array("1.23.4", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Position neben den Schaltflächen wird eine Sekunde nach dem Anzeigen noch einmal gesetzt; gelingt es nicht, steht der Grund im Protokoll und in PDF2E_AblageDiagnose")
     c.Add Array("1.23.3", "03.12.2026", "Fehlerbehebung", "Barrechnung ohne Käufer: E-Rechnung erzeugen zeigt nur noch den Hinweis, ohne Frage nach einer E-Mail (die bleibt bei E-Mail erstellen)")
+    VersionenAeltest c                      ' ab 1.23.2 abwärts (64-KB-Grenze je Prozedur)
+End Sub
+
+' Älteste Einträge der Versionshistorie (64-KB-Grenze je Prozedur, ab PDF2E 1.64.12)
+Private Sub VersionenAeltest(ByVal c As Collection)
     c.Add Array("1.23.2", "03.12.2026", "Fehlerbehebung", "Ablagefenster erscheint rechts neben den Schaltflächen im Blatt Rechnung, so hoch wie der Schaltflächenblock")
     c.Add Array("1.23.1", "03.12.2026", "Fehlerbehebung", "Ablagefenster: Laufzeitfehler 13 beim Wechsel ins Blatt Rechnung behoben. Das Ereignis wird jetzt am Steuerelement oder seiner Hülle verbunden; gelingt beides nicht, steht der Grund im Protokoll statt eines Debugger-Fensters")
     c.Add Array("1.23.0", "03.12.2026", "Neue Funktion", "Ablagefeld als kleines, frei schwebendes Fenster (frmAblage) statt im Blatt: Excel schaltete das Feld im Blatt immer wieder auf ein Bild zurück. Fenster erscheint nur beim Blatt Rechnung, X verbirgt es bis zum nächsten Öffnen")
@@ -373,6 +379,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.12", "Ablage- und Stapelfenster merken sich ihre Lage jetzt je Bildschirm genau und sofort beim Verschieben. Einmal neu anordnen, dann bleibt die Lage.")
     c.Add Array("1.64.11", "Technische Vorsorge, damit das Programm auch mit weiteren Versionen sicher startet. Für die Bedienung ändert sich nichts.")
     c.Add Array("1.64.10", "Ablage- und Stapelfenster behalten ihre Lage und Größe jetzt auch nach einem Update.")
     c.Add Array("1.64.9", "Das Fenster mit den Neuerungen nach einem Update lässt sich jetzt größer ziehen, an der rechten oder unteren Kante oder an der Ecke. Der Text passt sich an, so ist er bei vielen Neuerungen besser zu lesen.")

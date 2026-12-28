@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.12 / XL2E 1.56.11 / TXT2E 1.36.12 – 28.12.2026
+
+- Korrektur Fensterlage (Frank 28.12.2026): Gemerkt waren Ablage P;2558.7;590.7 und Stapel P;2086.7;1217.3 (Abstand bei 96 dpi). 2558,7 × 1,5 = 3838 Pixel = rechter Bildschirmrand: Die an Excel gemessene Skalierung (PointsToScreenPixelsX/Zoom, 1.63.2) war beim Speichern offenbar falsch (vermutet etwa 64 statt 144 dpi; Ursache der Fehlmessung nicht belegt). Neu: je Bildschirm (Registry-Wert `Ablage@3840x2160` usw.) `X;dx;dy;b;h` in echten Pixeln relativ zur Excel-Ecke, ohne Umrechnung. Gültigkeitsprüfung (Ecke muss auf dem Arbeitsbereich liegen), sonst Standardlage. Alte Werte (`Ablage`, `Stapel`) nur noch für die Größe. Größe höchstens Arbeitsbereich.
+- Gespeichert wird schon im Sekundentakt (FensterFolgenPruefen → AenderungSpeichern), sobald der Anwender verschoben oder die Größe geändert hat, nicht erst beim Schließen. Warum das Verschieben beim Schließen vorher nicht gespeichert wurde, ist nicht geklärt.
+- Spur `%TEMP%\<Tool>\Fenster.log` (modFenster.FensterLog): Wiederherstellen, Speichern, Gründe fürs Nicht-Speichern, außerdem Laden von Ablage- und Stapelfenster (ListView anlegen, Ereignisse verbinden) zur Eingrenzung der Meldung „Nicht genügend Speicher“ (tritt laut Frank beim Wechsel Start → Rechnung auf, mit 1.36.7 nicht).
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11 – 28.12.2026
 
 - Intern: `modProdukt.Versionen` auf zwei Prozeduren verteilt (`Versionen` + `VersionenAelter`). VBA begrenzt eine Prozedur auf 64 KB übersetzten Code; Versionen hatte in PDF2E 63.848 Zeichen Quelltext (XL2E 54.004, TXT2E 45.132), die Texte zählen mit. Jetzt höchstens etwa 31.400 Zeichen je Prozedur. Ergebnis im Blatt Versionshistorie unverändert.

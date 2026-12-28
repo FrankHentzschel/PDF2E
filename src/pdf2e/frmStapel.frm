@@ -100,7 +100,9 @@ Private Sub UserForm_Initialize()
     t = Split(SPALTEN, ";")
     b = Split(SPALTEN_BREITE, ";")
     On Error Resume Next
+    FensterLog "Stapelfenster: Initialize, ListView anlegen"   ' Spur (Speichermeldung 28.12.2026)
     Set c = Me.Controls.Add(LV_PROGID, "lvStapel", True)
+    FensterLog "Stapelfenster: ListView angelegt (" & Err.Number & ")"
     If Not c Is Nothing Then
         Set mLv = c.Object
         If mLv Is Nothing Then Set mLv = c
@@ -178,7 +180,9 @@ Private Sub UserForm_Initialize()
     btnNaechste.Font.Bold = True
 
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
+        FensterLog "Stapelfenster: Ereignisse verbinden"
         grund = DoppelklickVerbinden()
+        FensterLog "Stapelfenster: Ereignisse verbunden (" & IIf(Len(grund) = 0, "ok", grund) & ")"
         StapelDoppelklickVerbunden grund
         If Len(grund) > 0 Then              ' ohne Ereignisse auch kein Sortieren per Überschrift
             btnLaden.Visible = True
@@ -187,6 +191,7 @@ Private Sub UserForm_Initialize()
     End If
     FensterRahmen Me                        ' ziehbarer Rand (modFenster)
     Anordnen
+    FensterLog "Stapelfenster: Initialize fertig"
 End Sub
 
 ' Rand gezogen: Mindestgröße einhalten, Inhalt neu anordnen
