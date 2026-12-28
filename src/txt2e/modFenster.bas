@@ -18,6 +18,7 @@ Attribute VB_Name = "modFenster"
 ' - Bildschirm: Liegt die gemerkte Titelleiste auf keinem Bildschirm mehr (z. B.
 '   zweiter Monitor fehlt), gilt die Standardposition. Sonst wird das Fenster ganz
 '   in den Arbeitsbereich dieses Bildschirms geschoben und höchstens so groß wie er.
+' - Modale Fenster (frmNeuerungen): nur FensterRandEin (Rand zum Ziehen), nichts gemerkt.
 ' - Zurücksetzen: Makro <Tool>_FensterZuruecksetzen (Alt+F8).
 ' - Schließen (ab PDF2E 1.60.2 / XL2E 1.52.2 / TXT2E 1.32.2): Beim Schließen der Mappe
 '   blinkten bei Frank beide Fenster ohne Ende und Excel schloss nicht. Deshalb ab
@@ -136,6 +137,25 @@ Public Sub FensterRahmen(ByVal f As Object)
     SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_NOACTIVATE Or SWP_FRAMECHANGED
 Ende:
 End Sub
+
+'------------------------------------------------------------------------------
+' Nur den ziehbaren Rand einschalten, ohne Merken, Mitziehen und Besitzer-Wechsel
+' (modale Fenster wie frmNeuerungen, ab PDF2E 1.64.9 / XL2E 1.56.8 / TXT2E 1.36.9).
+' Aufruf aus UserForm_Activate, die Beschriftung muss gesetzt sein. True = Rand an.
+'------------------------------------------------------------------------------
+Public Function FensterRandEin(ByVal f As Object) As Boolean
+    Dim h As LongPtr, stil As LongPtr
+    On Error GoTo Ende
+    h = FindWindowA(FORM_KLASSE, CStr(f.Caption))
+    If h = 0 Then Exit Function
+    stil = GetWindowLongPtrA(h, GWL_STYLE)
+    If (stil And WS_THICKFRAME) = 0 Then
+        SetWindowLongPtrA h, GWL_STYLE, stil Or WS_THICKFRAME
+        SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_NOACTIVATE Or SWP_FRAMECHANGED
+    End If
+    FensterRandEin = True
+Ende:
+End Function
 
 '------------------------------------------------------------------------------
 ' Aus UserForm_Resize: Fenster nicht kleiner als die Mindestgröße (Innenmaße in

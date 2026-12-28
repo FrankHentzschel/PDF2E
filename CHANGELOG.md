@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.9 / XL2E 1.56.8 / TXT2E 1.36.9 – 28.12.2026
+
+- **Neuerungen-Fenster größer ziehen (Frank 28.12.2026):** `frmNeuerungen` hat jetzt einen ziehbaren Rand (rechts, unten, Ecke, auch links/oben). Das Textfeld wächst mit, **OK** bleibt unten rechts im gleichen Abstand, Farbband, Überschrift und Einleitung werden breiter (`Anordnen` in `UserForm_Resize`). Die bisherige Größe (520 × 420 pt) ist Standard- und Mindestgröße (`FensterMindestgroesse`); die Größe wird nicht gemerkt, das Fenster kommt immer in Standardgröße.
+  - Neu in `modFenster`: `FensterRandEin(f)` schaltet nur `WS_THICKFRAME` ein, ohne Merken, Mitziehen und Besitzer-Wechsel wie bei Ablage-/Stapelfenster (das Fenster ist modal). Aufruf in `UserForm_Activate`, danach neu anordnen (der Rand nimmt innen etwas Platz).
+- Ungetestet in Excel. Basis: PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8 (Stapel sortieren). Starter unverändert 1.4.3. Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8 – 28.12.2026
 
 - **Stapelfenster sortieren per Klick auf die Spaltenüberschrift (Frank 28.12.2026):** Klick auf eine Überschrift sortiert die Liste nach dieser Spalte aufsteigend, ein zweiter Klick absteigend. Die sortierte Spalte trägt die Marke ` ^` bzw. ` v` (Pfeile zeigt das ListView nicht, nur Windows-1252). Ohne Marke = Nr aufsteigend = Reihenfolge im Stapel.

@@ -19,6 +19,12 @@ Attribute VB_Exposed = False
 '
 ' Alle Bedienelemente werden zur Laufzeit erzeugt (wie frmInfo): Farbband,
 ' Überschrift, Einleitung, scrollbares Textfeld (nur lesen) und OK.
+'
+' Größe änderbar (ab PDF2E 1.64.9 / XL2E 1.56.8 / TXT2E 1.36.9, Frank 28.12.2026):
+' An Rand oder Ecke ziehen macht das Fenster größer. Das Textfeld wächst mit,
+' OK bleibt unten rechts, Band, Überschrift und Einleitung werden breiter.
+' Die bisherige Größe ist Standard- und Mindestgröße. Rand per modFenster.
+' FensterRandEin (nur Rand, kein Merken: das Fenster kommt immer in Standardgröße).
 '==============================================================================
 Option Explicit
 
@@ -26,9 +32,18 @@ Private Const BREITE As Single = 520
 Private Const HOEHE As Single = 420
 Private WithEvents mOk As MSForms.CommandButton
 Attribute mOk.VB_VarHelpID = -1
+Private mBand As MSForms.Label
 Private mTitel As MSForms.Label
 Private mEinleitung As MSForms.Label
 Private mText As MSForms.TextBox
+Private mRechts As Single               ' Abstand Textfeld/Überschrift zum rechten Innenrand
+Private mUnten As Single                ' Abstand Textfeld zum unteren Innenrand
+Private mOkRechts As Single             ' OK: Abstand linke Kante zum rechten Innenrand
+Private mOkUnten As Single              ' OK: Abstand Oberkante zum unteren Innenrand
+Private mMinB As Single, mMinH As Single    ' Mindestgröße innen (= Standardgröße)
+Private mL As Single, mT As Single, mW As Single, mH As Single  ' letzte Lage (Ziehen links/oben)
+Private mBereit As Boolean              ' Rand an und Mindestgröße bekannt
+Private mAnpassen As Boolean            ' gegen Rekursion in Resize
 
 Private Sub UserForm_Initialize()
     Dim farbe As Long
@@ -39,7 +54,8 @@ Private Sub UserForm_Initialize()
     Me.Width = BREITE
     Me.Height = HOEHE
 
-    With Me.Controls.Add("Forms.Label.1", "lblBand")
+    Set mBand = Me.Controls.Add("Forms.Label.1", "lblBand")
+    With mBand
         .Left = 0: .Top = 0: .Width = BREITE: .Height = 8
         .BackStyle = fmBackStyleOpaque
         .BackColor = farbe
@@ -83,6 +99,14 @@ Private Sub UserForm_Initialize()
         .Left = BREITE - 120: .Top = HOEHE - 66: .Width = 90: .Height = 26
         .Default = True: .Cancel = True
     End With
+
+    ' Abstände zum Innenrand wie in der Standardgröße; beim Vergrößern bleiben sie gleich
+    mRechts = Me.InsideWidth - (mText.Left + mText.Width)
+    mUnten = Me.InsideHeight - (mText.Top + mText.Height)
+    mOkRechts = Me.InsideWidth - mOk.Left
+    mOkUnten = Me.InsideHeight - mOk.Top
+    If mRechts < 4 Then mRechts = 4
+    If mUnten < mOkUnten + 4 Then mUnten = mOkUnten + 4
 End Sub
 
 ' Modal anzeigen; der Text steht oben (nicht am Ende gescrollt)
@@ -100,6 +124,44 @@ End Sub
 
 Private Sub UserForm_Activate()
     On Error Resume Next
+    If Not mBereit Then
+        ' Rand zum Ziehen einschalten (Fenster muss dafür sichtbar sein). Der Rand
+        ' nimmt innen etwas Platz weg: danach neu anordnen, Standardgröße = Mindestgröße
+        If FensterRandEin(Me) Then
+            Anordnen
+            mMinB = Me.InsideWidth
+            mMinH = Me.InsideHeight
+            mL = Me.Left: mT = Me.Top: mW = Me.Width: mH = Me.Height
+            mBereit = True
+        End If
+    End If
     mText.SelStart = 0
     mOk.SetFocus                    ' Enter/Esc schließt, Text bleibt oben
+End Sub
+
+' Rand oder Ecke gezogen: nicht kleiner als die Standardgröße, Inhalt anpassen
+Private Sub UserForm_Resize()
+    If Not mBereit Or mAnpassen Then Exit Sub
+    If FensterBeendet() Then Exit Sub
+    mAnpassen = True
+    On Error Resume Next
+    FensterMindestgroesse Me, mMinB, mMinH, mL, mT, mW, mH
+    Anordnen
+    mAnpassen = False
+End Sub
+
+' Textfeld füllt den Platz, OK bleibt unten rechts, Kopf wird breiter
+Private Sub Anordnen()
+    Dim b As Single, h As Single
+    On Error Resume Next
+    b = Me.InsideWidth
+    h = Me.InsideHeight
+    If b < 100 Or h < 100 Then Exit Sub     ' minimiert oder noch nicht aufgebaut
+    mBand.Width = b
+    mTitel.Width = b - mTitel.Left - mRechts
+    mEinleitung.Width = b - mEinleitung.Left - mRechts
+    mText.Width = b - mText.Left - mRechts
+    mText.Height = h - mText.Top - mUnten
+    mOk.Left = b - mOkRechts
+    mOk.Top = h - mOkUnten
 End Sub
