@@ -191,6 +191,7 @@ Private Function SelbsttestBlatt() As Worksheet
     ws.Columns(3).ColumnWidth = 45
     ws.Columns("D:G").ColumnWidth = 12
     ws.Columns(8).ColumnWidth = 60
+    SpaltenBlattWiederherstellen ws      ' gemerkte Breiten dieses Arbeitsplatzes (modSpalten)
     Set SelbsttestBlatt = ws
 End Function
 

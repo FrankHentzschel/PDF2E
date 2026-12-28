@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.36.17"
+Public Const TOOL_VERSION As String = "1.36.18"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -645,6 +645,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.18", "28.12.2026 14:51", "Korrektur", "Spaltenbreiten beim Blattwechsel (Frank 28.12.2026: auch Speichern hilft nicht, Breiten gehen schon beim Wechsel auf ein anderes Blatt und zurück verloren): BlattLaden (modDaten) setzte bei jedem Aktivieren eines Stammdatenblatts die Breite 16 für jede Spalte, deren Überschrift gleich dem Feldnamen ist (Bedingung 'leer oder = Feldname' war dort immer wahr), z. B. Empfaenger Bemerkung/Vorgaben, Einstellungen Wert/Hinweis/Arbeitsplatz, Bankkonten Kontoinhaber/IBAN/BIC. Neu: UeberschriftNachziehen, Überschrift nur bei leer oder echter Änderung, Breite 16 nur für eine neue (leere) Spalte. Wiederherstellen der gemerkten Breiten jetzt nach der Einrichtungsprüfung, Blätter Einrichtung und Selbsttest nach dem Neuaufbau ebenso. Registry-Bereich neu 'Spaltenbreiten', der alte Bereich 'Spalten' aus 1.36.17 (konnte 16er-Breiten enthalten) wird beim Start gelöscht. Test tests/spaltenbreite_test.py. Mappen-Änderungen: keine.")
     c.Add Array("1.36.17", "28.12.2026 14:38", "Korrektur", "Spaltenbreiten je Arbeitsplatz (Frank 28.12.2026: 'die Spaltenbreite geht immer verloren'): Mit Backend wird die Mappe beim Schließen nicht gespeichert, ein Update ersetzt sie, geänderte Spaltenbreiten waren beim nächsten Start weg. Neues gemeinsames Modul modSpalten: Breiten aller Blätter in der Registry (HKCU\Software\VB and VBA Program Settings\<Tool>\Spalten, ein Wert je Blatt), Zuordnung über die Überschrift in Zeile 1 (sonst Spaltennummer), ausgeblendete Spalten unberührt. Merken beim Verlassen eines Blatts und beim Schließen, Wiederherstellen einmal am Anfang von ProduktNachStart (Mappe bleibt ungeändert). Neues Makro TXT2E_SpaltenZuruecksetzen. Mappen-Änderungen: keine (neues Modul kommt mit 'Alle importieren').")
     c.Add Array("1.36.16", "28.12.2026 14:20", "Korrektur", "Stapelprüfung bedienbar (Frank 28.12.2026): Während 'Alle neu prüfen' bzw. der Vorprüfung eines neuen Stapels gibt das Programm Windows höchstens alle 0,1 s Zeit (DoEvents), Stapel- und Ablagefenster lassen sich verschieben und in der Größe ändern (die Prüfung wartet, solange gezogen wird). Excel ist dabei gesperrt (Application.Interactive = False), Knöpfe im Stapelfenster grau, Klicks in der Liste, X und Ablegen werden ignoriert, Mauszeiger Pfeil mit Sanduhr. Das Blatt wird bis zum Ende nicht neu gezeichnet. Die Sperre löst sich am Ende, nach jedem Fehler (AktionBeenden/ExcelZuruecksetzen) und nach einem Abbruch im VBA-Editor über einen Wächter (OnTime alle 5 s). Mappen-Änderungen: keine.")
     c.Add Array("1.36.15", "28.12.2026 14:05", "Korrektur", "Meldung 'Nicht genügend Speicher' beim Start behoben (Frank 28.12.2026, Excel 32 Bit): Ursache war das Lesen des gesamten VBA-Quelltexts über das VBA-Projekt (CodeStand für die Speicherfrage); ohne 'Zugriff auf das VBA-Projektobjektmodell vertrauen' kam die Meldung nicht. Der Code-Stand ist jetzt die Programmversion: Nach einem Code-Import mit neuer Version bleibt die Speicherfrage, sonst entfällt sie wie bisher. Startprotokoll in Fenster.log bleibt. Mappen-Änderungen: keine.")
@@ -801,6 +802,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.18", "Die Spaltenbreiten in den Blättern (z. B. Empfaenger, Einstellungen, Bankkonten) bleiben jetzt auch beim Wechsel zwischen den Blättern erhalten.")
     c.Add Array("1.36.17", "Geänderte Spaltenbreiten in den Blättern (z. B. Empfaenger) merkt sich das Programm jetzt je PC und Windows-Benutzer. Sie bleiben nach dem Schließen und nach einem Update erhalten.")
     c.Add Array("1.36.16", "Während alle Rechnungen eines Stapels geprüft werden, lassen sich Stapel- und Ablagefenster schon verschieben und in der Größe ändern. Excel selbst ist dabei kurz gesperrt, bis die Prüfung fertig ist.")
     c.Add Array("1.36.15", "Beim Programmstart kommt die Meldung 'Nicht genügend Speicher' nicht mehr.")

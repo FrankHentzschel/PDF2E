@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.18 / XL2E 1.56.17 / TXT2E 1.36.18 – 28.12.2026
+
+- Spaltenbreiten gingen schon beim Blattwechsel verloren (Frank 28.12.2026: auch Speichern hilft nicht, Wechsel auf ein anderes Blatt und zurück reicht). Die Ursachenangabe in 1.64.17 („Code, der Breiten zurücksetzt, gab es nicht“) war falsch: `BlattLaden` (modDaten) läuft bei jedem Aktivieren eines Stammdatenblatts und setzte für jede Spalte, deren Überschrift gleich dem Feldnamen ist, die Breite 16. Die Bedingung „Überschrift leer oder = Feldname“ war dort immer wahr, weil `SpaltenTitel` für diese Felder den Feldnamen selbst liefert. Betroffen u. a. Empfaenger (Bemerkung, Vorgaben), Einstellungen (Wert, Hinweis, Arbeitsplatz), Bankkonten (Kontoinhaber, IBAN, BIC), Brauerei (Wert, Hinweis), Mailvorlage, Pfandartikel, Lieferorte.
+- Neu: `modDaten.UeberschriftNachziehen` – Überschrift nur setzen, wenn sie leer ist oder noch den internen Feldnamen trägt und der Titel abweicht; die Breite 16 bekommt nur eine bisher leere (neue) Spalte.
+- Weitere Stellen geprüft: `VerwaltungsspaltenSicherstellen`, die Empfaenger-/Lieferorte-Spaltenergänzungen und `VorgabenSpalteSicherstellen` setzen Breiten nur beim Anlegen (Bedingung auf die Überschrift). Das Blatt Einrichtung baut jede Einrichtungsprüfung neu auf (Breiten fest), ebenso der Selbsttest: beide rufen danach `modSpalten.SpaltenBlattWiederherstellen`. Das Wiederherstellen beim Start läuft jetzt nach `EinrichtungBeimStart`.
+- Registry: neuer Bereich `Spaltenbreiten`. Der Bereich `Spalten` aus 1.64.17 / 1.56.16 / 1.36.17 konnte die falschen 16er-Breiten enthalten und wird beim Start gelöscht, nicht übernommen. Spalten mit nur einer Überschrift in Zeile 1 (z. B. Einrichtung) werden über die Spaltennummer zugeordnet.
+- Neuer Test `tests/spaltenbreite_test.py` (läuft in `vorlage/pakete.py`): rechnet `UeberschriftNachziehen` für alle Spalten aller Stammdatenblätter nach, prüft BlattLaden auf ungeschützte Breiten und die Einbindung von modSpalten.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.17 / XL2E 1.56.16 / TXT2E 1.36.17 – 28.12.2026
 
 - Spaltenbreiten bleiben erhalten (Frank 28.12.2026, Blatt Empfaenger: „die Spaltenbreite geht immer verloren“). Ursache: Mit Backend wird die Programmmappe beim Schließen nicht gespeichert (`modAnwendung.SpeicherfrageVermeiden`), ein Update ersetzt die Mappe ohnehin. Code, der Breiten zurücksetzt, gab es nicht (`BlattLaden` setzt nur bei neu angelegten Spaltenüberschriften die Breite 16).

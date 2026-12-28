@@ -98,5 +98,6 @@ if __name__ == "__main__":
     subprocess.run([sys.executable, os.path.join(ROOT, "tests", "anwenderhilfe_test.py")], check=True)
     # Jede Version braucht einen Anwendertext für das Fenster „Neuerungen“ (modProdukt.Neuerungen)
     subprocess.run([sys.executable, os.path.join(ROOT, "tests", "neuerungen_test.py")], check=True)
+    subprocess.run([sys.executable, os.path.join(ROOT, "tests", "spaltenbreite_test.py")], check=True)
     for p in PRODUKTE:
         paket(p, ziel, logos)

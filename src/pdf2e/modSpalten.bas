@@ -9,25 +9,32 @@ Attribute VB_Name = "modSpalten"
 ' geänderte Spaltenbreite ging dadurch beim nächsten Start verloren.
 '
 ' Lösung: Breiten in der Registry des Windows-Benutzers (SaveSetting), Bereich
-' HKEY_CURRENT_USER\Software\VB and VBA Program Settings\<Tool>\Spalten, ein Wert
-' je Blatt (Name des Blatts). Gilt je PC und Windows-Benutzer, auch bei
+' HKEY_CURRENT_USER\Software\VB and VBA Program Settings\<Tool>\Spaltenbreiten, ein
+' Wert je Blatt (Name des Blatts). Gilt je PC und Windows-Benutzer, auch bei
 ' schreibgeschützter Programmmappe und nach einem Update.
 ' - Zuordnung über die Überschrift in Zeile 1 (bleibt richtig, wenn ein Update
-'   eine Spalte einfügt); ohne oder mit doppelter Überschrift über die
-'   Spaltennummer ("#3").
+'   eine Spalte einfügt), wenn Zeile 1 mindestens zwei Überschriften hat; ohne,
+'   mit doppelter Überschrift oder bei Blättern mit nur einem Titel in Zeile 1
+'   (z. B. Einrichtung) über die Spaltennummer ("#3").
+' - Bis 1.64.17 / 1.56.16 / 1.36.17 hieß der Bereich "Spalten". Dort konnten
+'   falsche Breiten 16 stehen (BlattLaden setzte sie bei jedem Blattwechsel),
+'   deshalb wird er beim Start gelöscht und nicht übernommen.
+' - Blätter, die das Programm neu aufbaut (Einrichtung, Selbsttest), rufen danach
+'   SpaltenBlattWiederherstellen auf.
 ' - Ausgeblendete Spalten (z. B. ID/Rev der Stammdaten) werden weder gemerkt noch
 '   gesetzt, eingeblendet wird nie etwas.
 ' - Merken: beim Verlassen eines Blatts (Workbook_SheetActivate über
 '   modDaten.DatenBlattAktiviert) und beim Schließen der Mappe (über
 '   SpeicherfrageVermeiden), nur wenn sich etwas geändert hat.
-' - Wiederherstellen: einmal beim Start (Anfang ProduktNachStart). Bis dahin wird
+' - Wiederherstellen: einmal beim Start (ProduktNachStart, nach der Einrichtungsprüfung). Bis dahin wird
 '   nichts gemerkt, damit die Breiten der Mappe die gemerkten nicht überschreiben.
 ' - Die Mappe gilt danach nicht als geändert (keine zusätzliche Speicherfrage).
 ' - Zurücksetzen: Makro <Tool>_SpaltenZuruecksetzen.
 '==============================================================================
 Option Explicit
 
-Private Const REG_BEREICH As String = "Spalten"
+Private Const REG_BEREICH As String = "Spaltenbreiten"
+Private Const REG_BEREICH_ALT As String = "Spalten"   ' bis 1.64.17 / 1.56.16 / 1.36.17, verworfen
 Private Const MAX_SPALTEN As Long = 100            ' mehr Spalten werden nicht gemerkt
 Private Const TRENNER_EINTRAG As String = "|"
 Private mWartet As Boolean                         ' True vom Start bis zum Wiederherstellen
@@ -39,9 +46,23 @@ Private mGemerkt As Object                         ' Blattname -> zuletzt geschr
 Public Sub SpaltenStartBeginn()
     mWartet = True
     mLetztesBlatt = ""
+    On Error Resume Next
+    DeleteSetting TOOL_NAME, REG_BEREICH_ALT        ' fehlt der Bereich: Fehler, wird übergangen
+    Err.Clear
 End Sub
 
-' Anfang ProduktNachStart: gemerkte Breiten auf alle Blätter anwenden
+' Nach dem Neuaufbau eines Blatts durch das Programm (Einrichtung, Selbsttest):
+' gemerkte Breiten wieder darauf anwenden, Mappe bleibt ungeändert
+Public Sub SpaltenBlattWiederherstellen(ByVal ws As Worksheet)
+    Dim gespeichert As Boolean
+    On Error Resume Next
+    gespeichert = ThisWorkbook.Saved
+    BlattWiederherstellen ws
+    ThisWorkbook.Saved = gespeichert
+    Err.Clear
+End Sub
+
+' ProduktNachStart (nach der Einrichtungsprüfung): gemerkte Breiten auf alle Blätter anwenden
 Public Sub SpaltenbreitenWiederherstellen()
     Dim ws As Worksheet, gespeichert As Boolean, bild As Boolean, anzahl As Long
     On Error Resume Next
@@ -161,9 +182,10 @@ Private Function BlattWiederherstellen(ByVal ws As Worksheet) As Long
 End Function
 
 ' Schlüssel je Spalte 1..letzte: Überschrift in Zeile 1, wenn sie im Blatt
-' eindeutig ist, sonst "#Spaltennummer". Zeile 1 wird einmal gelesen.
+' eindeutig ist und Zeile 1 mindestens zwei Überschriften hat, sonst
+' "#Spaltennummer". Zeile 1 wird einmal gelesen.
 Private Function Schluesselliste(ByVal ws As Worksheet, ByVal letzte As Long) As String()
-    Dim werte As Variant, t() As String, s As Long, zahl As Object
+    Dim werte As Variant, t() As String, s As Long, zahl As Object, belegt As Long
     ReDim t(1 To letzte)
     If letzte = 1 Then
         ReDim werte(1 To 1, 1 To 1)
@@ -174,11 +196,11 @@ Private Function Schluesselliste(ByVal ws As Worksheet, ByVal letzte As Long) As
     Set zahl = CreateObject("Scripting.Dictionary")
     For s = 1 To letzte
         t(s) = UeberschriftText(werte(1, s))
-        If Len(t(s)) > 0 Then zahl(t(s)) = zahl(t(s)) + 1
+        If Len(t(s)) > 0 Then zahl(t(s)) = zahl(t(s)) + 1: belegt = belegt + 1
     Next s
     For s = 1 To letzte
         If Len(t(s)) > 0 Then
-            If zahl(t(s)) > 1 Then t(s) = ""
+            If zahl(t(s)) > 1 Or belegt < 2 Then t(s) = ""
         End If
         If Len(t(s)) = 0 Then t(s) = "#" & s
     Next s

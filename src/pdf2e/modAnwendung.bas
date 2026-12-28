@@ -44,10 +44,10 @@ End Sub
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
     On Error GoTo Fehler
-    SpaltenbreitenWiederherstellen  ' gemerkte Spaltenbreiten dieses Arbeitsplatzes (modSpalten, ab 1.64.17)
     FensterLog "Start: EinrichtungBeimStart ..."
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     FensterLog "Start: EinrichtungBeimStart fertig"
+    SpaltenbreitenWiederherstellen  ' gemerkte Spaltenbreiten (modSpalten), nach der Einrichtungsprüfung, die ihr Blatt neu aufbaut
     mStartSeit = 0                  ' ab hier dürfen Ablage- und Stapelfenster entstehen
     FensterLog "Start: AblageStart ..."
     ProduktAufruf "AblageStart"
@@ -67,6 +67,7 @@ Public Sub ProduktNachStart()
     Exit Sub
 Fehler:
     mStartSeit = 0
+    SpaltenbreitenWiederherstellen  ' sonst merkt modSpalten bis Excel-Ende nichts
     EreignisFehler "Programmstart", False
 End Sub
 
