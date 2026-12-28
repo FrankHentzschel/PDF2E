@@ -277,8 +277,8 @@ End Sub
 ' unnötig. Die Frage bleibt, wenn
 '   - kein Backend eingetragen ist (Einzelplatz: Daten nur in den Blättern),
 '   - der VBA-Code seit dem Start geändert wurde (Code-Import der Betreuung;
-'     erkannt über Prüfsumme mit Zugriff auf das VBA-Projekt, Trust Center,
-'     sonst nur am zurückgesetzten Projekt, z. B. nach Import eines Moduls),
+'     erkannt an einer anderen Programmversion als beim Start, ab PDF2E 1.64.15 /
+'     XL2E 1.56.14 / TXT2E 1.36.15; jede Lieferung hat eine neue Version),
 '   - <Produkt>_Einrichten lief (Schaltflächen sollen erhalten bleiben).
 ' Ein offener Stapel wird auf Rückfrage gespeichert, damit er beim nächsten
 ' Start wieder erscheint.
@@ -290,9 +290,7 @@ Private Sub CodeStandMerken()
     On Error Resume Next
     If mMappeErgaenzt Then Exit Sub         ' ohne Merker bleibt die Speicherfrage
     gespeichert = ThisWorkbook.Saved
-    FensterLog "Start: CodeStand lesen"
     ThisWorkbook.Names.Add Name:=NAME_CODESTAND, RefersTo:="=""" & CodeStand() & """", Visible:=False
-    FensterLog "Start: CodeStand gemerkt"
     mCodeStandGemerkt = True
     ThisWorkbook.Saved = gespeichert
 End Sub
@@ -344,24 +342,15 @@ Ende:
 End Sub
 
 ' Prüfsumme über den VBA-Code aller Module; "" ohne Zugriff auf das VBA-Projekt
+' Code-Stand = Programmversion (ab PDF2E 1.64.15 / XL2E 1.56.14 / TXT2E 1.36.15).
+' Vorher eine Prüfsumme über den Quelltext aller Module (VBProject.VBComponents,
+' CodeModule.Lines). Das löste bei Frank (Excel 32 Bit, 28.12.2026) bei jedem Start
+' die Meldung 'Nicht genügend Speicher' aus; ohne 'Zugriff auf das
+' VBA-Projektobjektmodell vertrauen' kam sie nicht. Ein Code-Import mit neuer
+' Version ändert TOOL_VERSION, die Speicherfrage bleibt dann. Ein zurückgesetztes
+' Projekt (Steuerelement, Programmabbruch) mit gleicher Version zählt nicht.
 Private Function CodeStand() As String
-    Dim k As Object, b() As Byte, i As Long, n As Long, h As Double, txt As String
-    On Error GoTo Ende
-    For Each k In ThisWorkbook.VBProject.VBComponents
-        If mStartSeit <> 0 Or Not mCodeStandGemerkt Then FensterLog "CodeStand: " & k.Name
-        n = k.CodeModule.CountOfLines
-        txt = k.Name & vbLf
-        If n > 0 Then txt = txt & k.CodeModule.Lines(1, n)
-        b = txt
-        For i = 0 To UBound(b)
-            h = h * 31 + b(i)
-            h = h - Int(h / 2147483647#) * 2147483647#
-        Next i
-    Next k
-    CodeStand = CStr(h)
-    Exit Function
-Ende:
-    CodeStand = ""
+    CodeStand = TOOL_NAME & " " & TOOL_VERSION
 End Function
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld

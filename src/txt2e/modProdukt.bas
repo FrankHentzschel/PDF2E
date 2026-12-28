@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.36.14"
+Public Const TOOL_VERSION As String = "1.36.15"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -640,6 +640,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.15", "28.12.2026 14:05", "Korrektur", "Meldung 'Nicht genügend Speicher' beim Start behoben (Frank 28.12.2026, Excel 32 Bit): Ursache war das Lesen des gesamten VBA-Quelltexts über das VBA-Projekt (CodeStand für die Speicherfrage); ohne 'Zugriff auf das VBA-Projektobjektmodell vertrauen' kam die Meldung nicht. Der Code-Stand ist jetzt die Programmversion: Nach einem Code-Import mit neuer Version bleibt die Speicherfrage, sonst entfällt sie wie bisher. Startprotokoll in Fenster.log bleibt. Mappen-Änderungen: keine.")
     c.Add Array("1.36.14", "28.12.2026 13:50", "Korrektur", "Spur für die Meldung 'Nicht genügend Speicher' beim Start (Frank 28.12.2026, kommt etwa 4 s nach dem Öffnen auf dem Blatt Start, auch ohne 'Bei Bedarf kompilieren', Einrichtung dabei vollständig): Protokollzeilen in %TEMP%\<Tool>\Fenster.log vor/nach jedem Schritt von ProduktNachStart (Einrichtungsprüfung je Prüfschritt, AblageStart, ProduktStart, SchaltflaechenZustand, CodeStandMerken) und in CodeStand je VBA-Komponente. Verdacht CodeStand (liest per VBProject den Quelltext aller Module), nicht belegt. Mappen-Änderungen: keine.")
     c.Add Array("1.36.13", "28.12.2026 13:35", "Korrektur", "Start (Frank 28.12.2026): Meldung 'Nicht genügend Speicher' beim Wechsel Start -> Rechnung, auch mit 1.36.7, Statusleiste dabei 'Einrichtung wird geprüft'. Ablage- und Stapelfenster entstehen jetzt erst nach der Einrichtungsprüfung (ProduktNachStart), nicht schon beim frühen Blattwechsel (modAnwendung.StartLaeuft, höchstens 30 s). Vermutete Ursache: Anlegen der ListView (ActiveX) setzt das VBA-Projekt zurück, die anschließende Prüfung (Application.Run) übersetzt neu. Mappen-Änderungen: keine.")
     c.Add Array("1.36.12", "28.12.2026 13:20", "Korrektur", "Ablage-/Stapelfenster (Frank 28.12.2026): Lage wird je Bildschirm in echten Pixeln relativ zur Excel-Ecke gemerkt, ohne Umrechnung (die an Excel gemessene Skalierung speicherte falsche Lagen, z. B. Ablagefenster immer am rechten Rand). Gespeichert wird schon beim Verschieben bzw. Ändern der Größe (Sekundentakt), nicht erst beim Schließen. Alte Einträge liefern nur noch die Größe, die Lage gilt dann als Standard. Spur in %TEMP%\TXT2E\Fenster.log (Merken, Wiederherstellen, Gründe fürs Nicht-Speichern, Laden der Fenster zur Eingrenzung der Speichermeldung). Mappen-Änderungen: keine.")
@@ -793,6 +794,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.15", "Beim Programmstart kommt die Meldung 'Nicht genügend Speicher' nicht mehr.")
     c.Add Array("1.36.14", "Technische Spur, um eine Meldung beim Programmstart einzugrenzen. Für die Bedienung ändert sich nichts.")
     c.Add Array("1.36.13", "Beim Programmstart erscheinen Ablage- und Stapelfenster erst, wenn die Prüfung der Einrichtung fertig ist. Das soll die Meldung 'Nicht genügend Speicher' verhindern.")
     c.Add Array("1.36.12", "Ablage- und Stapelfenster merken sich ihre Lage jetzt je Bildschirm genau und sofort beim Verschieben. Einmal neu anordnen, dann bleibt die Lage.")

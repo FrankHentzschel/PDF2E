@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.15 / XL2E 1.56.14 / TXT2E 1.36.15 – 28.12.2026
+
+- „Nicht genügend Speicher“ beim Start behoben: Franks Test C (28.12.2026) ohne „Zugriff auf das VBA-Projektobjektmodell vertrauen“ ohne Meldung; Einrichtungsprüfung (Test B) ausgeschlossen. Einziger VBProject-Zugriff beim Start außerhalb der Einrichtung mit Quelltext: modAnwendung.CodeStand (Prüfsumme über CodeModule.Lines aller Komponenten, seit 09.12.2026). Neu: CodeStand = „<Tool> <Version>“, kein VBProject-Zugriff mehr. Speicherfrage bleibt nach Code-Import mit neuer Version; gleiche Version neu importiert wird nicht mehr erkannt (Lieferungen haben immer eine neue Version). Ablauf „Stapel behalten (speichern)?“ unverändert.
+- Hinweis: modAblage liest beim Anlegen des Fensters weiter VBProject.References (Verweis MSComctlLib). Das Startprotokoll aus 1.64.14 bleibt, falls die Meldung doch wiederkommt.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.14 / XL2E 1.56.13 / TXT2E 1.36.14 – 28.12.2026
 
 - Spur „Nicht genügend Speicher“ (Frank 28.12.2026): Meldung (Titel VBA-Editor, nur OK/Hilfe) kommt bei jedem Start etwa 4 s nach dem Öffnen auf dem Blatt Start, auch mit 1.36.7 und ohne „Bei Bedarf kompilieren“; Blatt Einrichtung danach vollständig, erneutes „Einrichtung prüfen“ ohne Meldung. Neu: FensterLog-Zeilen vor/nach jedem Schritt von ProduktNachStart, je Prüfschritt der Einrichtung, in AblageStart, TXT2E-ProduktStart, CodeStandMerken und in CodeStand je VBA-Komponente (nur beim Start). Hauptverdacht CodeStand (VBProject.VBComponents, CodeModule.Lines aller Module, seit 09.12.2026), nicht belegt.
