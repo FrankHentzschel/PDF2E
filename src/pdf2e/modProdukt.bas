@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.64.10"
+Public Const TOOL_VERSION As String = "1.64.11"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -159,6 +159,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.11", "28.12.2026 13:05", "Korrektur", "Intern: Versionshistorie auf zwei Prozeduren verteilt (Versionen und VersionenAelter), weil VBA eine Prozedur auf 64 KB begrenzt und Versionen in PDF2E kurz davor war. Neuer Test tests/prozedur_groesse_test.py warnt ab 32.000 und bricht ab 40.000 Zeichen je Prozedur ab. Anzeige im Blatt Versionshistorie unverändert. Mappen-Änderungen: keine.")
     c.Add Array("1.64.10", "28.12.2026 12:55", "Korrektur", "Ablage-/Stapelfenster (Frank 28.12.2026): Lage und Größe gingen nach einem Update verloren. Gespeichert wird jetzt nur noch, was der Anwender in der Sitzung verändert hat (verschoben oder Größe geändert); eine vom Programm gesetzte Standardlage überschreibt nie mehr die gemerkte. Die gemerkte Größe gilt auch, wenn die Lage beim Öffnen (Excel noch minimiert/unsichtbar) nicht bestimmbar ist. Mappen-Änderungen: keine.")
     c.Add Array("1.64.9", "28.12.2026 12:38", "Korrektur", "Neuerungen-Fenster (Frank 28.12.2026): Größe mit der Maus änderbar (Rand/Ecke ziehen, WS_THICKFRAME über modFenster.FensterRandEin). Textfeld wächst mit, OK bleibt unten rechts, Band/Überschrift/Einleitung werden breiter. Bisherige Größe ist Standard- und Mindestgröße, Größe wird nicht gemerkt. Mappen-Änderungen: keine. Starter unverändert 1.4.3.")
     c.Add Array("1.64.8", "28.12.2026 12:45", "Korrektur", "Stapelfenster (Frank 28.12.2026): Klick auf eine Spaltenüberschrift sortiert die Liste nach dieser Spalte, nochmal klicken dreht die Richtung um, Marke ^ bzw. v an der Überschrift. Zahlen (Nr, RE-Nr, Kd-Nr, Betrag) numerisch, Geprüft nach OK/Warnung/Fehler, E-Rechnung/E-Mail nach Zeitpunkt, leere Werte immer unten. Nur die Anzeige wird sortiert, 'Nächste Rechnung' folgt der angezeigten Reihenfolge. Gilt bis Excel geschlossen wird. Ohne ListView (ListBox-Ersatz) kein Sortieren. Mappen-Änderungen: keine. Starter unverändert 1.4.3.")
@@ -248,6 +249,13 @@ Public Function Versionen() As Collection
     c.Add Array("1.43.0", "09.12.2026", "Neue Funktion", "Stapelfenster ruhiger: bei neuem Stapel erscheint zuerst die Liste, die Zeilen werden dann nacheinander geprüft und sofort aktualisiert; während Einlesen, Prüfen, E-Rechnung erzeugen und E-Mail wird das Fenster nicht mehr aus- und eingeblendet (auch beim Klick auf eine andere Zeile)")
     c.Add Array("1.42.0", "09.12.2026", "Neue Funktion", "Keine Speicherfrage beim Schließen, wenn ein Backend eingetragen ist (Daten stehen in der Datenbank). Die Frage bleibt ohne Backend, nach einem Code-Import (Code-Stand seit Start geändert) und nach <Produkt>_Einrichten. Offener Stapel: Rückfrage, ob er für den nächsten Start gespeichert wird")
     c.Add Array("1.41.0", "09.12.2026", "Neue Funktion", "Stapelfenster wie in TXT2E: werden mehrere PDF-Dateien auf einmal ins Ablagefenster gezogen, öffnet sich das Stapelfenster mit einer Zeile je Datei (Prüfen, Erzeugen, E-Mail für alle). Fehler einer Datei stehen in ihrer Zeile, der Stapel läuft weiter; falsche Dateitypen und doppelte Dateien werden übersprungen. Höchstzahl über Einstellung „Stapel max. Dateien“ (leer = 50)")
+    VersionenAelter c                       ' ab 1.40.0 abwärts: eigene Prozedur (64-KB-Grenze je Prozedur)
+    Set Versionen = c
+End Function
+
+' Ältere Einträge der Versionshistorie. Eigene Prozedur, weil VBA eine Prozedur auf
+' 64 KB begrenzt (tests/prozedur_groesse_test.py, ab PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11).
+Private Sub VersionenAelter(ByVal c As Collection)
     c.Add Array("1.40.0", "09.12.2026", "Neue Funktion", "Für Starter 1.3.0 (Update über das Internet, PR #26 zusammengeführt): Rückkehr zu einer Vorversion möglich, auch wenn eine neuere Version das Backend schon umgestellt hat (Systeminfo SchemaMinLesen, nur ergänzende Umstellungen gelten als verträglich); Makro VersionsdateiSchreiben (modEntwicklung) schreibt <Produkt>.version.txt für den Update-Ordner")
     c.Add Array("1.39.1", "09.12.2026", "Verbesserung", "Gemeinsamer Kern: SEPA-Lastschrift: Prüfen schreibt eine Info ins Protokoll, dass die IBAN des Kunden (BT-91) nicht in der E-Rechnung steht (nach EN 16931 optional, nur XRechnung-Pflicht BR-DE-31); keine Warnung, nicht im Stapelfenster")
     c.Add Array("1.39.0", "07.12.2026", "Neue Funktion", "Gemeinsamer Kern: SEPA-Lastschrift ohne Mandat auf der Rechnung: mit Einstellung Mandatsreferenz aus Kundennummer = Ja wird die Kundennummer Mandatsreferenz (BT-89), Einzugsdatum = Rechnungsdatum + Lastschrift Einzug nach (Tagen) (Vorgabe 5, längeres Zahlungsziel der Kondition hat Vorrang), Gläubiger-ID aus dem Blatt Brauerei; mehrere Lieferscheine (Feld f_Lieferscheine) als Freitext BT-22 mit Nummer und Datum; Prüfung meldet fehlende Gläubiger-ID mit Hinweis auf das Blatt Brauerei")
@@ -354,8 +362,7 @@ Public Function Versionen() As Collection
     c.Add Array("1.0.2", "26.10.2026", "Fehlerbehebung", "Schaltflächen als Formen statt Formularsteuerelemente (Anzeigefehler); Versionszeile im Blatt Start wird automatisch nachgeführt")
     c.Add Array("1.0.1", "26.10.2026", "Fehlerbehebung", "Umgebrochene Leergutzeilen (pdftotext unter Windows) werden zusammengeführt; Option ""Textdatei behalten""")
     c.Add Array("1.0.0", "26.10.2026", "Erstversion", "Einlesen BSI-PDF, Prüfung, Stub-Adapter, Splash- und Info-Fenster, Schaltflächen")
-    Set Versionen = c
-End Function
+End Sub
 
 '------------------------------------------------------------------------------
 ' Neuerungen für Anwender (Fenster nach einem Update, modNeuerungen). Je Version
@@ -366,6 +373,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.11", "Technische Vorsorge, damit das Programm auch mit weiteren Versionen sicher startet. Für die Bedienung ändert sich nichts.")
     c.Add Array("1.64.10", "Ablage- und Stapelfenster behalten ihre Lage und Größe jetzt auch nach einem Update.")
     c.Add Array("1.64.9", "Das Fenster mit den Neuerungen nach einem Update lässt sich jetzt größer ziehen, an der rechten oder unteren Kante oder an der Ecke. Der Text passt sich an, so ist er bei vielen Neuerungen besser zu lesen.")
     c.Add Array("1.64.8", "Im Stapelfenster lässt sich die Liste sortieren: einfach auf eine Spaltenüberschrift klicken, z. B. Name oder Betrag. Ein zweiter Klick dreht die Reihenfolge um. „Nächste Rechnung“ geht dann in dieser Reihenfolge weiter.")

@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11 – 28.12.2026
+
+- Intern: `modProdukt.Versionen` auf zwei Prozeduren verteilt (`Versionen` + `VersionenAelter`). VBA begrenzt eine Prozedur auf 64 KB übersetzten Code; Versionen hatte in PDF2E 63.848 Zeichen Quelltext (XL2E 54.004, TXT2E 45.132), die Texte zählen mit. Jetzt höchstens etwa 31.400 Zeichen je Prozedur. Ergebnis im Blatt Versionshistorie unverändert.
+- Neuer Test `tests/prozedur_groesse_test.py`: Quelltextgröße je Prozedur ohne Kommentarzeilen, Warnung ab 32.000, Fehler ab 40.000 Zeichen. `tests/neuerungen_test.py` liest auch `VersionenAelter`.
+- Hinweis zu Franks Meldung „Nicht genügend Speicher“ beim Update-Test auf 1.36.10: keine Ursache im Code gefunden; vermutlich Speicher des VBA-Projekts nach vielen Code-Importen in einer Excel-Sitzung (nicht belegt).
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.10 / XL2E 1.56.9 / TXT2E 1.36.10 – 28.12.2026
 
 - Korrektur (Frank 28.12.2026): Nach einem Update hatten Ablage- und Stapelfenster ihre Lage und Größe verloren. Ursache im Code: FensterMerken speicherte beim Verbergen/Schließen immer, sobald schon eine Lage gemerkt war, also auch eine Standardlage, die das Programm gesetzt hatte, weil die gemerkte beim Öffnen nicht bestimmbar war (FensterGemerktSetzen braucht das Excel-Fenster; ist Excel noch minimiert/unsichtbar, galt die Standardlage samt Standardgröße). Jetzt: gespeichert wird nur, was der Anwender in der Sitzung verändert hat (verschoben oder Größe geändert); nur Größe geändert = gemerkte Lage bleibt. Die gemerkte Größe wird immer übernommen. Eigenes Mitziehen gilt nicht als Änderung.

@@ -36,6 +36,10 @@ def pruefen(prod):
     s = open(os.path.join(ROOT, "src", prod, "modProdukt.bas"), encoding="cp1252").read()
     version = re.search(r'TOOL_VERSION As String = "([\d.]+)"', s).group(1)
     v_teil = funktion(s, "Versionen")
+    # ältere Einträge in eigener Prozedur (64-KB-Grenze, ab PDF2E 1.64.11)
+    m = re.search(r"Private Sub VersionenAelter\(ByVal c As Collection\)(.*?)End Sub", s, re.S)
+    if v_teil is not None and m:
+        v_teil += re.sub(r'" & _\r?\n\s*"', "", m.group(1))
     n_teil = funktion(s, "Neuerungen")
     if n_teil is None:
         return [f"{prod}: Funktion Neuerungen fehlt in modProdukt"]
