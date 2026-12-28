@@ -190,7 +190,7 @@ Public Function RechnungPruefen() As Boolean
 
     ' Positionen
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    letzte = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    letzte = LetzteZeile(ws, SP_TYP)
     If letzte < 2 Then Fehler "Keine Positionen vorhanden."
     For z = 2 To letzte
         If Not PositionZahlenOk(ws, z) Then GoTo NaechstePosition    ' Text statt Zahl: Meldung statt Abbruch (ab 1.61.6)
@@ -313,7 +313,7 @@ Public Function BelegOhneBetrag() As Boolean
     Dim ws As Worksheet, v As Variant
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row >= 2 Then Exit Function
+    If LetzteZeile(ws, SP_TYP) >= 2 Then Exit Function
     v = Feld("f_PDF_Brutto").Value
     If Len(Trim$(CStr(v))) = 0 Or Not IsNumeric(v) Then Exit Function
     BelegOhneBetrag = (CCur(v) = 0)
@@ -479,7 +479,7 @@ End Sub
 Private Sub PfandGtinPruefen(ByVal pflicht As Boolean)
     Dim ws As Worksheet, z As Long, nr As String, gtin As String, gemeldet As String
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         nr = Trim$(CStr(ws.Cells(z, SP_ARTNR).Value))
         If ws.Cells(z, SP_TYP).Value = "Pfand" And InStr(gemeldet, "|" & nr & "|") = 0 Then
             gemeldet = gemeldet & "|" & nr & "|"
@@ -589,7 +589,7 @@ Private Function WarnungenSeitEinlesen() As Long
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
     Set gesehen = CreateObject("Scripting.Dictionary")
-    For z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row To 2 Step -1
+    For z = LetzteZeile(ws, 1) To 2 Step -1
         txt = CStr(ws.Cells(z, 3).Value)
         If CStr(ws.Cells(z, 2).Value) = "Info" And Left$(txt, 10) = "Einlesen: " Then Exit For
         If CStr(ws.Cells(z, 2).Value) = "Warnung" Then

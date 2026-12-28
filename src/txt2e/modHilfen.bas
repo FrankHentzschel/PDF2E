@@ -53,7 +53,7 @@ Public Function Einstellung(ByVal schluessel As String) As String
 
     Set ws = ThisWorkbook.Worksheets("Einstellungen")
     platz = UCase$(Environ$("COMPUTERNAME"))
-    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, 1)
         If Trim$(CStr(ws.Cells(z, 1).Value)) = schluessel Then
             v = UCase$(Trim$(CStr(ws.Cells(z, 4).Value)))
             If Len(v) = 0 Then
@@ -71,14 +71,14 @@ End Function
 
 ' Wert aus dem Blatt "Arbeitsplatz"; vbNullChar, wenn Blatt oder Eintrag fehlt
 Public Function PlatzWert(ByVal schluessel As String) As String
-    Dim ws As Worksheet, c As Range
+    Dim ws As Worksheet, z As Long
     PlatzWert = vbNullChar
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(BLATT_ARBEITSPLATZ)
     On Error GoTo 0
     If ws Is Nothing Then Exit Function
-    Set c = ws.Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
-    If Not c Is Nothing Then PlatzWert = Trim$(CStr(c.Offset(0, 1).Value))
+    z = ZeileMitSchluessel(ws, schluessel)               ' auch bei gesetztem Filter (ab 1.64.5)
+    If z > 0 Then PlatzWert = Trim$(CStr(ws.Cells(z, 2).Value))
 End Function
 
 ' Liest einen Wert aus dem Blatt "Brauerei" (Spalte A = Schlüssel, B = Wert)
@@ -87,10 +87,10 @@ Public Function Stamm(ByVal schluessel As String) As String
 End Function
 
 Private Function SchluesselWert(ByVal blatt As String, ByVal schluessel As String) As String
-    Dim c As Range
-    Set c = ThisWorkbook.Worksheets(blatt).Columns(1).Find(What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
-    If c Is Nothing Then Err.Raise vbObjectError + 1, , "Eintrag '" & schluessel & "' fehlt im Blatt '" & blatt & "'."
-    SchluesselWert = Trim$(CStr(c.Offset(0, 1).Value))
+    Dim z As Long
+    z = TabellenZeile(blatt, schluessel)                 ' auch bei gesetztem Filter (ab 1.64.5)
+    If z = 0 Then Err.Raise vbObjectError + 1, , "Eintrag '" & schluessel & "' fehlt im Blatt '" & blatt & "'."
+    SchluesselWert = Trim$(CStr(ThisWorkbook.Worksheets(blatt).Cells(z, 2).Value))
 End Function
 
 ' Zelle eines benannten Feldes im Blatt "Rechnung" (Namen beginnen mit f_)
@@ -397,7 +397,7 @@ End Function
 Public Sub Protokoll(ByVal art As String, ByVal meldung As String)
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
-    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+    z = LetzteZeile(ws, 1) + 1
     ws.Cells(z, 1).Value = Now
     ws.Cells(z, 2).Value = art
     ws.Cells(z, 3).Value = meldung
@@ -412,12 +412,18 @@ End Sub
 ' und das Backend meldete jedes Mal "... gibt es schon" (Saalfeld 22.12.2026).
 ' Find wertete außerdem * ? ~ als Platzhalter und übersprang ausgeblendete Zeilen.
 Public Function TabellenZeile(ByVal blatt As String, ByVal schluessel As String) As Long
-    Dim ws As Worksheet, letzte As Long, werte As Variant, i As Long
+    TabellenZeile = ZeileMitSchluessel(ThisWorkbook.Worksheets(blatt), schluessel)
+End Function
+
+' Wie TabellenZeile, aber für ein beliebiges Blatt (auch Arbeitsplatz, Mailvorlage).
+' Ab PDF2E 1.64.5 / XL2E 1.56.5 / TXT2E 1.36.5 statt Range.Find(LookIn:=xlValues),
+' das vom Filter ausgeblendete Zeilen nicht durchsucht.
+Public Function ZeileMitSchluessel(ByVal ws As Worksheet, ByVal schluessel As String) As Long
+    Dim letzte As Long, werte As Variant, i As Long
     schluessel = Trim$(schluessel)
     If Len(schluessel) = 0 Then Exit Function
-    Set ws = ThisWorkbook.Worksheets(blatt)
-    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
-    If letzte < 1 Then Exit Function
+    If ws Is Nothing Then Exit Function
+    letzte = LetzteZeile(ws, 1)
     If letzte = 1 Then
         ReDim werte(1 To 1, 1 To 1)
         werte(1, 1) = ws.Cells(1, 1).Value
@@ -426,8 +432,28 @@ Public Function TabellenZeile(ByVal blatt As String, ByVal schluessel As String)
     End If
     For i = 1 To letzte
         If Not IsError(werte(i, 1)) Then
-            If StrComp(Trim$(CStr(werte(i, 1))), schluessel, vbTextCompare) = 0 Then TabellenZeile = i: Exit Function
+            If StrComp(Trim$(CStr(werte(i, 1))), schluessel, vbTextCompare) = 0 Then ZeileMitSchluessel = i: Exit Function
         End If
+    Next i
+End Function
+
+' Letzte belegte Zeile einer Spalte (Wert oder Formel), unabhängig von Filter und
+' ausgeblendeten Zeilen; 1, wenn die Spalte leer ist (ab PDF2E 1.64.5 / XL2E 1.56.5 /
+' TXT2E 1.36.5). Ersetzt Cells(Rows.Count, sp).End(xlUp).Row: das übersprang bei
+' gesetztem AutoFilter die ausgeblendeten Zeilen am Ende. Neue Datensätze landeten dann
+' in einer ausgeblendeten Zeile und überschrieben deren Datensatz im Backend unter
+' dessen ID (Krug 28.12.2026: Empfänger Ziegler weg nach Bearbeiten mit Filter).
+Public Function LetzteZeile(ByVal ws As Worksheet, ByVal spalte As Long) As Long
+    Dim bis As Long, werte As Variant, i As Long
+    LetzteZeile = 1
+    If ws Is Nothing Or spalte < 1 Then Exit Function
+    With ws.UsedRange
+        bis = .Row + .Rows.Count - 1
+    End With
+    If bis < 2 Then Exit Function
+    werte = ws.Range(ws.Cells(1, spalte), ws.Cells(bis, spalte)).Formula
+    For i = bis To 2 Step -1
+        If Len(CStr(werte(i, 1))) > 0 Then LetzteZeile = i: Exit Function
     Next i
 End Function
 
@@ -435,7 +461,7 @@ End Function
 Public Function StandardZeile(ByVal blatt As String, ByVal standardSpalte As Long) As Long
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(blatt)
-    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, 1)
         If LCase$(Trim$(CStr(ws.Cells(z, standardSpalte).Value))) = "x" Then StandardZeile = z: Exit Function
     Next z
 End Function
@@ -448,7 +474,7 @@ Public Function StandardBankkontoZeile() As Long
     StandardBankkontoZeile = StandardZeile("Bankkonten", 5)
     If StandardBankkontoZeile > 0 Then Exit Function
     Set ws = ThisWorkbook.Worksheets("Bankkonten")
-    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, 1)
         If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
             anzahl = anzahl + 1
             einzig = z
@@ -499,7 +525,7 @@ Public Sub PositionAnhaengen(ByVal typ As String, ByVal artNr As String, ByVal b
                               ByVal betrag As Currency, ByVal info As String)
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    z = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row + 1
+    z = LetzteZeile(ws, SP_TYP) + 1
     ws.Cells(z, SP_TYP).Value = typ
     ws.Cells(z, SP_ARTNR).Value = "'" & artNr
     ws.Cells(z, SP_BEZ).Value = bez
@@ -514,7 +540,7 @@ End Sub
 Public Sub SteuerfreiSetzen(ByVal kategorie As String)
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         ws.Cells(z, SP_USTSATZ).Value = 0
         ws.Cells(z, SP_USTKAT).Value = kategorie
     Next z
@@ -524,7 +550,7 @@ End Sub
 Public Function KategorieVorhanden(ByVal kategorie As String) As Boolean
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         If UCase$(Trim$(CStr(ws.Cells(z, SP_USTKAT).Value))) = UCase$(kategorie) Then KategorieVorhanden = True: Exit Function
     Next z
 End Function
@@ -533,7 +559,7 @@ End Function
 Public Sub SteuersatzSetzen(saetze As Collection)
     Dim ws As Worksheet, z As Long, letzte As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    letzte = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    letzte = LetzteZeile(ws, SP_TYP)
     If saetze.Count = 1 Then
         For z = 2 To letzte
             ws.Cells(z, SP_USTSATZ).Value = saetze(1)

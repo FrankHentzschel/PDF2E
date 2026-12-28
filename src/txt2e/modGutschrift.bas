@@ -466,7 +466,7 @@ End Function
 Private Sub UStSetzen(ByVal satz As Double)
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         ws.Cells(z, SP_USTSATZ).Value = satz
         ws.Cells(z, SP_USTKAT).Value = IIf(satz = 0, "Z", "S")
     Next z
@@ -544,7 +544,7 @@ Private Function KundenNrZuName(ByVal name As String) As String
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets("Empfaenger")
     such = LCase$(OhneDoppelLeer(name))
-    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    letzte = LetzteZeile(ws, 1)
     For z = 2 To letzte
         kd = Trim$(CStr(ws.Cells(z, 1).Value))
         If Len(kd) > 0 And LCase$(OhneDoppelLeer(CStr(ws.Cells(z, 2).Value))) = such Then

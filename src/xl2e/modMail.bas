@@ -262,17 +262,18 @@ End Sub
 ' unter "Text REWE" (sonst unter "Betreff") einfügen, damit der Anwender sie sieht
 Private Sub BetreffREWESicherstellen(ByVal ws As Worksheet)
     Dim c As Range, z As Long
-    If Not ws.Columns(1).Find(What:="Betreff REWE", LookIn:=xlValues, LookAt:=xlWhole) Is Nothing Then Exit Sub
-    Set c = ws.Columns(1).Find(What:="Text REWE", LookIn:=xlValues, LookAt:=xlWhole)
-    If c Is Nothing Then Set c = ws.Columns(1).Find(What:="Betreff", LookIn:=xlValues, LookAt:=xlWhole)
-    If c Is Nothing Then z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1 Else z = c.Row + 1
+    If ZeileMitSchluessel(ws, "Betreff REWE") > 0 Then Exit Sub     ' auch bei gesetztem Filter (ab 1.64.5)
+    z = ZeileMitSchluessel(ws, "Text REWE")
+    If z = 0 Then z = ZeileMitSchluessel(ws, "Betreff")
+    If z > 0 Then Set c = ws.Cells(z, 1)
+    If c Is Nothing Then z = LetzteZeile(ws, 1) + 1 Else z = c.Row + 1
     On Error GoTo Fehler
     If DatenAktiv() Then
         ' Backend (Mehrplatz): keine Zeile einfügen. Das Einfügen wertet das Blatt als
         ' "Zeile mit Excel eingefügt", lädt neu (Zeile wieder weg) und meldet das bei
         ' jeder E-Mail. Stattdessen unten anfügen, in einem Schritt, damit die Zeile
         ' gespeichert wird (ab PDF2E 1.61.4 / XL2E 1.53.4 / TXT2E 1.33.4).
-        z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+        z = LetzteZeile(ws, 1) + 1
         ws.Cells(z, 1).Resize(1, 3).Value = Array("Betreff REWE", STANDARD_BETREFF_REWE, HINWEIS_BETREFF_REWE)
     Else
         If Not c Is Nothing Then ws.Rows(z).Insert
@@ -311,10 +312,9 @@ Private Function StandardText() As String
 End Function
 
 Private Function VorlageWert(ByVal schluessel As String) As String
-    Dim c As Range
-    Set c = ThisWorkbook.Worksheets(BLATT_MAILVORLAGE).Columns(1).Find( _
-        What:=schluessel, LookIn:=xlValues, LookAt:=xlWhole)
-    If Not c Is Nothing Then VorlageWert = Trim$(CStr(c.Offset(0, 1).Value))
+    Dim z As Long
+    z = TabellenZeile(BLATT_MAILVORLAGE, schluessel)       ' auch bei gesetztem Filter (ab 1.64.5)
+    If z > 0 Then VorlageWert = Trim$(CStr(ThisWorkbook.Worksheets(BLATT_MAILVORLAGE).Cells(z, 2).Value))
 End Function
 
 Private Function PlatzhalterErsetzen(ByVal s As String) As String
@@ -481,8 +481,10 @@ Private Sub AbsenderListeAktualisieren(ByVal ol As Object)
     Dim ws As Worksheet, c As Range, acc As Object, n As Long
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets(BLATT_MAILVORLAGE)
-    Set c = ws.Columns(1).Find(What:="Absenderkonto", LookIn:=xlValues, LookAt:=xlWhole)
-    If c Is Nothing Then Exit Sub
+    n = ZeileMitSchluessel(ws, "Absenderkonto")           ' auch bei gesetztem Filter (ab 1.64.5)
+    If n = 0 Then Exit Sub
+    Set c = ws.Cells(n, 1)
+    n = 0
     ws.Range("E1:E50").ClearContents
     ws.Range("E1").Value = "Outlook-Konten (Auswahl)"
     ws.Range("E1").Font.Bold = True

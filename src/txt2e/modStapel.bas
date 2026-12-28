@@ -525,7 +525,7 @@ End Sub
 Private Function ErsteMeldung(ByVal art As String) As String
     Dim ws As Worksheet, z As Long, n As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
-    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, 1)
         If CStr(ws.Cells(z, 2).Value) = art Then
             n = n + 1
             If n = 1 Then ErsteMeldung = CStr(ws.Cells(z, 3).Value)
@@ -1036,7 +1036,7 @@ End Sub
 Public Function StapelAnzahl() As Long
     Dim ws As Worksheet
     Set ws = StapelBlatt()
-    StapelAnzahl = ws.Cells(ws.Rows.Count, S_NR).End(xlUp).Row - 1   ' Spalte Nr ist immer gefüllt (RE-Nr kann leer sein)
+    StapelAnzahl = LetzteZeile(ws, S_NR) - 1   ' Spalte Nr ist immer gefüllt (RE-Nr kann leer sein)
     If StapelAnzahl < 0 Then StapelAnzahl = 0
 End Function
 

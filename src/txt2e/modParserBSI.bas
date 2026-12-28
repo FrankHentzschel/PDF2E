@@ -702,7 +702,7 @@ Private Sub BruttoInNetto(saetze As Collection, ByVal mwstPdf As Currency)
     End If
     faktor = 1 + saetze(1) / 100
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    letzte = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    letzte = LetzteZeile(ws, SP_TYP)
     If letzte < 2 Then Exit Sub
     ReDim rest(2 To letzte)
     ReDim gesperrt(2 To letzte)
@@ -1187,7 +1187,7 @@ End Sub
 Private Sub BezeichnungErgaenzen(ByVal zusatz As String)
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    z = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    z = LetzteZeile(ws, SP_TYP)
     If z < 2 Then Exit Sub
     ws.Cells(z, SP_BEZ).Value = ws.Cells(z, SP_BEZ).Value & ", " & zusatz
 End Sub
@@ -1744,7 +1744,7 @@ End Sub
 Private Function NullBeleg() As Boolean
     Dim ws As Worksheet
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row < 2 Then Exit Function
+    If LetzteZeile(ws, SP_TYP) < 2 Then Exit Function
     If PositionenSumme("") <> 0 Then Exit Function
     If Len(CStr(Feld("f_PDF_Brutto").Value)) > 0 Then
         If CCur(Feld("f_PDF_Brutto").Value) <> 0 Then Exit Function
@@ -1756,7 +1756,7 @@ End Function
 Private Function PositionenSumme(ByVal typ As String) As Currency
     Dim ws As Worksheet, z As Long, v As Variant
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         If Len(typ) = 0 Or CStr(ws.Cells(z, SP_TYP).Value) = typ Then
             v = ws.Cells(z, SP_BETRAG).Value2
             If IsNumeric(v) And Not IsEmpty(v) Then PositionenSumme = PositionenSumme + CCur(v)

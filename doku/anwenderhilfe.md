@@ -221,6 +221,8 @@ Der Schlüssel ist die Kundennummer. Bei **Sammelkundennummern** (z. B. 12100 Fe
 
 **Reihenfolge:** Beim Öffnen des Blatts lädt das Programm die Empfänger sortiert aus der Datenbank, standardmäßig nach Kundennummer (Einstellung „Empfänger sortieren nach“, auch `Name`). Neu angefügte Zeilen stehen bis zum nächsten Öffnen unten. Eine Sortierung mit dem Excel-Filter gilt nur bis zum nächsten Laden.
 
+**Mit dem Excel-Filter arbeiten:** Filtern ist in allen Stammdaten-Blättern erlaubt. Werte bei gesetztem Filter bitte einzeln eingeben, nicht mehrere kopierte Zellen auf einmal einfügen: Excel schreibt dabei auch in ausgeblendete Zeilen. Solche Änderungen an ausgeblendeten Zeilen speichert das Programm nicht, es meldet das und lädt das Blatt neu. Nach dem Neuladen wendet das Programm den Filter von selbst wieder an.
+
 **Viele Empfänger auf einmal übernehmen** (z. B. Mailadressen aus der Warenwirtschaft): Makro `<Produkt>_EmpfaengerImportieren` (Alt+F8). Es liest eine Excel-Liste, deren erste Zeile dieselben Spaltenköpfe hat wie dieses Blatt (mindestens „Kundennr.“; Reihenfolge egal, andere Spalten werden ignoriert). Neue Kundennummern werden unten angefügt. Bei vorhandenen werden nur leere Felder gefüllt; nichts wird überschrieben, abweichende Werte stehen als Warnung im Blatt Protokoll.
 
 ### Lieferorte
