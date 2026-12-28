@@ -16,6 +16,7 @@ Private Const SPLASH_SEKUNDEN As Long = 3
 Private Const NAME_CODESTAND As String = "_CodeStand"     ' verborgener Name, siehe SpeicherfrageVermeiden
 Private mMappeErgaenzt As Boolean                       ' beim Start Schaltfläche ergänzt: Speicherfrage behalten
 Private mCodeStandGemerkt As Boolean                    ' False nach Projekt-Reset (z. B. Modul importiert)
+Private mStartSeit As Date                              ' ab 1.64.13: Start läuft, Fenster erst nach ProduktNachStart (0 = fertig)
 ' Hersteller: fest im Programm (gehört zum Produkt, nicht zu den Kundendaten)
 Public Const HERSTELLER_ENTWICKLER As String = "Frank Hentzschel"
 Public Const HERSTELLER_FIRMA As String = "office & database development"
@@ -30,6 +31,7 @@ Public Sub AnwendungStart()
     VersionshistorieAktualisieren
     EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
     AnzeigenSchaltflaecheErgaenzen  ' ältere Mappen: "E-Rechnung anzeigen" vor "E-Mail erstellen"
+    mStartSeit = Now                ' Ablage-/Stapelfenster warten, bis ProduktNachStart durch ist
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
@@ -42,14 +44,29 @@ End Sub
 Public Sub ProduktNachStart()
     On Error GoTo Fehler
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
+    mStartSeit = 0                  ' ab hier dürfen Ablage- und Stapelfenster entstehen
     ProduktAufruf "AblageStart"
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+    ProduktAufruf "StapelAuffrischen"   ' falls schon auf "Rechnung" gewechselt (ab 1.64.13)
     SchaltflaechenZustand           ' Schaltflächen ohne sinnvolle Funktion grau
     CodeStandMerken                 ' für SpeicherfrageVermeiden
     Exit Sub
 Fehler:
+    mStartSeit = 0
     EreignisFehler "Programmstart", False
 End Sub
+
+' Ab PDF2E 1.64.13 / XL2E 1.56.12 / TXT2E 1.36.13 (Frank 28.12.2026): Solange der Start
+' läuft (Splash bis Ende ProduktNachStart, höchstens 30 s), entstehen Ablage- und
+' Stapelfenster nicht schon beim Blattwechsel. Das Anlegen der ListView (ActiveX) setzt
+' das VBA-Projekt zurück; danach lief die Einrichtungsprüfung, und Excel meldete
+' 'Nicht genügend Speicher' (Statusleiste stand auf 'Einrichtung wird geprüft').
+' Nach einem Projekt-Reset ist mStartSeit 0, die Fenster sind dann sofort erlaubt.
+Public Function StartLaeuft() As Boolean
+    If mStartSeit = 0 Then Exit Function
+    If Now - mStartSeit > TimeSerial(0, 0, 30) Then mStartSeit = 0: Exit Function
+    StartLaeuft = True
+End Function
 
 '------------------------------------------------------------------------------
 ' Schaltflächen nach Zustand der Rechnung sperren (ab PDF2E 1.54.0 / XL2E 1.46.0 /

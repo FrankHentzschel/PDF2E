@@ -3,6 +3,11 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.13 / XL2E 1.56.12 / TXT2E 1.36.13 – 28.12.2026
+
+- „Nicht genügend Speicher“ (Frank 28.12.2026, TXT2E, 32-Bit): kommt beim Wechsel Start → Rechnung kurz nach dem Öffnen, auch mit 1.36.7; die Statusleiste zeigt dabei „Einrichtung wird geprüft …“, Ablage- und Stapelfenster sind schon sichtbar. Also baute Workbook_SheetActivate die Fenster (Controls.Add ListView) noch vor ProduktNachStart, und die Einrichtungsprüfung lief danach. Neu: modAnwendung.StartLaeuft (ab AnwendungStart bis nach EinrichtungBeimStart, höchstens 30 s); AblageAuffrischen/StapelAuffrischen tun bis dahin nichts, ProduktNachStart zeigt die Fenster danach. Ursache der Meldung selbst vermutet (Projekt-Reset durch ActiveX + Neuübersetzen per Application.Run), nicht belegt.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.12 / XL2E 1.56.11 / TXT2E 1.36.12 – 28.12.2026
 
 - Korrektur Fensterlage (Frank 28.12.2026): Gemerkt waren Ablage P;2558.7;590.7 und Stapel P;2086.7;1217.3 (Abstand bei 96 dpi). 2558,7 × 1,5 = 3838 Pixel = rechter Bildschirmrand: Die an Excel gemessene Skalierung (PointsToScreenPixelsX/Zoom, 1.63.2) war beim Speichern offenbar falsch (vermutet etwa 64 statt 144 dpi; Ursache der Fehlmessung nicht belegt). Neu: je Bildschirm (Registry-Wert `Ablage@3840x2160` usw.) `X;dx;dy;b;h` in echten Pixeln relativ zur Excel-Ecke, ohne Umrechnung. Gültigkeitsprüfung (Ecke muss auf dem Arbeitsbereich liegen), sonst Standardlage. Alte Werte (`Ablage`, `Stapel`) nur noch für die Größe. Größe höchstens Arbeitsbereich.

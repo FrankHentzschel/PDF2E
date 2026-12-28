@@ -911,7 +911,8 @@ End Sub
 ' Stapel offen ist, sonst verbergen (wie das Ablagefenster)
 Public Sub StapelAuffrischen()
     On Error Resume Next
-    If AktionLaeuft() Then Exit Sub         ' kein Flackern; AktionBeenden ruft erneut auf
+    If AktionLaeuft() Then Exit Sub
+    If StartLaeuft() Then Exit Sub          ' erst nach ProduktNachStart (modAnwendung, ab 1.64.13)         ' kein Flackern; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If Not mGeschlossen And (StapelAnzahl() > 0 Or FensterGeladen()) And Not StapelIstEinzel() Then FensterZeigen
     Else

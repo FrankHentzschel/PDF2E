@@ -88,7 +88,8 @@ End Sub
 ' Blatt "Rechnung" dieser Mappe angezeigt wird, sonst verbergen
 Public Sub AblageAuffrischen()
     On Error Resume Next
-    If AktionLaeuft() Then Exit Sub         ' kein Flackern während Einlesen/Erzeugen; AktionBeenden ruft erneut auf
+    If AktionLaeuft() Then Exit Sub
+    If StartLaeuft() Then Exit Sub          ' erst nach ProduktNachStart (modAnwendung, ab 1.64.13)         ' kein Flackern während Einlesen/Erzeugen; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If AblageGewuenscht() And Not mGeschlossen Then AblageZeigen
     Else
