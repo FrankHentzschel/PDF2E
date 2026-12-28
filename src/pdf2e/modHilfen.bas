@@ -42,6 +42,15 @@ Public Const EINHEITEN_ERLAUBT As String = " C62 H87 XCR XCS XBO XKG XPX HLT DAY
 Private mAktion As String
 Private mAktionSeit As Date
 
+' Stapelprüfung mit bedienbaren Fenstern (ExcelSperren/ExcelEntsperren, ab PDF2E
+' 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16): Excel nimmt keine Eingaben an, Stapel-
+' und Ablagefenster lassen sich verschieben und in der Größe ändern
+Private mExcelGesperrt As Boolean
+Private mWaechterZeit As Date       ' geplanter OnTime-Zeitpunkt des Wächters (0 = keiner)
+Private mLetzteFreigabe As Single   ' Timer beim letzten DoEvents (KurzFreigeben)
+Private Const WAECHTER_SEKUNDEN As Long = 5
+Private Const FREIGABE_ABSTAND As Single = 0.1      ' Sekunden zwischen zwei DoEvents
+
 ' Liest eine Einstellung. Reihenfolge:
 '   1. Blatt "Arbeitsplatz" (von der Starter-Mappe gesetzt, z. B. Backend-Pfad)
 '   2. Blatt "Einstellungen", Zeile mit Spalte D (Arbeitsplatz) = Computername
@@ -986,6 +995,7 @@ End Function
 
 Public Sub AktionBeenden()
     mAktion = ""
+    ExcelEntsperren                        ' Excel nie gesperrt zurücklassen
     FensterZeiger False
     ProduktAufruf "AblageAuffrischen"      ' Ablage- und Stapelfenster blieben während der Aktion stehen
     ProduktAufruf "StapelAuffrischen"
@@ -997,10 +1007,17 @@ End Sub
 ' im Excel-Fenster, die Formulare brauchen MousePointer (11 = Sanduhr, 0 = normal;
 ' gleiche Werte bei MSForms und ListView).
 Private Sub FensterZeiger(ByVal warten As Boolean)
-    Dim f As Object, c As Object, wert As Long
     On Error Resume Next
-    wert = IIf(warten, 11, 0)
     Application.Cursor = IIf(warten, xlWait, xlDefault)
+    FensterMauszeiger IIf(warten, 11, 0)
+    If warten Then DoEvents                 ' Zeiger sofort zeigen (zweiter Klick: "läuft noch")
+End Sub
+
+' Mauszeiger über allen geöffneten Fenstern: 0 = normal, 11 = Sanduhr,
+' 13 = Pfeil mit Sanduhr (Stapelprüfung, Fenster lässt sich ziehen)
+Private Sub FensterMauszeiger(ByVal wert As Long)
+    Dim f As Object, c As Object
+    On Error Resume Next
     For Each f In VBA.UserForms
         f.MousePointer = wert
         For Each c In f.Controls
@@ -1008,7 +1025,6 @@ Private Sub FensterZeiger(ByVal warten As Boolean)
             c.Object.MousePointer = wert        ' ListView (über Controls.Add angelegt)
         Next c
     Next f
-    If warten Then DoEvents                 ' Zeiger sofort zeigen (zweiter Klick: "läuft noch")
 End Sub
 
 ' True, solange eine Schaltflächen-Aktion läuft. Das Stapelfenster wird dann bei
@@ -1020,8 +1036,88 @@ End Function
 
 ' Excel in den Normalzustand: nach einem Fehler sonst evtl. ohne Bildschirm-
 ' aktualisierung, ohne Ereignisse (Eingabeprüfungen) oder mit manueller Berechnung
+'------------------------------------------------------------------------------
+' Excel während der Stapelprüfung sperren (ab PDF2E 1.64.16 / XL2E 1.56.15 /
+' TXT2E 1.36.16, Frank 28.12.2026): Die Prüfung gibt Windows per KurzFreigeben
+' regelmäßig Zeit, damit Stapel- und Ablagefenster verschoben und in der Größe
+' geändert werden können. Damit dabei niemand Zellen ändert, das Blatt wechselt
+' oder die Mappe schließt, nimmt Excel solange keine Eingaben an
+' (Application.Interactive = False). Zurückgesetzt wird in ExcelEntsperren, das
+' auch ExcelZuruecksetzen und AktionBeenden aufrufen. Bleibt Excel nach einem
+' Abbruch im VBA-Editor (Zurücksetzen/Beenden) doch gesperrt, entsperrt der
+' Wächter (OnTime alle 5 s): nach dem Zurücksetzen ist mExcelGesperrt = False.
+'------------------------------------------------------------------------------
+Public Sub ExcelSperren()
+    On Error Resume Next
+    If mExcelGesperrt Then Exit Sub
+    mExcelGesperrt = True
+    mLetzteFreigabe = Timer
+    Application.Interactive = False
+    FensterMauszeiger 13                    ' Pfeil mit Sanduhr: beschäftigt, aber bedienbar
+    WaechterPlanen
+End Sub
+
+Public Sub ExcelEntsperren()
+    On Error Resume Next
+    mExcelGesperrt = False
+    If Not Application.Interactive Then Application.Interactive = True
+    If mWaechterZeit <> 0 Then
+        Application.OnTime mWaechterZeit, WaechterMakro(), , False
+        mWaechterZeit = 0
+    End If
+End Sub
+
+' True, solange die Stapelprüfung Excel gesperrt hat (Fenster-Knöpfe grau usw.)
+Public Function ExcelGesperrt() As Boolean
+    ExcelGesperrt = mExcelGesperrt
+End Function
+
+' Per OnTime: läuft keine gesperrte Prüfung mehr, Excel wieder freigeben
+Public Sub ExcelSperreWaechter()
+    On Error Resume Next
+    mWaechterZeit = 0
+    If mExcelGesperrt Then
+        WaechterPlanen
+    ElseIf Not Application.Interactive Then
+        Application.Interactive = True
+        Protokoll "Warnung", "Excel war nach einem Abbruch noch gesperrt und wurde wieder freigegeben."
+    End If
+End Sub
+
+Private Sub WaechterPlanen()
+    On Error Resume Next
+    If mWaechterZeit <> 0 Then Exit Sub
+    mWaechterZeit = Now + TimeSerial(0, 0, WAECHTER_SEKUNDEN)
+    Application.OnTime mWaechterZeit, WaechterMakro()
+    If Err.Number <> 0 Then mWaechterZeit = 0
+End Sub
+
+Private Function WaechterMakro() As String
+    WaechterMakro = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!ExcelSperreWaechter"
+End Function
+
+' Während der gesperrten Stapelprüfung: Windows kurz Zeit geben (Fenster ziehen,
+' neu zeichnen), höchstens alle 0,1 s. Ohne Sperre ohne Wirkung. Zieht der
+' Anwender gerade ein Fenster, geht es hier erst nach dem Loslassen weiter.
+Public Sub KurzFreigeben()
+    Dim jetzt As Single
+    If Not mExcelGesperrt Then Exit Sub
+    jetzt = Timer
+    If jetzt >= mLetzteFreigabe And jetzt - mLetzteFreigabe < FREIGABE_ABSTAND Then Exit Sub
+    DoEvents
+    mLetzteFreigabe = Timer
+End Sub
+
+' Bildschirmaktualisierung wieder einschalten, außer während der gesperrten
+' Stapelprüfung (dort bleibt sie bis zum Ende aus, sonst flackert das Blatt)
+Public Sub BildschirmEin()
+    If mExcelGesperrt Then Exit Sub
+    Application.ScreenUpdating = True
+End Sub
+
 Public Sub ExcelZuruecksetzen()
     On Error Resume Next
+    ExcelEntsperren
     Application.ScreenUpdating = True
     Application.EnableEvents = True
     If Application.Calculation <> xlCalculationAutomatic Then Application.Calculation = xlCalculationAutomatic

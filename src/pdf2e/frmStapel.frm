@@ -416,6 +416,19 @@ End Sub
 Private Sub KnoepfeSetzen()
     Dim p As Boolean, e As Boolean, a As Boolean, m As Boolean, g As String
     On Error Resume Next
+    ' Während der Stapelprüfung alle Knöpfe grau, nur Verschieben und Größe ändern
+    ' (ab PDF2E 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16)
+    If StapelPruefungLaeuft() Then
+        KnoepfeAus
+        mGrund.Caption = "Prüfung läuft. Das Fenster lässt sich schon verschieben und in der Größe ändern."
+        mGrund.ForeColor = RGB(90, 90, 90)
+        Exit Sub
+    End If
+    btnNaechste.Enabled = True
+    btnLaden.Enabled = True
+    btnAnzeigen.Enabled = True
+    btnPruefen.Enabled = True
+    btnSchliessen.Enabled = True
     StapelKnoepfe Auswahl(), p, e, a, m, g
     btnPruefenEine.Enabled = p
     btnErzeugen.Enabled = e
@@ -430,6 +443,15 @@ Private Sub KnoepfeSetzen()
     ElseIf Len(g) > 0 Then
         mGrund.ForeColor = RGB(196, 110, 0)
     End If
+End Sub
+
+' Alle Knöpfe grau (Stapelprüfung läuft)
+Private Sub KnoepfeAus()
+    Dim c As Object
+    On Error Resume Next
+    For Each c In Me.Controls
+        If TypeName(c) = "CommandButton" Then c.Enabled = False
+    Next c
 End Sub
 
 Private Function Farbe(ByVal zustand As Long) As Long
@@ -628,6 +650,7 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
     On Error Resume Next
     If CloseMode = 0 Then                   ' vbFormControlMenu
         Cancel = True
+        If StapelPruefungLaeuft() Then Beep: Exit Sub   ' während der Prüfung offen lassen
         StapelGeschlossen
     End If
 End Sub
