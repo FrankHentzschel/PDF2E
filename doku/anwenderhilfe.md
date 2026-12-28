@@ -95,6 +95,8 @@ Die BSI-Software kann mehrere Rechnungen in **eine** Excel-Datei schreiben, z. B
 
 Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur dort zu sehen; man kann im Blatt weiterarbeiten. Es zeigt je Rechnung RE-Nr., Kundennummer, Name, Betrag, das Ergebnis der Vorprüfung (Geprüft), wann die E-Rechnung erzeugt und wann der E-Mail-Entwurf erstellt wurde, und den ersten Hinweis aus der Prüfung. Die aktuelle Rechnung ist fett und mit > markiert. Nach **Prüfen** (im Blatt Rechnung oder im Fenster) wird ihre Zeile sofort nachgeführt.
 
+**Sortieren:** Ein Klick auf eine Spaltenüberschrift (z. B. Name, Betrag oder Geprüft) sortiert die Liste nach dieser Spalte, ein zweiter Klick dreht die Reihenfolge um. Die sortierte Spalte ist mit ^ (aufsteigend) bzw. v (absteigend) markiert. Zahlen werden als Zahlen sortiert, bei **Geprüft** stehen aufsteigend erst OK, dann Warnung, dann Fehler; leere Felder stehen immer unten. **Nächste Rechnung** geht in der angezeigten Reihenfolge weiter. Ein Klick auf **Nr** stellt die ursprüngliche Reihenfolge wieder her. Die Sortierung bleibt, bis Excel geschlossen wird.
+
 ### Fenstergröße und Position
 
 Ablagefenster und Stapelfenster lassen sich verschieben und am Rand mit der Maus größer oder kleiner ziehen. Im Stapelfenster zeigt ein kleineres Fenster weniger Zeilen (mit Scrollbalken), ein breiteres Fenster verbreitert die Spalte Hinweis. Kleiner als nötig geht nicht: Alle Schaltflächen bleiben sichtbar und mindestens 5 Zeilen der Liste. Wer ein Fenster verschoben oder seine Größe geändert hat, findet es beim nächsten Mal an derselben Stelle in derselben Größe wieder. Die Stelle gilt relativ zur linken oberen Ecke des Excel-Fensters: Wird Excel verschoben, auch auf einen anderen Bildschirm, ziehen beide Fenster nach spätestens einer Sekunde mit. Wird Excel minimiert, verschwinden sie und kommen mit Excel wieder. Das gilt je PC und Windows-Benutzer. Solange man ein Fenster nicht verändert, setzt das Programm es wie bisher neben bzw. unter die Schaltflächen. Liegt die gemerkte Stelle auf keinem Bildschirm mehr (z. B. zweiter Bildschirm abgesteckt), erscheint das Fenster wieder an der Standardposition. Zurück zur Standardposition und -größe: **Alt+F8**, Makro **…_FensterZuruecksetzen** (z. B. `PDF2E_FensterZuruecksetzen`) ausführen.
@@ -115,7 +117,7 @@ Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die unt
 
 | Schaltfläche | Wirkung |
 | --- | --- |
-| Nächste Rechnung | Lädt die nächste offene Rechnung ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt das Programm, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
+| Nächste Rechnung | Lädt die nächste offene Rechnung (in der angezeigten Reihenfolge) ins Blatt Rechnung. Hat die aktuelle Rechnung noch keine E-Rechnung, fragt das Programm, ob sie zurückgestellt werden soll (Vorgabe: Nein, also anhalten) |
 | Datei anzeigen | Öffnet die Datei der markierten Rechnung (wie ein Doppelklick) |
 | Zurückstellen | Stellt die markierte Rechnung zurück (grau), z. B. wenn eine Angabe vom Kunden fehlt. **Nächste Rechnung** überspringt zurückgestellte; sie zählen weiter als offen. Nochmals drücken hebt es auf, ebenso das Erzeugen der E-Rechnung. Bei erledigten Rechnungen grau |
 | Stapel leeren | Entfernt die Rechnungen aus dem Stapel, das Fenster bleibt offen. Sind noch Rechnungen ohne E-Rechnung dabei, fragt das Programm: Ja = alle entfernen, Nein = nur die erledigten entfernen. Danach abgelegte Dateien bilden den neuen Stapel |

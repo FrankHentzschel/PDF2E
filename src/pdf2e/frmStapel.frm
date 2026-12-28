@@ -26,6 +26,10 @@ Attribute VB_Exposed = False
 ' modFenster): Anordnen setzt Liste, Hinweiszeilen und Knöpfe nach der Fenstergröße;
 ' mindestens so breit wie die Knöpfe und so hoch, dass 5 Listenzeilen zu sehen sind.
 ' Breiter ziehen verbreitert nur die letzte Spalte (Hinweis).
+' Klick auf eine Spaltenüberschrift sortiert (nur ListView, clsStapelListe ->
+' modStapel.StapelSpalteKlick); ListeFuellen zeigt die Zeilen in der Reihenfolge von
+' modStapel.StapelReihenfolge und markiert die Spalte mit ^ (aufsteigend) bzw. v
+' (absteigend), ab PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8.
 '
 ' Ohne VbaSync: Einfügen > UserForm, (Name) = frmStapel, diesen Code einfügen.
 '==============================================================================
@@ -147,8 +151,13 @@ Private Sub UserForm_Initialize()
         .Left = 8: .Top = HOEHE - 118: .Width = BREITE - 24: .Height = 14
         .Font.Size = 8
         .ForeColor = RGB(90, 90, 90)
-        .Caption = IIf(mLv Is Nothing, "", "Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau = zurückgestellt.  ") & _
-                   "Klick lädt die Rechnung, Doppelklick zeigt die Datei. Jede Rechnung einzeln prüfen, erzeugen, mailen."
+        ' Mit ListView: Sortierhinweis statt "Jede Rechnung einzeln ..." (sonst zu lang für eine Zeile)
+        If mLv Is Nothing Then
+            .Caption = "Klick lädt die Rechnung, Doppelklick zeigt die Datei. Jede Rechnung einzeln prüfen, erzeugen, mailen."
+        Else
+            .Caption = "Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau = zurückgestellt.  " & _
+                       "Klick lädt die Rechnung, Doppelklick zeigt die Datei, Klick auf Überschrift sortiert."
+        End If
     End With
 
     ' Reihe 1: Rechnung wählen; Reihe 2: Rechnung bearbeiten (wie die Schaltflächen im Blatt)
@@ -171,7 +180,10 @@ Private Sub UserForm_Initialize()
     If Not mLv Is Nothing Then              ' Doppelklick; ohne Verweis MSComctlLib bleibt es bei den Knöpfen
         grund = DoppelklickVerbinden()
         StapelDoppelklickVerbunden grund
-        If Len(grund) > 0 Then btnLaden.Visible = True
+        If Len(grund) > 0 Then              ' ohne Ereignisse auch kein Sortieren per Überschrift
+            btnLaden.Visible = True
+            lbl.Caption = Replace(lbl.Caption, ", Klick auf Überschrift sortiert.", ".")
+        End If
     End If
     FensterRahmen Me                        ' ziehbarer Rand (modFenster)
     Anordnen
@@ -298,11 +310,15 @@ End Function
 Public Sub ListeFuellen()
     Dim n As Long, z As Long, w As Variant, zustand As Long, aktuell As Boolean
     Dim li As Object, k As Long, fb As Long, sel As Long, daten() As String, geladen As Object
+    Dim r As Variant, i As Long
     n = StapelAnzahl()
     mKopf.Caption = StapelKopf()
+    r = StapelReihenfolge()                 ' angezeigte Reihenfolge (Sortierung per Spaltenüberschrift)
     If Not mLv Is Nothing Then
+        UeberschriftenSetzen
         mLv.ListItems.Clear
-        For z = 2 To n + 1
+        For i = 0 To n - 1
+            z = r(i)
             w = StapelZeile(z, zustand, aktuell)
             If aktuell Then w(0) = "> " & w(0)
             Set li = mLv.ListItems.Add(, , w(0))
@@ -323,7 +339,7 @@ Public Sub ListeFuellen()
                 li.EnsureVisible
                 Set geladen = li
             End If
-        Next z
+        Next i
         ' Markiert (grau hinterlegt) ist immer die geladene Rechnung, wie ">" und Fettschrift.
         ' "Keine Markierung" (1.56.6 bis 1.60.0) ging nicht: nach dem Neuaufbau markiert die
         ' ListView von sich aus die erste Zeile, und Set SelectedItem = Nothing wirkt nicht.
@@ -343,15 +359,16 @@ Public Sub ListeFuellen()
         ReDim daten(0 To n - 1, 0 To 8)
         ReDim mZeilen(0 To n - 1)
         sel = -1
-        For z = 2 To n + 1
+        For i = 0 To n - 1
+            z = r(i)
             w = StapelZeile(z, zustand, aktuell)
-            If aktuell Then w(0) = "> " & w(0): sel = z - 2
+            If aktuell Then w(0) = "> " & w(0): sel = i
             If zustand = 2 Then w(5) = "FEHLER"
             For k = 0 To 8
-                daten(z - 2, k) = w(k)
+                daten(i, k) = w(k)
             Next k
-            mZeilen(z - 2) = z
-        Next z
+            mZeilen(i) = z
+        Next i
         mFuellen = True
         lstListe.List = daten
         If sel >= 0 Then lstListe.ListIndex = sel
@@ -359,6 +376,21 @@ Public Sub ListeFuellen()
     End If
     KnoepfeSetzen
     MindesthoeheMessen
+End Sub
+
+' Spaltenüberschriften mit Sortiermarke: ^ aufsteigend, v absteigend. Ohne Marke
+' (Standard) = Nr aufsteigend, also die Reihenfolge im Stapel. Nur Zeichen aus
+' Windows-1252 (Pfeile zeigt das ListView als "?").
+Private Sub UeberschriftenSetzen()
+    Dim t() As String, i As Long, sp As Long, ab As Boolean, s As String
+    On Error Resume Next
+    t = Split(SPALTEN, ";")
+    sp = StapelSortierung(ab)
+    For i = 0 To UBound(t)
+        s = t(i)
+        If i = sp And (sp > 0 Or ab) Then s = s & IIf(ab, " v", " ^")
+        If mLv.ColumnHeaders(i + 1).Text <> s Then mLv.ColumnHeaders(i + 1).Text = s
+    Next i
 End Sub
 
 ' Mindesthöhe der Liste aus der echten Zeilenhöhe (modFenster.ListViewHoehe); ist

@@ -32,12 +32,21 @@ Public Function Verbinden(ByVal c As Object) As Boolean
     Verbinden = Not (mListe Is Nothing)
 End Function
 
-' Klick = Rechnung laden, Doppelklick = Datei anzeigen (modStapel).
+' Klick = Rechnung laden, Doppelklick = Datei anzeigen, Klick auf Überschrift = sortieren (modStapel).
 ' Geladen wird erst nach dem Ereignis (OnTime, wie beim Ablagefenster): Einlesen
 ' und Prüfen direkt im Ereignis des Steuerelements laufen nicht zuverlässig.
 Private Sub mListe_ItemClick(ByVal Item As MSComctlLib.ListItem)
     On Error Resume Next
     StapelKlick CLng(Val(Item.Tag))
+End Sub
+
+' Klick auf eine Spaltenüberschrift = nach dieser Spalte sortieren, nochmals =
+' Richtung umdrehen (ab PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8). Das ListView
+' sortiert nicht selbst (Sorted bleibt aus): es könnte nur Text vergleichen,
+' "10" vor "9" und Beträge falsch. Die Reihenfolge kommt aus modStapel.
+Private Sub mListe_ColumnClick(ByVal ColumnHeader As MSComctlLib.ColumnHeader)
+    On Error Resume Next
+    StapelSpalteKlick ColumnHeader.Index - 1
 End Sub
 
 Private Sub mListe_DblClick()
