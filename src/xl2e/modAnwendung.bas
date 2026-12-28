@@ -25,6 +25,7 @@ Public Const VERSION_ZELLE As String = "Z1"     ' Blatt Start, von der Starter-M
 
 ' Aufruf aus ThisWorkbook.Workbook_Open
 Public Sub AnwendungStart()
+    SpaltenStartBeginn              ' bis zum Wiederherstellen keine Spaltenbreiten merken (modSpalten)
     DatenStart                      ' Backend prüfen, anlegen, migrieren, sichern (modDaten, meldet selbst)
     On Error Resume Next            ' Ein fehlender Splash darf den Start nie verhindern
     StartblattAktualisieren
@@ -43,6 +44,7 @@ End Sub
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
     On Error GoTo Fehler
+    SpaltenbreitenWiederherstellen  ' gemerkte Spaltenbreiten dieses Arbeitsplatzes (modSpalten, ab 1.64.17)
     FensterLog "Start: EinrichtungBeimStart ..."
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
     FensterLog "Start: EinrichtungBeimStart fertig"
@@ -304,6 +306,7 @@ End Sub
 ' Aus Workbook_BeforeClose (als Letztes)
 Public Sub SpeicherfrageVermeiden()
     Dim gemerkt As String, aktuell As String, offen As Long, grund As String
+    SpaltenbreitenMerken                ' Spaltenbreiten in die Registry, auch wenn nicht gespeichert wird (modSpalten)
     On Error GoTo Ende
     If ThisWorkbook.Saved Then Exit Sub
     grund = "kein Backend eingetragen (Einzelplatz)"

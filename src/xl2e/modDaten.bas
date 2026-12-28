@@ -1089,6 +1089,7 @@ End Sub
 ' Ereignisse (aus DieseArbeitsmappe)
 '------------------------------------------------------------------------------
 Public Sub DatenBlattAktiviert(ByVal sh As Object)
+    SpaltenBlattWechsel sh              ' Spaltenbreiten des verlassenen Blatts merken (modSpalten)
     If Not DatenAktiv() Then Exit Sub
     If Not IstDatenblatt(sh.Name) Then
         KontextmenueEntfernen

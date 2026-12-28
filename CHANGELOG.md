@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.17 / XL2E 1.56.16 / TXT2E 1.36.17 – 28.12.2026
+
+- Spaltenbreiten bleiben erhalten (Frank 28.12.2026, Blatt Empfaenger: „die Spaltenbreite geht immer verloren“). Ursache: Mit Backend wird die Programmmappe beim Schließen nicht gespeichert (`modAnwendung.SpeicherfrageVermeiden`), ein Update ersetzt die Mappe ohnehin. Code, der Breiten zurücksetzt, gab es nicht (`BlattLaden` setzt nur bei neu angelegten Spaltenüberschriften die Breite 16).
+- Neues gemeinsames Modul `modSpalten`: Breiten aller Blätter in der Registry des Windows-Benutzers (`HKCU\Software\VB and VBA Program Settings\<Tool>\Spalten`, ein Wert je Blatt, z. B. `Kundennr.<Tab>12.5|Name<Tab>34|#7<Tab>8`). Zuordnung über die Überschrift in Zeile 1, damit eine später eingefügte Spalte nichts verschiebt; ohne oder mit doppelter Überschrift über die Spaltennummer. Ausgeblendete Spalten (ID, Rev) werden weder gemerkt noch gesetzt.
+- Merken: beim Verlassen eines Blatts (`modDaten.DatenBlattAktiviert` → `SpaltenBlattWechsel`) und beim Schließen (`SpeicherfrageVermeiden` → `SpaltenbreitenMerken`), nur bei Änderung. Wiederherstellen: am Anfang von `ProduktNachStart`; bis dahin wird nichts gemerkt (`SpaltenStartBeginn` in `AnwendungStart`). `ThisWorkbook.Saved` bleibt unverändert, also keine zusätzliche Speicherfrage.
+- Neues Makro `<Tool>_SpaltenZuruecksetzen` (z. B. `PDF2E_SpaltenZuruecksetzen`): gemerkte Breiten löschen, ab dem nächsten Start gelten die Breiten der Mappe.
+- Mappen-Änderungen: keine. Neues Modul `modSpalten` kommt mit „Alle importieren“.
+
 ## Starter 1.4.3 / PDF2E 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16 – 28.12.2026
 
 - Stapelprüfung bedienbar (Frank 28.12.2026): Beim Einlesen und Prüfen aller Rechnungen war Excel blockiert. Jetzt gibt `modStapel.StapelVorpruefen` Windows höchstens alle 0,1 s Zeit (`modHilfen.KurzFreigeben`, DoEvents vor/nach jeder Rechnung, in `RechnungEinlesenPfad` nach dem Einlesen und vor dem Prüfen). Stapel- und Ablagefenster lassen sich verschieben und in der Größe ändern; solange gezogen wird, wartet die Prüfung.
