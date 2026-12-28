@@ -170,12 +170,16 @@ for i,row in enumerate([("Sofort","Zahlbar sofort ohne Abzug.",0,"x"),("14 Tage 
 # Empfaenger
 from openpyxl.comments import Comment
 ws=wb.create_sheet("Empfaenger")
-header(ws,["Kundennr.","Name","E-Mail Rechnung","USt-IdNr.","Vorgabe Bankkonto","Vorgabe Zahlungskondition","Bemerkung","Vorgaben","ZR-Nummer","Warenempfänger-GLN","Käufer-GLN"],[11,36,30,16,26,26,30,14,12,18,16])
-for i in range(2,501): ws[f"I{i}"].number_format='@'; ws[f"J{i}"].number_format='@'; ws[f"K{i}"].number_format='@'
+header(ws,["Kundennr.","Name","E-Mail Rechnung","USt-IdNr.","Vorgabe Bankkonto","Vorgabe Zahlungskondition","Bemerkung","Vorgaben","ZR-Nummer","Warenempfänger-GLN","Käufer-GLN","Kunden-IBAN","Steuernummer","E-Mail Gutschrift"],[11,36,30,16,26,26,30,14,12,18,16,26,16,30])
+for i in range(2,501):
+    for sp in "IJKLM": ws[f"{sp}{i}"].number_format='@'
 ws["H1"].comment=Comment("Sondervorgaben des Empfängers: REWE, EDEKA, G5 (G5-Zentralregulierung: ZR-Nummer, G5-Lieferantennummer, zentrale E-Mail-Adresse) oder GLN (Kunde verlangt GLNs, z. B. Getränke Hoffmann: Lieferorte werden angelegt, Hinweise bei fehlender GLN).","PDF2E")
 ws["I1"].comment=Comment("Nur bei Vorgaben = G5: ZR-Nummer (Mitgliedsnummer) des Händlers bei der G5, 7 Ziffern, beginnt mit 27. Wird als Käuferreferenz (BT-10) übergeben.","PDF2E")
 ws["J1"].comment=Comment("Optional: GLN des Warenempfängers für alle Lieferungen an diesen Kunden (BT-71). Eine GLN im Blatt 'Lieferorte' für den einzelnen Lieferort hat Vorrang.","PDF2E")
 ws["K1"].comment=Comment("Optional: GLN des Rechnungsempfängers (Käufer, BT-46, Schema 0088), wenn sie nicht auf der Rechnung steht, z. B. Getränke Hoffmann. Eine RE-GLN auf der Rechnung hat Vorrang.","PDF2E")
+ws["L1"].comment=Comment("Nur bei SEPA-Lastschrift: IBAN, von der abgebucht wird (BT-91). Damit steht die Zahlungsart Lastschrift (Code 59) vollständig in der E-Rechnung.","PDF2E")
+ws["M1"].comment=Comment("Nur bei Gutschriften nach § 14 Abs. 2 Satz 2 UStG (Typ 389, z. B. Treueaktion): Steuernummer des Empfängers, der hier der Leistende ist (BT-32). Seine IBAN gehört in die Spalte 'Kunden-IBAN'.","PDF2E")
+ws["N1"].comment=Comment("Optional: Adresse für Gutschriften an diesen Empfänger (z. B. Treueaktion). Leer = Gutschriften gehen an 'E-Mail Rechnung'. Mehrere Adressen mit ; trennen.","PDF2E")
 for j,v in enumerate([],1):   # kundenneutral: keine Beispiel-Empfänger
     c=ws.cell(2,j,v); c.fill=INP
 ws["A2"].number_format='@'
