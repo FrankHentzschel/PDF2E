@@ -70,7 +70,7 @@ Private Sub EmpfaengerImportierenAblauf()
                "Die Spaltenköpfe müssen wie im Blatt '" & IMPORT_BLATT & "' heißen.", vbExclamation, TOOL_NAME
         Exit Sub
     End If
-    letzteQ = wsQ.Cells(wsQ.Rows.Count, QuellSpalte(zuordnung, 1)).End(xlUp).Row
+    letzteQ = LetzteZeile(wsQ, QuellSpalte(zuordnung, 1))
     Application.ScreenUpdating = True
     If MsgBox(letzteQ - 1 & " Zeilen aus" & vbLf & datei & vbLf & "ins Blatt '" & IMPORT_BLATT & "' übernehmen?" & vbLf & vbLf & _
               "Spalten: " & Mid$(spalten, 3) & vbLf & _
@@ -88,7 +88,7 @@ Private Sub EmpfaengerImportierenAblauf()
             Application.StatusBar = "Empfänger importieren: " & zQ - 1 & " von " & letzteQ - 1
             zE = TabellenZeile(IMPORT_BLATT, schluessel)
             neu = (zE = 0)
-            If neu Then zE = wsE.Cells(wsE.Rows.Count, 1).End(xlUp).Row + 1
+            If neu Then zE = LetzteZeile(wsE, 1) + 1
             geaendert = neu
             For spQ = 1 To letzteSpQ
                 spE = zuordnung(spQ)

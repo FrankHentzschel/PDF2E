@@ -168,7 +168,7 @@ End Function
 Private Function PositionenAnzahl() As Long
     Dim ws As Worksheet
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    PositionenAnzahl = ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row - 1
+    PositionenAnzahl = LetzteZeile(ws, SP_TYP) - 1
     If PositionenAnzahl < 0 Then PositionenAnzahl = 0
 End Function
 

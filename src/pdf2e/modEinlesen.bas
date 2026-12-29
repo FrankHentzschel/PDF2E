@@ -110,7 +110,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     ZahlungstextRechnung = ""
     TitelGutschrift = False
     StNrBeleg = ""
-    protStart = ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Cells(ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Rows.Count, 1).End(xlUp).Row
+    protStart = LetzteZeile(ThisWorkbook.Worksheets(BLATT_PROTOKOLL), 1)
     QuelleEinlesen pfad
     KeineRechnungMelden pfad            ' fremde Datei gewählt: klare Meldung statt vieler Prüffehler (ab 1.61.6)
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
@@ -165,7 +165,7 @@ Private Sub NichtUebernommenAuswerten(ByVal abZeile As Long)
     On Error GoTo Ende
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
     Set re = NeuesRegex("(^|[^\d,.])-?\d{1,3}(\.\d{3})*,\d{2}-?(?!\s*%)($|[^\d])")
-    letzte = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    letzte = LetzteZeile(ws, 1)
     For z = abZeile + 1 To letzte
         txt = CStr(ws.Cells(z, 3).Value)
         If CStr(ws.Cells(z, 2).Value) = "Info" And Left$(txt, 16) = "Nicht übernommen" Then
@@ -194,7 +194,7 @@ Private Sub KeineRechnungMelden(ByVal pfad As String)
     Dim ws As Worksheet
     If Len(Trim$(CStr(Feld("f_RechNr").Value))) > 0 Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row > 1 Then Exit Sub
+    If LetzteZeile(ws, SP_TYP) > 1 Then Exit Sub
     Err.Raise vbObjectError + 74, , "In der Datei wurde keine Rechnung erkannt (keine Rechnungsnummer, keine Positionen):" & vbLf & pfad & vbLf & vbLf & _
         "Ist es wirklich eine Rechnung aus der BSI-Software? Andere Dateien und geänderte Rechnungslayouts " & _
         "kann " & TOOL_NAME & " nicht lesen. Bei einem neuen Layout bitte den Betreuer informieren."
@@ -211,12 +211,12 @@ Private Sub ArbeitsblaetterLeeren()
     Feld("f_LLand").Value = "DE"
 
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    If ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row > 1 Then
+    If LetzteZeile(ws, SP_TYP) > 1 Then
         ws.Range(ws.Cells(2, SP_TYP), ws.Cells(ws.Rows.Count, SP_INFO)).ClearContents
     End If
 
     Set ws = ThisWorkbook.Worksheets(BLATT_PROTOKOLL)
-    If ws.Cells(ws.Rows.Count, 1).End(xlUp).Row > 1 Then ws.Range("A2:C" & ws.Rows.Count).ClearContents
+    If LetzteZeile(ws, 1) > 1 Then ws.Range("A2:C" & ws.Rows.Count).ClearContents
 End Sub
 
 ' Felder für die SEPA-Lastschrift (ab PDF2E 1.8.0). Fehlen sie in einer älteren
@@ -230,7 +230,7 @@ Private Sub LastschriftFelderSicherstellen()
     hinweise = Array("BT-89, aus der Rechnung", "BT-90, aus der Rechnung", "BT-9 bei Lastschrift (statt Fälligkeitsdatum)")
 
     Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 2
+    z = LetzteZeile(ws, 1) + 2
     ws.Cells(z, 1).Value = "SEPA-Lastschrift"
     ws.Cells(z, 1).Font.Bold = True
     For i = 0 To 2
@@ -253,7 +253,7 @@ Private Sub RundungFeldSicherstellen()
     Dim ws As Worksheet, z As Long
     If NameVorhanden("f_Rundung") Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 2
+    z = LetzteZeile(ws, 1) + 2
     ws.Cells(z, 1).Value = "Rundungsbetrag"
     ws.Cells(z, 2).Interior.Color = RGB(238, 238, 238)
     ws.Cells(z, 2).NumberFormat = "#,##0.00"
@@ -270,7 +270,7 @@ Private Sub KZusatzFeldSicherstellen()
     Dim ws As Worksheet, z As Long
     If NameVorhanden("f_KZusatz") Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 2
+    z = LetzteZeile(ws, 1) + 2
     ws.Cells(z, 1).Value = "Adresszusatz Empfänger"
     ws.Cells(z, 2).Interior.Color = RGB(238, 238, 238)
     ws.Cells(z, 2).NumberFormat = "@"
@@ -287,7 +287,7 @@ Private Sub ZusatzfeldSicherstellen(ByVal name As String, ByVal text As String, 
     Dim ws As Worksheet, z As Long
     If NameVorhanden(name) Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(BLATT_RECHNUNG)
-    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 2
+    z = LetzteZeile(ws, 1) + 2
     ws.Cells(z, 1).Value = text
     ws.Cells(z, 2).Interior.Color = RGB(238, 238, 238)
     ws.Cells(z, 2).NumberFormat = "@"
@@ -331,7 +331,7 @@ End Sub
 Private Sub EmpfaengerUStIdBereinigen()
     Dim wsE As Worksheet, z As Long, roh As String, neu As String, meldung As String
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
-    For z = 2 To wsE.Cells(wsE.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(wsE, 1)
         If Not IsError(wsE.Cells(z, 4).Value) Then
             roh = CStr(wsE.Cells(z, 4).Value)
             If Len(Trim$(roh)) > 0 Then
@@ -534,13 +534,13 @@ Private Function LieferortZeileSuchen() As Long
         If ws Is Nothing Then Exit Function
         If CStr(ws.Cells(1, SP_LO_STRASSE).Value) <> "Straße" And CStr(ws.Cells(1, SP_LO_STRASSE).Value) <> "Strasse" Then Exit Function
         praefix = EmpfaengerSchluessel() & " / "
-        For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+        For z = 2 To LetzteZeile(ws, 1)
             If Left$(CStr(ws.Cells(z, 1).Value), Len(praefix)) = praefix Then
                 If Trim$(CStr(ws.Cells(z, SP_LO_STRASSE).Value)) = Trim$(CStr(Feld("f_LZeile2").Value)) And _
                    Trim$(CStr(ws.Cells(z, SP_LO_ORT).Value)) = Trim$(CStr(Feld("f_LOrt").Value)) Then Exit For
             End If
         Next z
-        If z > ws.Cells(ws.Rows.Count, 1).End(xlUp).Row Then z = 0
+        If z > LetzteZeile(ws, 1) Then z = 0
     End If
     LieferortZeileSuchen = z
 End Function
@@ -595,7 +595,7 @@ Private Sub EmpfaengerAnlegen()
     Dim wsE As Worksheet, z As Long
     If Len(CStr(Feld("f_KundenNr").Value)) = 0 Then Exit Sub
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
-    z = wsE.Cells(wsE.Rows.Count, 1).End(xlUp).Row + 1
+    z = LetzteZeile(wsE, 1) + 1
     wsE.Cells(z, 1).NumberFormat = "@"
     wsE.Cells(z, 1).Value = Trim$(EmpfaengerSchluessel())    ' wie im Backend (ab 1.61.10)
     wsE.Cells(z, 2).Value = Feld("f_KName").Value
@@ -675,7 +675,7 @@ Private Sub GlaeubigerIdUebernehmen()
     Set ws = ThisWorkbook.Worksheets("Brauerei")
     z = TabellenZeile("Brauerei", "Gläubiger-ID")
     If z = 0 Then
-        z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+        z = LetzteZeile(ws, 1) + 1
         ws.Cells(z, 1).Value = "Gläubiger-ID"
         ws.Cells(z, 3).Value = "BT-90, SEPA-Gläubiger-ID; automatisch aus RE " & Feld("f_RechNr").Value
     End If
@@ -703,7 +703,7 @@ End Function
 Private Function KonditionSuchen(ByVal text As String, ByVal tage As Long) As Long
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets("Zahlungskonditionen")
-    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, 1)
         If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
             If StrComp(TextNormal(ws.Cells(z, 2).Value), TextNormal(text), vbTextCompare) = 0 And _
                CLng(Val(CStr(ws.Cells(z, 3).Value))) = tage Then KonditionSuchen = z: Exit Function
@@ -723,7 +723,7 @@ Private Function KonditionAnlegen(ByVal text As String, ByVal tage As Long) As L
         i = i + 1
         name = basis & " (" & i + 1 & ")"
     Loop
-    z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+    z = LetzteZeile(ws, 1) + 1
     ws.Cells(z, 1).Value = name
     ws.Cells(z, 2).Value = text
     ws.Cells(z, 3).Value = tage
@@ -1124,14 +1124,14 @@ Private Sub PfandartikelAnlegen()
     PfandartikelSicherstellen
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
     Set wsP = ThisWorkbook.Worksheets(BLATT_PFANDARTIKEL)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         nr = Trim$(CStr(ws.Cells(z, SP_ARTNR).Value))
         If ws.Cells(z, SP_TYP).Value = "Pfand" And Len(nr) > 0 Then
             If TabellenZeile(BLATT_PFANDARTIKEL, nr) = 0 Then
                 bez = CStr(ws.Cells(z, SP_BEZ).Value)
                 If Left$(bez, 6) = "Pfand " Then bez = Mid$(bez, 7)
                 bez = Replace(Replace(bez, " Lieferung", ""), " Rücknahme", "")
-                n = wsP.Cells(wsP.Rows.Count, 1).End(xlUp).Row + 1
+                n = LetzteZeile(wsP, 1) + 1
                 wsP.Cells(n, 1).NumberFormat = "@"
                 wsP.Cells(n, 1).Value = nr
                 wsP.Cells(n, 2).Value = bez
@@ -1207,7 +1207,7 @@ Private Sub LieferortGlnSetzen()
         If ohneGln Then StandardWEGLNSetzen
         Exit Sub
     End If
-    z = wsL.Cells(wsL.Rows.Count, 1).End(xlUp).Row + 1
+    z = LetzteZeile(wsL, 1) + 1
     wsL.Cells(z, 1).NumberFormat = "@"
     wsL.Cells(z, 1).Value = Trim$(schluessel)                ' wie im Backend (ab 1.61.10)
     wsL.Cells(z, 2).Value = Feld("f_LName").Value

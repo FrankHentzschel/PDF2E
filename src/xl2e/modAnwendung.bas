@@ -476,7 +476,7 @@ Public Sub VersionshistorieAktualisieren()
     On Error GoTo 0
     If ws Is Nothing Then Exit Sub
     If CStr(ws.Range("A2").Value) = TOOL_VERSION And IsDate(ws.Range("B2").Value) Then Exit Sub
-    If ws.Cells(ws.Rows.Count, 1).End(xlUp).Row > 1 Then ws.Range("A2:D" & ws.Cells(ws.Rows.Count, 1).End(xlUp).Row).ClearContents
+    If LetzteZeile(ws, 1) > 1 Then ws.Range("A2:D" & LetzteZeile(ws, 1)).ClearContents
     z = 2
     For Each v In Versionen()
         t = Split(Left$(Trim$(CStr(v(1))), 10), ".")

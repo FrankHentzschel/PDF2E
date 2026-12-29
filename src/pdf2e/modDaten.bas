@@ -733,16 +733,17 @@ Public Sub BlattLaden(ByVal blatt As String)
             ws.Columns(s).ColumnWidth = 16
         End If
     Next s
-    alt = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
-    letzte = ws.Cells(ws.Rows.Count, m + 3).End(xlUp).Row
+    ' Ab PDF2E 1.64.5 / XL2E 1.56.5 / TXT2E 1.36.5: letzte Zeile unabhängig vom Filter
+    ' (LetzteZeile statt End(xlUp)) und alte Zeilen nicht mit ClearContents leeren,
+    ' sondern mit leeren Werten im selben Schreibvorgang überschreiben wie die Daten.
+    ' So bleiben auch bei gesetztem AutoFilter keine alten Zeilen (mit alter ID) stehen.
+    alt = LetzteZeile(ws, 1)
+    letzte = LetzteZeile(ws, m + 3)
     If letzte > alt Then alt = letzte
+    If alt < zeilen.Count + 1 Then alt = zeilen.Count + 1
     If alt >= 2 Then
-        ws.Range(ws.Cells(2, 1), ws.Cells(alt, n)).ClearContents
-        ws.Range(ws.Cells(2, m + 1), ws.Cells(alt, m + 4)).ClearContents
-    End If
-    If zeilen.Count > 0 Then
-        ReDim daten(1 To zeilen.Count, 1 To n)
-        ReDim meta(1 To zeilen.Count, 1 To 4)
+        ReDim daten(1 To alt - 1, 1 To n)
+        ReDim meta(1 To alt - 1, 1 To 4)
         For z = 1 To zeilen.Count
             zeile = zeilen(z)
             For s = 1 To n
@@ -753,17 +754,20 @@ Public Sub BlattLaden(ByVal blatt As String)
             Next s
         Next z
         ' Textspalten als Text formatieren (Kundennr., IBAN, GTIN, PLZ ...)
-        For s = 1 To n
-            If FeldTyp(f(s - 1)) = "T" Then ws.Range(ws.Cells(2, s), ws.Cells(zeilen.Count + 1, s)).NumberFormat = "@"
-        Next s
-        ws.Range(ws.Cells(2, 1), ws.Cells(zeilen.Count + 1, n)).Value = daten
-        ws.Range(ws.Cells(2, m + 1), ws.Cells(zeilen.Count + 1, m + 4)).Value = meta
+        If zeilen.Count > 0 Then
+            For s = 1 To n
+                If FeldTyp(f(s - 1)) = "T" Then ws.Range(ws.Cells(2, s), ws.Cells(zeilen.Count + 1, s)).NumberFormat = "@"
+            Next s
+        End If
+        ws.Range(ws.Cells(2, 1), ws.Cells(alt, n)).Value = daten
+        ws.Range(ws.Cells(2, m + 1), ws.Cells(alt, m + 4)).Value = meta
         ' Einstellungen sortiert: ausgeblendete Zeilen zeigen sonst andere Einstellungen als vorher, daher einblenden
-        If blatt = "Einstellungen" Then
+        If blatt = "Einstellungen" And zeilen.Count > 0 Then
             ZeilenEinblenden ws, zeilen.Count + 1
             HinweiseFormatieren ws, zeilen.Count + 1
         End If
     End If
+    FilterNeuAnwenden ws
 Ende:
     mIntern = False
     Application.EnableEvents = ereignisse
@@ -855,14 +859,14 @@ Private Sub CodeEinstellungenBlatt()
     Application.EnableEvents = False
     mIntern = True
     For Each e In CodeEinstellungen()
-        If ws.Columns(1).Find(What:=CStr(e(0)), LookIn:=xlValues, LookAt:=xlWhole) Is Nothing Then
-            z = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row + 1
+        z = ZeileMitSchluessel(ws, CStr(e(0)))       ' auch bei gesetztem Filter (ab 1.64.5)
+        If z = 0 Then
+            z = LetzteZeile(ws, 1) + 1
             ws.Cells(z, 1).Value = e(0)
             ws.Cells(z, 2).Value = e(1)
             ws.Cells(z, 3).Value = e(2)
             Protokoll "Info", "Blatt Einstellungen: Zeile '" & e(0) & "' ergänzt (Wert " & IIf(Len(e(1)) > 0, e(1), "leer") & ")."
         Else
-            z = ws.Columns(1).Find(What:=CStr(e(0)), LookIn:=xlValues, LookAt:=xlWhole).Row
             If Len(Trim$(CStr(ws.Cells(z, 3).Value))) = 0 Then ws.Cells(z, 3).Value = e(2)   ' leeren Hinweis nachtragen
         End If
     Next e
@@ -1046,6 +1050,18 @@ Private Sub HinweiseFormatieren(ByVal ws As Worksheet, ByVal bis As Long)
     End With
 End Sub
 
+' Gesetzten AutoFilter nach dem Laden neu anwenden (ab PDF2E 1.64.5 / XL2E 1.56.5 /
+' TXT2E 1.36.5). Excel blendet nach dem Filtern Zeilen über die Zeilennummer aus;
+' nach dem Neuladen (andere Reihenfolge, neuer Datensatz) passten die sichtbaren
+' Zeilen sonst nicht mehr zum Filter, z. B. erschien statt eines REWE-Markts ein
+' anderer Empfänger oder ein Empfänger fehlte scheinbar.
+Private Sub FilterNeuAnwenden(ByVal ws As Worksheet)
+    On Error Resume Next
+    If Not ws.AutoFilterMode Then Exit Sub
+    If Not ws.FilterMode Then Exit Sub
+    ws.AutoFilter.ApplyFilter
+End Sub
+
 Private Sub ZeilenEinblenden(ByVal ws As Worksheet, ByVal bis As Long)
     On Error Resume Next
     If ws.AutoFilterMode Then Exit Sub
@@ -1093,6 +1109,7 @@ End Sub
 
 Public Sub DatenBlattGeaendert(ByVal sh As Object, ByVal target As Range)
     Dim n As Long, bereich As Range, z As Variant, zeilen As Collection, r As Range, a As Range
+    Dim sichtbar As Boolean, abgelehnt As Long
     If mIntern Then Exit Sub
     mSammeln = False                            ' Eingabe des Anwenders: Hinweise immer sofort zeigen
     UStIdEingabePruefen sh, target              ' Blatt Empfaenger: USt-IdNr. bereinigen und prüfen
@@ -1117,10 +1134,65 @@ Public Sub DatenBlattGeaendert(ByVal sh As Object, ByVal target As Range)
         Next r
     Next a
     On Error GoTo 0
+    ' Ab PDF2E 1.64.5 / XL2E 1.56.5 / TXT2E 1.36.5: Bei gesetztem Filter schreibt Excel
+    ' beim Einfügen mehrerer Zellen auch in die vom Filter ausgeblendeten Zeilen. Betrifft
+    ' die Änderung sichtbare und ausgeblendete Zeilen, werden ausgeblendete Zeilen nicht
+    ' gespeichert, wenn sie vom Stand im Backend abweichen; das Blatt wird danach neu geladen.
+    ' Eine einzelne ausgeblendete Zeile (vom Programm geschrieben) wird wie bisher gespeichert.
+    If sh.FilterMode Then
+        For Each z In zeilen
+            If Not sh.Rows(CLng(z)).Hidden Then sichtbar = True: Exit For
+        Next z
+    End If
     For Each z In zeilen
-        If Not ZeileSpeichern(sh.Name, CLng(z)) Then Exit For
+        If sichtbar And sh.Rows(CLng(z)).Hidden Then
+            If Not ZeileWieBackend(sh.Name, CLng(z)) Then abgelehnt = abgelehnt + 1
+        ElseIf Not ZeileSpeichern(sh.Name, CLng(z)) Then
+            Exit Sub
+        End If
     Next z
+    If abgelehnt > 0 Then
+        Protokoll "Warnung", "Blatt '" & sh.Name & "': " & abgelehnt & " vom Filter ausgeblendete Zeile(n) beim Einfügen geändert, nicht gespeichert."
+        NeuLadenMitHinweis sh.Name, "Der Filter ist gesetzt. Excel hat beim Einfügen auch in " & _
+            IIf(abgelehnt = 1, "eine ausgeblendete Zeile", abgelehnt & " ausgeblendete Zeilen") & " geschrieben." & vbLf & vbLf & _
+            "Diese Änderung wurde NICHT gespeichert, die sichtbaren Zeilen schon." & vbLf & _
+            "Das Blatt zeigt jetzt den gespeicherten Stand. Bitte die sichtbaren Zeilen prüfen und Werte bei gesetztem Filter einzeln eingeben."
+    End If
 End Sub
+
+' True, wenn die Zeile im Blatt dem Datensatz im Backend entspricht (gleiche ID, gleiche
+' Werte) oder leer ist. Für ausgeblendete Zeilen bei gesetztem Filter (DatenBlattGeaendert).
+Private Function ZeileWieBackend(ByVal blatt As String, ByVal z As Long) As Boolean
+    Dim ws As Worksheet, f As Variant, n As Long, m As Long, id As Long, s As Long
+    Dim db As Object, rs As Object, a As String, b As String
+    On Error GoTo Fehler
+    Set ws = DatenBlatt(blatt)
+    f = Felder(blatt)
+    n = UBound(f) + 1
+    m = MetaSpalte(blatt) - 1
+    id = CLng(Val(CStr(ws.Cells(z, m + 3).Value)))
+    If id = 0 Then
+        ZeileWieBackend = (Len(Trim$(CStr(ws.Cells(z, 1).Value))) = 0)
+        Exit Function
+    End If
+    Set db = DbOeffnen()
+    Set rs = db.OpenRecordset("SELECT * FROM [" & blatt & "] WHERE [ID] = " & id, DB_OPEN_DYNASET)
+    If Not rs.EOF Then
+        ZeileWieBackend = True
+        For s = 1 To n
+            a = CStr(Nz0(DbWert(ws.Cells(z, s).Value, FeldTyp(f(s - 1)))))
+            b = CStr(Nz0(rs.Fields(FeldName(f(s - 1))).Value))
+            If a <> b Then ZeileWieBackend = False: Exit For
+        Next s
+    End If
+    rs.Close
+    db.Close
+    Exit Function
+Fehler:
+    ZeileWieBackend = False
+    On Error Resume Next
+    If Not db Is Nothing Then db.Close
+End Function
 
 Private Sub NeuLadenMitHinweis(ByVal blatt As String, ByVal hinweis As String)
     On Error Resume Next
@@ -1526,7 +1598,7 @@ Private Sub ImportAusMappe(ByVal wb As Workbook, ByVal erstbefuellung As Boolean
                 If CStr(ws.Cells(1, s).Value) = "Geändert am" Then nQ = s - 1: Exit For
             Next s
             Set rs = db.OpenRecordset(CStr(t), DB_OPEN_DYNASET)
-            For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+            For z = 2 To LetzteZeile(ws, 1)
                 schluessel = Trim$(CStr(ws.Cells(z, 1).Value))
                 If IstPlatzEinstellung(CStr(t), schluessel) Then schluessel = ""     ' gehört nicht ins Backend
                 If Len(schluessel) > 0 Then

@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.64.4"
+Public Const TOOL_VERSION As String = "1.64.5"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -159,6 +159,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.5", "28.12.2026 12:15", "Korrektur", "Stammdaten mit gesetztem Filter (Krug 28.12.2026: Empfänger Ziegler weg nach Bearbeiten der REWE-Zeilen mit Filter): Die letzte Zeile wurde mit End(xlUp) bestimmt, das vom Filter ausgeblendete Zeilen überspringt. Neue Empfänger, Lieferorte, Pfandartikel, Zahlungskonditionen und Protokollzeilen konnten so in einer ausgeblendeten Zeile landen und deren Datensatz im Backend überschreiben, die Suche fand ausgeblendete Empfänger nicht. Jetzt LetzteZeile und ZeileMitSchluessel (modHilfen) unabhängig vom Filter an allen Stellen, auch statt Range.Find in Brauerei, Einstellungen, Arbeitsplatz, Mailvorlage. BlattLaden schreibt alte Zeilen leer statt ClearContents und wendet den Filter danach neu an. Einfügen in gefilterte Liste: geänderte ausgeblendete Zeilen werden nicht gespeichert, Meldung und Neuladen. Starter unverändert 1.4.3.")
     c.Add Array("1.64.4", "28.12.2026 11:45", "Korrektur", "Spaltenüberschriften im Blatt Empfaenger (Frank 28.12.2026, Krug): Nach dem Laden aus der Datenbank standen in neuen Spalten die internen Feldnamen (KIBAN, StNr, GSMail, ggf. ZRNummer, WEGLN, KGLN), umbenannt wurde erst beim Einlesen. Jetzt setzt BlattLaden lesbare Überschriften mit Hinweis (Kunden-IBAN, Steuernummer, E-Mail Gutschrift usw.) und benennt vorhandene Feldnamen um, Lieferorte 'Strasse' -> 'Straße'. Folge vorher: Empfänger-Import ordnete eine Listenspalte 'Kunden-IBAN' nicht zu, solange im Blatt 'KIBAN' stand. Vorlage mit den Spalten L-N. Starter unverändert 1.4.3.")
     c.Add Array("1.64.3", "27.12.2026 23:30", "Korrektur", "Einrichtung prüfen: Bankkonten und Zahlungskonditionen werden vor der Prüfung aus der Datenbank geladen. Nach einem Update meldete die Prüfung sonst 'Standard-Bankkonto: keins' bzw. die Zahlungskondition der leeren Mappe, obwohl in der Datenbank ein Standard mit x steht (Franks Test 1.64.2). Rechnungen waren nicht betroffen, das Einlesen lädt alle Stammdaten.")
     c.Add Array("1.64.2", "27.12.2026 22:32", "Änderung", "Versionsliste mit Uhrzeit (Frank 27.12.2026): Datum einer Version darf die Uhrzeit enthalten ('27.12.2026 22:40'), ab dieser Version Pflicht (tests/neuerungen_test.py). Fenster Neuerungen zeigt sie ('vom 27.12.2026, 22:40 Uhr'), Blatt Versionshistorie mit Datum und Uhrzeit. Ältere Versionen ohne bekannte Uhrzeit nur mit Datum; 1.64.0 und 1.64.1 nachgetragen aus dem Zeitpunkt der Pakete. Starter unverändert 1.4.3.")
@@ -360,6 +361,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.64.5", "Wer in den Stammdaten-Blättern (z. B. Empfaenger) mit dem Excel-Filter arbeitet, kann dabei keine anderen Einträge mehr versehentlich überschreiben. Neue Empfänger werden auch bei gesetztem Filter richtig unten angefügt, und der Filter bleibt nach dem Neuladen stimmig.")
     c.Add Array("1.64.4", "Im Blatt Empfaenger heißen die Spalten jetzt immer verständlich „Kunden-IBAN“, „Steuernummer“ und „E-Mail Gutschrift“ statt mit Kürzeln wie KIBAN oder StNr.")
     c.Add Array("1.64.3", "Einrichtung prüfen zeigt das Standard-Bankkonto und die Standard-Zahlungskondition jetzt auch direkt nach einem Update richtig an.")
     c.Add Array("1.64.2", "Im Fenster Neuerungen und im Blatt Versionshistorie steht bei neuen Versionen zusätzlich die Uhrzeit.")

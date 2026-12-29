@@ -113,7 +113,7 @@ Private Sub BlattAusgeben(ByVal blatt As String, ByVal titel As String, ByVal vo
     Set ws = ThisWorkbook.Worksheets(blatt)
     On Error GoTo 0
     If ws Is Nothing Then Aus "(Blatt '" & blatt & "' fehlt)": Exit Sub
-    letzte = ws.Cells(ws.Rows.Count, vonSp).End(xlUp).Row
+    letzte = LetzteZeile(ws, vonSp)
     erste = 1
     If maxZeilen > 0 And letzte - maxZeilen + 1 > erste Then erste = letzte - maxZeilen + 1
     For z = erste To letzte
@@ -133,7 +133,7 @@ Private Sub EinstellungenAusgeben()
     Set ws = ThisWorkbook.Worksheets("Einstellungen")
     On Error GoTo 0
     If ws Is Nothing Then Aus "(Blatt 'Einstellungen' fehlt)": Exit Sub
-    For z = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, 1)
         If Len(Trim$(CStr(ws.Cells(z, 1).Value))) > 0 Then
             Aus Einzeilig(ws.Cells(z, 1).Text) & vbTab & Einzeilig(ws.Cells(z, 2).Text) & _
               IIf(Len(Trim$(CStr(ws.Cells(z, 4).Value))) > 0, vbTab & "[Platz " & Einzeilig(ws.Cells(z, 4).Text) & "]", "")

@@ -118,7 +118,7 @@ Public Sub StubEinbetten(ByVal zielPdf As String)
     Dim posGrp As Object, nlGrp As Object
     Set posGrp = Gruppe(root, "Positionen")
     Set nlGrp = Gruppe(root, "Nachlaesse")
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         If ws.Cells(z, SP_TYP).Value = "Nachlass" Then
             Set pos = Gruppe(nlGrp, "Nachlass")
             Wert pos, "BT-92", "Betrag", ZahlXml(Abs(ws.Cells(z, SP_BETRAG).Value), 2)

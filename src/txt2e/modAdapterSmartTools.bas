@@ -428,7 +428,7 @@ Private Sub PositionenUndSummenSetzen(ByVal inv As SmartTools_Invoicing_EN16931_
     Set kat = CreateObject("Scripting.Dictionary")
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
 
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         typ = CStr(ws.Cells(z, SP_TYP).Value)
         satzKey = UCase$(Trim$(CStr(ws.Cells(z, SP_USTKAT).Value))) & "|" & CStr(ws.Cells(z, SP_USTSATZ).Value)
         b = vz * CCur(ws.Cells(z, SP_BETRAG).Value)
@@ -578,7 +578,7 @@ End Function
 Private Function SkontoAbgezogen() As Boolean
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         If ws.Cells(z, SP_TYP).Value = "Nachlass" And InStr(1, CStr(ws.Cells(z, SP_BEZ).Value), "Skonto", vbTextCompare) > 0 Then
             SkontoAbgezogen = True
             Exit Function
@@ -590,7 +590,7 @@ End Function
 Private Function PfandBrutto() As Currency
     Dim ws As Worksheet, z As Long
     Set ws = ThisWorkbook.Worksheets(BLATT_POSITIONEN)
-    For z = 2 To ws.Cells(ws.Rows.Count, SP_TYP).End(xlUp).Row
+    For z = 2 To LetzteZeile(ws, SP_TYP)
         If ws.Cells(z, SP_TYP).Value = "Pfand" Then
             PfandBrutto = PfandBrutto + RundenKfm(CCur(ws.Cells(z, SP_BETRAG).Value) * (1 + CCur(Val(CStr(ws.Cells(z, SP_USTSATZ).Value2))) / 100))
         End If
