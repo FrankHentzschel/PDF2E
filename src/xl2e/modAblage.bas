@@ -69,7 +69,9 @@ Private mSperre As String           ' Office lässt das Steuerelement nicht zu (
 '------------------------------------------------------------------------------
 Public Sub AblageStart()
     On Error GoTo Ende
+    FensterLog "AblageStart: altes Feld entfernen"
     AltesFeldEntfernen
+    FensterLog "AblageStart: Registrierung prüfen"
     If Not AblageGewuenscht() Then
         Meldung "aus, Einstellung " & ABLAGE_EINSTELLUNG & " = " & EinstellungOderLeer(ABLAGE_EINSTELLUNG) & "."
         Exit Sub
@@ -78,6 +80,7 @@ Public Sub AblageStart()
         Meldung "nicht verfügbar. " & RegistrierungText()
         Exit Sub
     End If
+    FensterLog "AblageStart: auffrischen"
     AblageAuffrischen
     Exit Sub
 Ende:
@@ -88,7 +91,8 @@ End Sub
 ' Blatt "Rechnung" dieser Mappe angezeigt wird, sonst verbergen
 Public Sub AblageAuffrischen()
     On Error Resume Next
-    If AktionLaeuft() Then Exit Sub         ' kein Flackern während Einlesen/Erzeugen; AktionBeenden ruft erneut auf
+    If AktionLaeuft() Then Exit Sub
+    If StartLaeuft() Then Exit Sub          ' erst nach ProduktNachStart (modAnwendung, ab 1.64.13)         ' kein Flackern während Einlesen/Erzeugen; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If AblageGewuenscht() And Not mGeschlossen Then AblageZeigen
     Else
@@ -281,6 +285,7 @@ End Sub
 Private Function FensterAnlegen() As Object
     Dim f As Object, c As Object
     On Error GoTo Fehler
+    FensterLog "Ablagefenster: laden"      ' Spur (Speichermeldung 28.12.2026)
     Set f = VBA.UserForms.Add(FENSTER_NAME)
     f.Caption = TOOL_NAME & " - " & ABLAGE_DATEIART & " ablegen"
     f.BackColor = vbWhite

@@ -911,7 +911,8 @@ End Sub
 ' Stapel offen ist, sonst verbergen (wie das Ablagefenster)
 Public Sub StapelAuffrischen()
     On Error Resume Next
-    If AktionLaeuft() Then Exit Sub         ' kein Flackern; AktionBeenden ruft erneut auf
+    If AktionLaeuft() Then Exit Sub
+    If StartLaeuft() Then Exit Sub          ' erst nach ProduktNachStart (modAnwendung, ab 1.64.13)         ' kein Flackern; AktionBeenden ruft erneut auf
     If ActiveWorkbook Is ThisWorkbook And ActiveSheet.Name = BLATT_RECHNUNG Then
         If Not mGeschlossen And (StapelAnzahl() > 0 Or FensterGeladen()) And Not StapelIstEinzel() Then FensterZeigen
     Else
@@ -951,8 +952,10 @@ End Sub
 
 Private Sub FensterZeigen()
     If FensterBeendet() Then Exit Sub       ' Mappe wird geschlossen (modFenster)
+    If Not FensterGeladen() Then FensterLog "Stapelfenster: laden"   ' Spur (Speichermeldung 28.12.2026)
     frmStapel.ListeFuellen
     If frmStapel.Visible Then Exit Sub
+    FensterLog "Stapelfenster: anzeigen"
     ' Vom Anwender verschoben/vergrößert (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0):
     ' gemerkte Lage aus der Registry, sonst wie bisher unter den Schaltflächen
     If Not FensterGemerktSetzen(frmStapel, FENSTER_SCHLUESSEL) Then
@@ -966,6 +969,7 @@ Private Sub FensterZeigen()
     End If
     frmStapel.Show vbModeless
     FensterRahmen frmStapel                 ' Größe mit der Maus änderbar
+    FensterLog "Stapelfenster: angezeigt"
     If Not FensterIstGemerkt(FENSTER_SCHLUESSEL) Then FensterStand frmStapel   ' Rand kann die Größe minimal ändern
     On Error Resume Next
     ' Nach dem Blattwechsel hat Excel Fenster und Bildlauf evtl. noch nicht fertig

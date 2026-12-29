@@ -31,8 +31,10 @@ Attribute VB_Name = "modFenster"
 '   23.12.2026): Gemerkt wird der Abstand zur linken oberen Ecke des Excel-Fensters
 '   der Programmmappe ("R;dx;dy;b;h"), nicht mehr die Bildschirmposition. Alte
 '   Einträge (4 Werte) gelten bis zum nächsten Speichern weiter als Bildschirmposition.
-'   Ab 1.63.1 / 1.55.1 / 1.35.1: "P;x;y;b;h", x/y in Pixeln bei 100 % Skalierung,
-'   umgerechnet mit der Skalierung des Bildschirms, auf dem Excel steht.
+'   Ab PDF2E 1.64.12 / XL2E 1.56.11 / TXT2E 1.36.12: je Bildschirm (Wert "Ablage@3840x2160"
+'   usw.) "X;dx;dy;b;h", dx/dy in echten Pixeln, ohne Umrechnung. Alte Werte ohne
+'   Bildschirm ("Ablage", "Stapel") liefern nur noch die Größe. Gespeichert wird
+'   schon beim Verschieben (Takt), jede Entscheidung steht in %TEMP%\<Tool>\Fenster.log.
 '   Wird Excel verschoben (auch auf einen anderen Bildschirm), ziehen die Fenster
 '   mit: FensterFolgenPruefen läuft per OnTime jede Sekunde, solange eines der
 '   Fenster geladen ist, und wird in FensterBeenden abgemeldet. Die Fenster gehören
@@ -101,7 +103,6 @@ Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hwnd As LongPtr) A
 Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
 Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
 Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
-Private Declare PtrSafe Function GetDpiForWindow Lib "user32" (ByVal hwnd As LongPtr) As Long
 
 Private mNichtMerken As Boolean     ' True während FensterZuruecksetzen
 Private mBeendenZeit As Single      ' Timer bei FensterBeenden (0 = nicht beim Schließen)
@@ -109,12 +110,14 @@ Private mBremseStart As Single      ' Beginn des Zählfensters für Größenkorr
 Private mBremseAnzahl As Long
 Private mFolgenZeit As Date         ' geplanter OnTime-Zeitpunkt (0 = keiner geplant)
 Private mWunsch(0 To 1) As Boolean      ' je Fenster (0 Ablage, 1 Stapel): Wunschlage bekannt
-Private mWunschX(0 To 1) As Double      ' Wunschlage: Abstand zu Excel in Pixeln bei 96 dpi
-Private mWunschY(0 To 1) As Double
+Private mWunschX(0 To 1) As Long        ' Wunschlage: Abstand zu Excel in Pixeln (je Bildschirm)
+Private mWunschY(0 To 1) As Long
+Private mMon(0 To 1) As String          ' Bildschirm, zu dem die Wunschlage gehört
+Private mGroesseB(0 To 1) As Single     ' zuletzt bekannte Größe (Punkte), Änderung = Anwender
+Private mGroesseH(0 To 1) As Single
 Private mGesetzt(0 To 1) As Boolean     ' Lage zuletzt gesetzt/gesehen (Pixel)
 Private mSetzX(0 To 1) As Long
 Private mSetzY(0 To 1) As Long
-Private mVomAnwender(0 To 1) As Boolean ' seit dem Anzeigen vom Anwender verschoben
 
 '------------------------------------------------------------------------------
 ' Ziehbaren Rand einschalten (mehrfacher Aufruf schadet nicht). Die Beschriftung
@@ -189,51 +192,55 @@ Ende:
 End Function
 
 '------------------------------------------------------------------------------
-' Gemerkte Lage setzen. False (nichts geändert), wenn keine gemerkt ist oder sie
-' auf keinem Bildschirm mehr liegt; dann gilt die Standardposition.
+' Gemerkte Lage setzen (vor dem Anzeigen). Gemerkt ist je Bildschirm, auf dem
+' Excel steht: Abstand zur linken oberen Ecke des Excel-Fensters in echten
+' Pixeln, ohne Umrechnung (ab PDF2E 1.64.12 / XL2E 1.56.11 / TXT2E 1.36.12).
+' Hier nur ungefähr (Punkte), genau nach dem Anzeigen in WunschUebernehmen.
+' False = keine (gültige) Lage für diesen Bildschirm: Standardposition. Die
+' gemerkte Größe gilt trotzdem.
 '------------------------------------------------------------------------------
 Public Function FensterGemerktSetzen(ByVal f As Object, ByVal schluessel As String) As Boolean
-    Dim l As Single, t As Single, w As Single, h As Single
-    Dim al As Single, at As Single, ar As Single, au As Single
-    Dim art As String, ex As LongPtr, re As FENSTER_RECHTECK, d As Double, sx As Double, sy As Double
+    Dim dx As Long, dy As Long, w As Single, h As Single, mon As String
+    Dim ex As LongPtr, re As FENSTER_RECHTECK, d As Double, sx As Double, sy As Double
     On Error GoTo Ende
-    If Not GemerktLesen(schluessel, l, t, w, h, art) Then Exit Function
-    If Len(art) > 0 Then
-        ' Relativ zu Excel: hier nur ungefähr (Punkte); genau nach dem Anzeigen in
-        ' FensterRahmen -> WunschUebernehmen (Pixel, Skalierung des Bildschirms)
-        If Not ExcelRechteck(ex, re, d) Then Exit Function   ' Excel minimiert: Standardposition
-        If Not Dpi(sx, sy) Then Exit Function
-        If art = "R" Then
-            l = re.Links * 72 / sx + l: t = re.Oben * 72 / sy + t
-        Else
-            l = re.Links * 72 / sx + l * 72 / 96: t = re.Oben * 72 / sy + t * 72 / 96
-        End If
-        If Not Arbeitsbereich(l, t, w, al, at, ar, au, True) Then Exit Function
-    ElseIf Not Arbeitsbereich(l, t, w, al, at, ar, au) Then
+    If Not ExcelRechteck(ex, re, d) Then
+        GroesseAusAlt f, schluessel
+        FensterLog schluessel & ": Excel-Fenster nicht bereit (minimiert/unsichtbar), Standardlage"
         Exit Function
     End If
-    If w > ar - al Then w = ar - al
-    If h > au - at Then h = au - at
-    If l + w > ar Then l = ar - w
-    If t + h > au Then t = au - h
-    If l < al Then l = al
-    If t < at Then t = at
+    mon = MonitorKennung(re)
+    If Not LageLesen(schluessel, mon, dx, dy, w, h) Then
+        GroesseAusAlt f, schluessel
+        FensterLog schluessel & ": keine Lage für Bildschirm " & mon & ", Standardlage"
+        Exit Function
+    End If
+    GroesseSetzen f, w, h
+    If Not LageGueltig(re, dx, dy) Then
+        FensterLog schluessel & ": gemerkte Lage " & dx & ";" & dy & " liegt nicht auf dem Bildschirm " & mon & ", Standardlage"
+        Exit Function
+    End If
+    If Not Dpi(sx, sy) Then Exit Function
     On Error Resume Next
     f.StartUpPosition = 0                   ' manuell
     On Error GoTo Ende
-    f.Width = w
-    f.Height = h
-    f.Left = l
-    f.Top = t
+    f.Left = (re.Links + dx) * 72 / sx
+    f.Top = (re.Oben + dy) * 72 / sy
     FensterStand f
+    FensterLog schluessel & ": Lage " & dx & ";" & dy & " (Bildschirm " & mon & ") wiederhergestellt"
     FensterGemerktSetzen = True
 Ende:
 End Function
 
-' Gibt es für dieses Fenster eine gemerkte Lage? (dann keine automatische Ausrichtung)
+' Gibt es für dieses Fenster eine Lage auf dem Bildschirm von Excel? (dann keine
+' automatische Ausrichtung)
 Public Function FensterIstGemerkt(ByVal schluessel As String) As Boolean
-    Dim l As Single, t As Single, w As Single, h As Single, art As String
-    FensterIstGemerkt = GemerktLesen(schluessel, l, t, w, h, art)
+    Dim dx As Long, dy As Long, w As Single, h As Single
+    Dim ex As LongPtr, re As FENSTER_RECHTECK, d As Double
+    On Error GoTo Ende
+    If Not ExcelRechteck(ex, re, d) Then Exit Function
+    If Not LageLesen(schluessel, MonitorKennung(re), dx, dy, w, h) Then Exit Function
+    FensterIstGemerkt = LageGueltig(re, dx, dy)
+Ende:
 End Function
 
 ' Lage merken, die das Programm selbst gesetzt hat (Vergleich in FensterMerken)
@@ -243,51 +250,21 @@ Public Sub FensterStand(ByVal f As Object)
 End Sub
 
 '------------------------------------------------------------------------------
-' Beim Verbergen/Schließen: Lage in die Registry, wenn der Anwender das Fenster
-' verschoben oder seine Größe geändert hat oder schon eine Lage gemerkt ist.
+' Beim Verbergen/Schließen. Gespeichert wird schon beim Verschieben bzw. Ändern
+' der Größe (FensterFolgenPruefen, jede Sekunde); hier nur noch, was seitdem
+' geändert wurde. Jede Entscheidung steht in Fenster.log (FensterLog).
 '------------------------------------------------------------------------------
 Public Sub FensterMerken(ByVal f As Object, ByVal schluessel As String)
-    Dim alt() As String, aenderung As Boolean, i As Long, x As Double, y As Double
-    Dim hf As LongPtr, ex As LongPtr, rf As FENSTER_RECHTECK, re As FENSTER_RECHTECK, d As Double
+    Dim i As Long, grund As String
     On Error GoTo Ende
     i = FensterNr(CStr(f.Name))
-    If mNichtMerken Then GoTo Ende
-    If Not f.Visible Then GoTo Ende
-    If f.Width < 20 Or f.Height < 20 Then GoTo Ende ' minimiert oder nicht aufgebaut
-    If Not ExcelRechteck(ex, re, d) Then GoTo Ende   ' Excel minimiert: Lage nicht aussagekräftig
-    hf = FindWindowA(FORM_KLASSE, CStr(f.Caption))
-    If hf = 0 Then GoTo Ende
-    If GetWindowRect(hf, rf) = 0 Then GoTo Ende
-    If i >= 0 Then
-        ' Seit dem letzten Prüfen bewegt? Dann zählt die aktuelle Lage
-        If mGesetzt(i) And (Abs(rf.Links - mSetzX(i)) > 2 Or Abs(rf.Oben - mSetzY(i)) > 2) Then
-            If Not IstProgrammLage(f) Then mVomAnwender(i) = True
-            mWunsch(i) = False
-        End If
-    End If
-    If i >= 0 Then
-        If mWunsch(i) Then
-            x = mWunschX(i): y = mWunschY(i)   ' Wunschlage, nicht die wegen Platzmangel verschobene
-        Else
-            x = (rf.Links - re.Links) * 96# / d: y = (rf.Oben - re.Oben) * 96# / d
-        End If
-    Else
-        x = (rf.Links - re.Links) * 96# / d: y = (rf.Oben - re.Oben) * 96# / d
-    End If
-    If i >= 0 Then aenderung = mVomAnwender(i)
-    If FensterIstGemerkt(schluessel) Then
-        aenderung = True
-    ElseIf aenderung Then
-        ' vom Anwender verschoben
-    ElseIf Len(CStr(f.Tag)) > 0 Then
-        alt = Split(CStr(f.Tag), ";")       ' Größe geändert?
-        If UBound(alt) = 3 Then
-            aenderung = Abs(f.Width - Val(alt(2))) > ABWEICHUNG Or Abs(f.Height - Val(alt(3))) > ABWEICHUNG
-        End If
-    End If
-    If aenderung Then SaveSetting TOOL_NAME, REG_BEREICH, schluessel, "P;" & LageText(CSng(x), CSng(y), f.Width, f.Height)
+    If mNichtMerken Then grund = "Zurücksetzen läuft": GoTo Ende
+    If Not f.Visible Then grund = "Fenster nicht sichtbar": GoTo Ende
+    If i < 0 Then grund = "unbekanntes Fenster": GoTo Ende
+    grund = AenderungSpeichern(f, i, "beim Verbergen/Schließen")
 Ende:
     On Error Resume Next
+    If Len(grund) > 0 Then FensterLog schluessel & ": nicht gespeichert (" & grund & ")"
     If i >= 0 Then mGesetzt(i) = False      ' beim nächsten Anzeigen neu übernehmen
 End Sub
 
@@ -302,16 +279,17 @@ Public Sub FensterBeenden()
 End Sub
 
 '------------------------------------------------------------------------------
-' Mitziehen mit dem Excel-Fenster (ab PDF2E 1.63.0 / XL2E 1.55.0 / TXT2E 1.35.0,
-' in Pixeln mit der Skalierung des Bildschirms ab 1.63.1 / 1.55.1 / 1.35.1)
+' Mitziehen mit dem Excel-Fenster (ab PDF2E 1.63.0 / XL2E 1.55.0 / TXT2E 1.35.0)
 '
 ' Je Fenster gilt eine Wunschlage: Abstand zur linken oberen Ecke des Excel-
-' Fensters in Pixeln bei 100 % Skalierung (96 dpi). Daraus wird die Lage in
-' Pixeln mit der Skalierung des Bildschirms berechnet, auf dem Excel steht, und
-' ganz auf diesen Bildschirm geschoben. Das Schieben wegen Platzmangel ändert die
-' Wunschlage nicht: Zurück auf dem alten Bildschirm stimmt die Lage wieder.
-' Die Wunschlage ändert sich nur, wenn das Fenster selbst bewegt wurde (Anwender
-' oder Programm, z. B. Standardposition neben den Schaltflächen).
+' Fensters in echten Pixeln, gemerkt je Bildschirm (Auflösung als Kennung, ab
+' PDF2E 1.64.12 / XL2E 1.56.11 / TXT2E 1.36.12). Vorher wurde mit einer an Excel
+' gemessenen Skalierung umgerechnet; ein Fehlmessen speicherte falsche Lagen
+' (Frank 28.12.2026: Ablagefenster immer am rechten Rand).
+' Das Schieben wegen Platzmangel ändert die Wunschlage nicht. Verschiebt der
+' Anwender das Fenster oder ändert die Größe, wird beim nächsten Takt gespeichert.
+' Wechselt Excel auf einen Bildschirm ohne gemerkte Lage, bleibt der Abstand in
+' Pixeln, bis der Anwender dort selbst verschiebt.
 '------------------------------------------------------------------------------
 ' Nächste Prüfung in FOLGEN_SEKUNDEN planen (höchstens eine geplant)
 Public Sub FensterFolgenPlanen()
@@ -334,8 +312,8 @@ Public Sub FensterFolgenAbmelden()
     mFolgenZeit = 0
 End Sub
 
-' Per OnTime: jedes sichtbare Fenster an seine Wunschlage relativ zu Excel setzen.
-' Neu planen, solange eines geladen ist.
+' Per OnTime: Änderungen des Anwenders speichern, dann jedes sichtbare Fenster an
+' seine Wunschlage relativ zu Excel setzen. Neu planen, solange eines geladen ist.
 Public Sub FensterFolgenPruefen()
     Dim f As Object, geladen As Boolean, i As Long
     mFolgenZeit = 0
@@ -353,38 +331,103 @@ Ende:
     If geladen Then FensterFolgenPlanen
 End Sub
 
-' Ein Fenster prüfen: selbst bewegt -> neue Wunschlage; sonst an die Wunschlage
-' relativ zu Excel setzen (nur wenn nötig, kein Flackern)
+' Ein Fenster prüfen: vom Anwender verschoben/Größe geändert -> speichern; sonst
+' an die Wunschlage relativ zu Excel setzen (nur wenn nötig, kein Flackern)
 Private Sub Anordnen(ByVal f As Object, ByVal i As Long)
     Dim hf As LongPtr, ex As LongPtr, rf As FENSTER_RECHTECK, re As FENSTER_RECHTECK
-    Dim d As Double, x As Long, y As Long, w As Long, h As Long
+    Dim d As Double, x As Long, y As Long, w As Long, h As Long, vomProgramm As Boolean
+    Dim mon As String, dx As Long, dy As Long, gw As Single, gh As Single
     On Error GoTo Ende
     hf = FindWindowA(FORM_KLASSE, CStr(f.Caption))
     If hf = 0 Then Exit Sub
     If IsIconic(hf) <> 0 Then Exit Sub
     If Not ExcelRechteck(ex, re, d) Then Exit Sub   ' Excel minimiert/unsichtbar
     If GetWindowRect(hf, rf) = 0 Then Exit Sub
+    mon = MonitorKennung(re)
+    If mGesetzt(i) And mon <> mMon(i) Then
+        ' Excel auf einen anderen Bildschirm geschoben: dessen gemerkte Lage, sonst
+        ' derselbe Abstand in Pixeln
+        If LageLesen(Schluessel(i), mon, dx, dy, gw, gh) Then
+            If LageGueltig(re, dx, dy) Then
+                mWunschX(i) = dx: mWunschY(i) = dy: mWunsch(i) = True
+                FensterLog Schluessel(i) & ": Bildschirm " & mon & ", gemerkte Lage " & dx & ";" & dy
+            End If
+        End If
+        mMon(i) = mon
+    End If
     If Not mGesetzt(i) Or Abs(rf.Links - mSetzX(i)) > 2 Or Abs(rf.Oben - mSetzY(i)) > 2 Then
-        ' Neu angezeigt oder bewegt: aktuelle Lage ist die Wunschlage
-        If mGesetzt(i) And Not IstProgrammLage(f) Then mVomAnwender(i) = True
-        mWunschX(i) = (rf.Links - re.Links) * 96# / d
-        mWunschY(i) = (rf.Oben - re.Oben) * 96# / d
-        mWunsch(i) = True
-        mSetzX(i) = rf.Links: mSetzY(i) = rf.Oben: mGesetzt(i) = True
+        If mGesetzt(i) And Not IstProgrammLage(f) Then
+            AenderungSpeichern f, i, "verschoben"
+        Else
+            ' Neu angezeigt oder vom Programm gesetzt: aktuelle Lage ist die Wunschlage
+            mWunschX(i) = rf.Links - re.Links: mWunschY(i) = rf.Oben - re.Oben
+            mWunsch(i) = True: mMon(i) = mon
+            mSetzX(i) = rf.Links: mSetzY(i) = rf.Oben: mGesetzt(i) = True
+            mGroesseB(i) = f.Width: mGroesseH(i) = f.Height
+        End If
+        Exit Sub
+    End If
+    If Abs(f.Width - mGroesseB(i)) > ABWEICHUNG Or Abs(f.Height - mGroesseH(i)) > ABWEICHUNG Then
+        AenderungSpeichern f, i, "Größe geändert"
         Exit Sub
     End If
     If Not mWunsch(i) Then Exit Sub
     w = rf.Rechts - rf.Links: h = rf.Unten - rf.Oben
-    x = re.Links + CLng(mWunschX(i) * d / 96#)
-    y = re.Oben + CLng(mWunschY(i) * d / 96#)
+    x = re.Links + mWunschX(i)
+    y = re.Oben + mWunschY(i)
     AufBildschirm x, y, w, h
     If Abs(x - rf.Links) > 1 Or Abs(y - rf.Oben) > 1 Then
+        vomProgramm = IstProgrammLage(f)
         SetWindowPos hf, 0, x, y, 0, 0, SWP_NOSIZE Or SWP_NOZORDER Or SWP_NOACTIVATE
         If GetWindowRect(hf, rf) <> 0 Then x = rf.Links: y = rf.Oben
+        If vomProgramm Then TagLageSetzen f   ' eigenes Verschieben ist keine Anwender-Änderung
     End If
     mSetzX(i) = x: mSetzY(i) = y
 Ende:
 End Sub
+
+' Hat der Anwender das Fenster seit dem letzten Takt verschoben oder seine Größe
+' geändert? Dann speichern (Registry, je Bildschirm). Rückgabe: Grund, warum nicht
+' gespeichert wurde ("" = gespeichert).
+Private Function AenderungSpeichern(ByVal f As Object, ByVal i As Long, ByVal anlass As String) As String
+    Dim hf As LongPtr, ex As LongPtr, rf As FENSTER_RECHTECK, re As FENSTER_RECHTECK, d As Double
+    Dim verschoben As Boolean, groesse As Boolean, dx As Long, dy As Long, mon As String
+    On Error GoTo Fehler
+    If Not ExcelRechteck(ex, re, d) Then AenderungSpeichern = "Excel minimiert/unsichtbar": Exit Function
+    hf = FindWindowA(FORM_KLASSE, CStr(f.Caption))
+    If hf = 0 Then AenderungSpeichern = "Fenster nicht gefunden": Exit Function
+    If IsIconic(hf) <> 0 Then AenderungSpeichern = "Fenster minimiert": Exit Function
+    If GetWindowRect(hf, rf) = 0 Then AenderungSpeichern = "Lage nicht lesbar": Exit Function
+    If Not mGesetzt(i) Then AenderungSpeichern = "Lage seit dem Anzeigen noch nicht erfasst": Exit Function
+    verschoben = (Abs(rf.Links - mSetzX(i)) > 2 Or Abs(rf.Oben - mSetzY(i)) > 2)
+    If verschoben And IstProgrammLage(f) Then verschoben = False   ' vom Programm verschoben
+    groesse = (Abs(f.Width - mGroesseB(i)) > ABWEICHUNG Or Abs(f.Height - mGroesseH(i)) > ABWEICHUNG)
+    mon = MonitorKennung(re)
+    If verschoben Then
+        dx = rf.Links - re.Links: dy = rf.Oben - re.Oben
+        mWunschX(i) = dx: mWunschY(i) = dy: mWunsch(i) = True
+    ElseIf groesse Then
+        If mWunsch(i) Then
+            dx = mWunschX(i): dy = mWunschY(i)   ' Wunschlage, nicht die wegen Platzmangel verschobene
+        Else
+            dx = rf.Links - re.Links: dy = rf.Oben - re.Oben
+        End If
+    Else
+        AenderungSpeichern = "keine Änderung durch den Anwender"
+        Exit Function
+    End If
+    SaveSetting TOOL_NAME, REG_BEREICH, Schluessel(i) & "@" & mon, _
+                "X;" & CStr(dx) & ";" & CStr(dy) & ";" & Zahl(f.Width) & ";" & Zahl(f.Height)
+    FensterLog Schluessel(i) & ": gespeichert " & dx & ";" & dy & ";" & Zahl(f.Width) & ";" & Zahl(f.Height) & _
+               " (Bildschirm " & mon & ", " & anlass & IIf(verschoben, ", verschoben", ", Größe") & ")"
+    mMon(i) = mon
+    mSetzX(i) = rf.Links: mSetzY(i) = rf.Oben: mGesetzt(i) = True
+    mGroesseB(i) = f.Width: mGroesseH(i) = f.Height
+    FensterStand f                          ' gespeicherte Lage gilt ab jetzt als Ausgangslage
+    Exit Function
+Fehler:
+    AenderungSpeichern = "Fehler " & Err.Number & ": " & Err.Description
+End Function
 
 ' Lage (Pixel) ganz in den Arbeitsbereich des nächstgelegenen Bildschirms schieben
 Private Sub AufBildschirm(ByRef x As Long, ByRef y As Long, ByVal w As Long, ByVal h As Long)
@@ -412,28 +455,35 @@ Private Function IstProgrammLage(ByVal f As Object) As Boolean
 Ende:
 End Function
 
-' Nach dem Anzeigen: gemerkte Wunschlage übernehmen und sofort anwenden, sonst
-' gilt die vom Programm gesetzte Lage als Wunschlage (beim nächsten Prüfen)
+' Lage im Tag nachführen, Größe im Tag behalten
+Private Sub TagLageSetzen(ByVal f As Object)
+    Dim alt() As String
+    On Error GoTo Ende
+    alt = Split(CStr(f.Tag), ";")
+    If UBound(alt) <> 3 Then Exit Sub
+    f.Tag = LageText(f.Left, f.Top, Val(alt(2)), Val(alt(3)))
+Ende:
+End Sub
+
+' Nach dem Anzeigen: gemerkte Lage dieses Bildschirms übernehmen und sofort
+' anwenden, sonst gilt die vom Programm gesetzte Lage als Wunschlage (nächster Takt)
 Private Sub WunschUebernehmen(ByVal f As Object)
-    Dim i As Long, l As Single, t As Single, w As Single, h As Single, art As String
-    Dim hf As LongPtr, rf As FENSTER_RECHTECK
+    Dim i As Long, dx As Long, dy As Long, w As Single, h As Single, mon As String
+    Dim hf As LongPtr, ex As LongPtr, rf As FENSTER_RECHTECK, re As FENSTER_RECHTECK, d As Double
     On Error GoTo Ende
     i = FensterNr(CStr(f.Name))
     If i < 0 Then Exit Sub
-    mGesetzt(i) = False: mWunsch(i) = False: mVomAnwender(i) = False
-    If Not GemerktLesen(Schluessel(i), l, t, w, h, art) Then Exit Sub
-    If art = "P" Then
-        mWunschX(i) = l: mWunschY(i) = t
-    ElseIf art = "R" Then                   ' 1.63.0: Punkte relativ zu Excel
-        mWunschX(i) = l * 96 / 72: mWunschY(i) = t * 96 / 72
-    Else
-        Exit Sub                            ' alte Bildschirmposition: so übernehmen
-    End If
-    mWunsch(i) = True
+    mGesetzt(i) = False: mWunsch(i) = False
+    If Not ExcelRechteck(ex, re, d) Then Exit Sub
+    mon = MonitorKennung(re)
+    If Not LageLesen(Schluessel(i), mon, dx, dy, w, h) Then Exit Sub
+    If Not LageGueltig(re, dx, dy) Then Exit Sub
     hf = FindWindowA(FORM_KLASSE, CStr(f.Caption))
     If hf = 0 Then Exit Sub
     If GetWindowRect(hf, rf) = 0 Then Exit Sub
+    mWunschX(i) = dx: mWunschY(i) = dy: mWunsch(i) = True: mMon(i) = mon
     mSetzX(i) = rf.Links: mSetzY(i) = rf.Oben   ' gilt als gesetzt, nicht als bewegt
+    mGroesseB(i) = f.Width: mGroesseH(i) = f.Height
     mGesetzt(i) = True
     Anordnen f, i                           ' sofort an die Wunschlage
 Ende:
@@ -465,7 +515,8 @@ Private Function ExcelFenster() As LongPtr
     If ExcelFenster = 0 Then ExcelFenster = CLngPtr(Application.Hwnd)
 End Function
 
-' Excel-Fenster in Pixeln und seine Skalierung (dpi). False, wenn minimiert/unsichtbar.
+' Excel-Fenster in Pixeln (d = Bildschirm-dpi des Systems, nur für die ungefähre
+' Umrechnung in Punkte vor dem Anzeigen). False, wenn minimiert/unsichtbar.
 Private Function ExcelRechteck(ByRef h As LongPtr, ByRef r As FENSTER_RECHTECK, ByRef d As Double) As Boolean
     Dim dx As Double, dy As Double
     On Error GoTo Ende
@@ -474,36 +525,121 @@ Private Function ExcelRechteck(ByRef h As LongPtr, ByRef r As FENSTER_RECHTECK, 
     If h = 0 Then Exit Function
     If IsIconic(h) <> 0 Then Exit Function
     If GetWindowRect(h, r) = 0 Then Exit Function
-    d = FensterDpi(h)
-    If d <= 0 Then
-        If Not Dpi(dx, dy) Then Exit Function
-        d = dx
-    End If
+    If r.Rechts - r.Links < 100 Or r.Unten - r.Oben < 100 Then Exit Function
+    If Not Dpi(dx, dy) Then Exit Function
+    d = dx
     ExcelRechteck = True
 Ende:
 End Function
 
-' Skalierung, mit der Excel gerade zeichnet (dpi), sonst 0. Gemessen an Excel selbst:
-' Bildschirmpixel für 1000 Punkte Tabelle, geteilt durch den Zoom. GetDpiForWindow
-' lieferte bei Frank (zwei Bildschirme, unterschiedliche Skalierung) nicht die
-' Skalierung des Bildschirms (ab 1.63.2 / 1.55.2 / 1.35.2); nur noch als Ersatz.
-Private Function FensterDpi(ByVal h As LongPtr) As Double
-    Dim w As Object, px As Double, z As Double
-    On Error Resume Next
-    Set w = ThisWorkbook.Windows(1)
-    If Not w Is Nothing Then
-        z = CDbl(w.Zoom)
-        If z >= 10 Then
-            px = w.PointsToScreenPixelsX(1000) - w.PointsToScreenPixelsX(0)
-            If px > 0 Then FensterDpi = px / 1000# * 72# / (z / 100#)
+' Kennung des Bildschirms, auf dem das Excel-Fenster (größtenteils) steht: Auflösung
+' in Pixeln, z. B. "3840x2160"
+Private Function MonitorKennung(ByRef re As FENSTER_RECHTECK) As String
+    Dim mi As MONITOR_INFO, hMon As LongPtr
+    On Error GoTo Ende
+    hMon = MonitorFromRect(re, MONITOR_DEFAULTTONEAREST)
+    If hMon = 0 Then GoTo Ende
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoA(hMon, mi) = 0 Then GoTo Ende
+    MonitorKennung = CStr(mi.rcMonitor.Rechts - mi.rcMonitor.Links) & "x" & CStr(mi.rcMonitor.Unten - mi.rcMonitor.Oben)
+    Exit Function
+Ende:
+    MonitorKennung = "unbekannt"
+End Function
+
+' Liegt eine gemerkte Lage sinnvoll auf dem Bildschirm von Excel? Die linke obere
+' Ecke muss mindestens 100 Pixel vor dem rechten und 40 vor dem unteren Rand des
+' Arbeitsbereichs liegen. Alte, falsch umgerechnete Lagen (z. B. am rechten Rand)
+' fallen so heraus.
+Private Function LageGueltig(ByRef re As FENSTER_RECHTECK, ByVal dx As Long, ByVal dy As Long) As Boolean
+    Dim mi As MONITOR_INFO, hMon As LongPtr, x As Long, y As Long
+    On Error GoTo Ende
+    hMon = MonitorFromRect(re, MONITOR_DEFAULTTONEAREST)
+    If hMon = 0 Then Exit Function
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoA(hMon, mi) = 0 Then Exit Function
+    x = re.Links + dx: y = re.Oben + dy
+    LageGueltig = (x >= mi.rcWork.Links - 20 And x <= mi.rcWork.Rechts - 100 And _
+                   y >= mi.rcWork.Oben - 20 And y <= mi.rcWork.Unten - 40)
+Ende:
+End Function
+
+' Gemerkte Lage für einen Bildschirm lesen ("X;dx;dy;b;h", dx/dy Pixel, b/h Punkte)
+Private Function LageLesen(ByVal schluessel As String, ByVal mon As String, ByRef dx As Long, ByRef dy As Long, _
+                           ByRef w As Single, ByRef h As Single) As Boolean
+    Dim s As String, t() As String
+    On Error GoTo Ende
+    s = GetSetting(TOOL_NAME, REG_BEREICH, schluessel & "@" & mon, "")
+    If Len(s) = 0 Then Exit Function
+    t = Split(s, ";")
+    If UBound(t) <> 4 Then Exit Function
+    If t(0) <> "X" Then Exit Function
+    dx = CLng(Val(t(1))): dy = CLng(Val(t(2))): w = Val(t(3)): h = Val(t(4))
+    LageLesen = (w >= 20 And h >= 20)
+Ende:
+End Function
+
+' Größe aus einem alten Eintrag ohne Bildschirm (bis 1.64.11) übernehmen; die
+' Lage daraus nicht (Umrechnung war unzuverlässig)
+Private Sub GroesseAusAlt(ByVal f As Object, ByVal schluessel As String)
+    Dim s As String, t() As String, n As Long
+    On Error GoTo Ende
+    s = GetSetting(TOOL_NAME, REG_BEREICH, schluessel, "")
+    If Len(s) = 0 Then Exit Sub
+    t = Split(s, ";")
+    n = UBound(t)
+    If n < 3 Then Exit Sub
+    GroesseSetzen f, Val(t(n - 1)), Val(t(n))
+Ende:
+End Sub
+
+' Größe setzen, höchstens so groß wie der Arbeitsbereich des Bildschirms von Excel
+Private Sub GroesseSetzen(ByVal f As Object, ByVal w As Single, ByVal h As Single)
+    Dim ex As LongPtr, re As FENSTER_RECHTECK, d As Double, mi As MONITOR_INFO, hMon As LongPtr
+    Dim sx As Double, sy As Double, mw As Single, mh As Single
+    On Error GoTo Ende
+    If w < 20 Or h < 20 Then Exit Sub
+    If ExcelRechteck(ex, re, d) And Dpi(sx, sy) Then
+        hMon = MonitorFromRect(re, MONITOR_DEFAULTTONEAREST)
+        mi.cbSize = LenB(mi)
+        If hMon <> 0 Then
+            If GetMonitorInfoA(hMon, mi) <> 0 Then
+                mw = (mi.rcWork.Rechts - mi.rcWork.Links) * 72 / sx
+                mh = (mi.rcWork.Unten - mi.rcWork.Oben) * 72 / sy
+                If mw > 50 And w > mw Then w = mw
+                If mh > 50 And h > mh Then h = mh
+            End If
         End If
     End If
-    If FensterDpi < 60 Or FensterDpi > 600 Then
-        Err.Clear
-        FensterDpi = GetDpiForWindow(h)
-        If Err.Number <> 0 Then FensterDpi = 0
+    On Error Resume Next
+    f.StartUpPosition = 0                   ' manuell
+    f.Width = w
+    f.Height = h
+Ende:
+End Sub
+
+' Spur für die Fehlersuche: %TEMP%\<Tool>\Fenster.log (höchstens etwa 200 KB,
+' dann neu). Nie ein Fehler nach außen.
+Public Sub FensterLog(ByVal text As String)
+    Dim ordner As String, datei As String, nr As Integer
+    On Error GoTo Ende
+    ordner = Environ$("TEMP")
+    If Len(ordner) = 0 Then Exit Sub
+    ordner = ordner & "\" & TOOL_NAME
+    If Len(Dir$(ordner, vbDirectory)) = 0 Then MkDir ordner
+    datei = ordner & "\Fenster.log"
+    If Len(Dir$(datei)) > 0 Then
+        If FileLen(datei) > 200000 Then Kill datei
     End If
-End Function
+    nr = FreeFile
+    Open datei For Append As #nr
+    Print #nr, Format$(Now, "yyyy-mm-dd hh:nn:ss") & "  " & TOOL_VERSION & "  " & text
+    Close #nr
+    Exit Sub
+Ende:
+    On Error Resume Next
+    If nr <> 0 Then Close #nr
+End Sub
 
 ' Fenster gehört dem Excel-Fenster: wird mit ihm minimiert und wiederhergestellt
 ' und liegt immer über ihm
@@ -617,26 +753,6 @@ End Function
 '------------------------------------------------------------------------------
 ' Hilfen
 '------------------------------------------------------------------------------
-' art: "" = Bildschirmposition in Punkten (bis 1.62.0), "R" = Abstand zu Excel in
-' Punkten (1.63.0), "P" = Abstand zu Excel in Pixeln bei 96 dpi (ab 1.63.1)
-Private Function GemerktLesen(ByVal schluessel As String, ByRef l As Single, ByRef t As Single, _
-                              ByRef w As Single, ByRef h As Single, ByRef art As String) As Boolean
-    Dim s As String, teile() As String, i As Long
-    On Error GoTo Ende
-    s = GetSetting(TOOL_NAME, REG_BEREICH, schluessel, "")
-    If Len(s) = 0 Then Exit Function
-    teile = Split(s, ";")
-    If UBound(teile) = 4 And (teile(0) = "R" Or teile(0) = "P") Then
-        art = teile(0): i = 1
-    ElseIf UBound(teile) = 3 Then
-        art = "": i = 0
-    Else
-        Exit Function
-    End If
-    l = Val(teile(i)): t = Val(teile(i + 1)): w = Val(teile(i + 2)): h = Val(teile(i + 3))
-    GemerktLesen = (w >= 20 And h >= 20)
-Ende:
-End Function
 
 ' Punkte mit Dezimalpunkt, unabhängig von den Ländereinstellungen (Val liest sie)
 Private Function LageText(ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As String

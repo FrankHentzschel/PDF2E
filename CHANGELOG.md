@@ -3,6 +3,42 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.15 / XL2E 1.56.14 / TXT2E 1.36.15 – 28.12.2026
+
+- „Nicht genügend Speicher“ beim Start behoben: Franks Test C (28.12.2026) ohne „Zugriff auf das VBA-Projektobjektmodell vertrauen“ ohne Meldung; Einrichtungsprüfung (Test B) ausgeschlossen. Einziger VBProject-Zugriff beim Start außerhalb der Einrichtung mit Quelltext: modAnwendung.CodeStand (Prüfsumme über CodeModule.Lines aller Komponenten, seit 09.12.2026). Neu: CodeStand = „<Tool> <Version>“, kein VBProject-Zugriff mehr. Speicherfrage bleibt nach Code-Import mit neuer Version; gleiche Version neu importiert wird nicht mehr erkannt (Lieferungen haben immer eine neue Version). Ablauf „Stapel behalten (speichern)?“ unverändert.
+- Hinweis: modAblage liest beim Anlegen des Fensters weiter VBProject.References (Verweis MSComctlLib). Das Startprotokoll aus 1.64.14 bleibt, falls die Meldung doch wiederkommt.
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.64.14 / XL2E 1.56.13 / TXT2E 1.36.14 – 28.12.2026
+
+- Spur „Nicht genügend Speicher“ (Frank 28.12.2026): Meldung (Titel VBA-Editor, nur OK/Hilfe) kommt bei jedem Start etwa 4 s nach dem Öffnen auf dem Blatt Start, auch mit 1.36.7 und ohne „Bei Bedarf kompilieren“; Blatt Einrichtung danach vollständig, erneutes „Einrichtung prüfen“ ohne Meldung. Neu: FensterLog-Zeilen vor/nach jedem Schritt von ProduktNachStart, je Prüfschritt der Einrichtung, in AblageStart, TXT2E-ProduktStart, CodeStandMerken und in CodeStand je VBA-Komponente (nur beim Start). Hauptverdacht CodeStand (VBProject.VBComponents, CodeModule.Lines aller Module, seit 09.12.2026), nicht belegt.
+- 1.64.13 (Fenster erst nach ProduktNachStart) bleibt drin, war aber nicht die Ursache.
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.64.13 / XL2E 1.56.12 / TXT2E 1.36.13 – 28.12.2026
+
+- „Nicht genügend Speicher“ (Frank 28.12.2026, TXT2E, 32-Bit): kommt beim Wechsel Start → Rechnung kurz nach dem Öffnen, auch mit 1.36.7; die Statusleiste zeigt dabei „Einrichtung wird geprüft …“, Ablage- und Stapelfenster sind schon sichtbar. Also baute Workbook_SheetActivate die Fenster (Controls.Add ListView) noch vor ProduktNachStart, und die Einrichtungsprüfung lief danach. Neu: modAnwendung.StartLaeuft (ab AnwendungStart bis nach EinrichtungBeimStart, höchstens 30 s); AblageAuffrischen/StapelAuffrischen tun bis dahin nichts, ProduktNachStart zeigt die Fenster danach. Ursache der Meldung selbst vermutet (Projekt-Reset durch ActiveX + Neuübersetzen per Application.Run), nicht belegt.
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.64.12 / XL2E 1.56.11 / TXT2E 1.36.12 – 28.12.2026
+
+- Korrektur Fensterlage (Frank 28.12.2026): Gemerkt waren Ablage P;2558.7;590.7 und Stapel P;2086.7;1217.3 (Abstand bei 96 dpi). 2558,7 × 1,5 = 3838 Pixel = rechter Bildschirmrand: Die an Excel gemessene Skalierung (PointsToScreenPixelsX/Zoom, 1.63.2) war beim Speichern offenbar falsch (vermutet etwa 64 statt 144 dpi; Ursache der Fehlmessung nicht belegt). Neu: je Bildschirm (Registry-Wert `Ablage@3840x2160` usw.) `X;dx;dy;b;h` in echten Pixeln relativ zur Excel-Ecke, ohne Umrechnung. Gültigkeitsprüfung (Ecke muss auf dem Arbeitsbereich liegen), sonst Standardlage. Alte Werte (`Ablage`, `Stapel`) nur noch für die Größe. Größe höchstens Arbeitsbereich.
+- Gespeichert wird schon im Sekundentakt (FensterFolgenPruefen → AenderungSpeichern), sobald der Anwender verschoben oder die Größe geändert hat, nicht erst beim Schließen. Warum das Verschieben beim Schließen vorher nicht gespeichert wurde, ist nicht geklärt.
+- Spur `%TEMP%\<Tool>\Fenster.log` (modFenster.FensterLog): Wiederherstellen, Speichern, Gründe fürs Nicht-Speichern, außerdem Laden von Ablage- und Stapelfenster (ListView anlegen, Ereignisse verbinden) zur Eingrenzung der Meldung „Nicht genügend Speicher“ (tritt laut Frank beim Wechsel Start → Rechnung auf, mit 1.36.7 nicht).
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11 – 28.12.2026
+
+- Intern: `modProdukt.Versionen` auf zwei Prozeduren verteilt (`Versionen` + `VersionenAelter`). VBA begrenzt eine Prozedur auf 64 KB übersetzten Code; Versionen hatte in PDF2E 63.848 Zeichen Quelltext (XL2E 54.004, TXT2E 45.132), die Texte zählen mit. Jetzt höchstens etwa 31.400 Zeichen je Prozedur. Ergebnis im Blatt Versionshistorie unverändert.
+- Neuer Test `tests/prozedur_groesse_test.py`: Quelltextgröße je Prozedur ohne Kommentarzeilen, Warnung ab 32.000, Fehler ab 40.000 Zeichen. `tests/neuerungen_test.py` liest auch `VersionenAelter`.
+- Hinweis zu Franks Meldung „Nicht genügend Speicher“ beim Update-Test auf 1.36.10: keine Ursache im Code gefunden; vermutlich Speicher des VBA-Projekts nach vielen Code-Importen in einer Excel-Sitzung (nicht belegt).
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.64.10 / XL2E 1.56.9 / TXT2E 1.36.10 – 28.12.2026
+
+- Korrektur (Frank 28.12.2026): Nach einem Update hatten Ablage- und Stapelfenster ihre Lage und Größe verloren. Ursache im Code: FensterMerken speicherte beim Verbergen/Schließen immer, sobald schon eine Lage gemerkt war, also auch eine Standardlage, die das Programm gesetzt hatte, weil die gemerkte beim Öffnen nicht bestimmbar war (FensterGemerktSetzen braucht das Excel-Fenster; ist Excel noch minimiert/unsichtbar, galt die Standardlage samt Standardgröße). Jetzt: gespeichert wird nur, was der Anwender in der Sitzung verändert hat (verschoben oder Größe geändert); nur Größe geändert = gemerkte Lage bleibt. Die gemerkte Größe wird immer übernommen. Eigenes Mitziehen gilt nicht als Änderung.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.9 / XL2E 1.56.8 / TXT2E 1.36.9 – 28.12.2026
 
 - **Neuerungen-Fenster größer ziehen (Frank 28.12.2026):** `frmNeuerungen` hat jetzt einen ziehbaren Rand (rechts, unten, Ecke, auch links/oben). Das Textfeld wächst mit, **OK** bleibt unten rechts im gleichen Abstand, Farbband, Überschrift und Einleitung werden breiter (`Anordnen` in `UserForm_Resize`). Die bisherige Größe (520 × 420 pt) ist Standard- und Mindestgröße (`FensterMindestgroesse`); die Größe wird nicht gemerkt, das Fenster kommt immer in Standardgröße.

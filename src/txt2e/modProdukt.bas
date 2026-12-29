@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.36.9"
+Public Const TOOL_VERSION As String = "1.36.15"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -99,8 +99,11 @@ End Sub
 ' ergänzen (ältere Mappen) und einen offenen Stapel wieder anzeigen
 Public Sub ProduktStart()
     On Error Resume Next
+    FensterLog "ProduktStart: Schaltfläche Stapel"
     StapelSchaltflaeche
+    FensterLog "ProduktStart: Stapel nach Start"
     StapelNachStart
+    FensterLog "ProduktStart: fertig"
 End Sub
 
 ' Produktteil der Einrichtungsprüfung (Aufruf aus modEinrichtung)
@@ -637,6 +640,12 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.15", "28.12.2026 14:05", "Korrektur", "Meldung 'Nicht genügend Speicher' beim Start behoben (Frank 28.12.2026, Excel 32 Bit): Ursache war das Lesen des gesamten VBA-Quelltexts über das VBA-Projekt (CodeStand für die Speicherfrage); ohne 'Zugriff auf das VBA-Projektobjektmodell vertrauen' kam die Meldung nicht. Der Code-Stand ist jetzt die Programmversion: Nach einem Code-Import mit neuer Version bleibt die Speicherfrage, sonst entfällt sie wie bisher. Startprotokoll in Fenster.log bleibt. Mappen-Änderungen: keine.")
+    c.Add Array("1.36.14", "28.12.2026 13:50", "Korrektur", "Spur für die Meldung 'Nicht genügend Speicher' beim Start (Frank 28.12.2026, kommt etwa 4 s nach dem Öffnen auf dem Blatt Start, auch ohne 'Bei Bedarf kompilieren', Einrichtung dabei vollständig): Protokollzeilen in %TEMP%\<Tool>\Fenster.log vor/nach jedem Schritt von ProduktNachStart (Einrichtungsprüfung je Prüfschritt, AblageStart, ProduktStart, SchaltflaechenZustand, CodeStandMerken) und in CodeStand je VBA-Komponente. Verdacht CodeStand (liest per VBProject den Quelltext aller Module), nicht belegt. Mappen-Änderungen: keine.")
+    c.Add Array("1.36.13", "28.12.2026 13:35", "Korrektur", "Start (Frank 28.12.2026): Meldung 'Nicht genügend Speicher' beim Wechsel Start -> Rechnung, auch mit 1.36.7, Statusleiste dabei 'Einrichtung wird geprüft'. Ablage- und Stapelfenster entstehen jetzt erst nach der Einrichtungsprüfung (ProduktNachStart), nicht schon beim frühen Blattwechsel (modAnwendung.StartLaeuft, höchstens 30 s). Vermutete Ursache: Anlegen der ListView (ActiveX) setzt das VBA-Projekt zurück, die anschließende Prüfung (Application.Run) übersetzt neu. Mappen-Änderungen: keine.")
+    c.Add Array("1.36.12", "28.12.2026 13:20", "Korrektur", "Ablage-/Stapelfenster (Frank 28.12.2026): Lage wird je Bildschirm in echten Pixeln relativ zur Excel-Ecke gemerkt, ohne Umrechnung (die an Excel gemessene Skalierung speicherte falsche Lagen, z. B. Ablagefenster immer am rechten Rand). Gespeichert wird schon beim Verschieben bzw. Ändern der Größe (Sekundentakt), nicht erst beim Schließen. Alte Einträge liefern nur noch die Größe, die Lage gilt dann als Standard. Spur in %TEMP%\TXT2E\Fenster.log (Merken, Wiederherstellen, Gründe fürs Nicht-Speichern, Laden der Fenster zur Eingrenzung der Speichermeldung). Mappen-Änderungen: keine.")
+    c.Add Array("1.36.11", "28.12.2026 13:05", "Korrektur", "Intern: Versionshistorie auf zwei Prozeduren verteilt (Versionen und VersionenAelter), weil VBA eine Prozedur auf 64 KB begrenzt und Versionen in PDF2E kurz davor war. Neuer Test tests/prozedur_groesse_test.py warnt ab 32.000 und bricht ab 40.000 Zeichen je Prozedur ab. Anzeige im Blatt Versionshistorie unverändert. Mappen-Änderungen: keine.")
+    c.Add Array("1.36.10", "28.12.2026 12:55", "Korrektur", "Ablage-/Stapelfenster (Frank 28.12.2026): Lage und Größe gingen nach einem Update verloren. Gespeichert wird jetzt nur noch, was der Anwender in der Sitzung verändert hat (verschoben oder Größe geändert); eine vom Programm gesetzte Standardlage überschreibt nie mehr die gemerkte. Die gemerkte Größe gilt auch, wenn die Lage beim Öffnen (Excel noch minimiert/unsichtbar) nicht bestimmbar ist. Mappen-Änderungen: keine.")
     c.Add Array("1.36.9", "28.12.2026 12:38", "Korrektur", "Neuerungen-Fenster (Frank 28.12.2026): Größe mit der Maus änderbar (Rand/Ecke ziehen, WS_THICKFRAME über modFenster.FensterRandEin). Textfeld wächst mit, OK bleibt unten rechts, Band/Überschrift/Einleitung werden breiter. Bisherige Größe ist Standard- und Mindestgröße, Größe wird nicht gemerkt. Mappen-Änderungen: keine. Starter unverändert 1.4.3.")
     c.Add Array("1.36.8", "28.12.2026 12:45", "Korrektur", "Stapelfenster (Frank 28.12.2026): Klick auf eine Spaltenüberschrift sortiert die Liste nach dieser Spalte, nochmal klicken dreht die Richtung um, Marke ^ bzw. v an der Überschrift. Zahlen (Nr, RE-Nr, Kd-Nr, Betrag) numerisch, Geprüft nach OK/Warnung/Fehler, E-Rechnung/E-Mail nach Zeitpunkt, leere Werte immer unten. Nur die Anzeige wird sortiert, 'Nächste Rechnung' folgt der angezeigten Reihenfolge. Gilt bis Excel geschlossen wird. Ohne ListView (ListBox-Ersatz) kein Sortieren. Mappen-Änderungen: keine. Starter unverändert 1.4.3.")
     c.Add Array("1.36.7", "28.12.2026 13:00", "Korrektur", "Filter beim Neuladen der Stammdaten (Franks Test 28.12.2026, TXT2E 1.36.6): Bei gesetztem AutoFilter schrieb BlattLaden die Daten-Arrays nicht zeilengleich, in der sichtbaren Zeile standen Schlüssel anderer Datensätze nebeneinander und in ID/Rev Datumswerte. Jetzt hebt BlattLaden den Filter vorher auf (FilterAufheben) und setzt ihn danach wieder (FilterWiederherstellen, modHilfen), ebenso Stapel leeren und Rechnung leeren. ZeileSpeichern speichert nur noch, wenn ID/Rev ganze Zahlen sind und der Schlüssel der Zeile zum Datensatz mit dieser ID passt (außer der Anwender hat die erste Spalte geändert); sonst Meldung, Protokoll, Neuladen. Starter unverändert 1.4.3.")
@@ -691,6 +700,13 @@ Public Function Versionen() As Collection
     c.Add Array("1.29.1", "16.12.2026", "Korrektur", "Zusammenführung: enthält 1.28.9 (fehlende Einstellungen werden automatisch angelegt) und die alphabetische Sortierung der Einstellungen")
     c.Add Array("1.29.0", "16.12.2026", "Neue Funktion", "Gemeinsamer Teil: Blatt Einstellungen wird alphabetisch nach Einstellung aus der Datenbank geladen (gleiche Einstellung: zuerst die Zeile für alle Plätze, dann nach Arbeitsplatz), ausgeblendete Zeilen werden eingeblendet. Neue Einstellung Einstellungen sortieren nach (Standard Einstellung; Eingabe = wie bisher), Zeile legt das Programm selbst an")
     c.Add Array("1.28.9", "16.12.2026", "Neue Funktion", "Fehlende Einstellungen werden beim Start automatisch angelegt: alle Einstellungen, die das Programm kennt (z. B. REWE Kreditorennummer, Kundennummern ohne E-Rechnung, G5 Skonto, Kunden-IBAN bei Lastschrift), erscheinen mit Vorgabewert (meist leer) und Hinweis im Blatt Einstellungen und im Backend. Sie werden vor der Übernahme aus der Programmmappe angelegt, damit keine Werte einer anderen Installation ins Backend gelangen")
+    VersionenAelter c                       ' ab 1.28.8 abwärts: eigene Prozedur (64-KB-Grenze je Prozedur)
+    Set Versionen = c
+End Function
+
+' Ältere Einträge der Versionshistorie. Eigene Prozedur, weil VBA eine Prozedur auf
+' 64 KB begrenzt (tests/prozedur_groesse_test.py, ab PDF2E 1.64.11 / XL2E 1.56.10 / TXT2E 1.36.11).
+Private Sub VersionenAelter(ByVal c As Collection)
     c.Add Array("1.28.8", "15.12.2026", "Korrektur", "Stapelfenster: Fehler- und Warnfarben auch in der Zeile der geladenen Rechnung sichtbar (keine Systemmarkierung mehr, geladene Rechnung an > und Fettschrift erkennbar); Hinweis unter der Liste größer, Fehler in Rot, sonst Orange")
     c.Add Array("1.28.7", "15.12.2026", "Korrektur", "Stapel: Gutschrift ohne Nummer zeigt in der Spalte RE-Nr nichts mehr statt des Dateinamens")
     c.Add Array("1.28.6", "15.12.2026", "Korrektur", "Gutschrift: Wird der Händler erst nach dem Einlesen im Blatt Empfaenger ergänzt, findet Prüfen ihn jetzt selbst (kein neues Einlesen nötig)")
@@ -767,8 +783,7 @@ Public Function Versionen() As Collection
     c.Add Array("1.0.2", "06.12.2026", "Fehlerbehebung", "Leergut-Konto: Steht vor den Mengen noch ein Rest der Bezeichnung (z. B. '202 Fass 30,00 EU 1  37  2  39  2', RE 2603540), werden Lieferung und Rücknahme jetzt trotzdem erkannt. Bisher Warnung 'Pfand nicht in Lieferung und Rücknahme aufteilbar' und nur die Differenz als Position (Betrag war richtig)")
     c.Add Array("1.0.1", "06.12.2026", "Fehlerbehebung", "Backend-Pfad: Steht dort nur ein Ordner, gilt <Ordner>\TXT2E_Daten.accdb; fehlt die Endung, wird .accdb angehängt (Hinweis im Protokoll). Bisher legte Access die Datei mit Endung an und das Programm wollte danach den Ordner öffnen (Fehler 3051 beim Anlegen des Backends)")
     c.Add Array("1.0.0", "06.12.2026", "Erstversion", "Druckdatei (Spool) der BSI-Software einlesen: Codepage 437 und Druckersteuerung (ESC/P) entfernen, in Rechnungen aufteilen, Duplikate und Kopien ohne Rechnungsnummer überspringen. Eine Rechnung: Ablauf wie PDF2E/XL2E. Mehrere: Stapelfenster mit Vorprüfung aller Rechnungen, Bearbeitung einzeln nacheinander, Status Geprüft/E-Rechnung/E-Mail. PDF auf dem Briefpapier (Vorlage .xltx) oder mit Text-Briefkopf. Gemeinsamer Kern mit PDF2E 1.33.0 / XL2E 1.24.0")
-    Set Versionen = c
-End Function
+End Sub
 
 '------------------------------------------------------------------------------
 ' Neuerungen für Anwender (Fenster nach einem Update, modNeuerungen). Je Version
@@ -779,6 +794,12 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.15", "Beim Programmstart kommt die Meldung 'Nicht genügend Speicher' nicht mehr.")
+    c.Add Array("1.36.14", "Technische Spur, um eine Meldung beim Programmstart einzugrenzen. Für die Bedienung ändert sich nichts.")
+    c.Add Array("1.36.13", "Beim Programmstart erscheinen Ablage- und Stapelfenster erst, wenn die Prüfung der Einrichtung fertig ist. Das soll die Meldung 'Nicht genügend Speicher' verhindern.")
+    c.Add Array("1.36.12", "Ablage- und Stapelfenster merken sich ihre Lage jetzt je Bildschirm genau und sofort beim Verschieben. Einmal neu anordnen, dann bleibt die Lage.")
+    c.Add Array("1.36.11", "Technische Vorsorge, damit das Programm auch mit weiteren Versionen sicher startet. Für die Bedienung ändert sich nichts.")
+    c.Add Array("1.36.10", "Ablage- und Stapelfenster behalten ihre Lage und Größe jetzt auch nach einem Update.")
     c.Add Array("1.36.9", "Das Fenster mit den Neuerungen nach einem Update lässt sich jetzt größer ziehen, an der rechten oder unteren Kante oder an der Ecke. Der Text passt sich an, so ist er bei vielen Neuerungen besser zu lesen.")
     c.Add Array("1.36.8", "Im Stapelfenster lässt sich die Liste sortieren: einfach auf eine Spaltenüberschrift klicken, z. B. Name oder Betrag. Ein zweiter Klick dreht die Reihenfolge um. „Nächste Rechnung“ geht dann in dieser Reihenfolge weiter.")
     c.Add Array("1.36.7", "Beim Arbeiten mit dem Excel-Filter in den Stammdaten bleibt die Anzeige jetzt immer richtig, und eine verrutschte Zeile kann nicht mehr gespeichert werden.")

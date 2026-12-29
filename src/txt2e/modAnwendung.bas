@@ -16,6 +16,7 @@ Private Const SPLASH_SEKUNDEN As Long = 3
 Private Const NAME_CODESTAND As String = "_CodeStand"     ' verborgener Name, siehe SpeicherfrageVermeiden
 Private mMappeErgaenzt As Boolean                       ' beim Start Schaltfläche ergänzt: Speicherfrage behalten
 Private mCodeStandGemerkt As Boolean                    ' False nach Projekt-Reset (z. B. Modul importiert)
+Private mStartSeit As Date                              ' ab 1.64.13: Start läuft, Fenster erst nach ProduktNachStart (0 = fertig)
 ' Hersteller: fest im Programm (gehört zum Produkt, nicht zu den Kundendaten)
 Public Const HERSTELLER_ENTWICKLER As String = "Frank Hentzschel"
 Public Const HERSTELLER_FIRMA As String = "office & database development"
@@ -30,6 +31,7 @@ Public Sub AnwendungStart()
     VersionshistorieAktualisieren
     EinrichtungSchaltflaeche        ' ältere Mappen: Schaltfläche "Einrichtung prüfen" ergänzen
     AnzeigenSchaltflaecheErgaenzen  ' ältere Mappen: "E-Rechnung anzeigen" vor "E-Mail erstellen"
+    mStartSeit = Now                ' Ablage-/Stapelfenster warten, bis ProduktNachStart durch ist
     ThisWorkbook.Worksheets("Start").Activate   ' immer auf "Start" beginnen, nicht auf dem zuletzt gespeicherten Blatt
     frmInfo.Anzeigen True
     Application.OnTime Now + TimeSerial(0, 0, SPLASH_SEKUNDEN), "SplashSchliessen"
@@ -41,15 +43,42 @@ End Sub
 ' Zustand des VBA-Projekts zurücksetzt.
 Public Sub ProduktNachStart()
     On Error GoTo Fehler
+    FensterLog "Start: EinrichtungBeimStart ..."
     EinrichtungBeimStart            ' still, Meldung nur bei Fehlern (modEinrichtung)
+    FensterLog "Start: EinrichtungBeimStart fertig"
+    mStartSeit = 0                  ' ab hier dürfen Ablage- und Stapelfenster entstehen
+    FensterLog "Start: AblageStart ..."
     ProduktAufruf "AblageStart"
+    FensterLog "Start: AblageStart fertig"
+    FensterLog "Start: ProduktStart ..."
     ProduktAufruf "ProduktStart"    ' TXT2E: Schaltfläche "Stapel anzeigen", offenen Stapel zeigen
+    FensterLog "Start: ProduktStart fertig"
+    FensterLog "Start: StapelAuffrischen ..."
+    ProduktAufruf "StapelAuffrischen"   ' falls schon auf "Rechnung" gewechselt (ab 1.64.13)
+    FensterLog "Start: StapelAuffrischen fertig"
+    FensterLog "Start: SchaltflaechenZustand ..."
     SchaltflaechenZustand           ' Schaltflächen ohne sinnvolle Funktion grau
+    FensterLog "Start: SchaltflaechenZustand fertig"
+    FensterLog "Start: CodeStandMerken ..."
     CodeStandMerken                 ' für SpeicherfrageVermeiden
+    FensterLog "Start: CodeStandMerken fertig"
     Exit Sub
 Fehler:
+    mStartSeit = 0
     EreignisFehler "Programmstart", False
 End Sub
+
+' Ab PDF2E 1.64.13 / XL2E 1.56.12 / TXT2E 1.36.13 (Frank 28.12.2026): Solange der Start
+' läuft (Splash bis Ende ProduktNachStart, höchstens 30 s), entstehen Ablage- und
+' Stapelfenster nicht schon beim Blattwechsel. Das Anlegen der ListView (ActiveX) setzt
+' das VBA-Projekt zurück; danach lief die Einrichtungsprüfung, und Excel meldete
+' 'Nicht genügend Speicher' (Statusleiste stand auf 'Einrichtung wird geprüft').
+' Nach einem Projekt-Reset ist mStartSeit 0, die Fenster sind dann sofort erlaubt.
+Public Function StartLaeuft() As Boolean
+    If mStartSeit = 0 Then Exit Function
+    If Now - mStartSeit > TimeSerial(0, 0, 30) Then mStartSeit = 0: Exit Function
+    StartLaeuft = True
+End Function
 
 '------------------------------------------------------------------------------
 ' Schaltflächen nach Zustand der Rechnung sperren (ab PDF2E 1.54.0 / XL2E 1.46.0 /
@@ -248,8 +277,8 @@ End Sub
 ' unnötig. Die Frage bleibt, wenn
 '   - kein Backend eingetragen ist (Einzelplatz: Daten nur in den Blättern),
 '   - der VBA-Code seit dem Start geändert wurde (Code-Import der Betreuung;
-'     erkannt über Prüfsumme mit Zugriff auf das VBA-Projekt, Trust Center,
-'     sonst nur am zurückgesetzten Projekt, z. B. nach Import eines Moduls),
+'     erkannt an einer anderen Programmversion als beim Start, ab PDF2E 1.64.15 /
+'     XL2E 1.56.14 / TXT2E 1.36.15; jede Lieferung hat eine neue Version),
 '   - <Produkt>_Einrichten lief (Schaltflächen sollen erhalten bleiben).
 ' Ein offener Stapel wird auf Rückfrage gespeichert, damit er beim nächsten
 ' Start wieder erscheint.
@@ -313,23 +342,15 @@ Ende:
 End Sub
 
 ' Prüfsumme über den VBA-Code aller Module; "" ohne Zugriff auf das VBA-Projekt
+' Code-Stand = Programmversion (ab PDF2E 1.64.15 / XL2E 1.56.14 / TXT2E 1.36.15).
+' Vorher eine Prüfsumme über den Quelltext aller Module (VBProject.VBComponents,
+' CodeModule.Lines). Das löste bei Frank (Excel 32 Bit, 28.12.2026) bei jedem Start
+' die Meldung 'Nicht genügend Speicher' aus; ohne 'Zugriff auf das
+' VBA-Projektobjektmodell vertrauen' kam sie nicht. Ein Code-Import mit neuer
+' Version ändert TOOL_VERSION, die Speicherfrage bleibt dann. Ein zurückgesetztes
+' Projekt (Steuerelement, Programmabbruch) mit gleicher Version zählt nicht.
 Private Function CodeStand() As String
-    Dim k As Object, b() As Byte, i As Long, n As Long, h As Double, txt As String
-    On Error GoTo Ende
-    For Each k In ThisWorkbook.VBProject.VBComponents
-        n = k.CodeModule.CountOfLines
-        txt = k.Name & vbLf
-        If n > 0 Then txt = txt & k.CodeModule.Lines(1, n)
-        b = txt
-        For i = 0 To UBound(b)
-            h = h * 31 + b(i)
-            h = h - Int(h / 2147483647#) * 2147483647#
-        Next i
-    Next k
-    CodeStand = CStr(h)
-    Exit Function
-Ende:
-    CodeStand = ""
+    CodeStand = TOOL_NAME & " " & TOOL_VERSION
 End Function
 
 ' Doppelklick (Workbook_SheetBeforeDoubleClick): Steht die Zelle im Feld
