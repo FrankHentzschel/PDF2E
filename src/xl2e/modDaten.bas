@@ -95,6 +95,29 @@ Private Function IndexFelder(ByVal tabelle As String) As String
     If tabelle = "Einstellungen" Then IndexFelder = IndexFelder & ", [Arbeitsplatz]"
 End Function
 
+' Überschrift einer Spalte im Blatt, wenn sie vom Feldnamen im Backend abweicht
+' (ab PDF2E 1.64.4 / XL2E 1.56.4 / TXT2E 1.36.4): BlattLaden setzt bei leerer
+' Überschrift oder Überschrift = Feldname (ältere Versionen) diesen Text, damit
+' der Anwender keine internen Namen wie KIBAN oder StNr sieht.
+Private Function SpaltenTitel(ByVal blatt As String, ByVal feld As String) As String
+    SpaltenTitel = feld
+    Select Case blatt & "|" & feld
+        Case "Empfaenger|Schluessel":  SpaltenTitel = "Kundennr."
+        Case "Empfaenger|Kundenname":  SpaltenTitel = "Name"
+        Case "Empfaenger|EMail":       SpaltenTitel = "E-Mail Rechnung"
+        Case "Empfaenger|UStId":       SpaltenTitel = "USt-IdNr."
+        Case "Empfaenger|Konto":       SpaltenTitel = "Vorgabe Bankkonto"
+        Case "Empfaenger|Kondition":   SpaltenTitel = "Vorgabe Zahlungskondition"
+        Case "Empfaenger|ZRNummer":    SpaltenTitel = "ZR-Nummer"
+        Case "Empfaenger|WEGLN":       SpaltenTitel = "Warenempfänger-GLN"
+        Case "Empfaenger|KGLN":        SpaltenTitel = "Käufer-GLN"
+        Case "Empfaenger|KIBAN":       SpaltenTitel = "Kunden-IBAN"
+        Case "Empfaenger|StNr":        SpaltenTitel = "Steuernummer"
+        Case "Empfaenger|GSMail":      SpaltenTitel = "E-Mail Gutschrift"
+        Case BLATT_LIEFERORTE & "|Strasse": SpaltenTitel = "Straße"
+    End Select
+End Function
+
 Private Function FeldName(ByVal f As Variant) As String
     FeldName = Split(CStr(f), ":")(0)
 End Function
@@ -696,9 +719,14 @@ Public Sub BlattLaden(ByVal blatt As String)
         End If
     Next s
     VerwaltungsspaltenSicherstellen ws, m
+    If blatt = "Empfaenger" Then                ' Überschriften mit Hinweis wie beim Einlesen (ab PDF2E 1.64.4)
+        On Error Resume Next
+        EmpfaengerSpaltenSicherstellen
+        On Error GoTo Ende
+    End If
     For s = 2 To n                              ' ältere Mappen: fehlende Spaltenüberschrift ergänzen
-        If Len(CStr(ws.Cells(1, s).Value)) = 0 Then
-            ws.Cells(1, s).Value = FeldName(f(s - 1))
+        If Len(CStr(ws.Cells(1, s).Value)) = 0 Or CStr(ws.Cells(1, s).Value) = FeldName(f(s - 1)) Then
+            ws.Cells(1, s).Value = SpaltenTitel(blatt, FeldName(f(s - 1)))
             ws.Cells(1, s).Font.Bold = True
             ws.Cells(1, s).Font.Color = ws.Cells(1, 1).Font.Color
             ws.Cells(1, s).Interior.Color = ws.Cells(1, 1).Interior.Color

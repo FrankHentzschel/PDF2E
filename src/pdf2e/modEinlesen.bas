@@ -838,12 +838,25 @@ Public Function G5SkontoLesen(ByRef tage As Long, ByRef prozent As Double) As Bo
     G5SkontoLesen = (tage > 0 And prozent > 0 And prozent < 100)
 End Function
 
+' Alle Spalten des Blatts Empfaenger ab "Vorgaben" mit lesbarer Überschrift und
+' Hinweis sicherstellen. Aufruf auch aus BlattLaden (ab PDF2E 1.64.4 / XL2E 1.56.4 /
+' TXT2E 1.36.4), damit nach dem Laden aus der Datenbank nicht die Feldnamen
+' (ZRNummer, WEGLN, KGLN, KIBAN, StNr, GSMail) als Überschrift stehen.
+Public Sub EmpfaengerSpaltenSicherstellen()
+    VorgabenSpalteSicherstellen
+    ZRSpalteSicherstellen
+End Sub
+
 ' Ältere Arbeitsmappen: Spalte "ZR-Nummer" ergänzen (vor den Verwaltungsspalten)
 Private Sub ZRSpalteSicherstellen()
     Dim wsE As Worksheet
     Set wsE = ThisWorkbook.Worksheets("Empfaenger")
-    If CStr(wsE.Cells(1, SP_E_ZRNR).Value) = "ZR-Nummer" Then WEGLNSpalteSicherstellen: Exit Sub
-    If CStr(wsE.Cells(1, SP_E_ZRNR).Value) = "Geändert am" Then wsE.Columns(SP_E_ZRNR).Insert
+    Select Case CStr(wsE.Cells(1, SP_E_ZRNR).Value)
+        Case "ZR-Nummer": WEGLNSpalteSicherstellen: Exit Sub
+        Case "Geändert am": wsE.Columns(SP_E_ZRNR).Insert         ' ältere Mappe mit Verwaltungsspalten
+        Case "", "ZRNummer"                                       ' leer oder Feldname aus BlattLaden
+        Case Else: Exit Sub                                       ' unbekannte Überschrift: nichts überschreiben
+    End Select
     wsE.Columns(SP_E_ZRNR).NumberFormat = "@"
     wsE.Columns(SP_E_ZRNR).ColumnWidth = 12
     With wsE.Cells(1, SP_E_ZRNR)

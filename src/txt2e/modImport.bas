@@ -44,7 +44,7 @@ Private Sub EmpfaengerImportierenAblauf()
 
     StammdatenLaden                                     ' Mehrplatz: aktueller Stand aus dem Backend
     Set wsE = ThisWorkbook.Worksheets(IMPORT_BLATT)
-    StNrSpalteSicherstellen                             ' Spalten "Steuernummer" (ab 1.55.0 / 1.47.0 / 1.27.0) und "E-Mail Gutschrift"
+    EmpfaengerSpaltenSicherstellen                      ' Überschriften wie "Kunden-IBAN", "Steuernummer", "E-Mail Gutschrift" (Zuordnung der Listenspalten)
     nSpE = SP_E_GSMAIL
 
     Application.ScreenUpdating = False

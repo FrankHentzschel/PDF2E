@@ -577,7 +577,7 @@ Private Function KundenNrZuStNr(ByVal ws As Worksheet, ByVal letzte As Long, ByV
     such = StNrNormal(StNrBeleg)
     If Len(such) = 0 Then Exit Function
     For sp = 1 To ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
-        If CStr(ws.Cells(1, sp).Value) = "Steuernummer" Then spStNr = sp: Exit For
+        If CStr(ws.Cells(1, sp).Value) = "Steuernummer" Or CStr(ws.Cells(1, sp).Value) = "StNr" Then spStNr = sp: Exit For
     Next sp
     If spStNr = 0 Then Exit Function
     For z = 2 To letzte
@@ -597,7 +597,7 @@ Private Function ZeileGepflegt(ByVal ws As Worksheet, ByVal z As Long) As Boolea
     Dim sp As Long
     For sp = 1 To ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
         Select Case CStr(ws.Cells(1, sp).Value)
-            Case "Steuernummer", "Kunden-IBAN"
+            Case "Steuernummer", "Kunden-IBAN", "StNr", "KIBAN"     ' auch Feldnamen (ältere Versionen nach BlattLaden)
                 If Len(Trim$(CStr(ws.Cells(z, sp).Value))) > 0 Then ZeileGepflegt = True: Exit Function
         End Select
     Next sp

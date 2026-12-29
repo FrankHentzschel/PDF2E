@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.4 / XL2E 1.56.4 / TXT2E 1.36.4 – 28.12.2026
+
+- **Spaltenüberschriften im Blatt Empfaenger (Frank 28.12.2026, Installation Krug):** Nach dem Laden aus der Datenbank (frischer Platz über den Starter) standen in den Spalten L–N die internen Feldnamen `KIBAN`, `StNr`, `GSMail` (bei älteren Mappen ebenso `ZRNummer`, `WEGLN`, `KGLN`), weil `BlattLaden` leere Überschriften mit dem Feldnamen füllte und erst das Einlesen sie umbenannte. Jetzt ruft `BlattLaden` für Empfaenger `EmpfaengerSpaltenSicherstellen` (neu, `modEinlesen`) auf: lesbare Überschrift mit Hinweis, vorhandene Feldnamen werden umbenannt. Allgemeiner Rückfall `SpaltenTitel` in `modDaten` (auch Lieferorte `Strasse` → `Straße`). `ZRSpalteSicherstellen` überschreibt keine unbekannte Überschrift mehr.
+- **Folgefehler behoben:** Empfänger-Import ordnet Listenspalten über die Überschrift zu; solange im Blatt `KIBAN` stand, wurde eine Spalte „Kunden-IBAN“ der Liste nicht übernommen. TXT2E-Gutschrift (Händlersuche über Steuernummer/Kunden-IBAN) erkennt zusätzlich die Feldnamen.
+- Vorlage (`build_xlsx.py`): Blatt Empfaenger mit den Spalten Kunden-IBAN, Steuernummer, E-Mail Gutschrift samt Hinweisen.
+- Starter unverändert 1.4.3. Mappen-Änderungen: keine von Hand; die Überschriften korrigiert das Programm beim nächsten Laden der Stammdaten (Code aus dem ZIP übernehmen, speichern, schließen, neu öffnen).
+
 ## Starter 1.4.3 / PDF2E 1.64.3 / XL2E 1.56.3 / TXT2E 1.36.3 – 27.12.2026
 
 - **Einrichtung prüfen nach Update (Franks Test PDF2E 1.64.2, frischer Platz über den Starter):** „Standard-Bankkonto: keins“, obwohl im Backend ein Konto mit `x` steht. Ursache: `DatenStart` lädt beim Start nur Einstellungen und Brauerei; `PruefeStammdaten` (gemeinsames Modul `modEinrichtung`) las Bankkonten und Zahlungskonditionen aus dem Blatt, also den Stand der Mappe aus dem ZIP. Ebenso zeigte die Standard-Zahlungskondition den Vorgabewert der leeren Mappe statt des Kundenwerts. Jetzt lädt `PruefeStammdaten` beide Blätter vorher per `BlattLaden` (Fehler dabei meldet schon die Backend-Prüfung). Rechnungen waren nicht betroffen: Einlesen ruft `StammdatenLaden` für alle Blätter auf.
