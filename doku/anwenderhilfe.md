@@ -327,7 +327,7 @@ Die Schaltfläche **Diagnose exportieren** im Blatt Start schreibt alles, was de
 
 ## Nach einem Update
 
-Startet das Programm zum ersten Mal mit einer neuen Version, zeigt es ein Fenster **Neuerungen**: Es nennt die neue und die bisherige Version mit Datum (bei neueren Versionen auch mit Uhrzeit) und listet in kurzen Sätzen, was sich seitdem für Sie geändert hat, gegliedert nach Version, die neueste zuerst. Rein technische Änderungen im Hintergrund stehen dort nicht einzeln. Mit **OK** geht es wie gewohnt weiter. Alle Einzelheiten, auch zu älteren Versionen, stehen im Blatt **Versionshistorie**. Das Fenster kommt nur, wenn der Starter das Update geholt hat; bei einer Rückkehr zu einer älteren Version erscheint es nicht.
+Startet das Programm zum ersten Mal mit einer neuen Version, zeigt es ein Fenster **Neuerungen**: Es nennt die neue und die bisherige Version mit Datum (bei neueren Versionen auch mit Uhrzeit) und listet in kurzen Sätzen, was sich seitdem für Sie geändert hat, gegliedert nach Version, die neueste zuerst. Rein technische Änderungen im Hintergrund stehen dort nicht einzeln. Steht dort viel, können Sie das Fenster an der rechten oder unteren Kante oder an der Ecke unten rechts mit der Maus größer ziehen; der Text passt sich an. Mit **OK** geht es wie gewohnt weiter. Alle Einzelheiten, auch zu älteren Versionen, stehen im Blatt **Versionshistorie**. Das Fenster kommt nur, wenn der Starter das Update geholt hat; bei einer Rückkehr zu einer älteren Version erscheint es nicht.
 
 ## Was braucht welcher Empfänger?
 
