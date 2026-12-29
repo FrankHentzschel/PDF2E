@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8 – 28.12.2026
+
+- **Stapelfenster sortieren per Klick auf die Spaltenüberschrift (Frank 28.12.2026):** Klick auf eine Überschrift sortiert die Liste nach dieser Spalte aufsteigend, ein zweiter Klick absteigend. Die sortierte Spalte trägt die Marke ` ^` bzw. ` v` (Pfeile zeigt das ListView nicht, nur Windows-1252). Ohne Marke = Nr aufsteigend = Reihenfolge im Stapel.
+  - Sortierschlüssel (`modStapel.SortSchluessel`): Nr nach Stapelzeile, RE-Nr und Kd-Nr mit führender Zahl numerisch („9“ vor „10“, Sammelkundennummern wie „16085 / FFW …“ hinter 16085), Name und Hinweis als Text ohne Groß-/Kleinschreibung, Betrag als Zahl, Geprüft OK < Warnung < Fehler, E-Rechnung und E-Mail nach Zeitpunkt („früher“ vor allen Zeitpunkten). Leere Werte stehen in beiden Richtungen unten, Gleichstand nach Nr.
+  - Sortiert wird nur die Anzeige (`StapelReihenfolge`), das Blatt Stapel bleibt unverändert. **Nächste Rechnung** folgt der angezeigten Reihenfolge (`NaechsteOffene` sucht nach der aktuellen Zeile in Anzeige-Reihenfolge, dann von oben). Die Sortierung gilt, bis Excel geschlossen wird, auch für neue Stapel.
+  - Klick kommt über `clsStapelListe.mListe_ColumnClick` → `StapelSpalteKlick`, sortiert wird nach dem Ereignis per OnTime (wie Klick in die Liste). Ein gleichzeitig gemeldeter Zeilenklick wird verworfen (Fokus-Effekt, Zeile 1), danach Fokus auf „Nächste Rechnung“. Das eingebaute Sortieren des ListView bleibt aus (nur Textvergleich).
+  - Ohne ListView (ListBox-Ersatz) oder ohne verbundene Ereignisse gibt es kein Sortieren; die Legende unter der Liste nennt es nur, wenn es geht. Die Legende zeigt dafür nicht mehr „Jede Rechnung einzeln prüfen, erzeugen, mailen.“ (sonst zu lang für eine Zeile).
+- Ungetestet in Excel: Reihenfolge der Ereignisse ColumnClick/ItemClick beim Klick auf die Überschrift. Starter unverändert 1.4.3. Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.7 / XL2E 1.56.6 / TXT2E 1.36.7 – 28.12.2026
 
 - **Verdrehte Zeile nach dem Neuladen bei gesetztem Filter (Franks Test 28.12.2026, TXT2E 1.36.6, Gessner-Testplatz):** Nach dem Einlesen von RE 2603544 (neuer Empfänger Koch GmbH, 21224, richtig angelegt) standen in Zeile 167 des Blatts Empfaenger nebeneinander Kundennummern anderer Empfänger (12038, 12089, 17001 …), unter „Geändert von“ `####` (Datum). Nach einem Blattwechsel war die Zeile wieder richtig. Ursache: `BlattLaden` schreibt Daten und Verwaltungsspalten als Arrays per `Range.Value`; bei gesetztem AutoFilter hat Excel sie nicht zeilengleich in die Zellen geschrieben (beobachtet; den genauen Ablauf in Excel kann ich nur aus dem Bild ableiten). Das gab es schon vor 1.64.5.

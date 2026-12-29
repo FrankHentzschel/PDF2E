@@ -26,6 +26,11 @@ Attribute VB_Name = "modStapel"
 ' Hinweis. Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau =
 ' zurückgestellt. "Nächste Rechnung" hält an, wenn für die aktuelle Rechnung noch
 ' keine E-Rechnung erzeugt ist (Rückfrage).
+' Klick auf eine Spaltenüberschrift sortiert die Liste nach dieser Spalte, ein
+' zweiter Klick dreht die Richtung um (StapelSpalteKlick/StapelReihenfolge, ab
+' PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8, Frank 28.12.2026). Sortiert wird nur die
+' Anzeige, das Blatt Stapel bleibt in der Reihenfolge der Datei. "Nächste Rechnung"
+' folgt der angezeigten Reihenfolge. Leere Werte stehen immer unten.
 '
 ' Status kommt aus dem Ablauf selbst: modEinlesen, modZugferd und modMail rufen
 ' über ProduktAufruf StapelEingelesen, StapelErzeugt und StapelMail auf (in
@@ -76,6 +81,9 @@ Private mOben As Single
 Private mKlickZeile As Long         ' per Klick gewählte Zeile, geladen nach dem Ereignis
 Private mAnzeigeZeile As Long       ' per Doppelklick gewählte Zeile, Datei wird im Editor gezeigt
 Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (Fehlersuche)
+Private mSortSpalte As Long         ' Sortierung der Liste: Spalte 0-8 (0 = Nr = Reihenfolge im Stapel)
+Private mSortAb As Boolean          ' True = absteigend
+Private mSortKlick As Long          ' angeklickte Spaltenüberschrift + 1, sortiert nach dem Ereignis
 
 '------------------------------------------------------------------------------
 ' Stapel anlegen (aus modProdukt.QuelleAuswaehlen)
@@ -144,7 +152,7 @@ Public Function StapelAnlegen(ByVal dateien As Collection, ByVal nummern As Coll
     FensterZeigen
     On Error GoTo 0
     StapelVorpruefen
-    z = NaechsteOffene(2)
+    z = NaechsteOffene(0)
     If z = 0 Then
         mZeigen = False
         mGeschlossen = False
@@ -611,7 +619,7 @@ Public Sub StapelNaechste()
             ws.Cells(z, S_ZURUECK).Value = "x"
         End If
     End If
-    ziel = NaechsteOffene(IIf(z > 0, z + 1, 2))
+    ziel = NaechsteOffene(z)
     If ziel = 0 Then
         StapelAktualisieren
         If StapelOffen() = 0 Then
@@ -645,6 +653,36 @@ Public Sub StapelDoppelklick(ByVal z As Long)
     KlickPlanen
 End Sub
 
+' Klick auf eine Spaltenüberschrift (clsStapelListe, spalte 0-basiert): nach dem
+' Ereignis sortieren (OnTime wie beim Klick in die Liste)
+Public Sub StapelSpalteKlick(ByVal spalte As Long)
+    If spalte < 0 Or spalte > 8 Then Exit Sub
+    mSortKlick = spalte + 1
+    KlickPlanen
+End Sub
+
+' Liste nach Spalte sortieren; dieselbe Spalte noch einmal = Richtung umdrehen
+Public Sub StapelSortieren(ByVal spalte As Long)
+    If spalte < 0 Or spalte > 8 Then Exit Sub
+    If spalte = mSortSpalte Then
+        mSortAb = Not mSortAb
+    Else
+        mSortSpalte = spalte
+        mSortAb = False
+    End If
+    On Error Resume Next
+    If FensterGeladen() Then
+        frmStapel.ListeFuellen
+        frmStapel.FokusAufKnopf
+    End If
+End Sub
+
+' Aktuelle Sortierung für die Spaltenüberschriften im Fenster
+Public Function StapelSortierung(ByRef absteigend As Boolean) As Long
+    StapelSortierung = mSortSpalte
+    absteigend = mSortAb
+End Function
+
 ' Schaltfläche im Stapelfenster gedrückt: einen noch nicht ausgeführten Klick in der
 ' Liste verwerfen. Er kann nur vom Aktivieren des Fensters stammen (Windows markiert
 ' dabei die erste Zeile), ein echter Klick ist zu diesem Zeitpunkt schon geladen.
@@ -662,10 +700,18 @@ End Sub
 
 ' Nach Klick bzw. Doppelklick (per OnTime): erst laden, dann ggf. Datei zeigen
 Public Sub StapelKlickAusfuehren()
-    Dim laden As Long, zeigen As Long
+    Dim laden As Long, zeigen As Long, sortieren As Long
     On Error GoTo Fehler                    ' per OnTime: sonst VBA-Debugger (ab 1.61.6)
     laden = mKlickZeile: mKlickZeile = 0
     zeigen = mAnzeigeZeile: mAnzeigeZeile = 0
+    sortieren = mSortKlick: mSortKlick = 0
+    If sortieren > 0 Then
+        ' Klick auf die Überschrift: ein gleichzeitig gemeldeter Zeilenklick kann nur vom
+        ' Fokus auf der Liste stammen (Windows markiert dann Zeile 1), also nicht laden
+        If laden > 0 Then Protokoll "Info", "Stapelfenster: Auswahl von Zeile " & (laden - 1) & " beim Sortieren verworfen."
+        laden = 0
+        StapelSortieren sortieren - 1
+    End If
     ' Fokus weg von der Liste, sonst markiert Windows beim nächsten Aktivieren des
     ' Fensters die erste Zeile und lädt diese Rechnung (ab PDF2E 1.58.1 / XL2E 1.50.1 / TXT2E 1.30.1)
     If laden > 0 Or zeigen > 0 Then
@@ -808,7 +854,7 @@ Private Sub StapelNeuPruefenAblauf()
     If StapelAnzahl() = 0 Then Exit Sub
     z = AktuelleZeile()
     StapelVorpruefen
-    If z = 0 Then z = NaechsteOffene(2)
+    If z = 0 Then z = NaechsteOffene(0)
     If z > 0 Then
         RechnungEinlesenPfad TeilVonZeile(z), True
         ZeileAusRechnung z
@@ -1101,6 +1147,122 @@ Public Function StapelZeile(ByVal z As Long, ByRef zustand As Long, ByRef aktuel
     StapelZeile = w
 End Function
 
+' Zeilen des Blatts Stapel (2 bis n+1) in der angezeigten Reihenfolge, Index 0 bis n-1.
+' Leere Werte stehen in beiden Richtungen unten, bei Gleichstand gilt die Nr.
+' Einfügesortierung: ein Stapel hat selten mehr als einige Dutzend Rechnungen.
+Public Function StapelReihenfolge() As Variant
+    Dim n As Long, i As Long, j As Long, r() As Long, k() As Variant, leer() As Boolean
+    Dim zr As Long, kr As Variant, lr As Boolean
+    n = StapelAnzahl()
+    If n = 0 Then StapelReihenfolge = Array(): Exit Function
+    ReDim r(0 To n - 1): ReDim k(0 To n - 1): ReDim leer(0 To n - 1)
+    For i = 0 To n - 1
+        r(i) = i + 2
+        k(i) = SortSchluessel(i + 2, mSortSpalte, leer(i))
+    Next i
+    If mSortSpalte > 0 Or mSortAb Then
+        For i = 1 To n - 1
+            zr = r(i): kr = k(i): lr = leer(i)
+            j = i - 1
+            Do While j >= 0
+                If Not KommtVor(kr, lr, zr, k(j), leer(j), r(j)) Then Exit Do
+                r(j + 1) = r(j): k(j + 1) = k(j): leer(j + 1) = leer(j)
+                j = j - 1
+            Loop
+            r(j + 1) = zr: k(j + 1) = kr: leer(j + 1) = lr
+        Next i
+    End If
+    StapelReihenfolge = r
+End Function
+
+' Steht Zeile a (Schlüssel ka) in der Anzeige vor Zeile b?
+Private Function KommtVor(ByVal ka As Variant, ByVal la As Boolean, ByVal za As Long, _
+                          ByVal kb As Variant, ByVal lb As Boolean, ByVal zb As Long) As Boolean
+    Dim c As Long
+    If la <> lb Then KommtVor = lb: Exit Function       ' leer immer unten
+    If Not la Then
+        If VarType(ka) = vbString Or VarType(kb) = vbString Then
+            c = StrComp(CStr(ka), CStr(kb), vbTextCompare)
+        ElseIf ka < kb Then
+            c = -1
+        ElseIf ka > kb Then
+            c = 1
+        End If
+        If mSortAb Then c = -c
+    End If
+    If c = 0 Then c = za - zb                          ' Gleichstand: Reihenfolge im Stapel
+    KommtVor = (c < 0)
+End Function
+
+' Sortierschlüssel der Zeile z für eine Spalte der Liste: Zahl (Nr, Betrag, Geprüft,
+' Zeitpunkte) oder Text; leer = True, wenn die Zelle nichts enthält
+Private Function SortSchluessel(ByVal z As Long, ByVal spalte As Long, ByRef leer As Boolean) As Variant
+    Dim ws As Worksheet, v As Variant, s As String, w As Variant, zustand As Long, aktuell As Boolean
+    Set ws = StapelBlatt()
+    leer = False
+    Select Case spalte
+        Case 0
+            SortSchluessel = CDbl(z)
+        Case 1, 2
+            s = Trim$(CStr(ws.Cells(z, IIf(spalte = 1, S_RENR, S_KDNR)).Value))
+            leer = (Len(s) = 0)
+            SortSchluessel = ZahlVorn(s)
+        Case 3
+            s = Trim$(CStr(ws.Cells(z, S_NAME).Value))
+            leer = (Len(s) = 0)
+            SortSchluessel = s
+        Case 4
+            v = ws.Cells(z, S_BETRAG).Value
+            If IsNumeric(v) And Len(CStr(v)) > 0 Then SortSchluessel = CDbl(v) Else leer = True
+        Case 5
+            Select Case CStr(ws.Cells(z, S_PRUEF).Value)
+                Case PRUEF_OK, PRUEF_KEINE: SortSchluessel = 1#
+                Case PRUEF_WARNUNG: SortSchluessel = 2#
+                Case PRUEF_FEHLER: SortSchluessel = 3#
+                Case Else: leer = True
+            End Select
+        Case 6, 7
+            SortSchluessel = Zeitpunkt(ws.Cells(z, IIf(spalte = 6, S_ERECH, S_MAIL)).Value, leer)
+        Case Else
+            w = StapelZeile(z, zustand, aktuell)
+            s = CStr(w(8))                      ' wie angezeigt, mit "zurückgestellt"
+            leer = (Len(s) = 0)
+            SortSchluessel = s
+    End Select
+End Function
+
+' Text mit führender Zahl so, dass die Zahl numerisch sortiert ("9" vor "10",
+' "16085 / FFW ..." nach "1608"); ohne führende Ziffern der Text selbst
+Private Function ZahlVorn(ByVal s As String) As String
+    Dim i As Long
+    i = 1
+    Do While i <= Len(s)
+        If Not (Mid$(s, i, 1) Like "#") Then Exit Do
+        i = i + 1
+    Loop
+    If i = 1 Or i > 19 Then ZahlVorn = s: Exit Function
+    ZahlVorn = Right$(String$(18, "0") & Left$(s, i - 1), 18) & Mid$(s, i)
+End Function
+
+' Zeitpunkt aus Spalte E-Rechnung/E-Mail ("dd.mm. hh:nn", Datum oder "früher") als
+' Zahl MMTThhnn; "früher" (aus dem Verarbeitungsprotokoll) vor allen Zeitpunkten
+Private Function Zeitpunkt(ByVal v As Variant, ByRef leer As Boolean) As Double
+    Dim s As String, t() As String, d As String, u As String
+    leer = False
+    If VarType(v) = vbDate Then
+        Zeitpunkt = CDbl(Format$(v, "mmddhhnn"))
+        Exit Function
+    End If
+    s = Trim$(CStr(v))
+    If Len(s) = 0 Then leer = True: Exit Function
+    If Not (s Like "##.##.*") Then Zeitpunkt = 0: Exit Function     ' "früher"
+    t = Split(s, " ")
+    d = t(0)
+    If UBound(t) >= 1 Then u = Replace(t(UBound(t)), ":", "")
+    If Not (u Like "####") Then u = "0000"
+    Zeitpunkt = Val(Mid$(d, 4, 2)) * 1000000# + Val(Left$(d, 2)) * 10000# + Val(u)
+End Function
+
 '------------------------------------------------------------------------------
 ' Hilfen
 '------------------------------------------------------------------------------
@@ -1144,15 +1306,20 @@ Private Function Erledigt(ByVal z As Long) As Boolean
     Erledigt = Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Or ws.Cells(z, S_PRUEF).Value = PRUEF_KEINE
 End Function
 
-' Nächste Zeile ab "ab", die nicht erledigt und nicht zurückgestellt ist; danach
-' von vorn. 0 = keine.
-Private Function NaechsteOffene(ByVal ab As Long) As Long
-    Dim n As Long, i As Long, z As Long
+' Nächste Zeile nach Zeile "nach" in der angezeigten Reihenfolge (Sortierung im
+' Fenster), die nicht erledigt und nicht zurückgestellt ist; danach von oben.
+' nach = 0: ab der obersten. 0 = keine.
+Private Function NaechsteOffene(ByVal nach As Long) As Long
+    Dim n As Long, i As Long, z As Long, r As Variant, pos As Long
     n = StapelAnzahl()
     If n = 0 Then Exit Function
-    If ab < 2 Or ab > n + 1 Then ab = 2
+    r = StapelReihenfolge()
+    pos = 0                                 ' Position (0-basiert), ab der gesucht wird
     For i = 0 To n - 1
-        z = 2 + ((ab - 2 + i) Mod n)
+        If r(i) = nach Then pos = i + 1: Exit For
+    Next i
+    For i = 0 To n - 1
+        z = r((pos + i) Mod n)
         If Not Erledigt(z) And StapelBlatt().Cells(z, S_ZURUECK).Value <> "x" Then NaechsteOffene = z: Exit Function
     Next i
 End Function
