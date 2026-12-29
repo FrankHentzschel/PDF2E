@@ -375,7 +375,7 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
                 End If
                 If Not m Is Nothing Then
                     anzahlLS = anzahlLS + 1
-                    lsListe = lsListe & IIf(anzahlLS > 1, ", ", "") & lsNr & " vom " & lsDatum
+                    lsListe = lsListe & IIf(anzahlLS > 1, "; ", "") & lsNr & " vom " & lsDatum
                     If anzahlLS = 1 Then
                         Feld("f_LSNr").Value = lsNr
                         Feld("f_LSDatum").Value = DatumDE(lsDatum)
@@ -639,7 +639,7 @@ weiter:
                               " EUR), die Rechnung enthält kein Leergut-Konto mit Lieferung und Rücknahme je Pfandartikel."
         End If
     End If
-    If anzahlLS > 1 Then Protokoll "Warnung", "Mehrere Lieferscheine: " & lsListe & ". In der E-Rechnung steht nur der erste."
+    LieferscheineMerken anzahlLS, lsListe
     Feld("f_PDF_MwSt").Value = mwstSumme
     SteuernAbschliessen igLieferung, steuerSaetze, mwstSumme, bruttoBetraege
 End Sub
@@ -825,6 +825,18 @@ Private Sub NachlassAnhaengen(ByVal m As Object, ByVal nachWarenwert As Boolean)
     End If
 End Sub
 
+' Mehrere Lieferscheine auf einer Rechnung (Saalfeld RE 2627322, 2627336) sind
+' normal: alle mit Datum ins Feld f_Lieferscheine ("29352 vom 23.12.2026; 29426
+' vom 23.12.2026"), daraus wird der Freitext BT-22 der E-Rechnung; BT-16 bleibt
+' der erste. Deshalb nur Info, keine Warnung (ab PDF2E 1.64.6 / TXT2E 1.36.6).
+Private Sub LieferscheineMerken(ByVal anzahlLS As Long, ByVal lsListe As String)
+    If NameVorhanden("f_Lieferscheine") Then
+        If anzahlLS > 1 Then Feld("f_Lieferscheine").Value = "'" & lsListe Else Feld("f_Lieferscheine").Value = ""
+    End If
+    If anzahlLS > 1 Then Protokoll "Info", anzahlLS & " Lieferscheine: " & lsListe & _
+        ". Alle stehen als Freitext in der E-Rechnung, als Lieferschein-Nr. (BT-16) der erste."
+End Sub
+
 ' Eine offene Teilzeile ohne Artikelnummer, die keinem Artikel zugeordnet werden
 ' konnte, wäre ein fehlender Pfandbetrag - deshalb als Warnung protokollieren.
 ' Eine vollständige Artikelzeile ohne Pfandbetrag (Differenz 0) wird hier
@@ -965,6 +977,27 @@ Private Function LeergutAufteilen(ByVal mitte As String, ByVal diff As Double, _
                     If maske And (2 ^ k) Then v(k) = w(i): i = i + 1 Else v(k) = 0
                 Next k
                 If v(1) - v(2) = diff And v(0) + diff = neu Then
+                    If anzahl = 0 Or v(1) <> tL Or v(2) <> tZ Then anzahl = anzahl + 1
+                    tL = v(1): tZ = v(2)
+                End If
+            End If
+        Next maske
+        If anzahl = 1 Then lief = tL: zur = tZ: LeergutAufteilen = True: Exit Function
+    Next s
+
+    ' NEUER SALDO 0 druckt BSI leer ("15 Ka. 20x0,5l BV Sa  1  2  3  1-  1,50  1,50-",
+    ' Saalfeld RE 2626888: ALT 1 + LIEFERUNG 2 - ZURÜCK 3 = 0). Dann sind alle Werte
+    ' ALT, LIEFERUNG, ZURÜCK und es muss ALT + DIFF = 0 gelten.
+    For s = IIf(n > 2, n - 2, 0) To n
+        anzahl = 0
+        For maske = 0 To 7
+            bits = (maske And 1) + ((maske And 2) \ 2) + ((maske And 4) \ 4)
+            If bits = n + 1 - s Then
+                i = s
+                For k = 0 To 2
+                    If maske And (2 ^ k) Then v(k) = w(i): i = i + 1 Else v(k) = 0
+                Next k
+                If v(1) - v(2) = diff And v(0) + diff = 0 Then
                     If anzahl = 0 Or v(1) <> tL Or v(2) <> tZ Then anzahl = anzahl + 1
                     tL = v(1): tZ = v(2)
                 End If
@@ -1592,7 +1625,7 @@ weiter:
     TabelleAbschliessen sammler, puf, posNr, artNr, reWare, reLeergut, rueckgaben, anzahlLS, lsListe
 
     If anzahlLS = 0 Then Protokoll "Warnung", "Lieferschein (geliefert am … Nr:) nicht erkannt."
-    If anzahlLS > 1 Then Protokoll "Warnung", "Mehrere Lieferscheine: " & lsListe & ". In der E-Rechnung steht nur der erste."
+    LieferscheineMerken anzahlLS, lsListe
 
     ' Pfand: Dieses Layout hat kein Leergut-Konto mit Pfandsätzen, nur den Saldo.
     ' Er wird als eine Pfand-Position übernommen (Preis positiv, Menge -1 bei Gutschrift).
@@ -1656,7 +1689,7 @@ Private Sub TabelleLieferschein(ByVal block As String, ByRef anzahlLS As Long, B
         Exit Sub
     End If
     anzahlLS = anzahlLS + 1
-    lsListe = lsListe & IIf(anzahlLS > 1, ", ", "") & nr & " vom " & m.Value
+    lsListe = lsListe & IIf(anzahlLS > 1, "; ", "") & nr & " vom " & m.Value
     If anzahlLS = 1 Then
         Feld("f_LSNr").Value = nr
         Feld("f_LSDatum").Value = DatumDE(m.Value)

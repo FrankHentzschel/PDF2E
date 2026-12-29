@@ -3,6 +3,13 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.6 / XL2E 1.56.5 / TXT2E 1.36.6 – 28.12.2026
+
+- **Unnötige Warnungen bei Saalfeld-Rechnungen (Herr Schmidt 28.12.2026):**
+  - RE 2626888: Im Leergut-Konto druckt BSI einen NEUEN SALDO von 0 als leere Spalte (`15 Ka. 20x0,5l BV Sa  1  2  3  1-  1,50  1,50-`). `LeergutAufteilen` nahm die letzte Zahl (3) als neuen Saldo, fand keine Zuordnung und meldete „Pfand nicht in Lieferung und Rücknahme aufteilbar“. Jetzt zweiter Versuch mit NEU = 0 (alle Werte ALT/LIEFERUNG/ZURÜCK, ALT + DIFF = 0): Lieferung 2, Rücknahme 3. Betrag und Pfandsumme waren vorher schon richtig (eine Position mit der Differenz).
+  - RE 2627322 (2 Lieferscheine), RE 2627336 (6, Minus-Rechnung): „Mehrere Lieferscheine … In der E-Rechnung steht nur der erste“ war eine Warnung. Der BSI-Parser füllt jetzt wie XL2E das Feld `f_Lieferscheine` („29352 vom 23.12.2026; 29426 vom 23.12.2026“), daraus entsteht der Freitext BT-22 (`LieferscheineSetzen`, seit 1.39.0); BT-16/BT-72 bleiben der erste Lieferschein. Meldung nur noch Info. Gilt für PDF2E und TXT2E (gemeinsamer Parser); bei TXT2E-Rechnungen mit mehreren Lieferscheinen (Gessner) steht der Freitext damit neu in der E-Rechnung.
+- Testmuster `tests/pdftotext*/Rechnung_2626888|2627322|2627336.txt`, Prüfung in `test_flaschen_liter`. XL2E unverändert 1.56.5, Starter 1.4.3. Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.5 / XL2E 1.56.5 / TXT2E 1.36.5 – 28.12.2026
 
 - **Stammdaten mit gesetztem AutoFilter (Krug 28.12.2026, PDF2E 1.64.3):** Beim Bearbeiten der REWE-Zeilen im Blatt Empfaenger mit Filter war Getränke Ziegler (Kd 10546) zeitweise weg. Ursache (aus dem Code, Excel-Verhalten noch per Test bei Frank zu bestätigen): Die letzte Zeile wurde überall mit `Cells(Rows.Count, sp).End(xlUp).Row` bestimmt, das vom Filter ausgeblendete Zeilen am Ende überspringt. Neue Datensätze (Empfänger beim Einlesen, Lieferorte, Pfandartikel, Zahlungskonditionen, Brauerei, Einstellungen, Empfänger-Import, Protokoll, Stapel) konnten so in einer ausgeblendeten Zeile landen; `ZeileSpeichern` las dort die ID des alten Datensatzes und überschrieb ihn im Backend (Spalten, die die Neuanlage nicht setzt, blieben vom alten Datensatz). `TabellenZeile` fand ausgeblendete Empfänger am Ende nicht, `Range.Find(LookIn:=xlValues)` (Brauerei, Einstellungen, Arbeitsplatz, Mailvorlage) durchsucht ausgeblendete Zeilen grundsätzlich nicht.

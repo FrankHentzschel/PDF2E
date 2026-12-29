@@ -20,8 +20,10 @@ Konkrete Nummern in den Beispielen stammen von der Krug-Bräu.
 
 > **Wichtig bei SEPA-Lastschrift:** Für jeden Kunden, bei dem die Brauerei abbucht, im Blatt Empfaenger die **Kunden-IBAN** eintragen (einmalig, gesammelt auch per Empfänger-Import). Ohne sie fehlt in der E-Rechnung die maschinenlesbare Zahlungsart Lastschrift (BG-16). Die E-Rechnung bleibt trotzdem gültig (ZUGFeRD EN16931); „Prüfen“ schreibt einen Hinweis (Info) ins Protokoll. Wer die IBAN verbindlich pflegen will, stellt im Blatt Einstellungen „Kunden-IBAN bei Lastschrift“ auf `Warnung`; dann wird die Rechnung im Stapel orange markiert.
 
+Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Das ist normal und keine Warnung, das Protokoll vermerkt es nur als Info.
+
 <!-- nur xl2e -->
-Fasst eine Rechnung mehrere Lieferscheine zusammen, stehen alle mit Nummer und Liefertag im Feld **Lieferscheine** des Blatts Rechnung und als Freitext in der E-Rechnung (z. B. für das Hauptzollamt). Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
+Der Satz „Es bestehen Vereinbarungen, aus denen sich nachträgliche Minderungen des Entgeltes ergeben können.“ geht als Hinweis zu Entgeltminderungen in die E-Rechnung (Feld **Hinweis Entgeltminderung**).
 <!-- ende -->
 
 ## Ablauf einer Rechnung

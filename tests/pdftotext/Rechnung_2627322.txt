@@ -1,0 +1,72 @@
+         Herr
+         Bernd Klemm
+         Bistro "Zum Alchimist"
+         Rathenaustr. 11                                     R E C H N U N G
+         07318 Saalfeld
+                                                           (Bei Zahlung und Schriftverkehr bitte angeben)
+                                                          Kun-Nr.       Rech-Nr.                 Datum
+         Rechnung nur per E-Mail                           19012        2627322             23.12.2026
+
+
+     ARTNR BEZEICHNUNG                    Ka/Fa   Flaschen       Liter     PREIS   BETRAG EUR
+    _________________________________________________________________________________________
+
+   1037082 Liefertag: 23.12.2026 Nr:   29352       3200
+        31 Saalfelder Hell 50l                 1                         50,000         161,50              80,75
+       110 Saalfelder Pils 20/0,5              1              20         10,000          11,30              11,30
+       120 Ur-Saalfelder 20/0,5        BV      1              20         10,000          11,90              11,90
+      6102 Kulmbacher Pils 20/0,5              5             100         50,000          12,50              62,50
+       710 Ausgabe CO2 10 kg                   1
+       712 CO2-Flasche 10 kg                   1                                         28,00              28,00
+                       Nr:   3040206
+           Leergutrückgabe:
+     99126 Fass Saalfeld 30l/50l               3
+     99015 Ka. 20x0,5l BV Saalfeld             7             140
+     99010 Ka. 20x0,5l                         4              76
+     99006 Ka. 20x0,5l AFG Saalfeld            1              20
+     99731 Rückgabe CO2-Flasche                1
+                       Nr:   2994252
+
+   1037259 Liefertag: 23.12.2026 Nr:   29426    3200
+        23 Saalfelder Premium Pils 30l        1                 30,000    156,50       46,95
+    _________________________________________________________________________________________
+           WARENWERT:                                          150,000                241,40
+
+          Vergütung Fassbier                                       0,80000 hl            13,00              10,40-
+          Skonto                                                    231,00 EU             2,00               4,62-
+
+    _________________________________________________________________________________________
+    LEERGUT-KONTO:       ALTER     MENGE     MENGE     NEUER     MENGE     PFAND       PFAND
+                         SALDO LIEFERUNG   ZURUECK     SALDO     DIFF.      SATZ      BETRAG
+  6 Ka. 20x0,5l AFG S      118-                  1       119-        1-     1,50        1,50-
+ 10 Ka. 20x0,5l            460         6         4       462         2      1,50        3,00
+ 15 Ka. 20x0,5l BV Sa      276-        1         7       282-        6-     1,50        9,00-
+ 20 NRW-Flasche           7535       120        96      7559        24      0,08        1,92
+ 21 Bügelflasche          7230-       20       140      7350-      120-     0,15       18,00-
+126 Fass Saalfeld 30l       25         2         3        24         1-    30,00       30,00-
+    _________________________________________________________________________________________
+           ÜBERTRAG:                                                                  172,80
+      Herr
+      Bernd Klemm
+      Bistro "Zum Alchimist"
+      Rathenaustr. 11                               R E C H N U N G
+      07318 Saalfeld                                               Blatt:         2
+                                                  (Bei Zahlung und Schriftverkehr bitte angeben)
+                                                 Kun-Nr.       Rech-Nr.                 Datum
+      Rechnung nur per E-Mail                     19012        2627322             23.12.2026
+
+
+  ARTNR BEZEICHNUNG                    Ka/Fa   Flaschen       Liter     PREIS   BETRAG EUR
+ _________________________________________________________________________________________
+        ÜBERTRAG:                                                                  172,80
+                                    ______________________________________________________
+                                    Zwischensumme (incl.       53,58- Pfand)       172,80
+                                  + 19,00 % MwSt    (auf      172,80 )              32,83
+                                    ______________________________________________________
+                                    RECHNUNGSBETRAG                       EUR      205,63
+                                    ======================================================
+
+Die Forderung von 205,63 ziehen wir mit einer SEPA-Lastschrift auf Grund des Mandates
+1019012002 und mit der Gläubiger-ID DE31ZZZ00000250835 am 30.12.2026 ein.
+Fällt der Termin auf ein Wochenende/Feiertag, wird am nächstmöglichen Termin eingezogen.
+
