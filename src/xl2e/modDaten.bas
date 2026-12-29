@@ -48,6 +48,8 @@ Private Const DATENSATZ_MENUE As String = "Datensatz löschen (Datenbank)"
 Private Const EINST_SORT_EMPF As String = "Empfänger sortieren nach"
 Private Const EINST_SORT_PFAND As String = "Pfandartikel sortieren nach"
 Private Const EINST_SORT_KOND As String = "Zahlungskonditionen sortieren nach"
+Private Const ZEILE_PASST_NICHT As String = "Die Zeile passt nicht zum gespeicherten Datensatz (Inhalt und Verwaltungsspalten sind verschoben). " & _
+    "Die Änderung wurde NICHT gespeichert." & vbLf & vbLf & "Das Blatt zeigt jetzt den gespeicherten Stand. Bitte die Änderung bei Bedarf erneut eingeben."
 Private Const EINST_SORT_EINST As String = "Einstellungen sortieren nach"   ' ab PDF2E 1.57.0 / XL2E 1.49.0 / TXT2E 1.29.0
 
 Private mEngine As Object
@@ -669,6 +671,7 @@ End Sub
 Public Sub BlattLaden(ByVal blatt As String)
     Dim ws As Worksheet, db As Object, rs As Object, f As Variant, n As Long
     Dim daten() As Variant, meta() As Variant, z As Long, s As Long, alt As Long, letzte As Long, ereignisse As Boolean, m As Long
+    Dim filterZustand As Variant, fehlerNr As Long, fehlerText As String
     If Not DatenAktiv() Then Exit Sub
     Set ws = DatenBlatt(blatt)
     If ws Is Nothing Then Exit Sub
@@ -710,6 +713,11 @@ Public Sub BlattLaden(ByVal blatt As String)
     Application.EnableEvents = False
     mIntern = True
     On Error GoTo Ende
+    ' Filter des Anwenders vor dem Schreiben aufheben und danach wiederherstellen (ab PDF2E 1.64.7 /
+    ' XL2E 1.56.6 / TXT2E 1.36.7): Bei gesetztem Filter schreibt Excel die Arrays nicht zeilengleich
+    ' (Franks Test 28.12.2026: in der sichtbaren Zeile standen Kundennummern anderer Datensätze
+    ' nebeneinander, in den Verwaltungsspalten Datumswerte statt ID und Rev).
+    filterZustand = FilterAufheben(ws)
     ' Ältere Mappen: neue Datenspalten vor den Verwaltungsspalten einfügen (z. B. ZR-Nummer ab Schema 2,
     ' Warenempfänger-GLN ab Schema 4, Käufer-GLN ab Schema 5); auch mehrere auf einmal, wenn Versionen übersprungen wurden
     For s = 2 To n
@@ -767,11 +775,13 @@ Public Sub BlattLaden(ByVal blatt As String)
             HinweiseFormatieren ws, zeilen.Count + 1
         End If
     End If
-    FilterNeuAnwenden ws
 Ende:
+    fehlerNr = Err.Number: fehlerText = Err.Description
+    If alt < LetzteZeile(ws, 1) Then alt = LetzteZeile(ws, 1)
+    FilterWiederherstellen ws, filterZustand, alt
     mIntern = False
     Application.EnableEvents = ereignisse
-    If Err.Number <> 0 Then Err.Raise Err.Number, , Err.Description
+    If fehlerNr <> 0 Then Err.Raise fehlerNr, , fehlerText
 End Sub
 ' Alle Einstellungen, die das Programm kennt, mit Vorgabewert und Hinweis.
 ' Fehlende Zeilen legt DatenStart im Blatt Einstellungen und im Backend an
@@ -1050,18 +1060,6 @@ Private Sub HinweiseFormatieren(ByVal ws As Worksheet, ByVal bis As Long)
     End With
 End Sub
 
-' Gesetzten AutoFilter nach dem Laden neu anwenden (ab PDF2E 1.64.5 / XL2E 1.56.5 /
-' TXT2E 1.36.5). Excel blendet nach dem Filtern Zeilen über die Zeilennummer aus;
-' nach dem Neuladen (andere Reihenfolge, neuer Datensatz) passten die sichtbaren
-' Zeilen sonst nicht mehr zum Filter, z. B. erschien statt eines REWE-Markts ein
-' anderer Empfänger oder ein Empfänger fehlte scheinbar.
-Private Sub FilterNeuAnwenden(ByVal ws As Worksheet)
-    On Error Resume Next
-    If Not ws.AutoFilterMode Then Exit Sub
-    If Not ws.FilterMode Then Exit Sub
-    ws.AutoFilter.ApplyFilter
-End Sub
-
 Private Sub ZeilenEinblenden(ByVal ws As Worksheet, ByVal bis As Long)
     On Error Resume Next
     If ws.AutoFilterMode Then Exit Sub
@@ -1147,7 +1145,7 @@ Public Sub DatenBlattGeaendert(ByVal sh As Object, ByVal target As Range)
     For Each z In zeilen
         If sichtbar And sh.Rows(CLng(z)).Hidden Then
             If Not ZeileWieBackend(sh.Name, CLng(z)) Then abgelehnt = abgelehnt + 1
-        ElseIf Not ZeileSpeichern(sh.Name, CLng(z)) Then
+        ElseIf Not ZeileSpeichern(sh.Name, CLng(z), Not Intersect(target, sh.Cells(CLng(z), 1)) Is Nothing) Then
             Exit Sub
         End If
     Next z
@@ -1233,15 +1231,24 @@ End Sub
 ' Blatt wurde neu geladen.
 ' Auch für Neuanlagen durch das Programm (EmpfaengerAnlegen usw.).
 '------------------------------------------------------------------------------
-Public Function ZeileSpeichern(ByVal blatt As String, ByVal z As Long) As Boolean
+' schluesselGeaendert: der Anwender hat in dieser Zeile die erste Spalte geändert
+' (DatenBlattGeaendert). Sonst muss der Schlüssel im Blatt zum Datensatz mit der ID der
+' Zeile passen (ab PDF2E 1.64.7 / XL2E 1.56.6 / TXT2E 1.36.7), damit eine verschobene
+' oder verdrehte Zeile nie einen anderen Datensatz überschreibt.
+Public Function ZeileSpeichern(ByVal blatt As String, ByVal z As Long, Optional ByVal schluesselGeaendert As Boolean = False) As Boolean
     Dim ws As Worksheet, f As Variant, n As Long, schluessel As String, id As Long, rev As Long
-    Dim db As Object, rs As Object, s As Long, info As String, m As Long
+    Dim db As Object, rs As Object, s As Long, info As String, m As Long, passt As Boolean
     If Not DatenAktiv() Then ZeileSpeichern = True: Exit Function
     Set ws = DatenBlatt(blatt)
     f = Felder(blatt)
     n = UBound(f) + 1
     m = MetaSpalte(blatt) - 1
     schluessel = Trim$(CStr(ws.Cells(z, 1).Value))
+    If Not VerwaltungPlausibel(ws, z, m) Then
+        Protokoll "Fehler", "Speichern " & blatt & " Zeile " & z & ": Verwaltungsspalten (ID/Rev) passen nicht, nicht gespeichert."
+        NeuLadenMitHinweis blatt, ZEILE_PASST_NICHT
+        Exit Function
+    End If
     id = CLng(Val(CStr(ws.Cells(z, m + 3).Value)))
     rev = CLng(Val(CStr(ws.Cells(z, m + 4).Value)))
 
@@ -1274,6 +1281,17 @@ Public Function ZeileSpeichern(ByVal blatt As String, ByVal z As Long) As Boolea
         ' danach wird der Änderungszähler geprüft.
         Set rs = db.OpenRecordset("SELECT * FROM [" & blatt & "] WHERE [ID] = " & id, DB_OPEN_DYNASET)
         If Not rs.EOF Then
+            passt = schluesselGeaendert Or _
+                    StrComp(Trim$(CStr(Nz0(rs.Fields(FeldName(f(0))).Value))), schluessel, vbTextCompare) = 0
+            If Not passt Then
+                rs.Close
+                db.Close
+                Set db = Nothing
+                Protokoll "Fehler", "Speichern " & blatt & " Zeile " & z & ": Schlüssel '" & schluessel & _
+                                    "' passt nicht zum Datensatz mit ID " & id & ", nicht gespeichert."
+                NeuLadenMitHinweis blatt, ZEILE_PASST_NICHT
+                Exit Function
+            End If
             rs.Edit
             If CLng(Val(CStr(Nz0(rs.Fields("Rev").Value)))) <> rev Then
                 rs.CancelUpdate
@@ -1322,6 +1340,24 @@ Fehler:
     End If
     Protokoll "Fehler", "Speichern " & blatt & " Zeile " & z & ": " & txt
     NeuLadenMitHinweis blatt, "Die Änderung wurde NICHT gespeichert:" & vbLf & txt
+End Function
+
+' Verwaltungsspalten einer Zeile plausibel? ID und Rev leer oder ganze Zahlen (kein Datum,
+' kein Text); ohne ID dürfen auch "Geändert am/von" nicht gefüllt sein (ab PDF2E 1.64.7).
+Private Function VerwaltungPlausibel(ByVal ws As Worksheet, ByVal z As Long, ByVal m As Long) As Boolean
+    Dim v As Variant, s As Long
+    For s = m + 3 To m + 4
+        v = ws.Cells(z, s).Value
+        If Not IsEmpty(v) Then
+            If VarType(v) = vbDate Or VarType(v) = vbBoolean Or IsError(v) Then Exit Function
+            If Not IsNumeric(v) Then Exit Function
+            If CDbl(v) <> Int(CDbl(v)) Or CDbl(v) < 0 Then Exit Function
+        End If
+    Next s
+    If Val(CStr(ws.Cells(z, m + 3).Value)) = 0 Then
+        If Len(CStr(ws.Cells(z, m + 1).Value)) > 0 Or Len(CStr(ws.Cells(z, m + 2).Value)) > 0 Then Exit Function
+    End If
+    VerwaltungPlausibel = True
 End Function
 
 ' Wer hat den Datensatz zuletzt geändert (oder gelöscht)?

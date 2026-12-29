@@ -437,6 +437,75 @@ Public Function ZeileMitSchluessel(ByVal ws As Worksheet, ByVal schluessel As St
     Next i
 End Function
 
+' Gesetzten AutoFilter merken und alle Zeilen zeigen (ab PDF2E 1.64.7 / XL2E 1.56.6 /
+' TXT2E 1.36.7). Vor jedem Schreiben ganzer Bereiche (BlattLaden, Stapel leeren): Bei
+' gesetztem Filter schreibt Excel ein Werte-Array nicht zeilengleich, ClearContents und
+' Delete wirken nur auf sichtbare Zeilen (Franks Test 28.12.2026, Zeile 167).
+' Rückgabe Empty = kein Filter aktiv; sonst für FilterWiederherstellen.
+Public Function FilterAufheben(ByVal ws As Worksheet) As Variant
+    Dim zustand As Variant, i As Long, n As Long, f As Object, c1 As Variant, c2 As Variant, op As Long, rng As Range
+    On Error Resume Next
+    If ws Is Nothing Then Exit Function
+    If Not ws.AutoFilterMode Then Exit Function
+    If Not ws.FilterMode Then Exit Function
+    Set rng = ws.AutoFilter.Range
+    n = ws.AutoFilter.Filters.Count
+    ReDim zustand(0 To n)
+    zustand(0) = Array(rng.Row, rng.Column, rng.Columns.Count)
+    For i = 1 To n
+        Set f = ws.AutoFilter.Filters(i)
+        zustand(i) = Empty
+        If f.On Then
+            c1 = Empty: c2 = Empty: op = 0
+            c1 = f.Criteria1
+            op = f.Operator
+            c2 = f.Criteria2
+            zustand(i) = Array(c1, op, c2)
+        End If
+    Next i
+    ws.ShowAllData
+    FilterAufheben = zustand
+End Function
+
+' Filter aus FilterAufheben wieder setzen, Filterbereich bis Zeile bisZeile erweitert
+' (neue Datensätze unten). Was Excel nicht wieder setzen kann (z. B. Farbfilter),
+' bleibt aus; das steht als Hinweis im Blatt Protokoll.
+Public Sub FilterWiederherstellen(ByVal ws As Worksheet, ByVal zustand As Variant, Optional ByVal bisZeile As Long = 0)
+    Dim i As Long, k As Variant, rng As Range, oben As Long, sp As Long, anz As Long, bis As Long, fehler As Long
+    If IsEmpty(zustand) Then Exit Sub
+    On Error Resume Next
+    oben = zustand(0)(0): sp = zustand(0)(1): anz = zustand(0)(2)
+    Set rng = ws.AutoFilter.Range
+    bis = 0
+    If Not rng Is Nothing Then bis = rng.Row + rng.Rows.Count - 1
+    If bisZeile > bis Or rng Is Nothing Then
+        If bisZeile > bis Then bis = bisZeile
+        If ws.AutoFilterMode Then ws.AutoFilterMode = False
+        ws.Range(ws.Cells(oben, sp), ws.Cells(bis, sp + anz - 1)).AutoFilter
+        Set rng = Nothing
+        Set rng = ws.AutoFilter.Range
+    End If
+    If rng Is Nothing Then
+        Protokoll "Info", "Blatt '" & ws.Name & "': Filter konnte nach dem Laden nicht wieder gesetzt werden."
+        Exit Sub
+    End If
+    For i = 1 To UBound(zustand)
+        If Not IsEmpty(zustand(i)) Then
+            k = zustand(i)
+            Err.Clear
+            If IsEmpty(k(2)) And k(1) = 0 Then
+                rng.AutoFilter Field:=i, Criteria1:=k(0)
+            ElseIf IsEmpty(k(2)) Then
+                rng.AutoFilter Field:=i, Criteria1:=k(0), Operator:=k(1)
+            Else
+                rng.AutoFilter Field:=i, Criteria1:=k(0), Operator:=k(1), Criteria2:=k(2)
+            End If
+            If Err.Number <> 0 Then fehler = fehler + 1
+        End If
+    Next i
+    If fehler > 0 Then Protokoll "Info", "Blatt '" & ws.Name & "': " & fehler & " Filter-Bedingung(en) konnten nach dem Laden nicht wieder gesetzt werden, bitte neu filtern."
+End Sub
+
 ' Letzte belegte Zeile einer Spalte (Wert oder Formel), unabhängig von Filter und
 ' ausgeblendeten Zeilen; 1, wenn die Spalte leer ist (ab PDF2E 1.64.5 / XL2E 1.56.5 /
 ' TXT2E 1.36.5). Ersetzt Cells(Rows.Count, sp).End(xlUp).Row: das übersprang bei

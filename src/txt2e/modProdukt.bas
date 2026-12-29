@@ -30,7 +30,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "TXT2E"
-Public Const TOOL_VERSION As String = "1.36.6"
+Public Const TOOL_VERSION As String = "1.36.7"
 Public Const TOOL_STAND As String = "28.12.2026"
 Public Const TOOL_UNTERTITEL As String = "BSI-Druckdateien (Spool) als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Spool einlesen"
@@ -637,6 +637,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.7", "28.12.2026 13:00", "Korrektur", "Filter beim Neuladen der Stammdaten (Franks Test 28.12.2026, TXT2E 1.36.6): Bei gesetztem AutoFilter schrieb BlattLaden die Daten-Arrays nicht zeilengleich, in der sichtbaren Zeile standen Schlüssel anderer Datensätze nebeneinander und in ID/Rev Datumswerte. Jetzt hebt BlattLaden den Filter vorher auf (FilterAufheben) und setzt ihn danach wieder (FilterWiederherstellen, modHilfen), ebenso Stapel leeren und Rechnung leeren. ZeileSpeichern speichert nur noch, wenn ID/Rev ganze Zahlen sind und der Schlüssel der Zeile zum Datensatz mit dieser ID passt (außer der Anwender hat die erste Spalte geändert); sonst Meldung, Protokoll, Neuladen. Starter unverändert 1.4.3.")
     c.Add Array("1.36.6", "28.12.2026 12:20", "Korrektur", "Saalfeld 28.12.2026 (Herr Schmidt): (1) Leergut-Konto mit leerem NEUER SALDO (Saldo 0, RE 2626888: Leergut 15 alt 1, Lieferung 2, zurück 3): Pfand wird jetzt in Lieferung und Rücknahme aufgeteilt statt Warnung 'Pfand nicht in Lieferung und Rücknahme aufteilbar'. Der Betrag war vorher schon richtig (Differenz als eine Position). (2) Mehrere Lieferscheine auf einer Rechnung (RE 2627322, 2627336): keine Warnung mehr, sondern Info. Alle Lieferscheine mit Datum stehen jetzt auch bei BSI-PDF und Spool im Feld Lieferscheine und als Freitext (BT-22) in der E-Rechnung, BT-16 bleibt der erste. Mappen-Änderungen: keine. Starter unverändert 1.4.3.")
     c.Add Array("1.36.5", "28.12.2026 12:15", "Korrektur", "Stammdaten mit gesetztem Filter (Krug 28.12.2026: Empfänger Ziegler weg nach Bearbeiten der REWE-Zeilen mit Filter): Die letzte Zeile wurde mit End(xlUp) bestimmt, das vom Filter ausgeblendete Zeilen überspringt. Neue Empfänger, Lieferorte, Pfandartikel, Zahlungskonditionen und Protokollzeilen konnten so in einer ausgeblendeten Zeile landen und deren Datensatz im Backend überschreiben, die Suche fand ausgeblendete Empfänger nicht. Jetzt LetzteZeile und ZeileMitSchluessel (modHilfen) unabhängig vom Filter an allen Stellen, auch statt Range.Find in Brauerei, Einstellungen, Arbeitsplatz, Mailvorlage. BlattLaden schreibt alte Zeilen leer statt ClearContents und wendet den Filter danach neu an. Einfügen in gefilterte Liste: geänderte ausgeblendete Zeilen werden nicht gespeichert, Meldung und Neuladen. Starter unverändert 1.4.3.")
     c.Add Array("1.36.4", "28.12.2026 11:45", "Korrektur", "Spaltenüberschriften im Blatt Empfaenger (Frank 28.12.2026, Krug): Nach dem Laden aus der Datenbank standen in neuen Spalten die internen Feldnamen (KIBAN, StNr, GSMail, ggf. ZRNummer, WEGLN, KGLN), umbenannt wurde erst beim Einlesen. Jetzt setzt BlattLaden lesbare Überschriften mit Hinweis (Kunden-IBAN, Steuernummer, E-Mail Gutschrift usw.) und benennt vorhandene Feldnamen um, Lieferorte 'Strasse' -> 'Straße'. Folge vorher: Empfänger-Import ordnete eine Listenspalte 'Kunden-IBAN' nicht zu, solange im Blatt 'KIBAN' stand. Vorlage mit den Spalten L-N. Starter unverändert 1.4.3.")
@@ -776,6 +777,7 @@ End Function
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.36.7", "Beim Arbeiten mit dem Excel-Filter in den Stammdaten bleibt die Anzeige jetzt immer richtig, und eine verrutschte Zeile kann nicht mehr gespeichert werden.")
     c.Add Array("1.36.6", "Rechnungen mit mehreren Lieferscheinen und Rechnungen, bei denen ein Leergut-Konto auf null aufgeht, werden ohne Warnung verarbeitet. Alle Lieferscheinnummern stehen jetzt auch in der E-Rechnung.")
     c.Add Array("1.36.5", "Wer in den Stammdaten-Blättern (z. B. Empfaenger) mit dem Excel-Filter arbeitet, kann dabei keine anderen Einträge mehr versehentlich überschreiben. Neue Empfänger werden auch bei gesetztem Filter richtig unten angefügt, und der Filter bleibt nach dem Neuladen stimmig.")
     c.Add Array("1.36.4", "Im Blatt Empfaenger heißen die Spalten jetzt immer verständlich „Kunden-IBAN“, „Steuernummer“ und „E-Mail Gutschrift“ statt mit Kürzeln wie KIBAN oder StNr.")
