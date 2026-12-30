@@ -71,6 +71,13 @@ def pruefen(prod):
     # 4. Markierung endet beim Laden und Leeren
     for name in ("ZeileLaden", "StapelLeeren", "StapelLeerenKnopf"):
         assert 'mMarkiert = ""' in prozedur(stp, name), f"{name} beendet die Mehrfachauswahl nicht"
+    # 5. Ausgangspunkt für Umschalt+Klick nach jedem Neuaufbau der Liste (ab 1.65.1)
+    lf = prozedur(frm, "ListeFuellen")
+    assert lf.index("ListViewMarke(mLv)") < lf.index("ListItems.Clear"), "Ausgangspunkt nicht vor dem Leeren gemerkt"
+    assert "ListViewMarkeSetzen mLv" in lf, "Ausgangspunkt nach dem Neuaufbau nicht gesetzt"
+    fen = lesen(prod, "modFenster.bas")
+    assert oeffentlich(fen, "ListViewMarke") and oeffentlich(fen, "ListViewMarkeSetzen")
+    assert "ByVal lParam As LongPtr" in fen, "SendMessage für Zahl-lParam fehlt (64 Bit)"
     # Rückfrage bei Warnungen (Frank: nachfragen statt auslassen)
     erz = prozedur(stp, "MarkierteErzeugenAblauf")
     assert "vbYesNoCancel" in erz and "mitWarnung" in erz, "keine Rückfrage für Rechnungen mit Warnung"

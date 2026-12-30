@@ -321,12 +321,18 @@ End Function
 Public Sub ListeFuellen()
     Dim n As Long, z As Long, w As Variant, zustand As Long, aktuell As Boolean
     Dim li As Object, k As Long, fb As Long, sel As Long, daten() As String, geladen As Object
-    Dim r As Variant, i As Long, mehrere As Boolean, soll As Boolean
+    Dim r As Variant, i As Long, mehrere As Boolean, soll As Boolean, markeTag As String, marke As Object
     n = StapelAnzahl()
     mKopf.Caption = StapelKopf()
     r = StapelReihenfolge()                 ' angezeigte Reihenfolge (Sortierung per Spaltenüberschrift)
     If Not mLv Is Nothing Then
         UeberschriftenSetzen
+        ' Ausgangspunkt für Umschalt+Klick merken: nach Clear steht er auf keiner Zeile,
+        ' dann markierte Umschalt+Klick ab Zeile 1 (ab PDF2E 1.65.1 / XL2E 1.57.1 / TXT2E 1.37.1)
+        On Error Resume Next
+        i = ListViewMarke(mLv)
+        If i >= 0 And i < mLv.ListItems.Count Then markeTag = CStr(mLv.ListItems(i + 1).Tag)
+        On Error GoTo 0
         mLv.ListItems.Clear
         For i = 0 To n - 1
             z = r(i)
@@ -370,6 +376,20 @@ Public Sub ListeFuellen()
             If li.Selected <> soll Then li.Selected = soll
         Next li
         If Not mehrere And Not geladen Is Nothing Then Set mLv.SelectedItem = geladen
+        ' Ausgangspunkt für Umschalt+Klick: die geladene Rechnung; bei Mehrfachauswahl
+        ' (Neuaufbau nach Prüfen oder Sortieren) die Zeile, die es vorher war
+        If mehrere Or geladen Is Nothing Then
+            For Each li In mLv.ListItems
+                If CStr(li.Tag) = markeTag And Len(markeTag) > 0 Then Set marke = li: Exit For
+            Next li
+        End If
+        If marke Is Nothing And Not mehrere Then Set marke = geladen
+        If marke Is Nothing And mehrere Then
+            For Each li In mLv.ListItems
+                If li.Selected Then Set marke = li: Exit For
+            Next li
+        End If
+        If Not marke Is Nothing Then ListViewMarkeSetzen mLv, marke.Index - 1
         On Error GoTo 0
     Else
         lstListe.Clear

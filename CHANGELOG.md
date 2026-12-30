@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.65.1 / XL2E 1.57.1 / TXT2E 1.37.1 – 30.12.2026
+
+- Umschalt+Klick im Stapelfenster markierte oft ab Zeile 1 statt ab der angeklickten Rechnung (Frank-Test mit TXT2E 1.37.0, 39 Rechnungen). Ursache: Ein einfacher Klick lädt die Rechnung, danach baut `ListeFuellen` die Liste neu auf (`ListItems.Clear`). Dabei verliert die ListView ihren Ausgangspunkt für Umschalt+Klick (Windows „selection mark“), Umschalt+Klick begann dann bei Zeile 1. Es klappte nur, wenn zwischen den beiden Klicks kein Neuaufbau lief.
+- Neu: `modFenster.ListViewMarke` / `ListViewMarkeSetzen` (`LVM_GETSELECTIONMARK` / `LVM_SETSELECTIONMARK`, 32 und 64 Bit). `ListeFuellen` setzt den Ausgangspunkt nach jedem Neuaufbau auf die geladene Rechnung, bei Mehrfachauswahl (Neuaufbau nach Prüfen oder Sortieren) auf die Zeile von vorher. Test in `tests/stapel_mehrfach_test.py` ergänzt.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0 – 30.12.2026
 
 - Mehrfachauswahl im Stapelfenster (Frank 30.12.2026): Strg+Klick und Umschalt+Klick markieren mehrere Zeilen, ohne zu laden. Ein einfacher Klick hebt die Markierung auf und lädt wie bisher. Ab zwei markierten heißen die Knöpfe „Prüfen (n)“ und „E-Rechnung erzeugen (n)“, die Zeile unter der Liste sagt, dass sie für die markierten gelten.

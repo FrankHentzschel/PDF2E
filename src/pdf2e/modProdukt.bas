@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.65.0"
+Public Const TOOL_VERSION As String = "1.65.1"
 Public Const TOOL_STAND As String = "30.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -164,6 +164,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.65.1", "30.12.2026 14:20", "Korrektur", "Umschalt+Klick im Stapelfenster markierte oft ab Zeile 1 (Frank-Test 30.12.2026, TXT2E 1.37.0, 39 Rechnungen): Ein Klick lädt die Rechnung, danach baut ListeFuellen die Liste neu auf (ListItems.Clear). Dabei verliert die ListView ihren Ausgangspunkt für Umschalt+Klick (Windows 'selection mark'), Umschalt+Klick nahm dann Zeile 1. Es klappte nur, wenn zwischen den Klicks kein Neuaufbau lief. Neu: modFenster.ListViewMarke/ListViewMarkeSetzen (LVM_GET/SETSELECTIONMARK, 32/64 Bit); ListeFuellen setzt den Punkt nach jedem Neuaufbau auf die geladene Rechnung, bei Mehrfachauswahl auf die vorherige Zeile. Mappen-Änderungen: keine.")
     c.Add Array("1.65.0", "30.12.2026 15:00", "Funktion", "Mehrfachauswahl im Stapelfenster (Frank 30.12.2026): Strg+Klick und Umschalt+Klick markieren mehrere Zeilen (ListView MultiSelect), ohne zu laden. Ab zwei markierten heißen die Knöpfe 'Prüfen (n)' und 'E-Rechnung erzeugen (n)'. Prüfen liest die markierten neu ein und prüft sie (modStapel.ZeilenPruefen, gemeinsam mit der Vorprüfung), Übersicht OK/Warnung/Fehler. Erzeugen: vorab weggelassen werden schon erzeugte, Fehler, zurückgestellte, 'keine E-Rechnung nötig'; eine Rückfrage mit Anzahl und Hinweis auf Handänderungen, bei Warnungen Ja = mit, Nein = ohne Warnung; dann je Rechnung einlesen, prüfen, modZugferd.ZugferdErzeugenSerie (keine Meldungen, Gründe gesammelt; EDI und Überschreiben mit Rückfrage = übersprungen), Excel gesperrt wie bei der Vorprüfung, am Ende Übersicht (Meldung + Protokoll). E-Mail bleibt einzeln. modHilfen.AktionAuffrischen gegen die 10-Minuten-Sperre. Mappen-Änderungen: keine.")
     c.Add Array("1.64.19", "30.12.2026 11:40", "Korrektur", "Anschrift mit vierstelliger alter PLZ (Saalfeld RE 2627539, Kunde 32131: '3502 Melsungen' im BSI-Kundenstamm, richtig 34202): EmpfaengerSetzen fand keine Zeile 'PLZ Ort' (rePLZ verlangt 5 Ziffern ohne Länderkennzeichen) und meldete 'Anschrift des Rechnungsempfängers nicht erkannt', Name/Straße/PLZ/Ort blieben leer. Neu: Findet sich keine fünfstellige PLZ, gilt die letzte Anschriftszeile mit 4 Ziffern + Ort als PLZ/Ort, Anschrift wird übernommen wie gedruckt, Warnung mit Hinweis auf Korrektur im BSI-Kundenstamm. Test tests/parser_test.py mit RE 2627539. Mappen-Änderungen: keine.")
     c.Add Array("1.64.18", "28.12.2026 14:51", "Korrektur", "Spaltenbreiten beim Blattwechsel (Frank 28.12.2026: auch Speichern hilft nicht, Breiten gehen schon beim Wechsel auf ein anderes Blatt und zurück verloren): BlattLaden (modDaten) setzte bei jedem Aktivieren eines Stammdatenblatts die Breite 16 für jede Spalte, deren Überschrift gleich dem Feldnamen ist (Bedingung 'leer oder = Feldname' war dort immer wahr), z. B. Empfaenger Bemerkung/Vorgaben, Einstellungen Wert/Hinweis/Arbeitsplatz, Bankkonten Kontoinhaber/IBAN/BIC. Neu: UeberschriftNachziehen, Überschrift nur bei leer oder echter Änderung, Breite 16 nur für eine neue (leere) Spalte. Wiederherstellen der gemerkten Breiten jetzt nach der Einrichtungsprüfung, Blätter Einrichtung und Selbsttest nach dem Neuaufbau ebenso. Registry-Bereich neu 'Spaltenbreiten', der alte Bereich 'Spalten' aus 1.64.17 (konnte 16er-Breiten enthalten) wird beim Start gelöscht. Test tests/spaltenbreite_test.py. Mappen-Änderungen: keine.")
@@ -392,6 +393,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.65.1", "Im Stapelfenster markiert Umschalt+Klick jetzt zuverlässig ab der zuletzt angeklickten Rechnung, nicht mehr manchmal ab der ersten Zeile.")
     c.Add Array("1.65.0", "Im Stapelfenster lassen sich mit Strg+Klick oder Umschalt+Klick mehrere Rechnungen markieren. 'Prüfen' prüft dann alle markierten, 'E-Rechnung erzeugen' erzeugt nach einer Rückfrage die E-Rechnungen für alle markierten, bei denen das möglich ist. Am Ende kommt eine Übersicht.")
     c.Add Array("1.64.19", "Steht auf einer Rechnung eine alte vierstellige Postleitzahl (z. B. '3502 Melsungen'), liest das Programm die Anschrift trotzdem ein und weist mit einer Warnung darauf hin. Die Postleitzahl bitte im Kundenstamm der Warenwirtschaft berichtigen.")
     c.Add Array("1.64.18", "Die Spaltenbreiten in den Blättern (z. B. Empfaenger, Einstellungen, Bankkonten) bleiben jetzt auch beim Wechsel zwischen den Blättern erhalten.")
