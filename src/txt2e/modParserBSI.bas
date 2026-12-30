@@ -1301,6 +1301,7 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ' Erwartet: Name (1-n Zeilen), Straße, "PLZ Ort"
     Dim k As Long, j As Long, name As String, m As Object, reOT As Object, zusatz As String
     Dim reVatZeile As Object, reLandName As Object, ort As String, reMitgl As Object
+    Dim reAdr As Object, rePLZ4 As Object
     ' Gleiche Zeilen direkt hintereinander nur einmal ("Abteilung Streckenfaktura"
     ' doppelt bei EDEKA, RE 2603569)
     For k = links.Count To 2 Step -1
@@ -1309,6 +1310,19 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     For k = 1 To links.Count
         If Not Treffer(rePLZ, links(k)) Is Nothing Then Exit For
     Next k
+    Set reAdr = rePLZ
+    If k > links.Count Then
+        ' Vierstellige alte PLZ (vor 1993) aus dem BSI-Kundenstamm: "3502 Melsungen"
+        ' (Saalfeld RE 2627539, Kunde 32131). Nur die letzte Anschriftszeile, gleiche
+        ' Gruppen wie rePLZ (0 Kennzeichen leer, 1 PLZ, 2 leer, 3 Ort), ab 1.64.19
+        Set rePLZ4 = NeuesRegex("^()(\d{4})()\s+([^\d\s].*)$")
+        If links.Count >= 3 Then
+            If Not Treffer(rePLZ4, links(links.Count)) Is Nothing Then
+                k = links.Count
+                Set reAdr = rePLZ4
+            End If
+        End If
+    End If
     If k > links.Count Or k < 3 Then
         If links.Count > 0 Then
             If InStr(1, links(1), "Barverkauf", vbTextCompare) > 0 Then
@@ -1349,7 +1363,12 @@ Private Sub EmpfaengerSetzen(links As Collection, rePLZ As Object)
     ElseIf Len(zusatz) > 0 Then
         name = name & " " & zusatz              ' ältere Mappe ohne Feld f_KZusatz
     End If
-    Set m = Treffer(rePLZ, links(k))
+    Set m = Treffer(reAdr, links(k))
+    If Not reAdr Is rePLZ Then
+        Protokoll "Warnung", "PLZ '" & m.SubMatches(1) & "' des Rechnungsempfängers hat nur 4 Stellen (alte Postleitzahl " & _
+            "vor 1993?). Die Anschrift wurde so übernommen, wie sie auf der Rechnung steht. Bitte die Anschrift im " & _
+            "BSI-Kundenstamm korrigieren und für diese Rechnung im Blatt 'Rechnung' die richtige PLZ eintragen."
+    End If
     Feld("f_KName").Value = name
     Feld("f_KStrasse").Value = links(k - 1)
     Feld("f_KPLZ").Value = "'" & m.SubMatches(1) & m.SubMatches(2)

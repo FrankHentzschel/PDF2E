@@ -860,6 +860,16 @@ def test_kopf():
 
 
 RE_PLZ = re.compile(r"^(?:([A-Z]{1,3})\s*-\s*(\d{4,5})|(\d{5}))\s+(.+)$")
+# vierstellige alte PLZ nur in der letzten Anschriftszeile (EmpfaengerSetzen, ab 1.64.19, RE 2627539)
+RE_PLZ4 = re.compile(r"^()(\d{4})()\s+([^\d\s].*)$")
+
+
+def plz_zeile(links):
+    """Nachbau EmpfaengerSetzen: Index der Zeile "PLZ Ort", sonst vierstellige PLZ in der letzten Zeile."""
+    k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
+    if k is None and len(links) >= 3 and RE_PLZ4.match(links[-1]):
+        k = len(links) - 1
+    return k
 RE_TELEFON = re.compile(r"^(?:Tel\.?:?\s*)?\+?\d[\d \-/()]{5,}\d$")
 RE_REGLN = re.compile(r"^RE-GLN:\s*([\d ]+)$")
 RE_OT = re.compile(r"^(OT|Ortsteil)\s+\S")
@@ -884,7 +894,7 @@ def empfaenger_raw(raw):
             continue                        # VBA: Protokoll Info, nicht in die Anschrift
         if s and not (not links and s.lower() in ANREDEN):
             links.append(s)
-    k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
+    k = plz_zeile(links)
     if k is None or k < 2:
         return None
     # USt-IdNr. als eigene Namenszeile ("P.IVA IT00404990681") gehört nicht in den Namen
@@ -980,7 +990,7 @@ def empfaenger(text):
             if not links and s.lower() in ANREDEN:
                 continue
             links.append(s)
-    k = next((i for i, z in enumerate(links) if RE_PLZ.match(z)), None)
+    k = plz_zeile(links)
     if k is None or k < 2:
         return None
     name, zusatz, zr = [], [], ""
@@ -1049,6 +1059,11 @@ def test_flaschen_liter():
                     ("RHEIKA DELTA Warenhandelsgesellsch.mbH Ind.gebiet Pfieffeweise", "", "Postfach 1335"),
                     dict(leer, kgln="4313852000002", lname="Herkules E-Center", lstrasse="Stadtilmer Str. 101",
                          lort="Arnstadt", lgln="4313852052421")),
+        # Saalfeld 30.12.2026: vierstellige alte PLZ "3502 Melsungen" im BSI-Kundenstamm (Kunde 32131)
+        "2627539": ([("29612", "29.12.2026")], 11, 531.30, None, ["Rechnung wird nach 14 Tagen auch ohne Mahnung fällig"],
+                    ("RHEIKA DELTA Warenhandelsgesellsch.mbH Ind.gebiet Pieffewiese", "", "Postfach 1335"),
+                    dict(leer, kgln="4313852000002", lname="Herkules E-Center", lstrasse="Harjesstraße 4",
+                         lort="Gotha", lgln="4313852047731")),
         "2623455": ([("25255", "4.11.2026")], 19, -1220.52, None, None,
                     ("Falko Tiesel Fahrgastschifffahrt GmbH", "", "An der Sperrmauer 1"), leer),
         "2623257": ([("24964", "2.11.2026")], 20, 1957.11, ["Korr.MDE 010"],
@@ -1160,7 +1175,7 @@ def test_flaschen_liter():
         if r["warnungen"] or len(r.get("lieferscheine", [])) != anzahl:
             print(f"FEHLER  {nr} mehrere Lieferscheine: {r.get('lieferscheine')!r} {r['warnungen']!r}")
             ok = False
-    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (18 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
+    print(("OK    " if ok else "FEHLER") + "  Layout Flaschen/Liter (19 Rechnungen, Windows-raw wo vorhanden): Kopf, Lieferort, Positionen, Folgezeilen")
     return ok
 
 
@@ -1211,7 +1226,7 @@ def test_zahlungsziel():
     """Alle Muster in tests/pdftotext: Frist laut Rechnungstext, sonst -1."""
     pfad = os.path.join(os.path.dirname(__file__), "pdftotext")
     soll = {"2621941": 27, "2625058": 28, "2624214": 29, "2622627": 38, "2621600": 14, "2619917": 14,
-            "2623955": 14, "2624958": 14, "2625469": 14, "2604142": 0, "2604302": 0}
+            "2623955": 14, "2627539": 14, "2624958": 14, "2625469": 14, "2604142": 0, "2604302": 0}
     ok = True
     for datei in sorted(glob.glob(os.path.join(pfad, "*.txt"))):
         nr = os.path.basename(datei)[9:16]
