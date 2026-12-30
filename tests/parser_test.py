@@ -50,7 +50,8 @@ RE_OHNE_PREIS_FL = re.compile(r"^\s*(\d{2,6})\s+(.+?)\s+(\d[\d.]*-?)((?:\s+\d[\d
 RE_GRATIS_VERMERK_FL = re.compile(r"^(?:\d+\s+)?\*+\s*gratis\s*\*+$")
 RE_RUECKGABE_FL = re.compile(r"^(?:Rückgabe-Datum:\s*[\d.]+|Nr\.?:\s*\d+)$")
 # Nachlass auf den Warenwert, z. B. Skonto: Art, Text, Basis, Prozent, Betrag
-RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
+# Basis und Betrag mit Vorzeichen: auf Minus-Rechnungen "Skonto ... 8,60-EU 2,00 0,17" (RE 2604747, ab 1.65.2)
+RE_NACHLASS = re.compile(r"^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2}-?)\s*EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
 # ohne Betrag, höchstens Litersumme ("WARENWERT:   30,000", Gratisrechnung RE 2604427): Warenwert 0
 RE_WW_LEER = re.compile(r"WARENWERT:\s*(?:[\d.]*\d,\d{3}-?\s*)?$")
 RE_IG = re.compile(r"[Ss]teuerfreie\s+(?:innergemeinschaftliche\s+)?Lieferung")
@@ -306,10 +307,10 @@ def parse(text, fl=False):
             if modus == "summen":
                 m = RE_NACHLASS.match(l) if not fl else None
                 if m:
-                    basis, proz, betrag = zahl(m[3]), zahl(m[4]), zahl(m[5])
+                    basis, proz, betrag = zahl(m[3]), zahl(m[4]), -zahl(m[5])   # betrag > 0 = Nachlass
                     r["ware"] -= betrag
                     r["nachlaesse"].append((m[1], basis, proz, betrag))
-                    if abs(round(basis * proz / 100 + 1e-9, 2) - betrag) > 0.005:
+                    if abs(round(abs(basis) * proz / 100 + 1e-9, 2) - abs(betrag)) > 0.005:
                         r["warnungen"].append("Nachlass Prozent x Basis: " + s)
                     if abs(basis - r.get("pdf_warenwert", 0)) > 0.005 and abs(basis - r.get("ww_zeile", 0)) > 0.005 \
                             and abs(basis - r.get("nurware", 0)) > 0.005:   # ab 1.57.6: Basis vor Aktion (RE 2604587)
@@ -1011,7 +1012,7 @@ def test_empfaenger():
                 "Rechnung_2603894.txt": ("Markgrafen Getränkevertrieb GmbH", "", "Lichtenfelser Str. 6"),
                 "Rechnung_2604304.txt": ("SAGASSER Fachmarkt West GmbH & Co. KG", "", "Gärtnersleite 5"),
                 "Rechnung_2604311.txt": ("Getränke Ziegler GmbH", "", "Bräunleinsberg 2")}
-    zr_soll = {"Rechnung_2604311.txt": "2700040"}
+    zr_soll = {"Rechnung_2604311.txt": "2700040", "Rechnung_2604747.txt": "2700420"}
     for pfad in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "pdftotext", "*.txt"))):
         name = os.path.basename(pfad).replace("_windows", "")
         r = empfaenger(open(pfad, encoding="utf-8").read())

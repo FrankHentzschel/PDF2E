@@ -3,6 +3,12 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## PDF2E 1.65.2 / TXT2E 1.37.2 – 30.12.2026
+
+- Skonto auf Minus-Rechnungen (Krug RE 2604747, Getränke Kiesslinger): Die Zeile „Skonto  Gesamtes Vergütung  8,60-EU  2,00  0,17“ (Basis mit Minus, Skonto positiv, weil er die Gutschrift verringert) wurde im Standard-Layout nicht erkannt, weil `reNachlass` die Basis ohne und den Betrag mit Minus verlangte. Folge: Warenwert, Netto, MwSt und Rechnungsbetrag wichen um den Skonto ab (Fehler beim Prüfen).
+- Neu: `reNachlass` liest Basis und Betrag mit Vorzeichen. Negativer Betrag bleibt Nachlass auf Belegebene (BG-20); positiver Betrag wird wie im Layout Flaschen/Liter eine Position (`BelegAbschlag`), weil ein Abschlag in der E-Rechnung nur positiv sein kann. Test in `tests/parser_test.py` mit RE 2604747.
+- XL2E unverändert (1.57.1). Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.65.1 / XL2E 1.57.1 / TXT2E 1.37.1 – 30.12.2026
 
 - Umschalt+Klick im Stapelfenster markierte oft ab Zeile 1 statt ab der angeklickten Rechnung (Frank-Test mit TXT2E 1.37.0, 39 Rechnungen). Ursache: Ein einfacher Klick lädt die Rechnung, danach baut `ListeFuellen` die Liste neu auf (`ListItems.Clear`). Dabei verliert die ListView ihren Ausgangspunkt für Umschalt+Klick (Windows „selection mark“), Umschalt+Klick begann dann bei Zeile 1. Es klappte nur, wenn zwischen den beiden Klicks kein Neuaufbau lief.

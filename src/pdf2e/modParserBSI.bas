@@ -159,9 +159,10 @@ Public Sub ParseBSI(ByVal text As String, ByVal variante As String, Optional ByV
     ' "** Rückware **" und "006 ** leihweise / vermietet **" (Leihgerät, RE 2619917)
     Set reRueckware = NeuesRegex("^(?:\d+\s+)?\*+\s*(?:R" & ChrW(252) & "ckware|leihweise[^*]*?)\s*\*+$")
     ' Nachlass auf den Warenwert, z. B.
-    ' "Skonto     Gesamtes Vergütung     299,75 EU     3,00     8,99-"
-    ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
-    Set reNachlass = NeuesRegex("^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2})\s+EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2})-\s*$")
+    ' "Skonto     Gesamtes Vergütung     299,75 EU     3,00     8,99-",
+    ' auf Minus-Rechnungen mit Vorzeichen "Skonto  Gesamtes Vergütung  8,60-EU  2,00  0,17" (RE 2604747)
+    ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag (beide mit Vorzeichen)
+    Set reNachlass = NeuesRegex("^\s*(\S+)\s+(?:(.*?)\s+)?([\d.]*\d,\d{2}-?)\s*EUR?\s+(\d+,\d{2})\s+([\d.]*\d,\d{2}-?)\s*$")
     Set reNW = NeuesRegex("NETTOWERT:\s+([\d.,]+-?)")
     ' ohne Betrag, höchstens mit Litersumme ("WARENWERT:   30,000", Gratisrechnung RE 2604427):
     ' Warenwert 0, z. B. reine Leergutrückgabe oder Gratisware
@@ -800,19 +801,30 @@ End Sub
 ' mit USt-Satz der Rechnung; das Pfand bleibt unberührt.
 ' Gruppen: 0 Art, 1 Text, 2 Basis, 3 Prozent, 4 Betrag
 ' nachWarenwert = False: Zeile steht über WARENWERT (z. B. "Aktion Eigenbier Flasche
-' 368,00 EU 7,00 25,76-", RE 2604587), ist im Warenwert also schon abgezogen.
+' 368,00 EU 7,00 25,76-", RE 2604587), ist im Warenwert also schon abgezogen; das
+' Minus steht dort außerhalb der Gruppe 4, der Betrag ist immer ein Nachlass.
+' nachWarenwert = True: Basis und Betrag mit Vorzeichen. Auf einer Minus-Rechnung ist
+' der Skonto positiv ("Skonto 8,60-EU 2,00 0,17", RE 2604747): er verringert die
+' Gutschrift und wird wie im Layout Flaschen/Liter eine Position (BelegAbschlag), da
+' die E-Rechnung einen Abschlag nur mit positivem Betrag kennt (ab PDF2E 1.65.2).
 Private Sub NachlassAnhaengen(ByVal m As Object, ByVal nachWarenwert As Boolean)
-    Dim basis As Currency, prozent As Currency, betrag As Currency, bez As String
+    Dim basis As Currency, prozent As Currency, wert As Currency, bez As String
 
     basis = ZahlDE(m.SubMatches(2))
     prozent = ZahlDE(m.SubMatches(3))
-    betrag = ZahlDE(m.SubMatches(4))
+    wert = ZahlDE(m.SubMatches(4))
+    If Not nachWarenwert Then wert = -Abs(wert)
     bez = Trim$(m.SubMatches(0)) & " " & m.SubMatches(3) & " % auf " & m.SubMatches(2) & " EUR"
 
-    PositionAnhaengen "Nachlass", "", bez, 1, "", betrag, -betrag, Trim$(m.SubMatches(1) & "")
-    Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & m.SubMatches(4) & "-"
-    If RundenKfm(basis * prozent / 100) <> betrag Then
-        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(basis * prozent / 100), "#,##0.00") & _
+    If wert < 0 Then
+        PositionAnhaengen "Nachlass", "", bez, 1, "", -wert, wert, Trim$(m.SubMatches(1) & "")
+        Protokoll "Info", bez & " als Nachlass auf Belegebene übernommen: " & Format$(wert, "#,##0.00")
+    Else
+        If Len(Trim$(m.SubMatches(1) & "")) > 0 Then bez = bez & " (" & Trim$(m.SubMatches(1)) & ")"
+        BelegAbschlag bez, wert
+    End If
+    If RundenKfm(Abs(basis) * prozent / 100) <> Abs(wert) Then
+        Protokoll "Warnung", bez & ": berechnet " & Format$(RundenKfm(Abs(basis) * prozent / 100), "#,##0.00") & _
                              ", laut Rechnung " & m.SubMatches(4) & "."
     End If
     If Not nachWarenwert Then Exit Sub
