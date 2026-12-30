@@ -64,7 +64,7 @@ def pruefen(prod):
         if "MsgBox" not in zeile or zeile.strip().startswith("'"):
             continue
         davor = "\n".join(abl[max(0, i - 8):i])
-        geschuetzt = re.search(r"If mSerie Then[\s\S]*?(Exit Sub|ElseIf)", davor) or "And mSerie Then" in davor
+        geschuetzt = re.search(r"If mSerie Then[\s\S]*?(Exit Sub|ElseIf)", davor) or "And Not mSerie Then" in zeile + "\n".join(abl[max(0, i - 1):i])
         assert geschuetzt, f"MsgBox ohne Serien-Schutz in ZugferdErzeugenAblauf: {zeile.strip()}"
     assert "If mSerie Then" in prozedur(zug, "Melden")
 
@@ -81,6 +81,9 @@ def pruefen(prod):
     # Rückfrage bei Warnungen (Frank: nachfragen statt auslassen)
     erz = prozedur(stp, "MarkierteErzeugenAblauf")
     assert "vbYesNoCancel" in erz and "mitWarnung" in erz, "keine Rückfrage für Rechnungen mit Warnung"
+    # 6. schon erzeugte: Rückfrage "erneut erzeugen", dann ersetzen ohne Überspringen (ab 1.65.3)
+    assert "erneut.Add z" in erz and "ZugferdErzeugenSerie(grund, ersetzen)" in erz, "keine Rückfrage für schon erzeugte"
+    assert "And Not mSerieErsetzen Then" in prozedur(zug, "ZugferdErzeugenAblauf"), "erneut erzeugen würde übersprungen"
 
 
 def main():

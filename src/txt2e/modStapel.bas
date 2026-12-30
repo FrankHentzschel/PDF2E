@@ -952,6 +952,8 @@ Private Sub MarkierteErzeugenAblauf()
     Dim erzeugt As New Collection, ueber As New Collection, fehl As New Collection
     Dim nWarn As Long, mitWarnung As Boolean, frage As String, antwort As VbMsgBoxResult
     Dim pr As String, grund As String, art As Long, nr As String, nUeberVorab As Long
+    Dim erneut As New Collection, erneutText As New Collection, ersetzen As Boolean, nMail As Long, nFremd As Long
+    Dim fremd As Boolean, t As String, alle As New Collection, v As Variant
 
     Set zeilen = MarkierteZeilen()
     If zeilen.Count = 0 Then Exit Sub
@@ -962,10 +964,18 @@ Private Sub MarkierteErzeugenAblauf()
         z = zeilen(i)
         nr = ZeilenName(z)
         pr = CStr(ws.Cells(z, S_PRUEF).Value)
-        If Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Then
-            ueber.Add nr & ": E-Rechnung schon erzeugt (" & CStr(ws.Cells(z, S_ERECH).Value) & ")"
-        ElseIf pr = PRUEF_KEINE Then
+        If pr = PRUEF_KEINE Then
             ueber.Add nr & ": keine E-Rechnung nötig"
+        ElseIf Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Then
+            ' schon erzeugt: Rückfrage, ob erneut erzeugen (Frank 30.12.2026, ab PDF2E 1.65.3 /
+            ' XL2E 1.57.2 / TXT2E 1.37.3), Hinweis auf E-Mail und anderen Platz
+            erneut.Add z
+            fremd = False
+            If Len(VerarbeitungInfo(CStr(ws.Cells(z, S_RENR).Value), fremd)) = 0 Then fremd = False
+            t = nr & ": erzeugt " & CStr(ws.Cells(z, S_ERECH).Value)
+            If Len(CStr(ws.Cells(z, S_MAIL).Value)) > 0 Then t = t & ", E-Mail erstellt " & CStr(ws.Cells(z, S_MAIL).Value): nMail = nMail + 1
+            If fremd Then t = t & ", an einem anderen Platz": nFremd = nFremd + 1
+            erneutText.Add t
         ElseIf CStr(ws.Cells(z, S_ZURUECK).Value) = "x" Then
             ueber.Add nr & ": zurückgestellt"
         ElseIf pr = PRUEF_FEHLER Then
@@ -975,6 +985,37 @@ Private Sub MarkierteErzeugenAblauf()
             If pr = PRUEF_WARNUNG Then nWarn = nWarn + 1
         End If
     Next i
+    If erneut.Count > 0 Then
+        frage = IIf(erneut.Count = 1, "1 der markierten Rechnungen hat", erneut.Count & " der markierten Rechnungen haben") & _
+                " schon eine E-Rechnung:" & vbLf & vbLf & ListeText(erneutText, 10)
+        If nMail > 0 Then frage = frage & vbLf & "Achtung: Für " & IIf(nMail = 1, "eine davon", nMail & " davon") & _
+                " wurde schon eine E-Mail erstellt. Die neue E-Rechnung wird nicht automatisch verschickt."
+        If nFremd > 0 Then frage = frage & vbLf & IIf(nFremd = 1, "Eine davon wurde", nFremd & " davon wurden") & _
+                " an einem anderen Platz erzeugt."
+        frage = frage & vbLf & vbLf & "Jede Rechnung wird neu eingelesen. Was im Blatt 'Rechnung' nur von Hand geändert wurde, geht dabei verloren." & _
+                vbLf & vbLf & "Ja = erneut erzeugen, die vorhandene Datei wird ersetzt" & _
+                IIf(kand.Count > 0, " (dazu die " & kand.Count & " anderen)", "") & vbLf & _
+                IIf(kand.Count > 0, "Nein = nur die " & kand.Count & " anderen erzeugen", "Nein = nichts erzeugen") & vbLf & _
+                "Abbrechen = nichts erzeugen"
+        antwort = MsgBox(frage, vbYesNoCancel + vbQuestion + vbDefaultButton2, TOOL_NAME)
+        If antwort = vbCancel Then Exit Sub
+        If antwort = vbNo And kand.Count = 0 Then Exit Sub
+        If antwort = vbYes Then
+            ersetzen = True
+            ' in der angezeigten Reihenfolge zusammenführen
+            For Each v In zeilen
+                If ZeileEnthalten(kand, CLng(v)) Or ZeileEnthalten(erneut, CLng(v)) Then alle.Add CLng(v)
+                If ZeileEnthalten(erneut, CLng(v)) Then
+                    If CStr(ws.Cells(CLng(v), S_PRUEF).Value) = PRUEF_WARNUNG Then nWarn = nWarn + 1
+                End If
+            Next v
+            Set kand = alle
+        Else
+            For i = 1 To erneutText.Count
+                ueber.Add Replace(CStr(erneutText(i)), ": erzeugt ", ": E-Rechnung schon erzeugt ", , 1)
+            Next i
+        End If
+    End If
     nUeberVorab = ueber.Count
     If kand.Count = 0 Then
         MsgBox "Für keine der " & zeilen.Count & " markierten Rechnungen kann eine E-Rechnung erzeugt werden:" & vbLf & vbLf & _
@@ -1001,7 +1042,7 @@ Private Sub MarkierteErzeugenAblauf()
             MsgBox "Alle in Frage kommenden Rechnungen haben eine Warnung. Es wurde nichts erzeugt.", vbInformation, TOOL_NAME
             Exit Sub
         End If
-    Else
+    ElseIf erneut.Count = 0 Then        ' bei schon erzeugten war die Rückfrage oben die Bestätigung
         If MsgBox(frage & vbLf & vbLf & "Fortfahren?", vbOKCancel + vbQuestion, TOOL_NAME) <> vbOK Then Exit Sub
     End If
     ' Ausgabeordner einmal vorab (Meldung und ggf. Anlegen wie beim Einzelnen)
@@ -1047,7 +1088,7 @@ Private Sub MarkierteErzeugenAblauf()
             ueber.Add nr & ": Warnung (" & CStr(ws.Cells(z, S_HINWEIS).Value) & ")"
         Else
             grund = ""
-            art = ZugferdErzeugenSerie(grund)
+            art = ZugferdErzeugenSerie(grund, ersetzen)   ' ersetzen: vorhandene Datei ohne Nachfrage ersetzen
             Select Case art
                 Case SERIE_ERZEUGT
                     erzeugt.Add nr & IIf(Len(grund) > 0, " (" & grund & ")", "")
@@ -1087,6 +1128,14 @@ naechste:
     frage = frage & vbLf & "Die vollständige Liste steht im Blatt 'Protokoll'."
     MsgBox frage, IIf(fehl.Count > 0, vbExclamation, vbInformation), TOOL_NAME
 End Sub
+
+' Steht Zeile z in der Sammlung?
+Private Function ZeileEnthalten(ByVal c As Collection, ByVal z As Long) As Boolean
+    Dim v As Variant
+    For Each v In c
+        If CLng(v) = z Then ZeileEnthalten = True: Exit Function
+    Next v
+End Function
 
 ' Rechnungsnummer der Zeile für Meldungen (ohne Nummer: Dateiname bzw. Nr im Stapel)
 Private Function ZeilenName(ByVal z As Long) As String

@@ -19,7 +19,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.57.1"
+Public Const TOOL_VERSION As String = "1.57.2"
 Public Const TOOL_STAND As String = "30.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
@@ -702,6 +702,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.57.2", "30.12.2026 15:20", "Korrektur", "Serie 'E-Rechnung erzeugen (n)' im Stapelfenster (Frank-Test XL2E 30.12.2026): schon erzeugte markierte Rechnungen wurden still übersprungen ('Für keine der 3 ...'). Neu: eine gemeinsame Rückfrage für alle schon erzeugten mit Liste, Hinweis auf erstellte E-Mail und anderen Platz (Verarbeitungsprotokoll): Ja = erneut erzeugen, vorhandene Datei ersetzen (ZugferdErzeugenSerie Parameter ersetzen, die Regel 'Rückfrage bei erzeugter Rechnung' greift dann nicht), Nein = nur die übrigen, Abbrechen. Danach keine zweite Bestätigung, außer für Warnungen. Mappen-Änderungen: keine.")
     c.Add Array("1.57.1", "30.12.2026 14:20", "Korrektur", "Umschalt+Klick im Stapelfenster markierte oft ab Zeile 1 (Frank-Test 30.12.2026, TXT2E 1.37.0, 39 Rechnungen): Ein Klick lädt die Rechnung, danach baut ListeFuellen die Liste neu auf (ListItems.Clear). Dabei verliert die ListView ihren Ausgangspunkt für Umschalt+Klick (Windows 'selection mark'), Umschalt+Klick nahm dann Zeile 1. Es klappte nur, wenn zwischen den Klicks kein Neuaufbau lief. Neu: modFenster.ListViewMarke/ListViewMarkeSetzen (LVM_GET/SETSELECTIONMARK, 32/64 Bit); ListeFuellen setzt den Punkt nach jedem Neuaufbau auf die geladene Rechnung, bei Mehrfachauswahl auf die vorherige Zeile. Mappen-Änderungen: keine.")
     c.Add Array("1.57.0", "30.12.2026 15:00", "Funktion", "Mehrfachauswahl im Stapelfenster (Frank 30.12.2026): Strg+Klick und Umschalt+Klick markieren mehrere Zeilen (ListView MultiSelect), ohne zu laden. Ab zwei markierten heißen die Knöpfe 'Prüfen (n)' und 'E-Rechnung erzeugen (n)'. Prüfen liest die markierten neu ein und prüft sie (modStapel.ZeilenPruefen, gemeinsam mit der Vorprüfung), Übersicht OK/Warnung/Fehler. Erzeugen: vorab weggelassen werden schon erzeugte, Fehler, zurückgestellte, 'keine E-Rechnung nötig'; eine Rückfrage mit Anzahl und Hinweis auf Handänderungen, bei Warnungen Ja = mit, Nein = ohne Warnung; dann je Rechnung einlesen, prüfen, modZugferd.ZugferdErzeugenSerie (keine Meldungen, Gründe gesammelt; EDI und Überschreiben mit Rückfrage = übersprungen), Excel gesperrt wie bei der Vorprüfung, am Ende Übersicht (Meldung + Protokoll). E-Mail bleibt einzeln. modHilfen.AktionAuffrischen gegen die 10-Minuten-Sperre. Mappen-Änderungen: keine.")
     c.Add Array("1.56.18", "30.12.2026 12:10", "Korrektur", "Anschrift mit vierstelliger PLZ (Frank 30.12.2026, wie PDF2E 1.64.19 nach Saalfeld RE 2627539): AnschriftLesen (modParserXL) verlangte eine Zeile 'PLZ Ort' mit 5 Ziffern und brach sonst mit Fehler 42 ab. Neu: Ohne fünfstellige PLZ gilt die letzte Anschriftszeile mit 4 Ziffern + Ort als PLZ/Ort (alte PLZ vor 1993 oder fehlende führende Null, z. B. 9212 statt 09212), Anschrift wie gedruckt, Warnung. Interne Belege (Kundennummern ohne E-Rechnung) unverändert. Test tests/xl_parser_test.py (test_anschrift). Mappen-Änderungen: keine.")
@@ -900,6 +901,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.57.2", "Sind im Stapelfenster schon erzeugte Rechnungen markiert, fragt 'E-Rechnung erzeugen' jetzt, ob sie erneut erzeugt werden sollen, statt sie auszulassen.")
     c.Add Array("1.57.1", "Im Stapelfenster markiert Umschalt+Klick jetzt zuverlässig ab der zuletzt angeklickten Rechnung, nicht mehr manchmal ab der ersten Zeile.")
     c.Add Array("1.57.0", "Im Stapelfenster lassen sich mit Strg+Klick oder Umschalt+Klick mehrere Rechnungen markieren. 'Prüfen' prüft dann alle markierten, 'E-Rechnung erzeugen' erzeugt nach einer Rückfrage die E-Rechnungen für alle markierten, bei denen das möglich ist. Am Ende kommt eine Übersicht.")
     c.Add Array("1.56.18", "Steht auf einer Rechnung eine Postleitzahl mit nur vier Ziffern (z. B. '9212 Limbach' ohne führende Null), liest das Programm die Anschrift trotzdem ein und weist mit einer Warnung darauf hin. Die Postleitzahl bitte im Kundenstamm der Warenwirtschaft berichtigen.")

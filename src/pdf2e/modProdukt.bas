@@ -8,7 +8,7 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "PDF2E"
-Public Const TOOL_VERSION As String = "1.65.2"
+Public Const TOOL_VERSION As String = "1.65.3"
 Public Const TOOL_STAND As String = "30.12.2026"
 Public Const TOOL_UNTERTITEL As String = "PDF-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "PDF einlesen"
@@ -164,6 +164,7 @@ End Sub
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.65.3", "30.12.2026 15:20", "Korrektur", "Serie 'E-Rechnung erzeugen (n)' im Stapelfenster (Frank-Test XL2E 30.12.2026): schon erzeugte markierte Rechnungen wurden still übersprungen ('Für keine der 3 ...'). Neu: eine gemeinsame Rückfrage für alle schon erzeugten mit Liste, Hinweis auf erstellte E-Mail und anderen Platz (Verarbeitungsprotokoll): Ja = erneut erzeugen, vorhandene Datei ersetzen (ZugferdErzeugenSerie Parameter ersetzen, die Regel 'Rückfrage bei erzeugter Rechnung' greift dann nicht), Nein = nur die übrigen, Abbrechen. Danach keine zweite Bestätigung, außer für Warnungen. Mappen-Änderungen: keine.")
     c.Add Array("1.65.2", "30.12.2026 14:40", "Korrektur", "Skonto auf Minus-Rechnungen (Krug RE 2604747, Getränke Kiesslinger, 30.12.2026): Die Zeile 'Skonto Gesamtes Vergütung 8,60-EU 2,00 0,17' (Basis mit Minus, Skonto positiv, weil er die Gutschrift verringert) wurde im Standard-Layout nicht erkannt; reNachlass verlangte Basis ohne und Betrag mit Minus. Folge: Warenwert/Netto/MwSt/Rechnungsbetrag wichen um den Skonto ab (Fehler beim Prüfen). Neu: reNachlass liest Basis und Betrag mit Vorzeichen; negativer Betrag bleibt Nachlass auf Belegebene (BG-20), positiver Betrag wird wie im Layout Flaschen/Liter eine Position (BelegAbschlag), da ein Abschlag in der E-Rechnung nur positiv sein kann. Test tests/parser_test.py mit RE 2604747. Mappen-Änderungen: keine.")
     c.Add Array("1.65.1", "30.12.2026 14:20", "Korrektur", "Umschalt+Klick im Stapelfenster markierte oft ab Zeile 1 (Frank-Test 30.12.2026, TXT2E 1.37.0, 39 Rechnungen): Ein Klick lädt die Rechnung, danach baut ListeFuellen die Liste neu auf (ListItems.Clear). Dabei verliert die ListView ihren Ausgangspunkt für Umschalt+Klick (Windows 'selection mark'), Umschalt+Klick nahm dann Zeile 1. Es klappte nur, wenn zwischen den Klicks kein Neuaufbau lief. Neu: modFenster.ListViewMarke/ListViewMarkeSetzen (LVM_GET/SETSELECTIONMARK, 32/64 Bit); ListeFuellen setzt den Punkt nach jedem Neuaufbau auf die geladene Rechnung, bei Mehrfachauswahl auf die vorherige Zeile. Mappen-Änderungen: keine.")
     c.Add Array("1.65.0", "30.12.2026 15:00", "Funktion", "Mehrfachauswahl im Stapelfenster (Frank 30.12.2026): Strg+Klick und Umschalt+Klick markieren mehrere Zeilen (ListView MultiSelect), ohne zu laden. Ab zwei markierten heißen die Knöpfe 'Prüfen (n)' und 'E-Rechnung erzeugen (n)'. Prüfen liest die markierten neu ein und prüft sie (modStapel.ZeilenPruefen, gemeinsam mit der Vorprüfung), Übersicht OK/Warnung/Fehler. Erzeugen: vorab weggelassen werden schon erzeugte, Fehler, zurückgestellte, 'keine E-Rechnung nötig'; eine Rückfrage mit Anzahl und Hinweis auf Handänderungen, bei Warnungen Ja = mit, Nein = ohne Warnung; dann je Rechnung einlesen, prüfen, modZugferd.ZugferdErzeugenSerie (keine Meldungen, Gründe gesammelt; EDI und Überschreiben mit Rückfrage = übersprungen), Excel gesperrt wie bei der Vorprüfung, am Ende Übersicht (Meldung + Protokoll). E-Mail bleibt einzeln. modHilfen.AktionAuffrischen gegen die 10-Minuten-Sperre. Mappen-Änderungen: keine.")
@@ -394,6 +395,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.65.3", "Sind im Stapelfenster schon erzeugte Rechnungen markiert, fragt 'E-Rechnung erzeugen' jetzt, ob sie erneut erzeugt werden sollen, statt sie auszulassen.")
     c.Add Array("1.65.2", "Ein Skonto auf einer Minus-Rechnung (Gutschrift an den Kunden, z. B. bei Rückware) wird jetzt richtig eingelesen. Bisher meldete die Prüfung dabei Abweichungen bei Warenwert, MwSt und Rechnungsbetrag.")
     c.Add Array("1.65.1", "Im Stapelfenster markiert Umschalt+Klick jetzt zuverlässig ab der zuletzt angeklickten Rechnung, nicht mehr manchmal ab der ersten Zeile.")
     c.Add Array("1.65.0", "Im Stapelfenster lassen sich mit Strg+Klick oder Umschalt+Klick mehrere Rechnungen markieren. 'Prüfen' prüft dann alle markierten, 'E-Rechnung erzeugen' erzeugt nach einer Rückfrage die E-Rechnungen für alle markierten, bei denen das möglich ist. Am Ende kommt eine Übersicht.")
