@@ -3,6 +3,23 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.18 / XL2E 1.56.17 / TXT2E 1.36.18 – 28.12.2026
+
+- Spaltenbreiten gingen schon beim Blattwechsel verloren (Frank 28.12.2026: auch Speichern hilft nicht, Wechsel auf ein anderes Blatt und zurück reicht). Die Ursachenangabe in 1.64.17 („Code, der Breiten zurücksetzt, gab es nicht“) war falsch: `BlattLaden` (modDaten) läuft bei jedem Aktivieren eines Stammdatenblatts und setzte für jede Spalte, deren Überschrift gleich dem Feldnamen ist, die Breite 16. Die Bedingung „Überschrift leer oder = Feldname“ war dort immer wahr, weil `SpaltenTitel` für diese Felder den Feldnamen selbst liefert. Betroffen u. a. Empfaenger (Bemerkung, Vorgaben), Einstellungen (Wert, Hinweis, Arbeitsplatz), Bankkonten (Kontoinhaber, IBAN, BIC), Brauerei (Wert, Hinweis), Mailvorlage, Pfandartikel, Lieferorte.
+- Neu: `modDaten.UeberschriftNachziehen` – Überschrift nur setzen, wenn sie leer ist oder noch den internen Feldnamen trägt und der Titel abweicht; die Breite 16 bekommt nur eine bisher leere (neue) Spalte.
+- Weitere Stellen geprüft: `VerwaltungsspaltenSicherstellen`, die Empfaenger-/Lieferorte-Spaltenergänzungen und `VorgabenSpalteSicherstellen` setzen Breiten nur beim Anlegen (Bedingung auf die Überschrift). Das Blatt Einrichtung baut jede Einrichtungsprüfung neu auf (Breiten fest), ebenso der Selbsttest: beide rufen danach `modSpalten.SpaltenBlattWiederherstellen`. Das Wiederherstellen beim Start läuft jetzt nach `EinrichtungBeimStart`.
+- Registry: neuer Bereich `Spaltenbreiten`. Der Bereich `Spalten` aus 1.64.17 / 1.56.16 / 1.36.17 konnte die falschen 16er-Breiten enthalten und wird beim Start gelöscht, nicht übernommen. Spalten mit nur einer Überschrift in Zeile 1 (z. B. Einrichtung) werden über die Spaltennummer zugeordnet.
+- Neuer Test `tests/spaltenbreite_test.py` (läuft in `vorlage/pakete.py`): rechnet `UeberschriftNachziehen` für alle Spalten aller Stammdatenblätter nach, prüft BlattLaden auf ungeschützte Breiten und die Einbindung von modSpalten.
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.64.17 / XL2E 1.56.16 / TXT2E 1.36.17 – 28.12.2026
+
+- Spaltenbreiten bleiben erhalten (Frank 28.12.2026, Blatt Empfaenger: „die Spaltenbreite geht immer verloren“). Ursache: Mit Backend wird die Programmmappe beim Schließen nicht gespeichert (`modAnwendung.SpeicherfrageVermeiden`), ein Update ersetzt die Mappe ohnehin. Code, der Breiten zurücksetzt, gab es nicht (`BlattLaden` setzt nur bei neu angelegten Spaltenüberschriften die Breite 16).
+- Neues gemeinsames Modul `modSpalten`: Breiten aller Blätter in der Registry des Windows-Benutzers (`HKCU\Software\VB and VBA Program Settings\<Tool>\Spalten`, ein Wert je Blatt, z. B. `Kundennr.<Tab>12.5|Name<Tab>34|#7<Tab>8`). Zuordnung über die Überschrift in Zeile 1, damit eine später eingefügte Spalte nichts verschiebt; ohne oder mit doppelter Überschrift über die Spaltennummer. Ausgeblendete Spalten (ID, Rev) werden weder gemerkt noch gesetzt.
+- Merken: beim Verlassen eines Blatts (`modDaten.DatenBlattAktiviert` → `SpaltenBlattWechsel`) und beim Schließen (`SpeicherfrageVermeiden` → `SpaltenbreitenMerken`), nur bei Änderung. Wiederherstellen: am Anfang von `ProduktNachStart`; bis dahin wird nichts gemerkt (`SpaltenStartBeginn` in `AnwendungStart`). `ThisWorkbook.Saved` bleibt unverändert, also keine zusätzliche Speicherfrage.
+- Neues Makro `<Tool>_SpaltenZuruecksetzen` (z. B. `PDF2E_SpaltenZuruecksetzen`): gemerkte Breiten löschen, ab dem nächsten Start gelten die Breiten der Mappe.
+- Mappen-Änderungen: keine. Neues Modul `modSpalten` kommt mit „Alle importieren“.
+
 ## Starter 1.4.3 / PDF2E 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16 – 28.12.2026
 
 - Stapelprüfung bedienbar (Frank 28.12.2026): Beim Einlesen und Prüfen aller Rechnungen war Excel blockiert. Jetzt gibt `modStapel.StapelVorpruefen` Windows höchstens alle 0,1 s Zeit (`modHilfen.KurzFreigeben`, DoEvents vor/nach jeder Rechnung, in `RechnungEinlesenPfad` nach dem Einlesen und vor dem Prüfen). Stapel- und Ablagefenster lassen sich verschieben und in der Größe ändern; solange gezogen wird, wartet die Prüfung.

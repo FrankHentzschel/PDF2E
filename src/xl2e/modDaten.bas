@@ -120,6 +120,13 @@ Private Function SpaltenTitel(ByVal blatt As String, ByVal feld As String) As St
     End Select
 End Function
 
+' Überschrift in BlattLaden setzen? Nur wenn sie leer ist oder noch den internen
+' Feldnamen trägt und der Titel davon abweicht (sonst änderte sich nichts).
+Private Function UeberschriftNachziehen(ByVal alt As String, ByVal feld As String, ByVal titel As String) As Boolean
+    If Len(alt) = 0 Then UeberschriftNachziehen = True: Exit Function
+    UeberschriftNachziehen = (alt = feld And alt <> titel)
+End Function
+
 Private Function FeldName(ByVal f As Variant) As String
     FeldName = Split(CStr(f), ":")(0)
 End Function
@@ -732,13 +739,19 @@ Public Sub BlattLaden(ByVal blatt As String)
         EmpfaengerSpaltenSicherstellen
         On Error GoTo Ende
     End If
-    For s = 2 To n                              ' ältere Mappen: fehlende Spaltenüberschrift ergänzen
-        If Len(CStr(ws.Cells(1, s).Value)) = 0 Or CStr(ws.Cells(1, s).Value) = FeldName(f(s - 1)) Then
+    ' Ältere Mappen: fehlende Spaltenüberschrift ergänzen bzw. internen Feldnamen durch den
+    ' Titel ersetzen. Ab PDF2E 1.64.18 / XL2E 1.56.17 / TXT2E 1.36.18 nur, wenn die Überschrift
+    ' leer ist oder sich wirklich ändert: Vorher war die Bedingung bei Spalten, deren Titel
+    ' gleich dem Feldnamen ist (z. B. Bemerkung, Vorgaben, Wert, Hinweis, IBAN), immer wahr,
+    ' und jeder Blattwechsel setzte die Breite auf 16 zurück (Frank 28.12.2026).
+    ' Die Breite 16 bekommt nur eine bisher leere, also neue Spalte.
+    For s = 2 To n
+        If UeberschriftNachziehen(CStr(ws.Cells(1, s).Value), FeldName(f(s - 1)), SpaltenTitel(blatt, FeldName(f(s - 1)))) Then
+            If Len(CStr(ws.Cells(1, s).Value)) = 0 Then ws.Columns(s).ColumnWidth = 16
             ws.Cells(1, s).Value = SpaltenTitel(blatt, FeldName(f(s - 1)))
             ws.Cells(1, s).Font.Bold = True
             ws.Cells(1, s).Font.Color = ws.Cells(1, 1).Font.Color
             ws.Cells(1, s).Interior.Color = ws.Cells(1, 1).Interior.Color
-            ws.Columns(s).ColumnWidth = 16
         End If
     Next s
     ' Ab PDF2E 1.64.5 / XL2E 1.56.5 / TXT2E 1.36.5: letzte Zeile unabhängig vom Filter
@@ -1089,6 +1102,7 @@ End Sub
 ' Ereignisse (aus DieseArbeitsmappe)
 '------------------------------------------------------------------------------
 Public Sub DatenBlattAktiviert(ByVal sh As Object)
+    SpaltenBlattWechsel sh              ' Spaltenbreiten des verlassenen Blatts merken (modSpalten)
     If Not DatenAktiv() Then Exit Sub
     If Not IstDatenblatt(sh.Name) Then
         KontextmenueEntfernen

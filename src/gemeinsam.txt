@@ -32,6 +32,7 @@ clsStapelListe.cls
 frmStapel.frm
 frmStapel.frx
 modFenster.bas
+modSpalten.bas
 modNeuerungen.bas
 frmNeuerungen.frm
 frmNeuerungen.frx

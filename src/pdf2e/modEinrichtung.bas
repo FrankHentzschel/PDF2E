@@ -255,6 +255,7 @@ Private Sub BlattAbschliessen()
         .Range(.Cells(4, 1), .Cells(mZeile, 5)).WrapText = True
         .Range(.Cells(4, 1), .Cells(mZeile, 5)).VerticalAlignment = xlTop
     End With
+    SpaltenBlattWiederherstellen mWs     ' gemerkte Breiten dieses Arbeitsplatzes (modSpalten)
 End Sub
 
 '------------------------------------------------------------------------------

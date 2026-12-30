@@ -1,4 +1,4 @@
-# PDF2E 1.64.16 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
+# PDF2E 1.64.18 – PDF-Rechnungen als E-Rechnung (ZUGFeRD)
 
 Kundenneutrales Werkzeug, Stand 04.11.2026. Erster Kunde ist die Krug-Bräu. Kundenspezifisch sind nur die Stammdaten-Blätter und das Rechnungslayout (Einstellung „Layout“, Einlese-Vorlage `modParserBSI` mit Kundenvariante als Parameter). Echte E-Rechnungen entstehen mit der Smart-Tools-Bibliothek (Adapter `SMARTTOOLS`). Im **Stub-Modus** (Adapter `STUB`) entsteht keine gültige E-Rechnung, er dient nur zum Testen ohne Bibliothek.
 
@@ -28,6 +28,7 @@ PDF2E und XL2E teilen sich seit PDF2E 1.6.0 denselben Kern. Im ZIP liegen alle b
 | `modEntwicklung.bas` | gemeinsam, nur Entwicklung: älterer Export ohne VbaSync |
 | `frmInfo.frm` + `frmInfo.frx` | gemeinsam: Splash- und Info-Fenster (UserForm) |
 | `modFenster.bas` | gemeinsam (ab PDF2E 1.60.0 / XL2E 1.52.0 / TXT2E 1.32.0): Ablage- und Stapelfenster in der Größe änderbar, Position und Größe je Arbeitsplatz in der Registry (`HKCU\Software\VB and VBA Program Settings\<Tool>\Fenster`), Makro `<Tool>_FensterZuruecksetzen` |
+| `modSpalten.bas` | gemeinsam (ab PDF2E 1.64.17 / XL2E 1.56.16 / TXT2E 1.36.17): Spaltenbreiten aller Blätter je Arbeitsplatz in der Registry (`HKCU\Software\VB and VBA Program Settings\<Tool>\Spaltenbreiten`, ab 1.64.18; vorher `Spalten`), Wiederherstellen beim Start, Merken beim Blattwechsel und Schließen, Makro `<Tool>_SpaltenZuruecksetzen` |
 | `DieseArbeitsmappe.doccls` | gemeinsam: Code für „DieseArbeitsmappe“ (Start, Laden/Speichern der Stammdatenblätter, Versionszelle) |
 | `starter/Start.xlsx` + `starter/src/` | Starter-Mappe (eine für PDF2E, XL2E und TXT2E): holt die vorgegebene Version, setzt platzbezogene Werte, startet das Programm, aktualisiert sich selbst |
 
