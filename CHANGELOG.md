@@ -3,6 +3,15 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16 – 28.12.2026
+
+- Stapelprüfung bedienbar (Frank 28.12.2026): Beim Einlesen und Prüfen aller Rechnungen war Excel blockiert. Jetzt gibt `modStapel.StapelVorpruefen` Windows höchstens alle 0,1 s Zeit (`modHilfen.KurzFreigeben`, DoEvents vor/nach jeder Rechnung, in `RechnungEinlesenPfad` nach dem Einlesen und vor dem Prüfen). Stapel- und Ablagefenster lassen sich verschieben und in der Größe ändern; solange gezogen wird, wartet die Prüfung.
+- Sperre: `ExcelSperren` setzt `Application.Interactive = False` (Zellen, Blattwechsel, Schließen der Mappe gesperrt). Im Stapelfenster sind alle Knöpfe grau, Hinweiszeile „Prüfung läuft …“, X, Klicks in der Liste und auf Überschriften werden ignoriert; Ablegen zeigt das Verbotszeichen. Mauszeiger über den Fenstern: Pfeil mit Sanduhr.
+- Freigabe in jedem Fall: am Ende der Prüfung, im Fehlerzweig von `StapelVorpruefen`, in `ExcelZuruecksetzen` und `AktionBeenden`. Nach einem Abbruch im VBA-Editor (Beenden/Zurücksetzen) gibt ein Wächter (OnTime alle 5 s, `ExcelSperreWaechter`) Excel wieder frei und schreibt eine Warnung ins Protokoll.
+- Bildschirm: bleibt während der ganzen Prüfung aus (`BildschirmEin` statt `ScreenUpdating = True` in `RechnungEinlesenPfad`), kein Flackern je Rechnung.
+- Fensterlage: Das Speichern im Sekundentakt (modFenster) holt eine Verschiebung während der Prüfung spätestens eine Sekunde danach nach.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.15 / XL2E 1.56.14 / TXT2E 1.36.15 – 28.12.2026
 
 - „Nicht genügend Speicher“ beim Start behoben: Franks Test C (28.12.2026) ohne „Zugriff auf das VBA-Projektobjektmodell vertrauen“ ohne Meldung; Einrichtungsprüfung (Test B) ausgeschlossen. Einziger VBProject-Zugriff beim Start außerhalb der Einrichtung mit Quelltext: modAnwendung.CodeStand (Prüfsumme über CodeModule.Lines aller Komponenten, seit 09.12.2026). Neu: CodeStand = „<Tool> <Version>“, kein VBProject-Zugriff mehr. Speicherfrage bleibt nach Code-Import mit neuer Version; gleiche Version neu importiert wird nicht mehr erkannt (Lieferungen haben immer eine neue Version). Ablauf „Stapel behalten (speichern)?“ unverändert.

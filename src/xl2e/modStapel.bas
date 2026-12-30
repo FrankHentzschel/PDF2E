@@ -81,6 +81,7 @@ Private mOben As Single
 Private mKlickZeile As Long         ' per Klick gewählte Zeile, geladen nach dem Ereignis
 Private mAnzeigeZeile As Long       ' per Doppelklick gewählte Zeile, Datei wird im Editor gezeigt
 Private mDoppelGemeldet As Boolean  ' erster Doppelklick einmal ins Protokoll (Fehlersuche)
+Private mPruefung As Boolean        ' Stapelprüfung läuft (StapelVorpruefen, Excel gesperrt)
 Private mSortSpalte As Long         ' Sortierung der Liste: Spalte 0-8 (0 = Nr = Reihenfolge im Stapel)
 Private mSortAb As Boolean          ' True = absteigend
 Private mSortKlick As Long          ' angeklickte Spaltenüberschrift + 1, sortiert nach dem Ereignis
@@ -244,12 +245,19 @@ End Function
 Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis As Long = 0)
     Dim ws As Worksheet, z As Long, n As Long, info As String
     Dim fremd As Boolean, erzeugtAm As String, mailAm As String
+    Dim nr As Long, txt As String, quelle As String
     Set ws = StapelBlatt()
     If bis = 0 Then bis = StapelAnzahl() + 1
     n = bis - von + 1
     DatenHinweiseSammeln                ' Stammdaten-Hinweise einmal am Ende statt je Rechnung (ab 1.61.10)
+    ' Excel sperren, Fenster bleiben bedienbar (ab PDF2E 1.64.16 / XL2E 1.56.15 /
+    ' TXT2E 1.36.16): Knöpfe im Stapelfenster grau, Klicks in der Liste und Ablegen
+    ' werden ignoriert, das Blatt wird bis zum Ende nicht neu gezeichnet
+    PruefungSperren True
+    On Error GoTo Fehler
     For z = von To bis
         Application.StatusBar = TOOL_NAME & ": Rechnung " & z - von + 1 & " von " & n & " wird geprüft ..."
+        KurzFreigeben
         If TeilSicherstellen(z) Then
             On Error Resume Next
             RechnungEinlesenPfad CStr(ws.Cells(z, S_TEIL).Value), True
@@ -258,9 +266,9 @@ Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis 
                 ws.Cells(z, S_HINWEIS).Value = "Einlesen fehlgeschlagen: " & Replace(Err.Description, vbLf, " ") & _
                     IIf(StapelAusAblage(), " (" & DateiName(CStr(ws.Cells(z, S_TEIL).Value)) & ")", "")
                 Err.Clear
-                On Error GoTo 0
+                On Error GoTo Fehler
             Else
-                On Error GoTo 0
+                On Error GoTo Fehler
                 ZeileAusRechnung z
             End If
             ' schon erzeugt (Verarbeitungsprotokoll): Zeitpunkte statt "früher" (ab PDF2E
@@ -276,11 +284,49 @@ Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis 
             End If
         End If
         ListeAktualisieren
+        KurzFreigeben
     Next z
+    On Error GoTo 0
+    PruefungSperren False
     Application.StatusBar = False
     Protokoll "Info", "Stapel: " & n & " Rechnungen vorab geprüft."
     DatenHinweiseZeigen
+    Exit Sub
+
+Fehler:
+    ' Sperre in jedem Fall lösen, dann Fehler an den Aufrufer (AktionFehler)
+    nr = Err.Number: txt = Err.Description: quelle = Err.Source
+    On Error Resume Next
+    PruefungSperren False
+    Application.StatusBar = False
+    On Error GoTo 0
+    Err.Raise nr, quelle, txt
 End Sub
+
+' Stapelprüfung beginnt/endet: Excel sperren bzw. freigeben (modHilfen), Knöpfe
+' im Stapelfenster grau bzw. wieder nach Auswahl, Bildschirm am Ende wieder ein
+Private Sub PruefungSperren(ByVal ein As Boolean)
+    On Error Resume Next
+    If ein Then
+        mPruefung = True
+        mKlickZeile = 0: mAnzeigeZeile = 0: mSortKlick = 0
+        Application.ScreenUpdating = False
+        ExcelSperren
+        If FensterGeladen() Then frmStapel.ListeFuellen   ' Knöpfe grau, Hinweis "Prüfung läuft"
+    Else
+        mPruefung = False
+        mKlickZeile = 0: mAnzeigeZeile = 0: mSortKlick = 0   ' Klicks während der Prüfung verwerfen
+        ExcelEntsperren
+        Application.ScreenUpdating = True
+        If FensterGeladen() Then frmStapel.ListeFuellen
+    End If
+End Sub
+
+' True, solange die Stapelprüfung läuft (frmStapel: Knöpfe grau, X ohne Wirkung;
+' modAblage: Ablegen wird abgelehnt)
+Public Function StapelPruefungLaeuft() As Boolean
+    StapelPruefungLaeuft = mPruefung And ExcelGesperrt()
+End Function
 
 '------------------------------------------------------------------------------
 ' Einzelne Datei und Anhängen (PDF2E/XL2E, ab PDF2E 1.61.0 / XL2E 1.53.0)
@@ -636,6 +682,7 @@ End Sub
 ' Klick in der Liste (frmStapel/clsStapelListe): Rechnung nach dem Ereignis laden.
 ' Direkt im Ereignis würde das Einlesen nicht sauber laufen, daher OnTime.
 Public Sub StapelKlick(ByVal z As Long)
+    If StapelPruefungLaeuft() Then Exit Sub  ' während der Stapelprüfung keine Klicks (ab 1.64.16)
     If z < 2 Or z > StapelAnzahl() + 1 Then Exit Sub
     If z = AktuelleZeile() Then Exit Sub    ' steht schon im Blatt Rechnung
     mKlickZeile = z
@@ -644,6 +691,7 @@ End Sub
 
 ' Doppelklick in der Liste: Teildatei im Editor zeigen (geladen wird schon beim Klick)
 Public Sub StapelDoppelklick(ByVal z As Long)
+    If StapelPruefungLaeuft() Then Exit Sub  ' während der Stapelprüfung keine Klicks (ab 1.64.16)
     If Not mDoppelGemeldet Then
         mDoppelGemeldet = True
         Protokoll "Info", "Stapelfenster: Doppelklick empfangen (Zeile " & z & ")."
@@ -656,6 +704,7 @@ End Sub
 ' Klick auf eine Spaltenüberschrift (clsStapelListe, spalte 0-basiert): nach dem
 ' Ereignis sortieren (OnTime wie beim Klick in die Liste)
 Public Sub StapelSpalteKlick(ByVal spalte As Long)
+    If StapelPruefungLaeuft() Then Exit Sub  ' während der Stapelprüfung keine Klicks (ab 1.64.16)
     If spalte < 0 Or spalte > 8 Then Exit Sub
     mSortKlick = spalte + 1
     KlickPlanen

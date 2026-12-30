@@ -112,6 +112,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     StNrBeleg = ""
     protStart = LetzteZeile(ThisWorkbook.Worksheets(BLATT_PROTOKOLL), 1)
     QuelleEinlesen pfad
+    KurzFreigeben
     KeineRechnungMelden pfad            ' fremde Datei gewählt: klare Meldung statt vieler Prüffehler (ab 1.61.6)
     NichtUebernommenAuswerten protStart  ' Zeilen, die der Parser nicht zuordnen konnte, sichtbar machen
 
@@ -136,7 +137,8 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
     Application.EnableEvents = True
 
     Application.Calculation = xlCalculationAutomatic
-    Application.ScreenUpdating = True
+    BildschirmEin                       ' während der Stapelprüfung bleibt der Bildschirm aus (modHilfen)
+    KurzFreigeben                       ' Stapelprüfung: Fenster bleiben bedienbar (modHilfen)
     RechnungPruefen
     If Not selbsttest Then
         ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
@@ -147,7 +149,7 @@ Public Sub RechnungEinlesenPfad(ByVal pfad As String, ByVal selbsttest As Boolea
 Fehler:
     Application.EnableEvents = True
     Application.Calculation = xlCalculationAutomatic
-    Application.ScreenUpdating = True
+    BildschirmEin
     Dim txt As String
     txt = FehlerMitHinweis(Err.Number, Err.Description)
     Protokoll "Fehler", txt

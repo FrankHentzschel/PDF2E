@@ -441,6 +441,12 @@ End Function
 ' Explorer nicht wartet und Meldungen im Vordergrund erscheinen
 '------------------------------------------------------------------------------
 Public Sub AblageDateienMerken(ByVal dateien As Collection)
+    ' Während der Stapelprüfung nichts annehmen (ab PDF2E 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16)
+    If StapelPruefungLaeuft() Then
+        Beep
+        AblageMeldung "Während der Stapelprüfung abgelegt, nicht übernommen."
+        Exit Sub
+    End If
     Set mDateien = dateien
     Application.OnTime Now, "AblageVerarbeiten"
 End Sub

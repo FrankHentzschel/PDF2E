@@ -46,6 +46,7 @@ Private Sub mListe_OLEDragOver(Data As MSComctlLib.DataObject, Effect As Long, B
                                Shift As Integer, x As Single, y As Single, State As Integer)
     On Error Resume Next
     If Data.GetFormat(CF_DATEIEN) Then Effect = EFFEKT_KOPIEREN Else Effect = EFFEKT_KEIN
+    If StapelPruefungLaeuft() Then Effect = EFFEKT_KEIN   ' Stapelprüfung läuft: Verbotszeichen (ab 1.64.16)
 End Sub
 
 Private Sub mListe_OLEDragDrop(Data As MSComctlLib.DataObject, Effect As Long, Button As Integer, _
