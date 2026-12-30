@@ -25,6 +25,7 @@ Public Const SERIE_FEHLGESCHLAGEN As Long = 2
 Private mSerie As Boolean           ' Serienlauf: keine Meldungen, Grund merken
 Private mSerieArt As Long           ' SERIE_ERZEUGT, SERIE_UEBERSPRUNGEN, SERIE_FEHLGESCHLAGEN
 Private mSerieGrund As String
+Private mSerieErsetzen As Boolean   ' Serienlauf: vorhandene E-Rechnung ersetzen (Anwender hat "erneut erzeugen" bestätigt)
 
 Public Sub ZugferdErzeugen()
     If Not AktionBeginnen("E-Rechnung erzeugen") Then Exit Sub
@@ -40,8 +41,9 @@ End Sub
 ' Serienlauf aus dem Stapelfenster für die Rechnung im Blatt Rechnung: Rückgabe
 ' SERIE_ERZEUGT, SERIE_UEBERSPRUNGEN oder SERIE_FEHLGESCHLAGEN, grund = Text für
 ' die Übersicht (leer bei Erfolg, "Testlauf (STUB)" beim Testadapter)
-Public Function ZugferdErzeugenSerie(ByRef grund As String) As Long
+Public Function ZugferdErzeugenSerie(ByRef grund As String, Optional ByVal ersetzen As Boolean = False) As Long
     mSerie = True
+    mSerieErsetzen = ersetzen
     mSerieArt = SERIE_UEBERSPRUNGEN
     mSerieGrund = ""
     On Error GoTo Fehler
@@ -154,10 +156,10 @@ Private Sub ZugferdErzeugenAblauf()
     If DateiVorhanden(ziel) Then
         info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value), fremd)    ' Mehrplatz: wer hat sie erzeugt?
         If Len(info) = 0 And DatenAktiv() Then info = "Herkunft der Datei unbekannt.": fremd = True
-        If ErzeugtRueckfrage(fremd) And mSerie Then   ' Serienlauf: nicht still überschreiben
+        If ErzeugtRueckfrage(fremd) And mSerie And Not mSerieErsetzen Then   ' Serienlauf: nicht still überschreiben
             Melden "", vbInformation, "E-Rechnung gibt es schon (" & Mid$(ziel, InStrRev(ziel, "\") + 1) & "), zum Überschreiben einzeln erzeugen"
             Exit Sub
-        ElseIf ErzeugtRueckfrage(fremd) Then    ' Einstellung "Rückfrage bei erzeugter Rechnung"
+        ElseIf ErzeugtRueckfrage(fremd) And Not mSerie Then    ' Einstellung "Rückfrage bei erzeugter Rechnung"
             If MsgBox("Die Datei existiert bereits:" & vbLf & ziel & vbLf & vbLf & IIf(Len(info) > 0, info & vbLf & vbLf, "") & _
                       "Überschreiben?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
         Else
