@@ -8,8 +8,23 @@ Attribute VB_Name = "modZugferd"
 '   STUB        modAdapterStub: lässt die PDF unverändert und schreibt die Daten als XML
 '               daneben. KEINE gültige E-Rechnung, nur zum Testen des Ablaufs.
 '   SMARTTOOLS  modAdapterSmartTools: Smart-Tools-Bibliothek, Profil EN16931
+'
+' Serienlauf (ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0, Frank 30.12.2026): Das
+' Stapelfenster erzeugt für mehrere markierte Rechnungen nacheinander die E-Rechnung
+' (modStapel.StapelMarkierteErzeugen). Dann ruft es ZugferdErzeugenSerie auf: derselbe
+' Ablauf, aber ohne Meldungen und Rückfragen je Rechnung. Was sonst eine Meldung wäre,
+' wird als Grund zurückgegeben und erscheint am Ende in der Übersicht. Eine Frage
+' (EDIFACT-Empfänger, Datei überschreiben mit Rückfrage) gilt im Serienlauf als Nein.
 '==============================================================================
 Option Explicit
+
+Public Const SERIE_ERZEUGT As Long = 0
+Public Const SERIE_UEBERSPRUNGEN As Long = 1
+Public Const SERIE_FEHLGESCHLAGEN As Long = 2
+
+Private mSerie As Boolean           ' Serienlauf: keine Meldungen, Grund merken
+Private mSerieArt As Long           ' SERIE_ERZEUGT, SERIE_UEBERSPRUNGEN, SERIE_FEHLGESCHLAGEN
+Private mSerieGrund As String
 
 Public Sub ZugferdErzeugen()
     If Not AktionBeginnen("E-Rechnung erzeugen") Then Exit Sub
@@ -22,35 +37,71 @@ Fehler:
     AktionFehler "E-Rechnung erzeugen"
 End Sub
 
+' Serienlauf aus dem Stapelfenster für die Rechnung im Blatt Rechnung: Rückgabe
+' SERIE_ERZEUGT, SERIE_UEBERSPRUNGEN oder SERIE_FEHLGESCHLAGEN, grund = Text für
+' die Übersicht (leer bei Erfolg, "Testlauf (STUB)" beim Testadapter)
+Public Function ZugferdErzeugenSerie(ByRef grund As String) As Long
+    mSerie = True
+    mSerieArt = SERIE_UEBERSPRUNGEN
+    mSerieGrund = ""
+    On Error GoTo Fehler
+    ZugferdErzeugenAblauf
+    mSerie = False
+    grund = mSerieGrund
+    ZugferdErzeugenSerie = mSerieArt
+    Exit Function
+Fehler:
+    mSerie = False
+    grund = FehlerMitHinweis(Err.Number, Err.Description)
+    ZugferdErzeugenSerie = SERIE_FEHLGESCHLAGEN
+    On Error Resume Next
+    Protokoll "Fehler", "E-Rechnung erzeugen: " & grund
+End Function
+
+' Meldung zeigen bzw. im Serienlauf nur den kurzen Grund merken
+Private Sub Melden(ByVal text As String, ByVal stil As VbMsgBoxStyle, ByVal kurz As String, _
+                   Optional ByVal art As Long = SERIE_UEBERSPRUNGEN)
+    If mSerie Then
+        mSerieArt = art
+        mSerieGrund = kurz
+    Else
+        MsgBox text, stil, TOOL_NAME
+    End If
+End Sub
+
 Private Sub ZugferdErzeugenAblauf()
     Dim quelle As String, ziel As String, adapter As String, info As String, ordner As String, datei As String
     Dim fremd As Boolean
     Dim nr As Long, txt As String, arbeit As String
 
     If Not RechnungPruefen() Then
-        MsgBox "Die Prüfung meldet Fehler. Bitte das Blatt 'Protokoll' ansehen.", vbExclamation, TOOL_NAME
-        ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
+        Melden "Die Prüfung meldet Fehler. Bitte das Blatt 'Protokoll' ansehen.", vbExclamation, "Prüfung meldet Fehler"
+        If Not mSerie Then ThisWorkbook.Worksheets(BLATT_PROTOKOLL).Activate
         Exit Sub
     End If
     If OhneERechnung() Then
-        MsgBox "Interner Beleg (Kundennummer " & Feld("f_KundenNr").Value & " in der Einstellung 'Kundennummern ohne E-Rechnung'): " & _
-               "keine E-Rechnung nötig.", vbInformation, TOOL_NAME
+        Melden "Interner Beleg (Kundennummer " & Feld("f_KundenNr").Value & " in der Einstellung 'Kundennummern ohne E-Rechnung'): " & _
+               "keine E-Rechnung nötig.", vbInformation, "interner Beleg, keine E-Rechnung nötig"
         Exit Sub
     End If
     If BelegOhneBetrag() Then
-        MsgBox "Beleg ohne berechnete Positionen mit Rechnungsbetrag 0,00 (z. B. nur Rücknahme von Leihgeräten): " & _
-               "keine E-Rechnung nötig.", vbInformation, TOOL_NAME
+        Melden "Beleg ohne berechnete Positionen mit Rechnungsbetrag 0,00 (z. B. nur Rücknahme von Leihgeräten): " & _
+               "keine E-Rechnung nötig.", vbInformation, "Beleg ohne Betrag, keine E-Rechnung nötig"
         Exit Sub
     End If
     If KleinbetragOhneKaeufer() Then
-        MsgBox "Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
+        Melden "Bei dieser Barrechnung fehlen die Angaben zum Käufer. Wenn diese ergänzt werden " & _
                "(Name, Straße, PLZ, Ort im Blatt Rechnung), kann eine E-Rechnung erzeugt werden." & vbLf & vbLf & _
                "Nötig ist sie nicht: Kleinbetragsrechnung bis " & KLEINBETRAG_GRENZE & " EUR.", _
-               vbInformation, TOOL_NAME
+               vbInformation, "Barrechnung ohne Käufer, keine E-Rechnung nötig"
         Exit Sub
     End If
 
     If PerEDI() Then
+        If mSerie Then
+            Melden "", vbInformation, "Empfänger bekommt EDIFACT aus BSI (Vorgabe EDI), keine ZUGFeRD-Datei nötig"
+            Exit Sub
+        End If
         If MsgBox("Dieser Empfänger bekommt die Rechnung per EDIFACT aus BSI (Vorgabe EDI im Blatt 'Empfaenger'). " & _
                   "Eine ZUGFeRD-Datei ist nicht nötig." & vbLf & vbLf & "Trotzdem erzeugen?", _
                   vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
@@ -58,25 +109,34 @@ Private Sub ZugferdErzeugenAblauf()
 
     adapter = UCase$(Trim$(EinstellungOderLeer("E-Rechnung-Adapter")))
     If adapter <> "STUB" And adapter <> "SMARTTOOLS" Then        ' vorab, nicht erst nach dem PDF (ab 1.61.6)
-        MsgBox "Im Blatt 'Einstellungen' steht in der Zeile 'E-Rechnung-Adapter' " & _
+        Melden "Im Blatt 'Einstellungen' steht in der Zeile 'E-Rechnung-Adapter' " & _
                IIf(Len(adapter) = 0, "kein Wert", "'" & adapter & "'") & "." & vbLf & vbLf & _
-               "Erlaubt sind SMARTTOOLS (echte E-Rechnung) oder STUB (Testlauf ohne Smart Tools).", vbExclamation, TOOL_NAME
+               "Erlaubt sind SMARTTOOLS (echte E-Rechnung) oder STUB (Testlauf ohne Smart Tools).", vbExclamation, _
+               "Einstellung 'E-Rechnung-Adapter' fehlt oder ist ungültig", SERIE_FEHLGESCHLAGEN
         Exit Sub
     End If
     quelle = PfadBereinigt(CStr(Feld("f_Quelldatei").Value))
     If Not DateiVorhanden(quelle) Then
-        MsgBox "Die eingelesene Rechnung ist nicht mehr vorhanden:" & vbLf & IIf(Len(quelle) > 0, quelle, "(kein Pfad im Feld Quelldatei)") & vbLf & vbLf & _
+        Melden "Die eingelesene Rechnung ist nicht mehr vorhanden:" & vbLf & IIf(Len(quelle) > 0, quelle, "(kein Pfad im Feld Quelldatei)") & vbLf & vbLf & _
                "Wurde sie verschoben, umbenannt oder ist das Laufwerk nicht erreichbar? Bitte die Rechnung neu einlesen.", _
-               vbExclamation, TOOL_NAME
+               vbExclamation, "Datei der Rechnung nicht gefunden", SERIE_FEHLGESCHLAGEN
         Exit Sub
     End If
     ' Ausgabeordner vorab prüfen (fehlt, nicht erreichbar, keine Schreibrechte): XL2E meldete
     ' sonst nur "Das Dokument wurde nicht gespeichert" (Excel-PDF-Export)
     ordner = PfadEinstellung("Ausgabeordner")
-    If Not OrdnerBereit(ordner, "Ausgabeordner") Then Exit Sub
+    If mSerie Then                  ' Serienlauf: Ordner prüft modStapel einmal vorab, hier nur ohne Meldung
+        If Not OrdnerVorhanden(ordner) Then
+            Melden "", vbExclamation, "Ausgabeordner nicht erreichbar: " & ordner, SERIE_FEHLGESCHLAGEN
+            Exit Sub
+        End If
+    ElseIf Not OrdnerBereit(ordner, "Ausgabeordner") Then
+        Exit Sub
+    End If
     datei = DateinameBereinigt(CStr(Feld("f_RechNr").Value) & Einstellung("Dateinamenszusatz"))
     If Len(DateinameBereinigt(CStr(Feld("f_RechNr").Value))) = 0 Then
-        MsgBox "Die Rechnung hat keine Rechnungsnummer (Blatt Rechnung). Ohne sie kann kein Dateiname gebildet werden.", vbExclamation, TOOL_NAME
+        Melden "Die Rechnung hat keine Rechnungsnummer (Blatt Rechnung). Ohne sie kann kein Dateiname gebildet werden.", vbExclamation, _
+               "keine Rechnungsnummer"
         Exit Sub
     End If
     If datei <> Trim$(CStr(Feld("f_RechNr").Value) & Einstellung("Dateinamenszusatz")) Then
@@ -94,7 +154,10 @@ Private Sub ZugferdErzeugenAblauf()
     If DateiVorhanden(ziel) Then
         info = VerarbeitungInfo(CStr(Feld("f_RechNr").Value), fremd)    ' Mehrplatz: wer hat sie erzeugt?
         If Len(info) = 0 And DatenAktiv() Then info = "Herkunft der Datei unbekannt.": fremd = True
-        If ErzeugtRueckfrage(fremd) Then        ' Einstellung "Rückfrage bei erzeugter Rechnung"
+        If ErzeugtRueckfrage(fremd) And mSerie Then   ' Serienlauf: nicht still überschreiben
+            Melden "", vbInformation, "E-Rechnung gibt es schon (" & Mid$(ziel, InStrRev(ziel, "\") + 1) & "), zum Überschreiben einzeln erzeugen"
+            Exit Sub
+        ElseIf ErzeugtRueckfrage(fremd) Then    ' Einstellung "Rückfrage bei erzeugter Rechnung"
             If MsgBox("Die Datei existiert bereits:" & vbLf & ziel & vbLf & vbLf & IIf(Len(info) > 0, info & vbLf & vbLf, "") & _
                       "Überschreiben?", vbYesNo + vbQuestion + vbDefaultButton2, TOOL_NAME) <> vbYes Then Exit Sub
         Else
@@ -136,7 +199,10 @@ Private Sub ZugferdErzeugenAblauf()
     ' (ab PDF2E 1.44.0 / XL2E 1.35.0 / TXT2E 1.17.0), sonst nur Statusleiste und
     ' Protokoll. Ein Testlauf (STUB) meldet sich immer.
     Application.StatusBar = TOOL_NAME & ": E-Rechnung erzeugt: " & Mid$(ziel, InStrRev(ziel, "\") + 1)
-    If adapter = "STUB" Then
+    If mSerie Then
+        mSerieArt = SERIE_ERZEUGT
+        mSerieGrund = IIf(adapter = "STUB", "Testlauf (STUB), keine gültige E-Rechnung", "")
+    ElseIf adapter = "STUB" Then
         MsgBox "TESTLAUF (Stub) - keine gültige E-Rechnung:" & vbLf & ziel, vbInformation, TOOL_NAME
     ElseIf LCase$(Trim$(EinstellungOderLeer("Meldung nach E-Rechnung erzeugen"))) = "ja" Then
         MsgBox "ZUGFeRD-Rechnung erzeugt:" & vbLf & ziel, vbInformation, TOOL_NAME
@@ -164,5 +230,5 @@ Aufraeumen:
         DateiLoeschen arbeit & ".daten.xml"
     End If
     On Error GoTo 0
-    MsgBox "Erzeugen fehlgeschlagen:" & vbLf & txt, vbExclamation, TOOL_NAME
+    Melden "Erzeugen fehlgeschlagen:" & vbLf & txt, vbExclamation, txt, SERIE_FEHLGESCHLAGEN
 End Sub

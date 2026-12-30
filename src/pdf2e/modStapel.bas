@@ -19,8 +19,15 @@ Attribute VB_Name = "modStapel"
 ' (verborgenes Blatt "Stapel", legt der Code bei Bedarf selbst an), prüft alle
 ' Rechnungen vorab (einlesen und prüfen wie sonst, ohne E-Rechnung) und zeigt das
 ' Stapelfenster (frmStapel, nicht modal). Bearbeitet wird immer EINE Rechnung im
-' Blatt Rechnung, mit den gewohnten Schaltflächen. Es gibt bewusst keinen
-' Massenversand: jede E-Rechnung und jede Mail entsteht einzeln.
+' Blatt Rechnung, mit den gewohnten Schaltflächen. Mails entstehen weiter einzeln
+' (jeder Entwurf wird angesehen).
+' Mehrfachauswahl (ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0, Frank 30.12.2026):
+' Strg+Klick und Umschalt+Klick markieren mehrere Zeilen, ohne zu laden (mMarkiert).
+' Dann gelten "Prüfen" und "E-Rechnung erzeugen" im Fenster für die markierten
+' (StapelMarkiertePruefen, StapelMarkierteErzeugen): einlesen und prüfen wie die
+' Vorprüfung, beim Erzeugen eine Rückfrage vorab (mit Warnung ja/nein), dann ohne
+' Meldungen je Rechnung (modZugferd.ZugferdErzeugenSerie) und am Ende eine Übersicht.
+' Ein einfacher Klick hebt die Markierung auf und lädt wie bisher.
 '
 ' Spalten im Fenster: Nr, RE-Nr, Kd-Nr, Name, Betrag, Geprüft, E-Rechnung, E-Mail,
 ' Hinweis. Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau =
@@ -85,6 +92,8 @@ Private mPruefung As Boolean        ' Stapelprüfung läuft (StapelVorpruefen, E
 Private mSortSpalte As Long         ' Sortierung der Liste: Spalte 0-8 (0 = Nr = Reihenfolge im Stapel)
 Private mSortAb As Boolean          ' True = absteigend
 Private mSortKlick As Long          ' angeklickte Spaltenüberschrift + 1, sortiert nach dem Ereignis
+Private mMarkiert As String         ' mit Strg/Umschalt markierte Zeilen des Blatts Stapel, ";2;5;"; leer = keine Mehrfachauswahl
+Private mLaufText As String         ' Text unter der Liste während gesperrter Läufe (leer = Prüfung)
 
 '------------------------------------------------------------------------------
 ' Stapel anlegen (aus modProdukt.QuelleAuswaehlen)
@@ -243,20 +252,33 @@ End Function
 ' Alle Rechnungen des Stapels einlesen und prüfen (ohne E-Rechnung). Das Blatt
 ' Rechnung enthält danach die letzte; der Aufrufer liest die gewünschte neu ein.
 Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis As Long = 0)
-    Dim ws As Worksheet, z As Long, n As Long, info As String
+    Dim zeilen As New Collection, z As Long
+    If bis = 0 Then bis = StapelAnzahl() + 1
+    For z = von To bis
+        zeilen.Add z
+    Next z
+    ZeilenPruefen zeilen
+End Sub
+
+' Die Rechnungen der Zeilen (Blatt Stapel) einlesen und prüfen, in dieser Reihenfolge
+' (StapelVorpruefen, markierte Rechnungen ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0)
+Private Sub ZeilenPruefen(ByVal zeilen As Collection)
+    Dim ws As Worksheet, z As Long, n As Long, i As Long, info As String
     Dim fremd As Boolean, erzeugtAm As String, mailAm As String
     Dim nr As Long, txt As String, quelle As String
     Set ws = StapelBlatt()
-    If bis = 0 Then bis = StapelAnzahl() + 1
-    n = bis - von + 1
+    n = zeilen.Count
+    If n = 0 Then Exit Sub
     DatenHinweiseSammeln                ' Stammdaten-Hinweise einmal am Ende statt je Rechnung (ab 1.61.10)
     ' Excel sperren, Fenster bleiben bedienbar (ab PDF2E 1.64.16 / XL2E 1.56.15 /
     ' TXT2E 1.36.16): Knöpfe im Stapelfenster grau, Klicks in der Liste und Ablegen
     ' werden ignoriert, das Blatt wird bis zum Ende nicht neu gezeichnet
     PruefungSperren True
     On Error GoTo Fehler
-    For z = von To bis
-        Application.StatusBar = TOOL_NAME & ": Rechnung " & z - von + 1 & " von " & n & " wird geprüft ..."
+    For i = 1 To n
+        z = zeilen(i)
+        Application.StatusBar = TOOL_NAME & ": Rechnung " & i & " von " & n & " wird geprüft ..."
+        AktionAuffrischen                   ' lange Stapel: Sperre "läuft noch" nicht nach 10 Minuten verlieren
         KurzFreigeben
         If TeilSicherstellen(z) Then
             On Error Resume Next
@@ -285,7 +307,7 @@ Private Sub StapelVorpruefen(Optional ByVal von As Long = 2, Optional ByVal bis 
         End If
         ListeAktualisieren
         KurzFreigeben
-    Next z
+    Next i
     On Error GoTo 0
     PruefungSperren False
     Application.StatusBar = False
@@ -315,6 +337,7 @@ Private Sub PruefungSperren(ByVal ein As Boolean)
         If FensterGeladen() Then frmStapel.ListeFuellen   ' Knöpfe grau, Hinweis "Prüfung läuft"
     Else
         mPruefung = False
+        mLaufText = ""
         mKlickZeile = 0: mAnzeigeZeile = 0: mSortKlick = 0   ' Klicks während der Prüfung verwerfen
         ExcelEntsperren
         Application.ScreenUpdating = True
@@ -326,6 +349,12 @@ End Sub
 ' modAblage: Ablegen wird abgelehnt)
 Public Function StapelPruefungLaeuft() As Boolean
     StapelPruefungLaeuft = mPruefung And ExcelGesperrt()
+End Function
+
+' Text unter der Liste, solange Excel gesperrt ist (frmStapel)
+Public Function StapelLaufText() As String
+    StapelLaufText = mLaufText
+    If Len(StapelLaufText) = 0 Then StapelLaufText = "Prüfung läuft. Das Fenster lässt sich schon verschieben und in der Größe ändern."
 End Function
 
 '------------------------------------------------------------------------------
@@ -507,6 +536,7 @@ Public Sub StapelLeerenKnopf()
         End Select
     End If
     filterZustand = FilterAufheben(ws)      ' Delete/ClearContents wirken sonst nur auf sichtbare Zeilen (ab 1.64.7)
+    mMarkiert = ""                          ' Zeilennummern ändern sich
     If alle Then
         ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
         weg = n
@@ -684,7 +714,8 @@ End Sub
 Public Sub StapelKlick(ByVal z As Long)
     If StapelPruefungLaeuft() Then Exit Sub  ' während der Stapelprüfung keine Klicks (ab 1.64.16)
     If z < 2 Or z > StapelAnzahl() + 1 Then Exit Sub
-    If z = AktuelleZeile() Then Exit Sub    ' steht schon im Blatt Rechnung
+    ' Auch ein Klick auf die geladene Rechnung wird ausgewertet: er kann eine
+    ' Mehrfachauswahl beenden (StapelKlickAusfuehren lädt sie nicht erneut)
     mKlickZeile = z
     KlickPlanen
 End Sub
@@ -763,6 +794,13 @@ Public Sub StapelKlickAusfuehren()
     End If
     ' Fokus weg von der Liste, sonst markiert Windows beim nächsten Aktivieren des
     ' Fensters die erste Zeile und lädt diese Rechnung (ab PDF2E 1.58.1 / XL2E 1.50.1 / TXT2E 1.30.1)
+    ' Mehrfachauswahl (Strg/Umschalt+Klick, ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0):
+    ' Sind danach mehrere Zeilen markiert, wird nichts geladen, nur gemerkt. Bleibt eine
+    ' markiert, wird sie geladen, wenn es die angeklickte ist (sonst hat Strg+Klick eine
+    ' abgewählt); die Liste zeigt dann wieder die geladene Rechnung.
+    If laden > 0 Then
+        If Not KlickAuswerten(laden) Then laden = 0
+    End If
     If laden > 0 Or zeigen > 0 Then
         On Error Resume Next
         If FensterGeladen() Then frmStapel.FokusAufKnopf
@@ -780,6 +818,297 @@ Public Sub StapelKlickAusfuehren()
 Fehler:
     EreignisFehler "Rechnung aus dem Stapel laden"
 End Sub
+
+' Klick in die Liste nach dem Ereignis: Markierung aus dem Fenster übernehmen. True =
+' Zeile z laden; False = nicht laden (mehrere markiert, abgewählt oder schon geladen)
+Private Function KlickAuswerten(ByVal z As Long) As Boolean
+    Dim sel As String, n As Long, vorher As Boolean
+    On Error Resume Next
+    n = 1: sel = ";" & z & ";"
+    If FensterGeladen() Then sel = frmStapel.MarkierteListe(n)
+    On Error GoTo 0
+    If n >= 2 Then
+        mMarkiert = sel
+        ' Nur die Knöpfe ("Prüfen (n)" usw.), die Liste nicht neu aufbauen: sonst verlöre
+        ' die ListView den Ausgangspunkt für den nächsten Umschalt+Klick
+        On Error Resume Next
+        frmStapel.AuswahlGeaendert
+        Exit Function
+    End If
+    vorher = (Len(mMarkiert) > 0)
+    mMarkiert = ""
+    If n = 1 And sel = ";" & z & ";" And z <> AktuelleZeile() Then
+        KlickAuswerten = True
+    ElseIf vorher Or n <> 1 Or sel <> ";" & AktuelleZeile() & ";" Then
+        StapelAktualisieren                 ' Markierung wieder auf der geladenen Rechnung
+    End If
+End Function
+
+' Markierung beim Druck auf eine Schaltfläche aus dem Fenster übernehmen (auch per
+' Tastatur markiert): sel = ";2;5;", n = Anzahl. Ab 2 gelten Prüfen/Erzeugen für diese.
+Public Sub StapelMarkierungSetzen(ByVal sel As String, ByVal n As Long)
+    If n >= 2 Then mMarkiert = sel Else mMarkiert = ""
+End Sub
+
+' Anzahl markierter Zeilen (0 = keine Mehrfachauswahl, dann nie 1)
+Public Function StapelMarkiertAnzahl() As Long
+    Dim t() As String, i As Long
+    If Len(mMarkiert) = 0 Then Exit Function
+    t = Split(mMarkiert, ";")
+    For i = 0 To UBound(t)
+        If Val(t(i)) >= 2 And Val(t(i)) <= StapelAnzahl() + 1 Then StapelMarkiertAnzahl = StapelMarkiertAnzahl + 1
+    Next i
+    If StapelMarkiertAnzahl < 2 Then StapelMarkiertAnzahl = 0
+End Function
+
+' Ist Zeile z (Blatt Stapel) markiert? Nur bei Mehrfachauswahl
+Public Function StapelIstMarkiert(ByVal z As Long) As Boolean
+    If Len(mMarkiert) = 0 Then Exit Function
+    StapelIstMarkiert = InStr(mMarkiert, ";" & z & ";") > 0
+End Function
+
+' Markierte Zeilen in der angezeigten Reihenfolge
+Private Function MarkierteZeilen() As Collection
+    Dim c As New Collection, r As Variant, i As Long
+    Set MarkierteZeilen = c
+    If StapelMarkiertAnzahl() = 0 Then Exit Function
+    r = StapelReihenfolge()
+    For i = 0 To UBound(r)
+        If StapelIstMarkiert(CLng(r(i))) Then c.Add CLng(r(i))
+    Next i
+End Function
+
+'------------------------------------------------------------------------------
+' Mehrere markierte Rechnungen prüfen bzw. als E-Rechnung erzeugen (Schaltflächen
+' "Prüfen" und "E-Rechnung erzeugen" im Stapelfenster bei Mehrfachauswahl, ab
+' PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0)
+'------------------------------------------------------------------------------
+
+Public Sub StapelMarkiertePruefen()
+    If Not AktionBeginnen("Markierte prüfen") Then Exit Sub
+    On Error GoTo Fehler
+    MarkiertePruefenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    AktionFehler "Markierte prüfen"
+End Sub
+
+Private Sub MarkiertePruefenAblauf()
+    Dim zeilen As Collection, z0 As Long, i As Long, z As Long, ws As Worksheet
+    Dim nOk As Long, nWarn As Long, nFehler As Long, nKeine As Long, text As String
+    Set zeilen = MarkierteZeilen()
+    If zeilen.Count = 0 Then Exit Sub
+    Set ws = StapelBlatt()
+    z0 = AktuelleZeile()
+    mLaufText = zeilen.Count & " markierte Rechnungen werden geprüft. Das Fenster lässt sich schon verschieben."
+    ZeilenPruefen zeilen
+    WiederLaden IIf(z0 > 0, z0, zeilen(zeilen.Count))
+    For i = 1 To zeilen.Count
+        z = zeilen(i)
+        Select Case CStr(ws.Cells(z, S_PRUEF).Value)
+            Case PRUEF_OK: nOk = nOk + 1
+            Case PRUEF_WARNUNG: nWarn = nWarn + 1
+            Case PRUEF_FEHLER: nFehler = nFehler + 1
+            Case PRUEF_KEINE: nKeine = nKeine + 1
+        End Select
+    Next i
+    StapelAktualisieren
+    text = zeilen.Count & " markierte Rechnungen geprüft:" & vbLf & vbLf & _
+           "OK: " & nOk & vbLf & "Warnung (orange): " & nWarn & vbLf & "Fehler (rot): " & nFehler & _
+           IIf(nKeine > 0, vbLf & "Keine E-Rechnung nötig: " & nKeine, "") & vbLf & vbLf & _
+           "Die Markierung bleibt, 'E-Rechnung erzeugen' gilt jetzt für diese Rechnungen."
+    Protokoll "Info", Replace(Replace(text, vbLf & vbLf, " "), vbLf, ", ")
+    MsgBox text, IIf(nFehler > 0, vbExclamation, vbInformation), TOOL_NAME
+End Sub
+
+' Rechnung der Zeile z wieder ins Blatt Rechnung (nach einem Lauf über mehrere)
+Private Sub WiederLaden(ByVal z As Long)
+    If z < 2 Or z > StapelAnzahl() + 1 Then Exit Sub
+    If Not DateiVorhanden(TeilVonZeile(z)) Then Exit Sub
+    RechnungEinlesenPfad TeilVonZeile(z), True
+    ZeileAusRechnung z
+    StapelBlatt().Range(ZELLE_AKTUELL).Value = StapelBlatt().Cells(z, S_RENR).Value
+    ThisWorkbook.Worksheets(BLATT_RECHNUNG).Activate
+End Sub
+
+Public Sub StapelMarkierteErzeugen()
+    If Not AktionBeginnen("E-Rechnungen erzeugen") Then Exit Sub
+    On Error GoTo Fehler
+    MarkierteErzeugenAblauf
+    ExcelZuruecksetzen
+    AktionBeenden
+    Exit Sub
+Fehler:
+    On Error Resume Next
+    PruefungSperren False
+    On Error GoTo 0
+    AktionFehler "E-Rechnungen erzeugen"
+End Sub
+
+Private Sub MarkierteErzeugenAblauf()
+    Dim ws As Worksheet, zeilen As Collection, kand As New Collection, z As Long, i As Long, z0 As Long
+    Dim erzeugt As New Collection, ueber As New Collection, fehl As New Collection
+    Dim nWarn As Long, mitWarnung As Boolean, frage As String, antwort As VbMsgBoxResult
+    Dim pr As String, grund As String, art As Long, nr As String, nUeberVorab As Long
+
+    Set zeilen = MarkierteZeilen()
+    If zeilen.Count = 0 Then Exit Sub
+    Set ws = StapelBlatt()
+
+    ' Vorab nach dem letzten Prüfergebnis sortieren: was sicher nicht geht, gleich weglassen
+    For i = 1 To zeilen.Count
+        z = zeilen(i)
+        nr = ZeilenName(z)
+        pr = CStr(ws.Cells(z, S_PRUEF).Value)
+        If Len(CStr(ws.Cells(z, S_ERECH).Value)) > 0 Then
+            ueber.Add nr & ": E-Rechnung schon erzeugt (" & CStr(ws.Cells(z, S_ERECH).Value) & ")"
+        ElseIf pr = PRUEF_KEINE Then
+            ueber.Add nr & ": keine E-Rechnung nötig"
+        ElseIf CStr(ws.Cells(z, S_ZURUECK).Value) = "x" Then
+            ueber.Add nr & ": zurückgestellt"
+        ElseIf pr = PRUEF_FEHLER Then
+            ueber.Add nr & ": Prüfung meldet Fehler"
+        Else
+            kand.Add z
+            If pr = PRUEF_WARNUNG Then nWarn = nWarn + 1
+        End If
+    Next i
+    nUeberVorab = ueber.Count
+    If kand.Count = 0 Then
+        MsgBox "Für keine der " & zeilen.Count & " markierten Rechnungen kann eine E-Rechnung erzeugt werden:" & vbLf & vbLf & _
+               ListeText(ueber, 15), vbInformation, TOOL_NAME
+        Exit Sub
+    End If
+
+    ' Eine Rückfrage vorab (Frank 30.12.2026: bei Warnungen nachfragen statt still auslassen)
+    frage = IIf(kand.Count = 1, "1 Rechnung wird", kand.Count & " Rechnungen werden") & _
+            " neu eingelesen, geprüft und als E-Rechnung erzeugt, ohne Meldung je Rechnung. Am Ende kommt eine Übersicht." & _
+            IIf(nUeberVorab > 0, vbLf & vbLf & nUeberVorab & " weitere markierte werden übersprungen " & _
+                "(schon erzeugt, Fehler, zurückgestellt oder keine E-Rechnung nötig).", "") & vbLf & vbLf & _
+            "Wichtig: Was im Blatt 'Rechnung' von Hand geändert und nicht in den Stammdaten eingetragen wurde, " & _
+            "geht beim neuen Einlesen verloren. Solche Rechnungen bitte einzeln erzeugen."
+    If nWarn > 0 Then
+        frage = frage & vbLf & vbLf & IIf(nWarn = 1, "1 davon hat", nWarn & " davon haben") & " eine Warnung (orange)." & vbLf & vbLf & _
+                "Ja = alle " & kand.Count & " erzeugen, auch mit Warnung" & vbLf & _
+                "Nein = nur die " & kand.Count - nWarn & " ohne Warnung erzeugen" & vbLf & _
+                "Abbrechen = nichts erzeugen"
+        antwort = MsgBox(frage, vbYesNoCancel + vbQuestion + vbDefaultButton2, TOOL_NAME)
+        If antwort = vbCancel Then Exit Sub
+        mitWarnung = (antwort = vbYes)
+        If Not mitWarnung And kand.Count = nWarn Then
+            MsgBox "Alle in Frage kommenden Rechnungen haben eine Warnung. Es wurde nichts erzeugt.", vbInformation, TOOL_NAME
+            Exit Sub
+        End If
+    Else
+        If MsgBox(frage & vbLf & vbLf & "Fortfahren?", vbOKCancel + vbQuestion, TOOL_NAME) <> vbOK Then Exit Sub
+    End If
+    ' Ausgabeordner einmal vorab (Meldung und ggf. Anlegen wie beim Einzelnen)
+    If Not OrdnerBereit(PfadEinstellung("Ausgabeordner"), "Ausgabeordner") Then Exit Sub
+
+    z0 = AktuelleZeile()
+    Protokoll "Info", "E-Rechnungen für " & kand.Count & " markierte Rechnungen" & IIf(mitWarnung, " (auch mit Warnung)", "") & " gestartet."
+    DatenHinweiseSammeln
+    mLaufText = "E-Rechnungen werden erzeugt ..."
+    PruefungSperren True
+    For i = 1 To kand.Count
+        z = kand(i)
+        mLaufText = "E-Rechnung " & i & " von " & kand.Count & " wird erzeugt. Das Fenster lässt sich schon verschieben."
+        Application.StatusBar = TOOL_NAME & ": " & mLaufText
+        AktionAuffrischen
+        ListeAktualisieren
+        KurzFreigeben
+        nr = ZeilenName(z)
+        If Not TeilSicherstellen(z) Then
+            fehl.Add nr & ": Datei nicht gefunden"
+            GoTo naechste
+        End If
+        On Error Resume Next
+        RechnungEinlesenPfad TeilVonZeile(z), True
+        If Err.Number <> 0 Then
+            grund = Replace(Err.Description, vbLf, " ")
+            Err.Clear
+            On Error GoTo 0
+            ws.Cells(z, S_PRUEF).Value = PRUEF_FEHLER
+            ws.Cells(z, S_HINWEIS).Value = "Einlesen fehlgeschlagen: " & grund
+            fehl.Add nr & ": Einlesen fehlgeschlagen: " & grund
+            GoTo naechste
+        End If
+        On Error GoTo 0
+        ZeileAusRechnung z
+        nr = ZeilenName(z)
+        pr = CStr(ws.Cells(z, S_PRUEF).Value)
+        If pr = PRUEF_FEHLER Then
+            ueber.Add nr & ": Prüfung meldet Fehler (" & CStr(ws.Cells(z, S_HINWEIS).Value) & ")"
+        ElseIf pr = PRUEF_KEINE Then
+            ueber.Add nr & ": keine E-Rechnung nötig"
+        ElseIf pr = PRUEF_WARNUNG And Not mitWarnung Then
+            ueber.Add nr & ": Warnung (" & CStr(ws.Cells(z, S_HINWEIS).Value) & ")"
+        Else
+            grund = ""
+            art = ZugferdErzeugenSerie(grund)
+            Select Case art
+                Case SERIE_ERZEUGT
+                    erzeugt.Add nr & IIf(Len(grund) > 0, " (" & grund & ")", "")
+                Case SERIE_FEHLGESCHLAGEN
+                    fehl.Add nr & ": " & grund
+                    ws.Cells(z, S_HINWEIS).Value = "Erzeugen fehlgeschlagen: " & Replace(grund, vbLf, " ")
+                Case Else
+                    ueber.Add nr & ": " & grund
+            End Select
+        End If
+naechste:
+        ListeAktualisieren
+        KurzFreigeben
+    Next i
+    PruefungSperren False
+    Application.StatusBar = False
+    mMarkiert = ""                          ' erledigt: wieder die geladene Rechnung markieren
+    WiederLaden IIf(z0 > 0, z0, CLng(kand(kand.Count)))
+    StapelAktualisieren
+
+    ' Übersicht: ins Protokoll (nach dem Wiederladen, das das Protokoll neu beginnt) und als Meldung
+    Protokoll "Info", "E-Rechnungen für markierte Rechnungen: " & erzeugt.Count & " erzeugt, " & ueber.Count & " übersprungen, " & fehl.Count & " fehlgeschlagen."
+    For i = 1 To erzeugt.Count
+        Protokoll "Info", "Erzeugt: " & erzeugt(i)
+    Next i
+    For i = 1 To ueber.Count
+        Protokoll "Info", "Übersprungen: " & ueber(i)
+    Next i
+    For i = 1 To fehl.Count
+        Protokoll "Fehler", "Fehlgeschlagen: " & fehl(i)
+    Next i
+    DatenHinweiseZeigen
+    frage = "E-Rechnungen für " & zeilen.Count & " markierte Rechnungen:" & vbLf & vbLf & _
+            "Erzeugt: " & erzeugt.Count & vbLf & ListeText(erzeugt, 10)
+    If ueber.Count > 0 Then frage = frage & vbLf & "Übersprungen: " & ueber.Count & vbLf & ListeText(ueber, 10)
+    If fehl.Count > 0 Then frage = frage & vbLf & "Fehlgeschlagen: " & fehl.Count & vbLf & ListeText(fehl, 10)
+    frage = frage & vbLf & "Die vollständige Liste steht im Blatt 'Protokoll'."
+    MsgBox frage, IIf(fehl.Count > 0, vbExclamation, vbInformation), TOOL_NAME
+End Sub
+
+' Rechnungsnummer der Zeile für Meldungen (ohne Nummer: Dateiname bzw. Nr im Stapel)
+Private Function ZeilenName(ByVal z As Long) As String
+    ZeilenName = Trim$(CStr(StapelBlatt().Cells(z, S_RENR).Value))
+    If Len(ZeilenName) = 0 Then ZeilenName = "Zeile " & StapelBlatt().Cells(z, S_NR).Value
+    If Len(ZeilenName) > 40 Then ZeilenName = Left$(ZeilenName, 37) & "..."
+End Function
+
+' Einträge als Zeilen für eine Meldung, höchstens max (Rest: "... und n weitere"),
+' jede Zeile gekürzt, damit die Meldung auf den Bildschirm passt
+Private Function ListeText(ByVal c As Collection, ByVal max As Long) As String
+    Dim i As Long, s As String
+    For i = 1 To c.Count
+        If i > max Then
+            ListeText = ListeText & "  ... und " & c.Count - max & " weitere" & vbLf
+            Exit For
+        End If
+        s = Replace(CStr(c(i)), vbLf, " ")
+        If Len(s) > 110 Then s = Left$(s, 107) & "..."
+        ListeText = ListeText & "  " & s & vbLf
+    Next i
+End Function
 
 ' Teildatei (TEMP) der Rechnung im Editor öffnen, abgelegte PDF-/Excel-Datei mit
 ' dem zugehörigen Programm. Ohne Auswahl: die geladene Rechnung.
@@ -914,6 +1243,7 @@ Private Sub StapelNeuPruefenAblauf()
 End Sub
 
 Private Sub ZeileLaden(ByVal z As Long)
+    mMarkiert = ""                          ' eine Rechnung geladen: Mehrfachauswahl endet
     If Not TeilSicherstellen(z) Then Exit Sub
     mVorgabe = TeilVonZeile(z)
     RechnungEinlesen                        ' derselbe Ablauf wie die Schaltfläche (QuelleAuswaehlen holt mVorgabe)
@@ -1347,6 +1677,7 @@ Private Sub StapelLeeren()
     Dim ws As Worksheet, filterZustand As Variant
     Set ws = StapelBlatt()
     filterZustand = FilterAufheben(ws)      ' ab 1.64.7, siehe StapelLeerenKnopf
+    mMarkiert = ""
     ws.Range(ws.Cells(2, 1), ws.Cells(ws.Rows.Count, S_LETZTE)).ClearContents
     ws.Range("N1:N5").ClearContents
     FilterWiederherstellen ws, filterZustand
