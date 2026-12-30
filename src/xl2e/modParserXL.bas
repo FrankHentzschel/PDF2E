@@ -241,6 +241,7 @@ End Sub
 ' Zeilen), Straße, "PLZ Ort"
 Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
     Dim z As Long, zeilen As New Collection, n As Long, name As String, m As Object, zusatz As String, mz As Object
+    Dim plz4 As Boolean
     For z = 1 To bisZeile - 1
         If Len(ZellText(ws, z, 4)) > 0 Then zeilen.Add Application.WorksheetFunction.Trim(ZellText(ws, z, 4))
     Next z
@@ -248,6 +249,16 @@ Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
         Set m = Treffer(NeuesRegex("^(\d{5})\s+(.+)$"), zeilen(n))
         If Not m Is Nothing Then Exit For
     Next n
+    If m Is Nothing And zeilen.Count >= 3 And Not OhneERechnung() Then
+        ' Vierstellige PLZ in der letzten Zeile: alte Postleitzahl (vor 1993) oder
+        ' fehlende führende Null ("9212 Limbach" statt "09212") im BSI-Kundenstamm.
+        ' Anschrift wie gedruckt übernehmen und warnen (wie PDF2E 1.64.19, ab XL2E 1.56.18)
+        Set m = Treffer(NeuesRegex("^(\d{4})\s+([^\d\s].*)$"), zeilen(zeilen.Count))
+        If Not m Is Nothing Then
+            n = zeilen.Count
+            plz4 = True
+        End If
+    End If
     If m Is Nothing Or n < 3 Then
         ' Interne Belege (Haustrunk, Vernichtung, Barverkauf ...) haben oft keine
         ' Anschrift mit PLZ; sie bekommen keine E-Rechnung (ab XL2E 1.42.0)
@@ -283,6 +294,12 @@ Private Sub AnschriftLesen(ByVal ws As Worksheet, ByVal bisZeile As Long)
     Feld("f_KStrasse").Value = zeilen(n - 1)
     Feld("f_KPLZ").Value = "'" & m.SubMatches(0)
     Feld("f_KOrt").Value = Trim$(m.SubMatches(1))
+    If plz4 Then
+        Protokoll "Warnung", "PLZ '" & m.SubMatches(0) & "' des Rechnungsempfängers hat nur 4 Stellen (alte Postleitzahl " & _
+            "vor 1993 oder fehlende führende Null, z. B. 9212 statt 09212). Die Anschrift wurde so übernommen, wie sie auf " & _
+            "der Rechnung steht. Bitte die Anschrift im BSI-Kundenstamm korrigieren und für diese Rechnung im Blatt " & _
+            "'Rechnung' die richtige PLZ eintragen."
+    End If
 End Sub
 
 ' Warenposition. Menge = Ka/Fa, wenn Ka/Fa x Preis den Betrag ergibt; sonst

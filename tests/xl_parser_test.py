@@ -288,6 +288,48 @@ def pruefe(pfad):
     return not fehler
 
 
+def anschrift(zeilen, ohne_erechnung=False):
+    """Nachbau AnschriftLesen (modParserXL): (Name, Straße, PLZ, Ort, Warnung) oder None (Fehler 42)."""
+    k = next((i for i in range(len(zeilen) - 1, -1, -1) if re.match(r"^(\d{5})\s+(.+)$", zeilen[i])), None)
+    m = re.match(r"^(\d{5})\s+(.+)$", zeilen[k]) if k is not None else None
+    plz4 = False
+    if m is None and len(zeilen) >= 3 and not ohne_erechnung:
+        # vierstellige PLZ in der letzten Zeile (ab XL2E 1.56.18)
+        m = re.match(r"^(\d{4})\s+([^\d\s].*)$", zeilen[-1])
+        if m:
+            k, plz4 = len(zeilen) - 1, True
+    if m is None or k < 2:
+        return None
+    return " ".join(zeilen[:k - 1]), zeilen[k - 1], m[1], m[2].strip(), plz4
+
+
+def test_anschrift():
+    ok = True
+    faelle = [
+        (["Privatbrauerei Muster GmbH", "Hauptstr. 1", "09212 Limbach-Oberfrohna"],
+         ("Privatbrauerei Muster GmbH", "Hauptstr. 1", "09212", "Limbach-Oberfrohna", False)),
+        # fehlende führende Null bzw. alte PLZ: übernehmen und warnen
+        (["Getränke Beispiel", "Am Markt 3", "9212 Limbach-Oberfrohna"],
+         ("Getränke Beispiel", "Am Markt 3", "9212", "Limbach-Oberfrohna", True)),
+        (["RHEIKA DELTA Warenhandelsgesellsch.mbH", "Ind.gebiet Pieffewiese", "Postfach 1335", "3502 Melsungen"],
+         ("RHEIKA DELTA Warenhandelsgesellsch.mbH Ind.gebiet Pieffewiese", "Postfach 1335", "3502", "Melsungen", True)),
+        # vierstellige Zahl nicht in der letzten Zeile: weiter Fehler 42
+        (["Firma", "1234 Irgendwo", "Hauptstr. 1"], None),
+        # interner Beleg ohne E-Rechnung: kein Ersatzweg, weiter wie bisher
+        (["Haustrunk", "nicht versenden", "1000 Liter"], None),
+    ]
+    for zeilen, soll in faelle:
+        ist = anschrift(zeilen, ohne_erechnung=(zeilen[0] == "Haustrunk"))
+        if ist != soll:
+            print(f"FEHLER  Anschrift {zeilen!r}: erwartet {soll!r}, gelesen {ist!r}")
+            ok = False
+    print(("OK    " if ok else "FEHLER") + "  Anschrift: fünfstellige PLZ, vierstellige PLZ mit Warnung, interne Belege")
+    return ok
+
+
 if __name__ == "__main__":
     dateien = sys.argv[1:] or sorted(glob.glob(os.path.join(os.path.dirname(__file__), "xlsx", "*.xlsx")))
-    sys.exit(0 if all([pruefe(d) for d in dateien]) else 1)
+    ergebnisse = [pruefe(d) for d in dateien]
+    if not sys.argv[1:]:
+        ergebnisse.append(test_anschrift())
+    sys.exit(0 if all(ergebnisse) else 1)
