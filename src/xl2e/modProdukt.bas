@@ -19,8 +19,8 @@ Attribute VB_Name = "modProdukt"
 Option Explicit
 
 Public Const TOOL_NAME As String = "XL2E"
-Public Const TOOL_VERSION As String = "1.56.17"
-Public Const TOOL_STAND As String = "28.12.2026"
+Public Const TOOL_VERSION As String = "1.56.18"
+Public Const TOOL_STAND As String = "30.12.2026"
 Public Const TOOL_UNTERTITEL As String = "Excel-Rechnungen als E-Rechnung (ZUGFeRD)"
 Public Const QUELLE_SCHALTFLAECHE As String = "Excel einlesen"
 ' Ablagefenster (modAblage, gemeinsam mit PDF2E)
@@ -702,6 +702,7 @@ End Function
 ' oben eine Zeile ergänzen und TOOL_VERSION anpassen.
 Public Function Versionen() As Collection
     Dim c As New Collection
+    c.Add Array("1.56.18", "30.12.2026 12:10", "Korrektur", "Anschrift mit vierstelliger PLZ (Frank 30.12.2026, wie PDF2E 1.64.19 nach Saalfeld RE 2627539): AnschriftLesen (modParserXL) verlangte eine Zeile 'PLZ Ort' mit 5 Ziffern und brach sonst mit Fehler 42 ab. Neu: Ohne fünfstellige PLZ gilt die letzte Anschriftszeile mit 4 Ziffern + Ort als PLZ/Ort (alte PLZ vor 1993 oder fehlende führende Null, z. B. 9212 statt 09212), Anschrift wie gedruckt, Warnung. Interne Belege (Kundennummern ohne E-Rechnung) unverändert. Test tests/xl_parser_test.py (test_anschrift). Mappen-Änderungen: keine.")
     c.Add Array("1.56.17", "28.12.2026 14:51", "Korrektur", "Spaltenbreiten beim Blattwechsel (Frank 28.12.2026: auch Speichern hilft nicht, Breiten gehen schon beim Wechsel auf ein anderes Blatt und zurück verloren): BlattLaden (modDaten) setzte bei jedem Aktivieren eines Stammdatenblatts die Breite 16 für jede Spalte, deren Überschrift gleich dem Feldnamen ist (Bedingung 'leer oder = Feldname' war dort immer wahr), z. B. Empfaenger Bemerkung/Vorgaben, Einstellungen Wert/Hinweis/Arbeitsplatz, Bankkonten Kontoinhaber/IBAN/BIC. Neu: UeberschriftNachziehen, Überschrift nur bei leer oder echter Änderung, Breite 16 nur für eine neue (leere) Spalte. Wiederherstellen der gemerkten Breiten jetzt nach der Einrichtungsprüfung, Blätter Einrichtung und Selbsttest nach dem Neuaufbau ebenso. Registry-Bereich neu 'Spaltenbreiten', der alte Bereich 'Spalten' aus 1.56.16 (konnte 16er-Breiten enthalten) wird beim Start gelöscht. Test tests/spaltenbreite_test.py. Mappen-Änderungen: keine.")
     c.Add Array("1.56.16", "28.12.2026 14:38", "Korrektur", "Spaltenbreiten je Arbeitsplatz (Frank 28.12.2026: 'die Spaltenbreite geht immer verloren'): Mit Backend wird die Mappe beim Schließen nicht gespeichert, ein Update ersetzt sie, geänderte Spaltenbreiten waren beim nächsten Start weg. Neues gemeinsames Modul modSpalten: Breiten aller Blätter in der Registry (HKCU\Software\VB and VBA Program Settings\<Tool>\Spalten, ein Wert je Blatt), Zuordnung über die Überschrift in Zeile 1 (sonst Spaltennummer), ausgeblendete Spalten unberührt. Merken beim Verlassen eines Blatts und beim Schließen, Wiederherstellen einmal am Anfang von ProduktNachStart (Mappe bleibt ungeändert). Neues Makro XL2E_SpaltenZuruecksetzen. Mappen-Änderungen: keine (neues Modul kommt mit 'Alle importieren').")
     c.Add Array("1.56.15", "28.12.2026 14:20", "Korrektur", "Stapelprüfung bedienbar (Frank 28.12.2026): Während 'Alle neu prüfen' bzw. der Vorprüfung eines neuen Stapels gibt das Programm Windows höchstens alle 0,1 s Zeit (DoEvents), Stapel- und Ablagefenster lassen sich verschieben und in der Größe ändern (die Prüfung wartet, solange gezogen wird). Excel ist dabei gesperrt (Application.Interactive = False), Knöpfe im Stapelfenster grau, Klicks in der Liste, X und Ablegen werden ignoriert, Mauszeiger Pfeil mit Sanduhr. Das Blatt wird bis zum Ende nicht neu gezeichnet. Die Sperre löst sich am Ende, nach jedem Fehler (AktionBeenden/ExcelZuruecksetzen) und nach einem Abbruch im VBA-Editor über einen Wächter (OnTime alle 5 s). Mappen-Änderungen: keine.")
@@ -897,6 +898,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Function Neuerungen() As Collection
     Dim c As New Collection
+    c.Add Array("1.56.18", "Steht auf einer Rechnung eine Postleitzahl mit nur vier Ziffern (z. B. '9212 Limbach' ohne führende Null), liest das Programm die Anschrift trotzdem ein und weist mit einer Warnung darauf hin. Die Postleitzahl bitte im Kundenstamm der Warenwirtschaft berichtigen.")
     c.Add Array("1.56.17", "Die Spaltenbreiten in den Blättern (z. B. Empfaenger, Einstellungen, Bankkonten) bleiben jetzt auch beim Wechsel zwischen den Blättern erhalten.")
     c.Add Array("1.56.16", "Geänderte Spaltenbreiten in den Blättern (z. B. Empfaenger) merkt sich das Programm jetzt je PC und Windows-Benutzer. Sie bleiben nach dem Schließen und nach einem Update erhalten.")
     c.Add Array("1.56.15", "Während alle Rechnungen eines Stapels geprüft werden, lassen sich Stapel- und Ablagefenster schon verschieben und in der Größe ändern. Excel selbst ist dabei kurz gesperrt, bis die Prüfung fertig ist.")

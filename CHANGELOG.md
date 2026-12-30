@@ -3,6 +3,14 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.64.19 / XL2E 1.56.18 / TXT2E 1.36.19 – 30.12.2026
+
+- Anschrift mit vierstelliger alter PLZ (Saalfeld RE 2627539, Kunde 32131, Herkules Gotha): Im BSI-Kundenstamm steht „3502 Melsungen“ (PLZ von vor 1993) und „Ind.gebiet Pieffewiese“; beim gleichen Empfänger unter Kunde 32130 (RE 2623955) richtig „34202 Melsungen“ / „Pfieffeweise“. `EmpfaengerSetzen` (modParserBSI) fand keine Zeile „PLZ Ort“ und meldete „Anschrift des Rechnungsempfängers nicht erkannt“.
+- Neu: Ohne fünfstellige PLZ gilt die letzte Anschriftszeile „4 Ziffern + Ort“ als PLZ/Ort (gleiche Gruppen wie `rePLZ`), die Anschrift wird wie gedruckt übernommen, dazu eine Warnung: PLZ im BSI-Kundenstamm korrigieren, für diese Rechnung im Blatt „Rechnung“ eintragen.
+- Test: `tests/parser_test.py` mit RE 2627539 (Empfänger, Lieferort, Positionen, Zahlungsfrist).
+- XL2E 1.56.18 (Frank 30.12.2026): dasselbe in `AnschriftLesen` (modParserXL), das bisher mit Fehler 42 „Anschrift … nicht erkannt“ abbrach. Bei Fiedler (Sachsen) ist auch eine fehlende führende Null denkbar („9212“ statt „09212“); sie wird nicht automatisch ergänzt, weil sie sich von einer alten vierstelligen PLZ nicht unterscheiden lässt. Interne Belege (Kundennummern ohne E-Rechnung) laufen wie bisher. Test `test_anschrift` in `tests/xl_parser_test.py`.
+- Mappen-Änderungen: keine.
+
 ## Starter 1.4.3 / PDF2E 1.64.18 / XL2E 1.56.17 / TXT2E 1.36.18 – 28.12.2026
 
 - Spaltenbreiten gingen schon beim Blattwechsel verloren (Frank 28.12.2026: auch Speichern hilft nicht, Wechsel auf ein anderes Blatt und zurück reicht). Die Ursachenangabe in 1.64.17 („Code, der Breiten zurücksetzt, gab es nicht“) war falsch: `BlattLaden` (modDaten) läuft bei jedem Aktivieren eines Stammdatenblatts und setzte für jede Spalte, deren Überschrift gleich dem Feldnamen ist, die Breite 16. Die Bedingung „Überschrift leer oder = Feldname“ war dort immer wahr, weil `SpaltenTitel` für diese Felder den Feldnamen selbst liefert. Betroffen u. a. Empfaenger (Bemerkung, Vorgaben), Einstellungen (Wert, Hinweis, Arbeitsplatz), Bankkonten (Kontoinhaber, IBAN, BIC), Brauerei (Wert, Hinweis), Mailvorlage, Pfandartikel, Lieferorte.
