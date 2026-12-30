@@ -993,6 +993,13 @@ Public Function AktionBeginnen(ByVal name As String) As Boolean
     FensterZeiger True
 End Function
 
+' Lange Serie (E-Rechnungen für markierte Rechnungen im Stapelfenster, ab PDF2E 1.65.0 /
+' XL2E 1.57.0 / TXT2E 1.37.0): Beginn der laufenden Aktion auf jetzt setzen, sonst gälte
+' sie nach 10 Minuten als hängengeblieben und ein zweiter Klick käme durch
+Public Sub AktionAuffrischen()
+    If Len(mAktion) > 0 Then mAktionSeit = Now
+End Sub
+
 Public Sub AktionBeenden()
     mAktion = ""
     ExcelEntsperren                        ' Excel nie gesperrt zurücklassen

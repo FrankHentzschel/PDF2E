@@ -3,6 +3,21 @@
 Schema: HAUPT.NEBEN.KORREKTUR ([Semantic Versioning](https://semver.org/lang/de/)).
 Fehlerbehebung → dritte Stelle, neue Funktion → zweite Stelle, inkompatible Änderung → erste Stelle.
 
+## Starter 1.4.3 / PDF2E 1.65.1 / XL2E 1.57.1 / TXT2E 1.37.1 – 30.12.2026
+
+- Umschalt+Klick im Stapelfenster markierte oft ab Zeile 1 statt ab der angeklickten Rechnung (Frank-Test mit TXT2E 1.37.0, 39 Rechnungen). Ursache: Ein einfacher Klick lädt die Rechnung, danach baut `ListeFuellen` die Liste neu auf (`ListItems.Clear`). Dabei verliert die ListView ihren Ausgangspunkt für Umschalt+Klick (Windows „selection mark“), Umschalt+Klick begann dann bei Zeile 1. Es klappte nur, wenn zwischen den beiden Klicks kein Neuaufbau lief.
+- Neu: `modFenster.ListViewMarke` / `ListViewMarkeSetzen` (`LVM_GETSELECTIONMARK` / `LVM_SETSELECTIONMARK`, 32 und 64 Bit). `ListeFuellen` setzt den Ausgangspunkt nach jedem Neuaufbau auf die geladene Rechnung, bei Mehrfachauswahl (Neuaufbau nach Prüfen oder Sortieren) auf die Zeile von vorher. Test in `tests/stapel_mehrfach_test.py` ergänzt.
+- Mappen-Änderungen: keine.
+
+## Starter 1.4.3 / PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0 – 30.12.2026
+
+- Mehrfachauswahl im Stapelfenster (Frank 30.12.2026): Strg+Klick und Umschalt+Klick markieren mehrere Zeilen, ohne zu laden. Ein einfacher Klick hebt die Markierung auf und lädt wie bisher. Ab zwei markierten heißen die Knöpfe „Prüfen (n)“ und „E-Rechnung erzeugen (n)“, die Zeile unter der Liste sagt, dass sie für die markierten gelten.
+- **Prüfen (n):** liest die markierten Rechnungen neu ein und prüft sie (gleicher Ablauf wie „Alle neu prüfen“, `ZeilenPruefen`), danach wieder die geladene Rechnung ins Blatt Rechnung, Meldung mit Anzahl OK/Warnung/Fehler. Die Markierung bleibt.
+- **E-Rechnung erzeugen (n):** Vorab weggelassen: schon erzeugte, Fehler, zurückgestellte, „keine E-Rechnung nötig“. Eine Rückfrage mit Anzahl und Hinweis, dass Handänderungen im Blatt Rechnung durch das neue Einlesen verloren gehen. Sind Rechnungen mit Warnung dabei: Ja = mit erzeugen, Nein = nur ohne Warnung, Abbrechen (Frank 30.12.2026: nachfragen statt still auslassen). Dann je Rechnung einlesen, prüfen und `modZugferd.ZugferdErzeugenSerie`: derselbe Ablauf ohne Meldungen; was sonst eine Meldung wäre, wird als Grund gesammelt. Barrechnung ohne Käufer, interne Belege, EDI-Empfänger und eine vorhandene Datei mit Einstellung „Rückfrage bei erzeugter Rechnung“ werden übersprungen. Excel ist dabei gesperrt wie bei der Vorprüfung, das Fenster zeigt „E-Rechnung i von n“. Am Ende eine Übersicht (erzeugt, übersprungen mit Grund, fehlgeschlagen) als Meldung und im Protokoll.
+- E-Mails entstehen weiter einzeln. `modHilfen.AktionAuffrischen` verhindert, dass ein langer Lauf nach 10 Minuten als hängengeblieben gilt (auch bei großen Stapeln in der Vorprüfung).
+- Ohne MSCOMCTL (einfache Liste) gibt es keine Mehrfachauswahl. Neuer Test `tests/stapel_mehrfach_test.py`.
+- Mappen-Änderungen: keine (geänderte Module modStapel, frmStapel, modZugferd, modHilfen, modProdukt).
+
 ## Starter 1.4.3 / PDF2E 1.64.19 / XL2E 1.56.18 / TXT2E 1.36.19 – 30.12.2026
 
 - Anschrift mit vierstelliger alter PLZ (Saalfeld RE 2627539, Kunde 32131, Herkules Gotha): Im BSI-Kundenstamm steht „3502 Melsungen“ (PLZ von vor 1993) und „Ind.gebiet Pieffewiese“; beim gleichen Empfänger unter Kunde 32130 (RE 2623955) richtig „34202 Melsungen“ / „Pfieffeweise“. `EmpfaengerSetzen` (modParserBSI) fand keine Zeile „PLZ Ort“ und meldete „Anschrift des Rechnungsempfängers nicht erkannt“.

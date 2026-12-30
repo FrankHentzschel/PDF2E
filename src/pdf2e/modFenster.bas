@@ -53,6 +53,8 @@ Private Const SWP_NOZORDER As Long = &H4
 Private Const SWP_NOACTIVATE As Long = &H10
 Private Const LVM_GETITEMRECT As Long = &H100E       ' LVM_FIRST + 14
 Private Const LVM_GETHEADER As Long = &H101F         ' LVM_FIRST + 31
+Private Const LVM_GETSELECTIONMARK As Long = &H1042  ' LVM_FIRST + 66
+Private Const LVM_SETSELECTIONMARK As Long = &H1043  ' LVM_FIRST + 67
 Private Const LVIR_BOUNDS As Long = 0
 Private Const SM_CYHSCROLL As Long = 3
 Private Const SM_CYEDGE As Long = 46
@@ -97,6 +99,8 @@ Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hwnd As LongPt
 Private Declare PtrSafe Function MonitorFromRect Lib "user32" (ByRef lprc As FENSTER_RECHTECK, ByVal dwFlags As Long) As LongPtr
 Private Declare PtrSafe Function GetMonitorInfoA Lib "user32" (ByVal hMonitor As LongPtr, ByRef lpmi As MONITOR_INFO) As Long
 Private Declare PtrSafe Function SendMessageA Lib "user32" (ByVal hwnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByRef lParam As Any) As LongPtr
+' Gleiche Funktion mit Zahl als lParam (32 und 64 Bit), für LVM_SETSELECTIONMARK
+Private Declare PtrSafe Function SendMessageWert Lib "user32" Alias "SendMessageA" (ByVal hwnd As LongPtr, ByVal wMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
 Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hwnd As LongPtr, ByRef lpRect As FENSTER_RECHTECK) As Long
 Private Declare PtrSafe Function GetSystemMetrics Lib "user32" (ByVal nIndex As Long) As Long
 Private Declare PtrSafe Function IsIconic Lib "user32" (ByVal hwnd As LongPtr) As Long
@@ -749,6 +753,33 @@ Public Function ListViewHoehe(ByVal lv As Object, ByVal zeilen As Long, ByRef pu
     ListViewHoehe = (punkte > 20 And punkte < 600)
 Ende:
 End Function
+
+'------------------------------------------------------------------------------
+' Ausgangspunkt für Umschalt+Klick einer ListView (Auswahlmarke, Windows
+' "selection mark", Index ab 0, -1 = keiner). Nach ListItems.Clear und Neuaufbau
+' steht er auf keiner Zeile; Umschalt+Klick markierte dann ab Zeile 1 (Frank
+' 30.12.2026). Das Stapelfenster setzt ihn nach jedem Neuaufbau wieder (ab PDF2E
+' 1.65.1 / XL2E 1.57.1 / TXT2E 1.37.1). Ohne Fenster oder bei Fehlern -1 bzw. nichts.
+'------------------------------------------------------------------------------
+Public Function ListViewMarke(ByVal lv As Object) As Long
+    Dim h As LongPtr
+    ListViewMarke = -1
+    On Error GoTo Ende
+    h = CLngPtr(lv.hWnd)
+    If h = 0 Then Exit Function
+    ListViewMarke = CLng(SendMessageWert(h, LVM_GETSELECTIONMARK, 0, 0))
+Ende:
+End Function
+
+Public Sub ListViewMarkeSetzen(ByVal lv As Object, ByVal index As Long)
+    Dim h As LongPtr
+    On Error GoTo Ende
+    If index < 0 Or index >= lv.ListItems.Count Then Exit Sub
+    h = CLngPtr(lv.hWnd)
+    If h = 0 Then Exit Sub
+    SendMessageWert h, LVM_SETSELECTIONMARK, 0, CLngPtr(index)
+Ende:
+End Sub
 
 '------------------------------------------------------------------------------
 ' Hilfen

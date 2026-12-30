@@ -101,7 +101,7 @@ Das Fenster schwebt wie das Ablagefenster über dem Blatt Rechnung und ist nur d
 
 Ablagefenster und Stapelfenster lassen sich verschieben und am Rand mit der Maus größer oder kleiner ziehen. Im Stapelfenster zeigt ein kleineres Fenster weniger Zeilen (mit Scrollbalken), ein breiteres Fenster verbreitert die Spalte Hinweis. Kleiner als nötig geht nicht: Alle Schaltflächen bleiben sichtbar und mindestens 5 Zeilen der Liste. Wer ein Fenster verschoben oder seine Größe geändert hat, findet es beim nächsten Mal an derselben Stelle in derselben Größe wieder. Die Stelle gilt relativ zur linken oberen Ecke des Excel-Fensters: Wird Excel verschoben, auch auf einen anderen Bildschirm, ziehen beide Fenster nach spätestens einer Sekunde mit. Wird Excel minimiert, verschwinden sie und kommen mit Excel wieder. Das gilt je PC und Windows-Benutzer. Solange man ein Fenster nicht verändert, setzt das Programm es wie bisher neben bzw. unter die Schaltflächen. Liegt die gemerkte Stelle auf keinem Bildschirm mehr (z. B. zweiter Bildschirm abgesteckt), erscheint das Fenster wieder an der Standardposition. Zurück zur Standardposition und -größe: **Alt+F8**, Makro **…_FensterZuruecksetzen** (z. B. `PDF2E_FensterZuruecksetzen`) ausführen.
 
-Während das Programm alle Rechnungen eines Stapels prüft (neuer Stapel oder **Alle neu prüfen**), lassen sich Stapel- und Ablagefenster schon verschieben und in der Größe ändern; solange man zieht, wartet die Prüfung. Excel selbst nimmt in dieser Zeit keine Eingaben an, die Schaltflächen im Stapelfenster sind grau und abgelegte Dateien werden nicht angenommen. Das Blatt Rechnung wird erst nach der Prüfung wieder neu angezeigt.
+Während das Programm alle Rechnungen eines Stapels prüft (neuer Stapel, **Alle neu prüfen** oder markierte Rechnungen) oder E-Rechnungen für markierte Rechnungen erzeugt, lassen sich Stapel- und Ablagefenster schon verschieben und in der Größe ändern; solange man zieht, wartet die Prüfung. Excel selbst nimmt in dieser Zeit keine Eingaben an, die Schaltflächen im Stapelfenster sind grau und abgelegte Dateien werden nicht angenommen. Das Blatt Rechnung wird erst nach der Prüfung wieder neu angezeigt.
 
 | Farbe | Bedeutung |
 | --- | --- |
@@ -115,6 +115,15 @@ Während das Programm alle Rechnungen eines Stapels prüft (neuer Stapel oder **
 
 Ein **Klick** auf eine Rechnung in der Liste lädt sie ins Blatt Rechnung (Rechnung, Positionen, Protokoll). Ein **Doppelklick** öffnet zusätzlich die Datei der Rechnung: bei TXT2E die Rechnung als Textdatei im Editor, so wie sie aus der Spool-Datei herausgelöst wurde, bei PDF2E das PDF, bei XL2E die Excel-Datei.
 
+**Mehrere Rechnungen auf einmal:** Mit **Strg+Klick** einzelne Rechnungen dazu markieren, mit **Umschalt+Klick** einen ganzen Bereich (wie im Explorer). Markierte Rechnungen werden nicht geladen. Sobald zwei oder mehr markiert sind, heißen die Schaltflächen **Prüfen (n)** und **E-Rechnung erzeugen (n)** und gelten für die markierten; die Zeile unter der Liste sagt das auch. Ein einfacher Klick auf eine Rechnung hebt die Markierung auf und lädt diese Rechnung wie gewohnt.
+
+- **Prüfen (n)** liest die markierten Rechnungen neu ein und prüft sie. Danach steht wieder die vorher geladene Rechnung im Blatt Rechnung, eine Meldung nennt, wie viele OK sind, eine Warnung oder Fehler haben. Die Markierung bleibt, sodass man gleich **E-Rechnung erzeugen (n)** drücken kann.
+- **E-Rechnung erzeugen (n)** lässt Rechnungen aus, für die es nicht geht oder nicht nötig ist: schon erzeugte, rote (Fehler), zurückgestellte, interne Belege, Barrechnungen ohne Käufer und Empfänger mit EDIFACT. Vorher fragt das Programm einmal nach, mit der Anzahl. Sind Rechnungen mit **Warnung** (orange) dabei, heißt es: Ja = auch diese erzeugen, Nein = nur die ohne Warnung, Abbrechen = nichts erzeugen. Danach läuft es ohne Meldungen je Rechnung durch; das Stapelfenster zeigt „E-Rechnung 3 von 12 …“ und lässt sich dabei verschieben, Excel ist so lange gesperrt. Am Ende kommt eine **Übersicht**: erzeugt, übersprungen mit Grund, fehlgeschlagen. Dieselbe Liste steht im Blatt Protokoll.
+- **Wichtig:** Jede Rechnung wird dabei neu eingelesen. Was nur im Blatt Rechnung von Hand geändert wurde (und nicht in den Stammdaten), geht dabei verloren. Solche Rechnungen einzeln laden und erzeugen.
+- Gibt es die E-Rechnung schon als Datei und steht die Einstellung **Rückfrage bei erzeugter Rechnung** auf Ja (bzw. Andere Plätze und sie stammt von einem anderen Platz), wird sie nicht still überschrieben, sondern übersprungen. Zum Überschreiben einzeln erzeugen.
+- **E-Mails** entstehen weiter einzeln, damit jeder Entwurf angesehen wird.
+- In der einfachen Liste ohne Farben (siehe unten) gibt es keine Mehrfachauswahl.
+
 Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die untere bearbeitet sie, sodass man das Fenster nicht verlassen muss.
 
 | Schaltfläche | Wirkung |
@@ -125,12 +134,12 @@ Die Schaltflächen stehen in zwei Reihen. Die obere wählt die Rechnung, die unt
 | Stapel leeren | Entfernt die Rechnungen aus dem Stapel, das Fenster bleibt offen. Sind noch Rechnungen ohne E-Rechnung dabei, fragt das Programm: Ja = alle entfernen, Nein = nur die erledigten entfernen. Danach abgelegte Dateien bilden den neuen Stapel |
 | Schließen | Verbirgt das Fenster, auch beim Blatt Rechnung. Die Schaltfläche **Stapel anzeigen** im Blatt Start oder Rechnung holt es zurück |
 | Alle neu prüfen | Prüft alle Rechnungen erneut, z. B. nachdem Stammdaten ergänzt wurden |
-| Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
-| E-Rechnung erzeugen | Erzeugt die E-Rechnung der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
+| Prüfen | Prüft die Rechnung im Blatt Rechnung, wie die Schaltfläche dort. Sind mehrere markiert: **Prüfen (n)** prüft die markierten |
+| E-Rechnung erzeugen | Erzeugt die E-Rechnung der Rechnung im Blatt Rechnung, wie die Schaltfläche dort. Sind mehrere markiert: **E-Rechnung erzeugen (n)** erzeugt sie nach einer Rückfrage für alle markierten, bei denen es möglich ist |
 | E-Rechnung anzeigen | Öffnet die erzeugte E-Rechnung (PDF) der markierten Rechnung, auch eine früher erzeugte. Nur aktiv, wenn die Datei vorhanden ist |
 | E-Mail erstellen | Erstellt den E-Mail-Entwurf der Rechnung im Blatt Rechnung, wie die Schaltfläche dort |
 
-Es gibt bewusst keinen Massenversand: Jede E-Rechnung und jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. Wird die Mappe mit offenen Rechnungen geschlossen, fragt das Programm, ob der Stapel behalten werden soll; dann erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei bzw. neu abgelegte Dateien ersetzen den Stapel; sind darin noch offene Rechnungen, fragt das Programm vorher nach.
+Es gibt bewusst keinen Massenversand: Jede E-Mail entsteht einzeln, mit den Schaltflächen im Fenster oder im Blatt Rechnung. E-Rechnungen lassen sich für mehrere markierte Rechnungen auf einmal erzeugen (siehe oben). Wird die Mappe mit offenen Rechnungen geschlossen, fragt das Programm, ob der Stapel behalten werden soll; dann erscheint das Stapelfenster beim nächsten Start wieder. Eine neue Spool-Datei bzw. neu abgelegte Dateien ersetzen den Stapel; sind darin noch offene Rechnungen, fragt das Programm vorher nach.
 
 Fehlt das Listenfeld auf dem PC (Windows-Bauteil MSCOMCTL), zeigt das Fenster eine einfache Liste ohne Farben; Fehler stehen dann als „FEHLER“ in der Spalte Geprüft.
 <!-- nur pdf2e -->

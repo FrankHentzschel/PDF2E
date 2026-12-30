@@ -30,6 +30,11 @@ Attribute VB_Exposed = False
 ' modStapel.StapelSpalteKlick); ListeFuellen zeigt die Zeilen in der Reihenfolge von
 ' modStapel.StapelReihenfolge und markiert die Spalte mit ^ (aufsteigend) bzw. v
 ' (absteigend), ab PDF2E 1.64.8 / XL2E 1.56.7 / TXT2E 1.36.8.
+' Mehrfachauswahl (ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0): Strg+Klick und
+' Umschalt+Klick markieren mehrere Zeilen (ListView MultiSelect). Ab zwei markierten
+' heißen die Knöpfe "Prüfen (n)" und "E-Rechnung erzeugen (n)" und wirken auf diese
+' (modStapel.StapelMarkiertePruefen/StapelMarkierteErzeugen). ListeFuellen stellt die
+' Markierung aus modStapel wieder her. Die ListBox ohne MSCOMCTL bleibt Einzelauswahl.
 '
 ' Ohne VbaSync: Einfügen > UserForm, (Name) = frmStapel, diesen Code einfügen.
 '==============================================================================
@@ -112,6 +117,7 @@ Private Sub UserForm_Initialize()
         c.Left = 8: c.Top = 26: c.Width = BREITE - 24: c.Height = HOEHE - 164
         mLv.View = 3                        ' lvwReport
         mLv.FullRowSelect = True
+        mLv.MultiSelect = True              ' Strg/Umschalt+Klick (ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0)
         mLv.GridLines = True
         mLv.HideSelection = False
         mLv.LabelEdit = 1                   ' lvwManual
@@ -157,8 +163,8 @@ Private Sub UserForm_Initialize()
         If mLv Is Nothing Then
             .Caption = "Klick lädt die Rechnung, Doppelklick zeigt die Datei. Jede Rechnung einzeln prüfen, erzeugen, mailen."
         Else
-            .Caption = "Rot = Fehler, Orange = Warnung, Grün = E-Rechnung erzeugt, Grau = zurückgestellt.  " & _
-                       "Klick lädt die Rechnung, Doppelklick zeigt die Datei, Klick auf Überschrift sortiert."
+            .Caption = "Rot = Fehler, Orange = Warnung, Grün = erzeugt, Grau = zurückgestellt.  " & _
+                       "Klick lädt, Doppelklick zeigt die Datei, Strg/Umschalt+Klick markiert mehrere, Überschrift sortiert."
         End If
     End With
 
@@ -186,7 +192,7 @@ Private Sub UserForm_Initialize()
         StapelDoppelklickVerbunden grund
         If Len(grund) > 0 Then              ' ohne Ereignisse auch kein Sortieren per Überschrift
             btnLaden.Visible = True
-            lbl.Caption = Replace(lbl.Caption, ", Klick auf Überschrift sortiert.", ".")
+            lbl.Caption = Replace(lbl.Caption, ", Überschrift sortiert.", ".")
         End If
     End If
     FensterRahmen Me                        ' ziehbarer Rand (modFenster)
@@ -315,12 +321,18 @@ End Function
 Public Sub ListeFuellen()
     Dim n As Long, z As Long, w As Variant, zustand As Long, aktuell As Boolean
     Dim li As Object, k As Long, fb As Long, sel As Long, daten() As String, geladen As Object
-    Dim r As Variant, i As Long
+    Dim r As Variant, i As Long, mehrere As Boolean, soll As Boolean, markeTag As String, marke As Object
     n = StapelAnzahl()
     mKopf.Caption = StapelKopf()
     r = StapelReihenfolge()                 ' angezeigte Reihenfolge (Sortierung per Spaltenüberschrift)
     If Not mLv Is Nothing Then
         UeberschriftenSetzen
+        ' Ausgangspunkt für Umschalt+Klick merken: nach Clear steht er auf keiner Zeile,
+        ' dann markierte Umschalt+Klick ab Zeile 1 (ab PDF2E 1.65.1 / XL2E 1.57.1 / TXT2E 1.37.1)
+        On Error Resume Next
+        i = ListViewMarke(mLv)
+        If i >= 0 And i < mLv.ListItems.Count Then markeTag = CStr(mLv.ListItems(i + 1).Tag)
+        On Error GoTo 0
         mLv.ListItems.Clear
         For i = 0 To n - 1
             z = r(i)
@@ -350,13 +362,34 @@ Public Sub ListeFuellen()
         ' ListView von sich aus die erste Zeile, und Set SelectedItem = Nothing wirkt nicht.
         ' Die Liste hat nach einem Klick keinen Fokus mehr (FokusAufKnopf), daher ist die
         ' Markierung hellgrau statt blau (ab PDF2E 1.60.1 / XL2E 1.52.1 / TXT2E 1.32.1).
+        ' Mehrfachauswahl (ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0): dann sind die mit
+        ' Strg/Umschalt markierten Zeilen markiert. Jede Zeile wird ausdrücklich gesetzt,
+        ' weil die ListView nach dem Neuaufbau von sich aus die erste Zeile markiert.
         On Error Resume Next
-        If Not geladen Is Nothing Then
-            geladen.Selected = True
-            Set mLv.SelectedItem = geladen
-        ElseIf Not mLv.SelectedItem Is Nothing Then
-            mLv.SelectedItem.Selected = False
+        mehrere = (StapelMarkiertAnzahl() >= 2)
+        For Each li In mLv.ListItems
+            If mehrere Then
+                soll = StapelIstMarkiert(CLng(li.Tag))
+            Else
+                soll = (li Is geladen)
+            End If
+            If li.Selected <> soll Then li.Selected = soll
+        Next li
+        If Not mehrere And Not geladen Is Nothing Then Set mLv.SelectedItem = geladen
+        ' Ausgangspunkt für Umschalt+Klick: die geladene Rechnung; bei Mehrfachauswahl
+        ' (Neuaufbau nach Prüfen oder Sortieren) die Zeile, die es vorher war
+        If mehrere Or geladen Is Nothing Then
+            For Each li In mLv.ListItems
+                If CStr(li.Tag) = markeTag And Len(markeTag) > 0 Then Set marke = li: Exit For
+            Next li
         End If
+        If marke Is Nothing And Not mehrere Then Set marke = geladen
+        If marke Is Nothing And mehrere Then
+            For Each li In mLv.ListItems
+                If li.Selected Then Set marke = li: Exit For
+            Next li
+        End If
+        If Not marke Is Nothing Then ListViewMarkeSetzen mLv, marke.Index - 1
         On Error GoTo 0
     Else
         lstListe.Clear
@@ -414,13 +447,13 @@ End Sub
 ' Schaltflächen ohne sinnvolle Funktion grau (ab PDF2E 1.54.0 / XL2E 1.46.0 /
 ' TXT2E 1.26.0, Regeln in modStapel.StapelKnoepfe)
 Private Sub KnoepfeSetzen()
-    Dim p As Boolean, e As Boolean, a As Boolean, m As Boolean, g As String
+    Dim p As Boolean, e As Boolean, a As Boolean, m As Boolean, g As String, nm As Long
     On Error Resume Next
     ' Während der Stapelprüfung alle Knöpfe grau, nur Verschieben und Größe ändern
     ' (ab PDF2E 1.64.16 / XL2E 1.56.15 / TXT2E 1.36.16)
     If StapelPruefungLaeuft() Then
         KnoepfeAus
-        mGrund.Caption = "Prüfung läuft. Das Fenster lässt sich schon verschieben und in der Größe ändern."
+        mGrund.Caption = StapelLaufText()   ' Prüfung bzw. Erzeugen markierter Rechnungen
         mGrund.ForeColor = RGB(90, 90, 90)
         Exit Sub
     End If
@@ -436,6 +469,19 @@ Private Sub KnoepfeSetzen()
     btnMail.Enabled = m
     btnLeeren.Enabled = (StapelAnzahl() > 0)
     btnZurueck.Enabled = StapelZurueckstellbar(Auswahl())   ' grau bei erledigten (ab 1.61.1 / 1.53.1 / 1.33.1)
+    ' Mehrfachauswahl: Prüfen und Erzeugen gelten für die markierten Rechnungen
+    nm = StapelMarkiertAnzahl()
+    If nm >= 2 Then
+        btnPruefenEine.Caption = "Prüfen (" & nm & ")"
+        btnErzeugen.Caption = "E-Rechnung erzeugen (" & nm & ")"
+        btnPruefenEine.Enabled = True
+        btnErzeugen.Enabled = True
+        mGrund.Caption = nm & " Rechnungen markiert: 'Prüfen' und 'E-Rechnung erzeugen' gelten für diese. Ein einfacher Klick hebt die Markierung auf."
+        mGrund.ForeColor = RGB(0, 84, 147)
+        Exit Sub
+    End If
+    btnPruefenEine.Caption = "Prüfen"
+    btnErzeugen.Caption = "E-Rechnung erzeugen"
     mGrund.Caption = g
     ' Fehler rot, sonst Hinweis in Orange (ab PDF2E 1.56.6 / XL2E 1.48.6 / TXT2E 1.28.8)
     If InStr(1, g, "Fehler", vbTextCompare) > 0 Or InStr(1, g, "fehlt", vbTextCompare) > 0 Then
@@ -464,14 +510,59 @@ Private Function Farbe(ByVal zustand As Long) As Long
     End Select
 End Function
 
-' Zeile im Blatt Stapel der ausgewählten Rechnung (0 = keine Auswahl)
+' Zeile im Blatt Stapel der ausgewählten Rechnung (0 = keine Auswahl). Bei
+' Mehrfachauswahl die zuletzt angeklickte, wenn sie markiert ist, sonst die erste markierte.
 Private Function Auswahl() As Long
+    Dim li As Object
     On Error Resume Next
     If Not mLv Is Nothing Then
-        If Not mLv.SelectedItem Is Nothing Then Auswahl = CLng(mLv.SelectedItem.Tag)
+        If Not mLv.SelectedItem Is Nothing Then
+            If mLv.SelectedItem.Selected Then Auswahl = CLng(mLv.SelectedItem.Tag)
+        End If
+        If Auswahl = 0 Then
+            For Each li In mLv.ListItems
+                If li.Selected Then Auswahl = CLng(li.Tag): Exit For
+            Next li
+        End If
     ElseIf lstListe.ListIndex >= 0 Then
         Auswahl = mZeilen(lstListe.ListIndex)
     End If
+End Function
+
+' Markierte Zeilen (Blatt Stapel) als ";2;5;", n = Anzahl (modStapel nach einem Klick
+' und vor Prüfen/Erzeugen). ListBox: die gewählte Zeile.
+Public Function MarkierteListe(ByRef n As Long) As String
+    Dim li As Object, s As String
+    On Error Resume Next
+    n = 0
+    s = ";"
+    If Not mLv Is Nothing Then
+        For Each li In mLv.ListItems
+            If li.Selected Then
+                n = n + 1
+                s = s & CLng(li.Tag) & ";"
+            End If
+        Next li
+    ElseIf lstListe.ListIndex >= 0 Then
+        n = 1
+        s = s & mZeilen(lstListe.ListIndex) & ";"
+    End If
+    If n = 0 Then s = ""
+    MarkierteListe = s
+End Function
+
+' Markierung geändert (Strg/Umschalt+Klick): nur Knöpfe und Hinweis nachführen
+Public Sub AuswahlGeaendert()
+    KnoepfeSetzen
+End Sub
+
+' Vor Prüfen/Erzeugen die Markierung so übernehmen, wie sie gerade zu sehen ist
+' (auch per Tastatur markiert). Rückgabe: Anzahl markierter Zeilen
+Private Function MarkierungUebernehmen() As Long
+    Dim n As Long, s As String
+    s = MarkierteListe(n)
+    StapelMarkierungSetzen s, n
+    MarkierungUebernehmen = n
 End Function
 
 Private Sub btnNaechste_Click()
@@ -514,6 +605,10 @@ End Sub
 ' Prüfen der Rechnung im Blatt Rechnung, wie die Schaltfläche dort
 Private Sub btnPruefenEine_Click()
     On Error GoTo Fehler
+    If MarkierungUebernehmen() >= 2 Then   ' mehrere markiert (ab PDF2E 1.65.0 / XL2E 1.57.0 / TXT2E 1.37.0)
+        StapelMarkiertePruefen
+        Exit Sub
+    End If
     PruefenStarten
     Exit Sub
 Fehler:
@@ -582,6 +677,10 @@ End Sub
 
 Private Sub btnErzeugen_Click()
     On Error GoTo Fehler
+    If MarkierungUebernehmen() >= 2 Then   ' mehrere markiert: Serie mit Rückfrage und Übersicht
+        StapelMarkierteErzeugen
+        Exit Sub
+    End If
     ZugferdErzeugen
     Exit Sub
 Fehler:
